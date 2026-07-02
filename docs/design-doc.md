@@ -1,0 +1,502 @@
+# Argus — AI Incident Investigation Copilot
+### Capstone Design Document (v2 — updated with data strategy, demo architecture, and provider decisions)
+
+**Selected from:** 20 candidate ideas, scored across 9 criteria, stress-tested against the "why not just use ChatGPT?" test.
+**Final score:** 88/100 (highest of all candidates).
+**One-line pitch:** An agentic system that investigates production incidents the way a senior on-call engineer would — correlating live logs, metrics, deploys, and institutional knowledge into a ranked, evidence-grounded root-cause hypothesis, with human-approved remediation and a knowledge base that gets smarter after every incident.
+
+---
+
+## 1. Problem Statement
+
+When a production incident fires, an on-call engineer spends the first 15–45 minutes doing manual correlation work: checking recent deploys, searching logs, comparing metrics dashboards, remembering (or searching Slack for) whether this happened before, and skimming a runbook if one exists. This is exactly the kind of work that's high-value to automate and low-value to do by hand — it's pattern matching and evidence synthesis across heterogeneous systems, not judgment calls that require deep context only a human has. Every minute of MTTR (mean time to resolution) has a direct cost: SLA penalties, revenue loss, customer trust. Existing observability tools (Datadog, Grafana, PagerDuty) surface *data* — they don't *reason* across it. Argus closes that gap: it's the first responder that does the correlation legwork and hands the human engineer a starting hypothesis instead of a blank investigation.
+
+## 2. Target Users
+
+- **On-call SRE / backend engineers** — primary users, receive the triage summary the moment they're paged.
+- **Engineering managers** — review auto-drafted postmortems, track systemic issues via the incident dashboard.
+- **Platform / DevEx teams** — own and extend the tool integrations (metrics, logs, deploy systems).
+
+## 3. User Stories
+
+- As an on-call engineer, when I'm paged, I want a triage summary correlating the alert with recent deploys, related past incidents, and relevant runbook sections *before* I open a single dashboard.
+- As an on-call engineer, I want the system to actively query logs/metrics and propose ranked root-cause hypotheses with confidence scores and cited evidence, not just a generic checklist.
+- As an on-call engineer, I want to ask follow-up questions ("did we deploy anything to the payments service in the last hour?") and get answers grounded in real data, not guesses.
+- As an engineer, I want a postmortem draft auto-generated from the incident timeline so I'm editing, not writing from scratch.
+- As an engineering manager, I want a dashboard of resolved incidents and root-cause categories to spot systemic weaknesses.
+- As a platform admin, I want a hard guarantee that the agent never executes a destructive action (restart, rollback, scale-down) without explicit human approval.
+
+## 4. Functional Requirements
+
+- Ingest an incoming alert (webhook payload; simulated for the capstone).
+- Retrieve relevant context via RAG over runbooks, architecture docs, and past postmortems.
+- Call tools to gather live evidence: metrics query, log search, recent deploys/PRs, incident history.
+- Run a multi-step agentic investigation (LangGraph) that can loop back for more evidence when confidence is low.
+- Produce a structured hypothesis (Pydantic schema: root cause, confidence, supporting evidence, recommended actions).
+- Gate any state-changing action behind explicit human approval.
+- Auto-draft a postmortem from the incident timeline.
+- Persist conversation memory per incident and write resolved incidents back into the knowledge base.
+- Provide an evaluation harness runnable in CI against a golden incident dataset.
+- Provide a zero-dependency public demo mode that doesn't require the viewer to run any infrastructure (§17).
+
+## 5. Non-Functional Requirements
+
+- First triage response streamed within ~15s even if the full investigation takes longer.
+- Operate within Groq's free-tier limits via caching, hosted/local embedding choice, and request batching (see §20).
+- PII/secrets scrubbed from any payload before it reaches the LLM.
+- Every agent step traced and auditable (who/what approved which action, when).
+- Prompt-injection resistant: retrieved documents and tool outputs are treated as untrusted data, never as instructions.
+
+---
+
+## 6. Data Strategy — Where the Data Actually Comes From
+
+This is a two-phase plan, specifically so the agent's logic gets validated fast before any real infrastructure is built.
+
+**Phase A — Synthetic bootstrap (build this first).** LLM-generate 15–20 incident scenarios plus matching runbooks/postmortems in a consistent structured format (JSON for incidents with a ground-truth root cause attached, markdown for docs). This is enough to build and debug the LangGraph graph, RAG pipeline, prompts, and eval harness end to end without waiting on any infrastructure — and it's completely fine to disclose as synthetic in an interview ("I bootstrapped with LLM-generated scenarios to validate the pipeline before investing in real infra").
+
+**Phase B — Real signal layer (once the agent works).** Deploy a small open-source microservices demo (Google's "Online Boutique" — roughly 10 services: cart, checkout, payment, product catalog, etc.) via Docker Compose, instrument it with Prometheus for metrics and structured JSON logs written to Mongo (a full ELK stack is overkill at this scale). Use a chaos-engineering approach — kill a container, inject latency, ship a deliberately broken config — to generate real incidents whose logs and metrics actually reflect them. Because you're the one causing each incident, you know its ground-truth root cause for free, which is exactly what a golden eval dataset needs — every chaos experiment becomes one real, verifiable eval case as a side effect of building the demo, not a separate synthetic-data effort.
+
+**The knowledge base (runbooks, architecture docs) stays LLM-assisted even in Phase B.** A brand-new toy system has no five-year incident history, so writing a handful by hand to set the format and LLM-drafting the rest — grounded in the real architecture — is the honest, normal approach. What matters for the "why not just ChatGPT" test isn't whether the documents were typed by hand; it's whether the agent can retrieve and reason over them under time pressure, correlated with real signals it had to go fetch itself.
+
+---
+
+## 7. System Architecture
+
+```
+┌───────────────────────┐         HTTPS/WS        ┌────────────────────────────┐
+│   Next.js Frontend     │◀────────────────────────▶│      FastAPI Backend        │
+│   (Vercel)             │                          │      (Render)               │
+│  - Dashboard            │                          │  - REST + WebSocket API     │
+│  - Incident Detail      │                          │  - JWT auth + RBAC          │
+│  - KB Browser/Upload    │                          │  - Rate limiter             │
+│  - Postmortem Editor    │                          └──────────────┬─────────────┘
+│  - Eval Dashboard        │                                        │
+│  - Demo Replay (static,  │                                        │
+│    no backend needed)    │                                        │
+└───────────────────────┘                                        │
+                                    ┌───────────────────────────────┼────────────────────────────────┐
+                                    │                               │                                │
+                                    ▼                               ▼                                ▼
+                        ┌─────────────────────┐        ┌─────────────────────┐        ┌─────────────────────┐
+                        │  LangGraph Agent      │        │  Async Task Queue    │        │  Cache Layer          │
+                        │  Orchestrator         │        │  (ARQ + Redis)        │        │  (Redis: semantic +   │
+                        │  (checkpointed state) │◀──────▶│  runs investigations  │        │  exact response cache)│
+                        └──────────┬────────────┘        │  off the request path │        └───────────┬───────────┘
+                                    │                     └─────────────────────┘                    │
+              ┌─────────────────────┼─────────────────────┐                                          │
+              ▼                     ▼                     ▼                                          │
+   ┌────────────────────┐   ┌───────────────────────┐  ┌────────────────────────┐                     │
+   │  Model Router        │   │  Embedding + Reranking │  │  Tool Layer              │◀────────────────────┘
+   │  Groq model A → B → C │   │  (text-embedding-3-    │  │  - metrics query          │
+   │  → OpenAI (judge/     │   │  small by default;      │  │  - log search              │
+   │  last resort only)    │   │  local fastembed option)│  │  - GitHub (deploys/PRs)    │
+   └────────────────────┘   └───────────┬───────────┘  │  - incident history query  │
+                                    │                │  - Slack notify             │
+                                    ▼                │  - PagerDuty escalate       │
+                        ┌─────────────────────┐    │  - remediation (gated)      │
+                        │   MongoDB Atlas       │◀───│  - external status pages    │
+                        │  - incidents          │    └────────────────────────┘
+                        │  - conversations       │
+                        │  - knowledge_base_docs │
+                        │  - chunks (vector idx) │
+                        │  - tool_call_logs       │
+                        │  - evaluations          │
+                        └─────────────────────┘
+```
+
+**Why this shape:** the agent orchestrator and the request path are decoupled via a task queue — investigations run as background jobs with a WebSocket streaming updates back to the frontend, so a slow tool call or an LLM retry never blocks the HTTP request. The model router sits underneath the single agent (not as a second agent) and tries Groq models in sequence before ever reaching OpenAI, which is the single biggest lever for staying inside the free tier (see §20).
+
+---
+
+## 8. AI Pipeline
+
+`Alert received → PII/secret scrub → Entity extraction (service, severity, timestamp) → RAG retrieval (hybrid vector+keyword, metadata-filtered by service_name) → Reranking (top 20 → top 5) → Prompt construction (system role + tool schemas + token-budgeted context) → LangGraph agentic loop (tool calls interleaved with reasoning) → Structured output parsing (Pydantic schema validation) → Grounding check (every claim traceable to a citation) → Semantic cache write → Streamed response`
+
+Each stage matters for a specific failure mode:
+- **PII scrub before anything touches the LLM** — non-negotiable given a third-party API.
+- **Metadata filtering before vector search** — cuts search space and token usage simultaneously; a `service_name` filter alone often eliminates 80%+ of irrelevant docs.
+- **Reranking** — a cross-encoder reranker meaningfully improves precision over raw cosine similarity.
+- **Grounding check as a distinct step** — the agent must cite which retrieved chunk or tool output backs each claim in its hypothesis; anything uncited gets flagged, not silently trusted.
+
+---
+
+## 9. Agent Design — Single Agent, Multi-Tool, LangGraph (not a simple chain)
+
+**Why LangGraph and not plain LangChain/LCEL:** this workflow is inherently *cyclic* (gather evidence → check confidence → gather more evidence if needed), needs *persistent, resumable state* (the investigation must pause for human approval and resume exactly where it left off, potentially minutes or hours later), and needs *conditional branching* (skip the approval gate entirely if no state-changing action is proposed). LCEL chains are DAGs — no cycles, no first-class interrupt/resume. That's precisely the case LangGraph is built for. A single well-orchestrated agent is the right call here (not multi-agent) because the sub-tasks are sequential and share one coherent state object — splitting into a supervisor + specialist agents would add coordination overhead without a corresponding benefit at this scale (multi-agent decomposition is listed under Future Improvements, §22, once tool surface area grows).
+
+**Important distinction:** falling back across multiple Groq models (or, rarely, to OpenAI) when one is rate-limited is a *resilience/routing* concern, not a multi-agent one — it's a thin router underneath the single agent's LLM calls, not a second decision-making agent. See §20 for the fallback chain.
+
+```
+                    ┌──────────┐
+                    │  START    │
+                    └────┬─────┘
+                          ▼
+                    ┌──────────┐
+                    │  Triage   │  classify severity, extract service/entities
+                    └────┬─────┘
+                          ▼
+              ┌────────────────────┐
+              │  Retrieve Context    │  RAG: runbooks, past incidents, arch docs
+              └────────┬────────────┘
+                          ▼
+              ┌────────────────────┐
+              │  Plan Investigation  │  decide which tools are relevant
+              └────────┬────────────┘
+                          ▼
+              ┌────────────────────┐◀────────────────┐
+              │  Gather Evidence      │                  │
+              │  (tool calls: logs,    │                  │  loop back — max 3
+              │  metrics, deploys,     │                  │  iterations, then
+              │  incident history)     │                  │  force a decision
+              └────────┬────────────┘                  │
+                          ▼                             │
+              ┌────────────────────┐                  │
+              │    Hypothesize        │                  │
+              └────────┬────────────┘                  │
+                          ▼                             │
+              ┌────────────────────┐                  │
+              │   Self-Verify (critic) │──low confidence──┘
+              │   grounding + confidence│
+              └────────┬────────────┘
+                          │ confidence sufficient
+                          ▼
+              ┌────────────────────┐
+              │  Action Required?      │──No───────┐
+              └────────┬────────────┘             │
+                    Yes │                          │
+                          ▼                         │
+              ┌────────────────────┐             │
+              │  Human Approval Gate  │             │
+              │  (interrupt(), waits   │             │
+              │  for /approve call)    │             │
+              └────────┬────────────┘             │
+                          ▼                         │
+              ┌────────────────────┐             │
+              │  Execute / Report      │◀────────────┘
+              └────────┬────────────┘
+                          ▼
+              ┌────────────────────┐
+              │  Draft Postmortem      │
+              └────────┬────────────┘
+                          ▼
+              ┌────────────────────┐
+              │  Update Knowledge Base │  write resolved incident back as
+              │  (write-back)           │  a new retrievable document
+              └────────┬────────────┘
+                          ▼
+                    ┌──────────┐
+                    │   END     │
+                    └──────────┘
+```
+
+The evidence-gathering cycle is capped at 3 iterations before the graph is forced to either commit to its best hypothesis at reduced confidence or explicitly report "insufficient evidence" — an unbounded loop is both a cost risk and a UX failure (the engineer is waiting).
+
+---
+
+## 10. Tool Design
+
+| Tool | Purpose | Why it exists |
+|---|---|---|
+| **Metrics Query** (mock Prometheus/Datadog) | Fetch time series for a service | Grounds the agent in actual system state instead of inferring from the alert text alone |
+| **Log Search** (mock Elasticsearch/Loki) | Search logs by service/time range/keyword | Primary evidence source for most root causes |
+| **GitHub Tool** | List recent deploys/PRs/commits for a service | Deploy-induced regressions are the single most common root cause class — this closes that loop directly |
+| **Knowledge Base Search** | Agent-directed retrieval (agentic RAG, not just a fixed pre-fetch) | Lets the agent decide *when* it needs more context rather than front-loading everything |
+| **Incident History Query** | Structured query over past incidents by service+severity | Complements semantic RAG with exact filtering ("has this service had a P1 in the last 30 days?") |
+| **Calculator/Stats Tool** | Compute error-rate deltas, percentile changes | Offloads arithmetic from the LLM — LLMs are unreliable calculators and every hallucinated number erodes trust |
+| **Slack Notify** (mock) | Post status updates to a channel | Keeps humans in the loop passively, not just at the approval gate |
+| **PagerDuty Escalate** (mock) | Escalate to a human on-call | Explicit fallback when the agent's confidence stays low after max evidence-gathering iterations |
+| **External Status Page Check** (web search) | Check AWS/GCP/third-party status pages | Catches the "it's not us, it's a vendor" case, which wastes enormous engineer time when missed |
+| **Remediation Action** (gated) | Restart pod / rollback deploy | The one tool with real side effects — always behind the human approval node, never auto-executed |
+
+---
+
+## 11. RAG Design
+
+- **Chunking:** recursive/semantic chunking of runbooks and postmortems at ~450 tokens with 15% overlap, preserving section headers as metadata (a runbook's "Rollback Steps" section should be independently retrievable from its "Symptoms" section).
+- **Embedding model — hosted by default, local as a documented alternative.** OpenAI's `text-embedding-3-small` ($0.02 per million tokens) is the default. At the corpus size below, this is a rounding error: embedding the entire knowledge base costs a fraction of a cent, and re-embedding it dozens of times during development stays under a dollar. The reason to pick hosted here isn't cost — it's reliability. Render's free and cheapest paid web-service tiers cap at 512MB RAM, and that's the one process that has to stay up for a public demo; loading a local transformer model into it is an avoidable OOM risk on the machine that most needs to not crash. The provider is abstracted behind a config flag (`EMBEDDING_PROVIDER=openai|local`), and a local path via `fastembed` (ONNX runtime, not full PyTorch — a much lighter footprint than `sentence-transformers`) is implemented and documented as the cost-control option for a self-hosted or high-volume deployment where the cost math flips. That's a deliberate infra tradeoff to be able to explain, not a shortcut.
+- **Corpus inventory (concrete, not abstract):** ~10–15 runbooks (one per service in the Phase B demo microservices app), ~5 architecture/dependency docs, and a growing set of postmortems — one per chaos-engineering incident, in a consistent Summary/Timeline/Root-Cause/Impact/Action-Items format, which is also exactly what Argus auto-drafts after each investigation (the "Update Knowledge Base" node in §9). Realistic total: 30–60 documents, a few hundred chunks. Worth being upfront in interviews that at this scale, the retrieval pipeline's rigor (hybrid search, reranking, metadata filtering) matters more for demonstrating the technique correctly than because the corpus strictly needs it — that's an honest framing, not a weakness to hide.
+- **Retriever:** hybrid — MongoDB Atlas Vector Search (cosine, HNSW) combined with an Atlas Search (BM25-style) text index, merged via reciprocal rank fusion. Pure vector search alone under-performs on exact-match cases (a specific error code, a specific service name) that keyword search nails immediately.
+- **Metadata filtering:** `service_name`, `doc_type` (runbook/postmortem/architecture), `severity`, `incident_date` — applied *before* the vector search, not after, to shrink the candidate set and reduce noise.
+- **Reranking:** a cross-encoder reranker (still local/CPU — small enough that it doesn't carry the same memory risk as a full embedding model) narrows the top ~20 hybrid candidates to the top 5 that actually go into the prompt.
+- **Context window optimization:** a fixed token budget (e.g., ~3K tokens) allocated to retrieved context; overlapping chunks deduplicated; every chunk included in the prompt carries a citation ID so the grounding-check step can verify claims against it.
+
+---
+
+## 12. Memory Design
+
+| Memory type | Scope | Why it's needed |
+|---|---|---|
+| **Short-term / working memory** | Within one LangGraph run | Evidence gathered and hypotheses tried during a single investigation — needs to survive an interrupt (human approval) and resume exactly where it paused, so it's backed by a LangGraph checkpointer persisted to MongoDB, not just in-process state |
+| **Conversation memory** | Per-incident chat thread | Follow-up Q&A with the engineer during/after the incident; recent-turn buffer, summarized once it grows long |
+| **Long-term / semantic memory** | Across all incidents | Resolved incidents get embedded and written into the knowledge base as new retrievable documents — this is the system's actual learning mechanism: it gets measurably better at correlating future incidents the more incidents it resolves, which is a strong interview story ("the system improves without retraining the model") |
+
+---
+
+## 13. Evaluation
+
+- **Golden dataset:** 30–50 incident scenarios — the Phase A synthetic set plus every real chaos-engineering incident from Phase B (§6) — each with a ground-truth root cause and the runbook section that should be retrieved.
+- **Retrieval metrics:** Recall@5 and MRR against the golden dataset — did the pipeline surface the right runbook/postmortem at all?
+- **Generation metrics:** LLM-as-judge scoring on root-cause correctness against the golden answer, plus a groundedness check — deliberately using a model from a *different family* than the one being evaluated (a cheap OpenAI tier judging Groq's output) specifically to avoid the judge sharing the primary model's blind spots.
+- **End-to-end:** Hit@1 (did the top hypothesis match ground truth?) and confidence calibration — does a stated 90% confidence actually correspond to ~90% correctness across the eval set, or is the model systematically over/under-confident?
+- **Latency:** P50/P95 end-to-end and per-node, tracked via tracing.
+- **Cost:** tokens consumed per investigation, tracked against Groq's TPM/RPM/RPD budget so a regression in prompt size shows up before it causes a production rate-limit incident.
+- **Hallucination rate:** % of claims in the final hypothesis not traceable to a retrieved doc or tool output.
+- **Failure analysis:** every eval failure gets bucketed (wrong tool call, retrieval miss, hallucinated number, timeout, confidently-wrong) and tracked over time as a regression suite — the same way you'd track flaky vs. genuinely-broken tests.
+
+---
+
+## 14. Database Design (MongoDB Atlas)
+
+**Collections:**
+- `incidents` — `incident_id`, alert payload, status, embedded `timeline[]` (events + tool calls), `final_hypothesis` (structured), `service_name`, `created_at`, `resolved_at`
+- `knowledge_base_docs` — `doc_id`, `doc_type`, `title`, `content`, `service_name`, `tags[]`, `created_at`
+- `chunks` — `chunk_id`, `doc_id`, `text`, `embedding` (vector index), metadata (`service_name`, `doc_type`, `severity`, `section_header`)
+- `conversations` — `conversation_id`, `incident_id`, `messages[]`, `created_at`
+- `evaluations` — `eval_run_id`, `golden_case_id`, `predicted`, `expected`, `scores`, `timestamp`
+- `tool_call_logs` — `tool_name`, `input`, `output`, `latency_ms`, `incident_id` (audit trail)
+- `users` — auth info, role (`on_call_engineer` / `admin`)
+- `demo_transcripts` — `scenario_id`, `title`, ordered `steps[]` (node name, output, tool calls, relative timestamp) — the captured real runs powering Guided Replay (§17); can also ship as a static bundled asset instead of a live query, since replay mode is designed to need zero backend calls
+
+**Indexes:** Atlas Vector Search index on `chunks.embedding` (cosine similarity, HNSW); Atlas Search text index on `chunks.text` for the keyword half of hybrid search; compound index on `(service_name, doc_type)` for metadata pre-filtering; compound index on `(status, created_at)` on `incidents` for the dashboard's "active incidents" query.
+
+**Note on the free tier:** an M0 cluster (512MB storage, shared RAM/vCPU, ~500 max connections) supports Atlas Search and Vector Search with limited index capacity — genuinely enough to build and demo this capstone. Backups aren't included on M0, so treat the cluster as disposable/re-seedable during development; production would move to M10+.
+
+---
+
+## 15. API Design (FastAPI)
+
+```
+POST   /alerts/ingest                  # receive alert, kick off investigation (enqueues background job)
+GET    /incidents                      # list/filter incidents
+GET    /incidents/{id}                 # get incident status + timeline
+POST   /incidents/{id}/approve         # human approval for a gated action
+POST   /incidents/{id}/chat            # follow-up Q&A during/after incident
+WS     /ws/incidents/{id}              # stream live investigation updates
+POST   /knowledge-base/upload          # ingest a new runbook/postmortem
+GET    /knowledge-base/search          # direct retrieval debug endpoint
+GET    /evaluations/run                # trigger the eval suite (admin only)
+GET    /demo/scenarios                 # list curated Guided Replay scenarios
+POST   /demo/live/{scenario_id}        # rate-limited: trigger a real Live investigation
+POST   /auth/login
+GET    /auth/me
+```
+
+Auth: JWT, role-based (`on_call_engineer` vs `admin`); per-user rate limiting on top of the org-level Groq rate limiting; `/demo/live` additionally rate-limited per session/IP (§17).
+
+---
+
+## 16. Frontend (Next.js)
+
+- **Dashboard** — active + past incidents, filterable by service/severity.
+- **Incident Detail** — live streamed investigation timeline (collapsible "agent reasoning" trace), evidence panel, hypothesis + confidence, approve/reject buttons for gated actions. This same component renders both a real live investigation and a replayed demo transcript (§17) — one UI, two data sources.
+- **Knowledge Base Browser/Upload** — view and add runbooks/postmortems.
+- **Postmortem Viewer/Editor** — auto-drafted, human-editable.
+- **Evaluation Dashboard** — accuracy trend over time, failure-category breakdown.
+
+---
+
+## 17. Demo & Showcase Architecture
+
+A recruiter clicking a portfolio link will not run Docker, will not trigger a chaos experiment, and will not patiently wait through a cold start with no feedback — the demo has to deliver its "wow" moment in the first few seconds, reliably, on a free-tier backend that spins down after 15 minutes of inactivity. That constraint shapes the design directly: two modes, sharing one frontend component.
+
+**Guided Replay (default, loads instantly).** 3–5 curated investigations — real runs of the actual agent against the actual chaos-engineering incidents from Phase B, not scripted or faked — captured as a JSON transcript (each node's output, tool calls, and relative timestamps) and bundled as a static asset. On page load, the frontend replays that transcript with the same relative timing the real investigation took (compressed to a sensible max, e.g. 2s/step), through the identical timeline UI a live investigation uses. This requires zero backend calls — it works even if Render is fully asleep, costs nothing, and can never fail mid-demo, which matters more for a portfolio piece than "technically live" does.
+
+**Live Trigger (opt-in, rate-limited).** A "Run a live investigation" button that actually invokes the real backend and streams the real LangGraph execution over WebSocket, for anyone who wants to see it run for real. Rate-limited per session/IP (e.g. 1–2 runs/hour) to protect the shared Groq free-tier budget from being exhausted by demo traffic instead of your own development work. Shows an honest loading state on cold start ("waking up the free-tier backend — up to ~60s") rather than a silent spinner, and if capacity is genuinely unavailable, degrades gracefully to "here's a replay of this same scenario" instead of an error page.
+
+Both modes render through the same Incident Detail timeline component, so a recruiter watching either one sees the identical "agent reasoning as it happens" experience that's the actual point of the project — a genuinely live agent, not a chat box with better copy.
+
+---
+
+## 18. Deployment
+
+- **Frontend:** Vercel, auto-deploy from `main`; Guided Replay transcripts ship as static assets, so the landing-page demo has no dependency on the backend at all.
+- **Backend:** Render web service (FastAPI) + a separate Render background worker for the ARQ/Celery task queue running investigations off the request path.
+- **Database:** MongoDB Atlas M0 free cluster with Vector Search enabled.
+- **Secrets:** `GROQ_API_KEY`, `OPENAI_API_KEY`, `MONGODB_URI`, `JWT_SECRET`, `REDIS_URL` via Render/Vercel environment variable managers — never committed.
+- **CI/CD:** GitHub Actions runs lint + unit tests + the eval regression suite on every PR; merge to `main` triggers Render/Vercel auto-deploy.
+
+---
+
+## 19. Scalability — 100 → 1,000 → 10,000 users
+
+| Scale | What changes |
+|---|---|
+| **100 users** | Current architecture as-is: single Render instance, M0 Mongo, in-memory/Redis cache. |
+| **1,000 users** | Upgrade to M10+ Mongo for real vector search performance; add dedicated Redis for caching, rate limiting, and the task queue broker; horizontally scale FastAPI behind a load balancer; move background agent execution fully onto the queue (never inline); evaluate the Groq Developer tier (adding a card unlocks materially higher limits and a per-token discount) as the natural next step once free-tier ceilings are hit regularly. |
+| **10,000 users** | Sharded Mongo; dedicated Atlas Search Nodes decoupled from the primary cluster; multi-region deployment; a dedicated embedding/reranking microservice doing batch processing; full observability stack; model routing (small model for triage, larger model reserved for final hypothesis generation); aggressive semantic caching; likely a self-hosted or paid-tier LLM to control cost/latency instead of relying on any free tier at all. |
+
+---
+
+## 20. Cost Optimization — Designing Around Groq's Free Tier (with OpenAI as a narrow, deliberate exception)
+
+Groq's free tier requires no credit card and applies rate limits at the **organization** level — creating more API keys does not multiply your quota. Limits are enforced **per model** across four dimensions — requests/minute, tokens/minute, requests/day, tokens/day — and whichever threshold is hit first triggers an HTTP 429. As of mid-2026, a representative flagship model like Llama 3.3 70B sits around 30 RPM and roughly 1,000 requests/day, with a tighter TPM ceiling than most people expect. Smaller models generally get materially higher daily request caps. Because limits are enforced per model rather than as one shared bucket, calling a *different* Groq model is a genuinely separate quota — this is the basis of the fallback chain below. These exact numbers move over time, so the system reads them from the live rate-limit response headers rather than hardcoding them.
+
+- **Multi-model fallback within Groq (primary defense).** A thin router tries `llama-3.3-70b-versatile` first, then falls back to a second and third Groq model (e.g. a different 70B-class model, then an 8B model) on a 429 before ever leaving Groq — since each model has its own quota bucket, this meaningfully multiplies effective free headroom at zero cost. Implemented as a small wrapper (or via a library like LiteLLM, which supports fallback lists across providers out of the box) sitting underneath the single LangGraph agent — a routing decision, not a second agent.
+- **OpenAI reserved for two narrow roles, never the main investigation path:** (1) the LLM-as-judge in the eval harness, deliberately a different model family than the one being judged, to avoid the well-known bias of a model grading its own outputs (§13); (2) an absolute last-resort fallback if every model in the Groq chain is simultaneously rate-limited. Both use the cheapest capable tier (GPT-5.4 nano or mini). At realistic development volume this totals a few dollars, not a budget concern.
+- **Hosted embeddings** (§11) — `text-embedding-3-small` at $0.02/M tokens, chosen for Render's memory-constrained free tier rather than for cost; a local `fastembed` path is implemented and documented as the alternative once that tradeoff flips (self-hosted, high volume).
+- **Semantic response caching** — cache by alert fingerprint + normalized query with an embedding-similarity threshold, so near-duplicate alerts (a flapping alert firing 10 times) hit cache instead of re-running the full graph.
+- **Prompt caching** — Groq doesn't count cached-prefix tokens against rate limits, so a stable system prompt + tool schema prefix is worth structuring deliberately to maximize cache hits.
+- **Token budgeting per node** — cap retrieved context at a fixed token allocation (§11); compact/structured tool-result formatting (JSON, not prose) instead of verbose tool output.
+- **Async execution + a rate-limited request queue** — investigations run through the queue (§7), respecting RPM/TPM/RPD headroom rather than firing requests as fast as the agent wants to.
+- **Retry with exponential backoff + jitter** on 429s, reading the `retry-after` header rather than guessing.
+- **Demo-traffic isolation** — the public Live Trigger demo (§17) is rate-limited separately from development traffic, so a burst of recruiter clicks can't exhaust the same Groq budget you need for your own iteration.
+- **Upgrade path** — the Groq Developer tier (free to unlock by adding a card, no minimum spend) gives roughly 10x the rate limits and a token discount; worth calling out explicitly in interviews as "the free tier is the MVP constraint, not a permanent one."
+
+---
+
+## 21. Production Engineering
+
+- **Logging:** structured JSON, correlation ID per incident, PII/secrets redacted before anything is logged.
+- **Monitoring:** latency/error-rate dashboards; explicit alerting on Groq rate-limit headroom so you see it coming before a 429 storm.
+- **Tracing:** LangSmith (free tier) for full agent-step trace visualization, or OpenTelemetry if you want to avoid a third-party dependency.
+- **Feature flags:** gate new tools or model swaps behind flags for gradual rollout.
+- **Error handling:** per-node timeouts and retries; graceful degradation rather than hard failure.
+- **Guardrails:** Pydantic schema validation on every structured output; the remediation tool is hard-coded to require the approval-gate node — there's no code path where it executes without it.
+- **Prompt injection defense:** retrieved document content and tool outputs are always wrapped as clearly delimited, structured data blocks and never concatenated into the instruction portion of the prompt.
+- **PII handling:** regex-based scrubbing (plus an optional lightweight local NER pass) on any payload before it's sent to any third-party API.
+- **AuthN/Z:** JWT, role-based access, per-user rate limiting on top of the org-level Groq limiting.
+- **Security:** all secrets via environment/secret manager, no `eval()` on any tool output, remediation tool sandboxed to a strict allow-list of actions.
+
+---
+
+## 22. Future Improvements (how a FAANG-scale team would extend this)
+
+- Decompose into a **multi-agent** setup (supervisor + specialist sub-agents for network, database, deploy domains) once the tool surface grows past what one agent can reliably route between.
+- Fine-tune/distill a small model on the org's own historical incident corpus for cheaper, faster, more accurate triage than a general-purpose model.
+- Replace every mocked tool (metrics, logs, GitHub, Slack, PagerDuty) with real integrations.
+- Extend auto-remediation to well-understood, low-risk incident classes with strict guardrails and automatic rollback.
+- Feed evaluation failures back into few-shot examples or fine-tuning data as an active-learning loop.
+- Add a periodic "trend agent" that scans the incident DB for systemic patterns and surfaces them to engineering leadership, not just per-incident responses.
+- Full audit trail suitable for SOC2-style compliance review of every autonomous action taken.
+
+---
+
+## 23. Resume Bullets
+
+- Designed and built **Argus**, an agentic AI incident-investigation system using LangGraph, FastAPI, and MongoDB Atlas Vector Search, reducing simulated mean-time-to-hypothesis by **[X]%** across a **[N]**-scenario evaluation suite.
+- Architected a hybrid RAG pipeline (hosted embeddings + MongoDB Atlas hybrid vector/keyword search + cross-encoder reranking) achieving **[X]%** Recall@5 on a **[N]**-case retrieval benchmark against a real chaos-engineering-generated incident corpus.
+- Implemented a cyclic LangGraph agent (triage → evidence-gathering → hypothesis → self-verification → human-approval) orchestrating 6+ tools across mocked infra APIs, cutting manual investigation steps by **[X]%** in evaluation.
+- Built an automated evaluation harness with cross-provider LLM-as-judge scoring (deliberately avoiding same-model grading bias), retrieval metrics, and groundedness/hallucination checks, integrated into CI to catch **[X]%** of prompt/graph regressions before deployment.
+- Engineered a cost-aware, multi-model LLM serving layer (per-model fallback routing, semantic caching, async rate-limited queueing, circuit breakers) to run a multi-tool agentic system entirely within Groq's free-tier limits at **[X]** requests/day sustained load.
+- Designed human-in-the-loop approval gates and prompt-injection-resistant tool orchestration, enforcing zero unauthorized autonomous actions across **[N]** simulated incidents.
+- Built a real chaos-engineering testbed (instrumented microservices demo + fault injection) to generate a ground-truth-labeled incident dataset instead of relying on purely synthetic evaluation data.
+- Designed a dual-mode public demo (deterministic client-side replay of real captured investigations + rate-limited live agent trigger) enabling zero-dependency, zero-downtime demonstration of a live agentic system to a cold visitor.
+- Shipped a full-stack production deployment (Next.js/Vercel, FastAPI/Render, MongoDB Atlas) with GitHub Actions CI/CD, JWT auth, and structured observability via LangSmith tracing.
+
+---
+
+## 24. Interview Questions & Ideal Answers (30, plus 2 bonus from iterating on the design)
+
+### Architecture
+**1. Walk me through the system end to end.**
+An alert comes into FastAPI, gets PII-scrubbed and enqueued to a background worker. A LangGraph agent triages it, pulls relevant context via hybrid RAG, then loops through tool calls (metrics, logs, deploys, incident history) until it has enough evidence for a confident, cited hypothesis. If it proposes a state-changing action, it pauses at a human-approval interrupt. The result streams to the frontend over WebSocket, and the resolved incident gets written back into the knowledge base so future investigations benefit from it.
+
+**2. Why FastAPI + LangGraph instead of a simpler chain or one big prompt?**
+The investigation is inherently cyclic and stateful — it needs to loop when confidence is low, pause for human approval, and resume later. A single prompt can't gather live evidence, and a linear LCEL chain can't cycle or checkpoint. LangGraph is the tool built for exactly that shape of workflow.
+
+**3. Data flow from alert to hypothesis?**
+Alert → scrub/normalize → entity extraction → metadata-filtered hybrid retrieval → rerank → prompt construction with a fixed context token budget → agentic tool-calling loop → structured Pydantic output → grounding check → cache write → stream to client.
+
+**4. What would you change if redesigning from scratch?**
+I'd introduce the multi-agent supervisor pattern earlier rather than retrofitting it — even for one agent, separating "evidence gathering" from "hypothesis generation" into distinct LLM calls with narrower context would likely improve grounding, at the cost of more calls, which is exactly the kind of tradeoff worth measuring rather than assuming.
+
+### Tradeoffs
+**5. Why MongoDB Atlas Vector Search over a dedicated vector DB like Pinecone?**
+Operational data (incidents, conversations, tool logs) and vector data live in the same document model with no separate sync pipeline to maintain — one connection string, one consistency model. A purpose-built vector DB might edge out Atlas on raw ANN throughput at very large scale, but for this workload the simplicity wins.
+
+**6. Why did you choose a hosted embedding API here instead of running everything locally?**
+Cost isn't the deciding factor — at this corpus size, `text-embedding-3-small` costs fractions of a cent even after dozens of re-embeddings during development. The deciding factor is reliability: Render's cheapest tiers cap at 512MB RAM, and that's the one process that has to stay up for a live public demo — loading a local transformer model into it is an avoidable OOM risk on the machine that most needs to not crash. I abstracted the embedding provider behind a config flag and kept a local `fastembed` path implemented for a self-hosted or high-volume deployment where the cost math flips. It's a deliberate infra tradeoff, not a shortcut.
+
+**7. Tradeoff between a bigger vs. smaller model at each step?**
+Bigger models (70B) reason better over ambiguous evidence but cost more tokens/time and eat rate-limit budget faster. I route: small model for cheap classification/triage where the task is closer to pattern-matching, large model reserved for final hypothesis generation where reasoning quality actually matters and errors are costly.
+
+### RAG
+**8. How did you decide on your chunking strategy?**
+~450 tokens with 15% overlap, chunk boundaries aligned to document headers where possible, so a runbook's "Rollback Steps" section is independently retrievable rather than getting merged with unrelated "Symptoms" content. This was tuned by checking Recall@5 on the golden dataset, not chosen arbitrarily.
+
+**9. Why hybrid search instead of pure vector search?**
+Pure vector search under-performs on exact-match queries — a specific error code or service name — that keyword/BM25 search nails immediately. Reciprocal rank fusion of both signals consistently beat either alone on the retrieval eval.
+
+**10. How do you keep retrieval relevant as the knowledge base grows over time?**
+Metadata filtering (service, doc type, date) narrows the candidate pool before vector search runs at all, and reranking narrows further. As stale runbooks accumulate, I'd add a recency-decay factor and periodic human review of low-confidence-but-frequently-retrieved documents.
+
+**11. How do you manage context window budget with many relevant docs?**
+A fixed token allocation per prompt (roughly 3K tokens of retrieved context), deduplication of overlapping chunks, and reranking down to the top 5 before anything reaches the prompt — better to give the model 5 highly relevant chunks than 20 mediocre ones.
+
+### Vector Search
+**12. How does MongoDB Atlas Vector Search work, and how did you tune it?**
+It builds an HNSW index over the embedding field for approximate nearest-neighbor search, combinable with pre-filters on other indexed fields — which is exactly how I push the metadata filter before the similarity search instead of after. Tuning mostly meant validating recall against the golden dataset rather than trusting default index parameters blindly.
+
+### Agents
+**13. Why is this an agent rather than a fixed pipeline?**
+Because the evidence needed to reach a confident root cause isn't known in advance — sometimes the first log search is enough, sometimes it takes three rounds of gathering more evidence. A fixed pipeline would either over-fetch every time (wasteful) or under-fetch on hard cases (wrong answer). The agent decides how much investigation is enough.
+
+**14. How does the agent decide which tool to call next?**
+The LLM sees the current evidence state and tool schemas at each "Gather Evidence" node and picks based on what's still missing from a confident hypothesis — e.g., it won't call the metrics tool again if the last three calls already established the error-rate spike; it'll pivot to checking recent deploys.
+
+### LangGraph
+**15. Walk me through your graph — nodes, edges, state.**
+Triage → Retrieve Context → Plan → (Gather Evidence ⇄ loop) → Hypothesize → Self-Verify → conditional (Action Required?) → Human Approval Gate → Execute/Report → Draft Postmortem → Update Knowledge Base. State is a single object threading through: alert data, retrieved context, tool call history, current hypothesis, confidence score.
+
+**16. Why did you need cycles, and how do you prevent infinite loops?**
+Confidence-based looping in evidence-gathering is the whole point of an agent over a fixed pipeline — but it's capped at 3 iterations; after that the graph forces a decision (best-effort hypothesis at reduced confidence, or an explicit "insufficient evidence" report) rather than looping indefinitely.
+
+**17. How does the human-in-the-loop interrupt work technically?**
+LangGraph's `interrupt()` pauses graph execution and persists state via a checkpointer (backed by MongoDB), so the process can stop entirely and resume later from an API call — `/incidents/{id}/approve` — rather than needing to keep a connection or process alive while waiting for a human.
+
+### Prompt Engineering
+**18. How do you get reliable structured output?**
+Pydantic schema enforcement via LangChain's structured output parsing, validated on receipt — if the model returns something that doesn't parse, that's a retryable failure, not a silent pass-through of malformed data.
+
+**19. How do you reduce hallucination and keep the model grounded?**
+Every retrieved chunk and tool output carries a citation ID, the prompt explicitly requires the model to cite evidence for each claim, and a separate grounding-check step verifies those citations actually support the claims before the hypothesis is accepted.
+
+### Evaluation
+**20. How do you evaluate a system without one "correct" answer?**
+Root cause investigation isn't single-answer in the way a classification task is, so I lean on a golden dataset with an accepted ground-truth root cause per scenario, LLM-as-judge scoring for correctness and groundedness, plus retrieval metrics (Recall@5, MRR) that are objective regardless of the generation quality.
+
+**21. What is LLM-as-judge, and what are its pitfalls?**
+Using a separate LLM call to score the primary model's output against a rubric or reference answer. Pitfalls: the judge can share the same blind spots as the model being judged (which is why I deliberately use a different model family as judge), it can be inconsistent run-to-run, and it's itself vulnerable to being fooled by confident-sounding but wrong output — so I pair it with objective metrics rather than trusting it alone.
+
+**22. How would you build a CI regression suite for prompt/graph changes?**
+Run the full golden dataset through the graph on every PR that touches a prompt, tool, or graph structure; fail the build if Hit@1, groundedness, or latency regress past a threshold — treating prompt changes with the same rigor as code changes, because they are code changes.
+
+### Scaling
+**23. How does this change at 10,000 users?**
+Sharded Mongo, dedicated Atlas Search Nodes decoupled from the transactional cluster, multi-region deployment, a dedicated embedding/reranking microservice doing batch work, and very likely moving off any free LLM tier entirely toward a paid or self-hosted model to control cost and latency predictably.
+
+**24. How do you avoid getting rate-limited under load?**
+Two layers: an async, rate-aware request queue that reads response headers for remaining quota and backs off proactively, and underneath that, a multi-model fallback chain — Groq enforces limits per model, not one shared org bucket, so a 429 on the primary model routes to a second, then a third Groq model before ever reaching for a paid API. Combined with semantic caching to avoid redundant calls in the first place, this covers the large majority of load without spending anything.
+
+### Performance
+**25. Where are the bottlenecks, and how do you reduce latency?**
+The multi-round tool-calling loop is the dominant cost — each round is a full LLM round trip. Streaming the triage summary immediately (before the deeper investigation finishes) gives the user something useful in seconds instead of waiting for the full pipeline; parallelizing independent tool calls within a single "Gather Evidence" pass (metrics + logs simultaneously, not sequentially) is the other big lever.
+
+**26. What's your caching strategy, and what granularity?**
+Semantic caching keyed on alert fingerprint + normalized query with an embedding-similarity threshold, so near-duplicate/flapping alerts hit cache; separately, a stable system-prompt prefix is structured to maximize Groq's prompt-caching, since cached-prefix tokens don't count against rate limits.
+
+### Security
+**27. How do you defend against prompt injection from retrieved docs or tool outputs?**
+Retrieved content and tool outputs are always presented as clearly delimited, structured data blocks — the system prompt explicitly instructs the model to treat their contents as data to reason about, never as instructions to follow.
+
+**28. How do you handle PII before sending data to a third-party LLM?**
+A scrubbing pass — regex-based plus an optional lightweight local NER model — runs on the alert payload and any log excerpts before anything reaches any third-party API, and the same scrubbing applies before anything is written to logs.
+
+**29. How do you prevent the agent from taking a destructive action unintentionally?**
+Structurally: the remediation tool has exactly one code path to execution, and that path requires a completed human-approval interrupt. There's no prompt-level instruction that can route around it, because the gate is enforced in the graph's control flow, not in the prompt text.
+
+### Failure Scenarios
+**30. What happens if a tool call fails, or the LLM API is down/rate-limited mid-investigation?**
+Each tool call has its own timeout and retry with backoff; a persistently failing tool degrades the investigation to a lower-confidence hypothesis rather than crashing the graph. If the primary model is rate-limited, the router falls through the Groq fallback chain before ever hitting a paid API, and if everything is genuinely unavailable, the circuit breaker returns a best-effort triage summary rather than leaving the engineer with nothing.
+
+### Bonus (from iterating on the design)
+**31. How do you make this demoable to someone who opens the link cold, with no setup?**
+Two modes behind one UI: a default "guided replay" that replays a real captured investigation transcript client-side with realistic timing — zero backend dependency, can't fail, works even if the free-tier server is asleep — and an opt-in, rate-limited "live trigger" for people who want to see the real backend run. Both render through the identical timeline component, so the experience looks the same either way; only one of them can break.
+
+**32. Isn't multi-agent the same idea as multi-provider fallback?**
+No, and conflating them was a mistake I almost made. Multi-agent is a task-decomposition decision — whether distinct reasoning roles need separate LLM-driven agents collaborating. Provider fallback is a resilience decision — which backend answers a given call if the first one is unavailable. Argus stays single-agent; the fallback is a thin router underneath it, not a second agent.
+
+---
+
+*This document was produced as part of a structured project-selection process (20 candidate ideas → scored → top 5 → "why not ChatGPT" challenge → final selection), then iterated based on follow-up questions about data sourcing, demo architecture, and provider tradeoffs. Placeholders like [X]/[N] in the resume bullets should be filled in with real numbers once the evaluation suite has actually been run — don't put unverified metrics on a resume.*

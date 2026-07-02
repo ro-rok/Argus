@@ -1,0 +1,13 @@
+# Milestone 1 (notebook prototype) dependencies.
+# Backend-specific deps (fastapi, arq, etc.) get added in backend/requirements.txt
+# at Milestone 3 — see ROADMAP.md.
+
+python-dotenv
+pymongo
+langgraph
+langgraph-checkpoint-redis
+langchain
+langchain-groq
+langchain-openai
+numpy
+jupyterlab

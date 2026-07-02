@@ -1,0 +1,17 @@
+[project]
+name = "argus"
+version = "0.1.0"
+description = "AI incident response agent — Milestone 1 notebook prototype"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "python-dotenv",
+    "pymongo",
+    "langgraph",
+    "langgraph-checkpoint-redis",
+    "langchain",
+    "langchain-groq",
+    "langchain-openai",
+    "numpy",
+    "jupyterlab",
+]

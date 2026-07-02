@@ -1,0 +1,282 @@
+[
+  {
+    "incident_id": "INC-001",
+    "service": "checkout-service",
+    "root_cause_category": "deploy_regression",
+    "alert_text": "PagerDuty: checkout-service 5xx rate above threshold (12% over last 10 min) \u2014 service: checkout-service, env: production",
+    "symptoms": [
+      "5xx error rate on POST /checkout jumped from ~0.3% to ~12%",
+      "Errors concentrated on requests containing a promo_code field",
+      "Started ~14 minutes after the 09:40 UTC deploy of checkout-service v2.14.0",
+      "No corresponding spike in downstream payment-service or DB metrics"
+    ],
+    "ground_truth_root_cause": "The v2.14.0 deploy introduced a null-pointer bug in the discount-code validation path: requests carrying a promo_code that wasn't in the newly-refactored lookup cache threw an unhandled exception instead of falling back to 'no discount applied'.",
+    "relevant_runbook_section": "checkout-service: Deploy Rollback"
+  },
+  {
+    "incident_id": "INC-002",
+    "service": "payment-service",
+    "root_cause_category": "dependency_outage",
+    "alert_text": "PagerDuty: payment-service p95 latency on /charge above 8s (baseline ~400ms) \u2014 service: payment-service, env: production",
+    "symptoms": [
+      "p95 latency on POST /charge climbed from ~400ms to 8-12s",
+      "Timeout errors specifically on calls to the external PayFlow gateway client",
+      "payment-service's own CPU/memory/DB metrics are normal",
+      "Error rate correlates with a posted incident on PayFlow's public status page"
+    ],
+    "ground_truth_root_cause": "PayFlow (the external payment gateway) is experiencing a partial outage in the region payment-service routes to; the elevated latency and timeouts are entirely on PayFlow's side, not payment-service's.",
+    "relevant_runbook_section": "payment-service: Upstream Gateway Degradation"
+  },
+  {
+    "incident_id": "INC-003",
+    "service": "cart-service",
+    "root_cause_category": "resource_exhaustion",
+    "alert_text": "PagerDuty: cart-service error rate spike on GET /cart (18% 5xx) \u2014 service: cart-service, env: production",
+    "symptoms": [
+      "Errors are 'RedisConnectionError: connection pool exhausted'",
+      "Traffic to cart-service is 6x normal levels (flash sale event started 20 min ago)",
+      "cart-service pod count and CPU are within normal range \u2014 this isn't a compute problem",
+      "Redis instance itself reports healthy, low CPU"
+    ],
+    "ground_truth_root_cause": "cart-service's Redis connection pool is sized for normal traffic (max 20 connections per pod) and is being exhausted by the 6x traffic spike from the flash sale; Redis itself is fine, the client-side pool is the bottleneck.",
+    "relevant_runbook_section": "cart-service: Redis Connection Pool Exhaustion"
+  },
+  {
+    "incident_id": "INC-004",
+    "service": "shipping-service",
+    "root_cause_category": "config_drift",
+    "alert_text": "PagerDuty: shipping-service elevated timeout rate on rate-calculation calls \u2014 service: shipping-service, env: production",
+    "symptoms": [
+      "~30% of calls to the ShipRight carrier-rate API are timing out client-side",
+      "ShipRight's public status page shows no incidents",
+      "Timeout errors show a 500ms client timeout being hit consistently",
+      "A config change was deployed 25 minutes before symptoms started, bundled with an unrelated-looking logging-level change"
+    ],
+    "ground_truth_root_cause": "A config deploy 25 minutes ago accidentally lowered shipping-service's HTTP client timeout to the ShipRight API from 5000ms to 500ms (a typo in a config value), which is shorter than ShipRight's normal p95 response time under regular load.",
+    "relevant_runbook_section": "shipping-service: Config Timeout Regressions"
+  },
+  {
+    "incident_id": "INC-005",
+    "service": "product-catalog-service",
+    "root_cause_category": "cascading_failure",
+    "alert_text": "PagerDuty: multi-service latency spike \u2014 product-catalog-service, checkout-service, cart-service all above SLO \u2014 env: production",
+    "symptoms": [
+      "product-catalog-service's in-memory cache hit rate dropped to 0% roughly 10 minutes ago",
+      "product-catalog-service's DB connection pool is fully saturated",
+      "checkout-service and cart-service, which call product-catalog-service for pricing, are now also showing elevated latency",
+      "No recent deploy to product-catalog-service; a scheduled cache-eviction job appears to have run"
+    ],
+    "ground_truth_root_cause": "A scheduled cache-eviction job flushed product-catalog-service's entire in-memory cache at once instead of incrementally; the resulting flood of uncached DB queries (a thundering herd) exhausted the DB connection pool, and because checkout-service and cart-service both call product-catalog-service synchronously for pricing with no caching of their own, the slowdown cascaded to both.",
+    "relevant_runbook_section": "product-catalog-service: Cache Layer Failure / Thundering Herd"
+  },
+  {
+    "incident_id": "INC-006",
+    "service": "checkout-service",
+    "root_cause_category": "resource_exhaustion",
+    "alert_text": "PagerDuty: checkout-service DB connection errors \u2014 service: checkout-service, env: production",
+    "symptoms": [
+      "Errors: 'connection pool exhausted' from the orders DB client",
+      "Request volume to checkout-service is at a seasonal peak, roughly 4x normal",
+      "No autoscaling event triggered \u2014 checkout-service pod count unchanged for 6 hours",
+      "DB itself reports normal CPU/memory, just at max connection count"
+    ],
+    "ground_truth_root_cause": "checkout-service's DB connection pool size was never tuned for peak-season traffic and its horizontal pod autoscaler has no policy configured for this deployment, so pod count stayed flat under 4x load, exhausting the fixed-size connection pool per pod.",
+    "relevant_runbook_section": "checkout-service: DB Connection Pool Exhaustion"
+  },
+  {
+    "incident_id": "INC-007",
+    "service": "payment-service",
+    "root_cause_category": "config_drift",
+    "alert_text": "PagerDuty: payment-service decline rate spike (from ~2% to ~35%) \u2014 service: payment-service, env: production",
+    "symptoms": [
+      "Decline rate on /charge jumped from ~2% baseline to ~35%",
+      "No corresponding drop in PayFlow gateway health or status",
+      "A feature-flag change was pushed 8 minutes before symptoms started, described as 'fraud_check_v2 canary rollout'",
+      "Declined transactions are concentrated on a new stricter fraud-scoring rule"
+    ],
+    "ground_truth_root_cause": "The fraud_check_v2 feature flag was intended as a 5% canary rollout but a config error set the rollout percentage to 100%, applying a much stricter (and not yet tuned) fraud-scoring rule to all traffic instead of a small sample.",
+    "relevant_runbook_section": "payment-service: Fraud-Check Feature Flag Issues"
+  },
+  {
+    "incident_id": "INC-008",
+    "service": "cart-service",
+    "root_cause_category": "deploy_regression",
+    "alert_text": "Customer support escalation: multiple reports of incorrect item quantities in completed orders \u2014 service: cart-service, env: production",
+    "symptoms": [
+      "No 5xx errors or alerts fired automatically \u2014 discovered via customer support tickets",
+      "Affected orders all involve a guest cart that was merged into a logged-in account at checkout",
+      "Merged carts show item quantities reset to 1 regardless of original quantity",
+      "Correlates with the cart-service v3.2.0 deploy two days ago, which refactored cart-merge logic"
+    ],
+    "ground_truth_root_cause": "The v3.2.0 deploy refactored guest-to-user cart merging and introduced a serialization bug: the quantity field is dropped during merge and silently defaults to 1, which doesn't throw an error but produces incorrect order totals.",
+    "relevant_runbook_section": "cart-service: Cart Merge Serialization Bugs"
+  },
+  {
+    "incident_id": "INC-009",
+    "service": "shipping-service",
+    "root_cause_category": "dependency_outage",
+    "alert_text": "PagerDuty: shipping-service rate-calculation errors for a subset of requests \u2014 service: shipping-service, env: production",
+    "symptoms": [
+      "Roughly 15% of shipping-rate requests are timing out",
+      "Failures are concentrated on zip codes in the US-West region",
+      "ShipRight has posted a status-page incident for a regional API outage in US-West",
+      "Requests for other regions are unaffected"
+    ],
+    "ground_truth_root_cause": "ShipRight (the external carrier-rate API) has a partial regional outage affecting US-West; shipping-service has no fallback rate-estimation logic for when ShipRight is degraded, so those requests fail outright instead of degrading gracefully.",
+    "relevant_runbook_section": "shipping-service: Carrier API Timeout Handling"
+  },
+  {
+    "incident_id": "INC-010",
+    "service": "product-catalog-service",
+    "root_cause_category": "deploy_regression",
+    "alert_text": "PagerDuty: product-catalog-service deserialization error rate elevated \u2014 service: product-catalog-service, env: production",
+    "symptoms": [
+      "~8% of GET /products/{id} requests return a 500 with 'deserialization error: missing field variant_group_id'",
+      "Started immediately after the 11:15 UTC schema migration deploy",
+      "Affected products are all ones created before 2024 (legacy records missing the new field)",
+      "Newly-created products are unaffected"
+    ],
+    "ground_truth_root_cause": "The schema migration added a required variant_group_id field but didn't backfill it on legacy product records or add a backward-compatible default, so ~8% of older records fail deserialization.",
+    "relevant_runbook_section": "product-catalog-service: Schema Migration Compatibility"
+  },
+  {
+    "incident_id": "INC-011",
+    "service": "payment-service",
+    "root_cause_category": "resource_exhaustion",
+    "alert_text": "PagerDuty: payment-service outbound connection errors to PayFlow gateway \u2014 service: payment-service, env: production",
+    "symptoms": [
+      "Errors: 'connection pool exhausted' on the outbound HTTP client to PayFlow, not an inbound issue",
+      "PayFlow's own status page and latency metrics are normal",
+      "Connection count to PayFlow has been climbing steadily over the past 3 days, not spiking suddenly",
+      "A dependency upgrade of the HTTP client library was deployed 3 days ago"
+    ],
+    "ground_truth_root_cause": "The HTTP client library upgrade 3 days ago changed connection-reuse defaults, causing connections to PayFlow to not be released back to the pool properly \u2014 a slow leak that finally exhausted the pool after 3 days, not a sudden traffic or gateway issue.",
+    "relevant_runbook_section": "payment-service: Outbound Connection Pool Exhaustion"
+  },
+  {
+    "incident_id": "INC-012",
+    "service": "checkout-service",
+    "root_cause_category": "dependency_outage",
+    "alert_text": "PagerDuty: checkout-service latency and error rate both spiking \u2014 service: checkout-service, env: production",
+    "symptoms": [
+      "checkout-service p95 latency climbed to 30s+ before requests started failing outright",
+      "payment-service is fully unresponsive \u2014 its own health check is failing",
+      "checkout-service has no timeout or circuit breaker apparently engaging on its call to payment-service",
+      "A payment-service deploy 12 minutes ago appears to have failed to start correctly"
+    ],
+    "ground_truth_root_cause": "payment-service is down due to a failed deploy (crash-looping pods). checkout-service's circuit breaker on its synchronous call to payment-service did not engage as expected because its config wasn't reapplied after the last checkout-service deploy, so instead of failing fast, every checkout request hangs until it eventually times out, making the outage look far worse than it needs to.",
+    "relevant_runbook_section": "checkout-service: Payment Dependency Timeout Handling"
+  },
+  {
+    "incident_id": "INC-013",
+    "service": "cart-service",
+    "root_cause_category": "cascading_failure",
+    "alert_text": "PagerDuty: cart-service instance health checks failing, load balancer removing instances \u2014 service: cart-service, env: production",
+    "symptoms": [
+      "Thread pool utilization on cart-service pods at 100%",
+      "Traffic to POST /cart/add-item is 40x normal, from a narrow range of IPs",
+      "Health checks are failing because health-check requests are queued behind the flood of add-item requests, not because the service logic is broken",
+      "As instances get marked unhealthy and removed from the load balancer, remaining instances take on more load"
+    ],
+    "ground_truth_root_cause": "A bot/scraper is hammering POST /cart/add-item, exhausting cart-service's thread pool. Because health checks share the same thread pool as regular requests, they start failing too, and the load balancer's response (removing 'unhealthy' instances) concentrates load on fewer pods, creating a cascading failure \u2014 the root problem is the bot traffic, not a code or infra defect.",
+    "relevant_runbook_section": "cart-service: Bot Traffic / Thread Pool Exhaustion"
+  },
+  {
+    "incident_id": "INC-014",
+    "service": "shipping-service",
+    "root_cause_category": "resource_exhaustion",
+    "alert_text": "PagerDuty: shipping-service pods being OOM-killed repeatedly \u2014 service: shipping-service, env: production",
+    "symptoms": [
+      "Multiple shipping-service pods OOM-killed and restarted over the past 2 hours",
+      "Memory usage per pod climbs steadily from deploy/restart time until it hits the limit, then resets on restart",
+      "Started after the v1.9.0 deploy 18 hours ago, which added an in-memory rate-table cache",
+      "The new cache has no eviction policy or max-size limit"
+    ],
+    "ground_truth_root_cause": "The v1.9.0 deploy added an in-memory cache for carrier rate tables with no eviction policy or size limit; it grows unbounded as new rate combinations are looked up, eventually exhausting pod memory and triggering OOM kills roughly every few hours depending on traffic.",
+    "relevant_runbook_section": "shipping-service: Memory Leak / Unbounded Cache Growth"
+  },
+  {
+    "incident_id": "INC-015",
+    "service": "product-catalog-service",
+    "root_cause_category": "config_drift",
+    "alert_text": "Customer support escalation: product prices and images not updating after catalog changes \u2014 service: product-catalog-service, env: production",
+    "symptoms": [
+      "No errors or alerts fired \u2014 this is a staleness issue, not a failure",
+      "Catalog updates made in the admin tool are confirmed saved in the DB correctly",
+      "The public-facing product pages are still showing data from ~20 hours ago",
+      "A CDN config change was deployed yesterday, described as 'increase cache TTL for product images'"
+    ],
+    "ground_truth_root_cause": "Yesterday's CDN config change increased the cache-control max-age for product endpoints from 5 minutes to 24 hours, intending to only affect images, but the header change was applied at a path level that also covers the product-metadata JSON responses, so price/description updates are now stale for up to 24 hours instead of 5 minutes.",
+    "relevant_runbook_section": "product-catalog-service: CDN Cache Staleness"
+  },
+  {
+    "incident_id": "INC-016",
+    "service": "payment-service",
+    "root_cause_category": "cascading_failure",
+    "alert_text": "PagerDuty: payment-service and checkout-service both showing elevated latency, retry storm suspected \u2014 service: payment-service, env: production",
+    "symptoms": [
+      "payment-service p95 latency on /charge climbed from 400ms to 6s over 15 minutes",
+      "A specific DB query (fetching recent transaction history for fraud scoring) is now doing a full table scan",
+      "checkout-service's retry logic (3 retries on timeout) is roughly tripling the effective load on payment-service",
+      "An index on the transactions table was dropped as part of a 'cleanup' migration 40 minutes ago"
+    ],
+    "ground_truth_root_cause": "A migration 40 minutes ago dropped an index on the transactions table that a fraud-scoring query depended on, turning it into a full table scan; the resulting slow queries caused request queueing in payment-service, and checkout-service's retry-on-timeout logic amplified the load further, turning a single slow query into a broader cascading slowdown.",
+    "relevant_runbook_section": "payment-service: Database Query Performance"
+  },
+  {
+    "incident_id": "INC-017",
+    "service": "checkout-service",
+    "root_cause_category": "config_drift",
+    "alert_text": "PagerDuty: checkout-service error rate spike, concentrated on a subset of sessions \u2014 service: checkout-service, env: production",
+    "symptoms": [
+      "~50% of checkout sessions are hitting a 404 on a checkout-flow endpoint that should exist",
+      "The other ~50% of sessions are completing normally",
+      "An A/B test config was pushed 10 minutes ago labeled 'checkout-flow-v2-experiment'",
+      "The failing 404s are all routing to 'checkout-flow-legacy', a code path scheduled for removal 3 months ago and since deregistered"
+    ],
+    "ground_truth_root_cause": "The A/B test config pushed 10 minutes ago has a bug in its variant assignment: it's routing the 'control' group to 'checkout-flow-legacy' instead of the current production flow, and that legacy route was deregistered months ago when it was assumed dead, so those requests 404.",
+    "relevant_runbook_section": "checkout-service: A/B Test Config Issues"
+  },
+  {
+    "incident_id": "INC-018",
+    "service": "cart-service",
+    "root_cause_category": "dependency_outage",
+    "alert_text": "PagerDuty: cart-service error rate spike on price validation \u2014 service: cart-service, env: production",
+    "symptoms": [
+      "Errors: 'PriceValidationError: catalog service unavailable' on ~90% of add-to-cart requests",
+      "product-catalog-service is confirmed down (separate incident, deploy failure)",
+      "cart-service has a documented fallback (use last-known cached price) but it's throwing instead of falling back",
+      "The fallback code path was last modified 2 weeks ago"
+    ],
+    "ground_truth_root_cause": "product-catalog-service is down (a separate incident). cart-service is supposed to fall back to its last-known cached price when catalog is unreachable, but a change 2 weeks ago to the fallback logic introduced a bug where the cache-miss case (no cached price exists for that item) throws an unhandled exception instead of a graceful 'price unavailable' response, so the fallback itself is broken for a subset of items.",
+    "relevant_runbook_section": "cart-service: Product-Catalog Dependency Fallback"
+  },
+  {
+    "incident_id": "INC-019",
+    "service": "shipping-service",
+    "root_cause_category": "deploy_regression",
+    "alert_text": "Customer support escalation: international customers unable to complete checkout, address rejected \u2014 service: shipping-service, env: production",
+    "symptoms": [
+      "No alerts fired automatically \u2014 checkout 'succeeds' from an error-rate standpoint, but with a 400 on address validation for a subset of users",
+      "All affected reports are from customers with non-US addresses",
+      "Correlates with the v2.3.0 deploy of shipping-service two days ago, which updated address-validation logic",
+      "US addresses are validating correctly"
+    ],
+    "ground_truth_root_cause": "The v2.3.0 deploy updated the address-validation regex and introduced a bug that only matches US-style address formats (5-digit zip, 2-letter state code), rejecting valid international address formats as invalid.",
+    "relevant_runbook_section": "shipping-service: Address Validation Regressions"
+  },
+  {
+    "incident_id": "INC-020",
+    "service": "product-catalog-service",
+    "root_cause_category": "resource_exhaustion",
+    "alert_text": "PagerDuty: product-catalog-service latency elevated across all endpoints during peak traffic \u2014 service: product-catalog-service, env: production",
+    "symptoms": [
+      "CPU utilization on product-catalog-service pods at 95%+ during normal peak-traffic hours (previously ~40% at the same time of day)",
+      "Latency is elevated on all endpoints, not just search",
+      "Correlates with the rollout of a new 'smart search' feature 3 days ago",
+      "The new search feature does in-process fuzzy-matching on every request instead of using a search index"
+    ],
+    "ground_truth_root_cause": "The new 'smart search' feature deployed 3 days ago does expensive in-process fuzzy string matching against the full product catalog on every search request instead of using a proper search index; under normal peak traffic this is enough to exhaust available CPU and degrade latency on the whole service, not just the search endpoint.",
+    "relevant_runbook_section": "product-catalog-service: Search Feature CPU Exhaustion"
+  }
+]
