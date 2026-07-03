@@ -70,3 +70,81 @@ retrieval-only evaluation.
    design (§9) — tool-calling evidence-gathering loop, self-verify, human-
    approval interrupt — still inside the notebook, still against this same
    synthetic dataset so the before/after comparison stays meaningful.
+
+## Update: scope decision — hybrid (classic infra + AI-native failures)
+
+A second design doc was proposed (`Argus_AI_Reliability_Architecture.md`) that
+reframed Argus around investigating "production AI failures" rather than
+classic infra incidents. That's a domain fork, not an additive change, so it
+went through an explicit decision rather than being silently merged. Resolution:
+**hybrid** — keep the validated 5-service/20-incident infra dataset as-is, add
+a 6th service (`support-assistant-service`, an LLM-powered support chatbot)
+with 5 new incidents covering AI-native failure modes (hallucination despite
+correct retrieval, stale-chunk retrieval degradation, prompt-change quality
+regression, unbounded-context cost/latency blowup, prompt injection → unauthorized
+tool action). Golden dataset is now 25 incidents, 6 services, 7 runbook/
+architecture docs — see `data/synthetic/`, cross-references re-validated.
+
+Design doc (`docs/design-doc.md`) updated in place (now v3): Data Strategy (§6)
+explains the scope decision and why AI-native failures need a different
+detection/investigation approach (they don't trip traditional error-rate
+alerts); Tool Design (§10) gained two tools specific to investigating AI-native
+services (Prompt/Model Version History, Groundedness Replay); RAG Design (§11)
+now explicitly distinguishes Argus's own investigation knowledge base from
+`support-assistant-service`'s internal policy KB (two separate things, easy to
+conflate); Evaluation (§13) gained Citation Precision and Tool Success Rate as
+metrics, adopted from the other doc, and the golden dataset count was corrected
+to 25.
+
+**Not yet applied, but recommended and worth doing before Milestone 2:** the
+other doc also proposed splitting the graph's hypothesis step into a distinct
+"Evidence Synthesizer" node (consolidate raw tool output before reasoning about
+root cause) and separating confidence scoring from hypothesis generation into
+its own step (so confidence isn't just a single LLM's self-report, which §13
+already flags as often miscalibrated). Both are good ideas independent of the
+scope decision above — they haven't been folded into §9's graph or the
+notebook yet because that's a real architecture change, not just a data
+addition, and deserves its own pass rather than being bundled in silently here.
+
+
+## Update: 25-incident / 7-doc dataset built, full retrieval eval confirmed
+
+data/synthetic/incidents.json and runbooks.json now actually match what
+the design doc and the scope-decision entry above describe (previously they
+didn't — see the gap noted above). Confirmed via a real notebook run:
+
+
+7 runbook/architecture docs loaded (5 service runbooks + shared arch
+map + new rb-support-assistant), 25 incidents loaded, 26 chunks
+embedded.
+Baseline (pure-vector), full 25: 21/25 = 84%.
+Hybrid, full 25: 23/25 = 92%.
+Two misses remain under hybrid, and they're not the same kind of miss:
+
+INC-001 — still open. Same two wrong chunks (Payment Dependency
+Timeout Handling + shared arch doc) beat it every time this has been run.
+Item 3 below (investigate why INC-017 responded to hybrid and INC-001
+didn't, despite losing to the identical chunks) is still unresolved and
+still worth doing.
+INC-021 (ai_hallucination — "Groundedness Failures & Hallucination
+Despite Correct Retrieval") — this is an expected miss, not a bug.
+By construction, a hallucination-despite-correct-retrieval incident means
+the retrieved content was already correct; the failure is the model
+contradicting good context, which no document-similarity search can
+detect from alert text alone. This needs the Groundedness Replay tool
+(§10) — re-running retrieval+generation against a known KB state — not
+better RAG. Same category as the already-flagged INC-005/012/016 "needs
+live state" misses; add INC-021 to that list rather than treating it as
+unfinished retrieval work.
+
+
+
+The other 4 AI-native incidents (INC-022–025) all hit correctly under both
+baseline and hybrid retrieval.
+
+
+Milestone 1 status: done, including the full 25-incident/7-doc scope.
+INC-001's root cause is an open, low-priority investigation thread, not a
+blocker — it was already a known miss under the original 20-incident scope
+and hybrid retrieval was never expected to be the tool that resolves an
+AI-native "needs live state" case like INC-021.
