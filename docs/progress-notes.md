@@ -148,3 +148,93 @@ INC-001's root cause is an open, low-priority investigation thread, not a
 blocker — it was already a known miss under the original 20-incident scope
 and hybrid retrieval was never expected to be the tool that resolves an
 AI-native "needs live state" case like INC-021.
+
+## Update: Milestone 2.1 — architecture review + implementation (code written, NOT yet executed)
+
+A pre-Milestone-3 architecture review was run against the actual Milestone 2
+notebook (not just the design doc) via Explore/Plan subagents plus direct
+verification of load-bearing claims (confirmed live: `llm.with_structured_output`
+works against `llama-3.3-70b-versatile` via ChatGroq; confirmed by reading
+source: `retrieve_relevant_chunks_hybrid` discarded its fused-rank score before
+returning). The review validated the previously-deferred idea noted above
+(splitting hypothesis generation from confidence scoring) as correct but
+over-scoped as originally proposed — see the review's final recommendation:
+2 LLM nodes (Hypothesis Generator, Evidence Validator) + 3 free deterministic
+nodes (Confidence Scorer, Verify Recovery, and the Decision Policy routing
+function), not 4-5 new LLM-calling nodes.
+
+**Also surfaced during the review, reconfirmed live**: the M2 `action_required_node`'s
+"even at moderate confidence... propose it" language made it flip-flop
+non-deterministically on INC-002 (payment-service, vendor-side PayFlow
+outage) across two identical reruns — one run correctly declined an action,
+a later run of the *same code* proposed rolling back an unrelated SDK-bump
+deploy. This became the concrete motivating case for M2.1's `propose_action_node`,
+which requires an evidenced causal link, not just temporal proximity.
+
+**Operational finding, unrelated to the architecture itself**: the notebook
+file was silently overwritten by the editor's stale in-memory buffer at least
+twice during M2/M2.1 work — once losing ~20 cells entirely, once reverting a
+prompt fix and flipping a demo's recorded output. Anyone continuing this
+notebook should close/reload its editor tab before further tool-driven edits.
+
+**Implementation status: code complete, execution deferred by explicit user
+choice this session.** A new "Milestone 2.1" section was added to
+`notebooks/01_prototype_agent.ipynb` (14-node graph: `triage` → `retrieve_context`
+→ `plan_investigation` → `gather_evidence` [hypothesis-driven loop, in-node
+round cap, tool-call dedup, try/except per tool] → `hypothesis_generator` →
+`evidence_validator` → `confidence_scorer` [deterministic, zero LLM calls] →
+Decision Policy → `propose_action` → `define_recovery_criteria` →
+`human_approval` → `execute_report` → `verify_recovery` [deterministic] →
+`draft_postmortem` → `update_knowledge_base` [trust-gated]). Milestone 2's
+original 11-node graph (`full_graph`) and Milestone 1's cells are untouched,
+preserved as historical record. Pydantic schemas (`TriageResult`,
+`HypothesisResult` — no confidence field, `EvidenceValidationResult`,
+`ActionDecision`, `RecoveryCriteria`) replace `invoke_json` on the M2.1 path,
+with a bounded-retry (`invoke_structured`, max 2 attempts) and explicit
+degrade-to-safe-default behavior. A minimal `SIMULATED_INFRA_STATE` dict lets
+a mocked rollback actually change what `query_metrics` reports afterward, so
+`verify_recovery_node` has something real to check. An `INCIDENT_HISTORY` list
+now receives postmortems for any non-trusted `resolution_status`, instead of
+every investigation writing unconditionally into the live, retrievable
+`CHUNKS`.
+
+Static verification performed without running the notebook: re-read the file
+from disk after every edit (given the clobbering history above); confirmed
+the compiled graph's node/edge structure via `add_node`/`add_edge`/
+`add_conditional_edges` calls matches the approved 14-node design exactly,
+with no decorative `decision_policy_node`; hand-counted LLM calls per node
+from source and confirmed the arithmetic matches the architecture review's
+predictions for all four traced cases (7 / 11 / 12 / 14 calls for the
+easy / 2-round-action / 3-round-insufficient-evidence / 3-round-action
+cases, vs. the M2 graph's real 7/13/13/13).
+
+**Known gaps / judgment calls made without an explicit spec answer:**
+- `resolution_status` values `human_confirmed` and `human_corrected` are
+  defined in the state's `Literal` type but are not reachable by any node in
+  this notebook pass — there is no interactive UI step in a notebook for a
+  human to confirm-without-remediation or correct an RCA. Intentional, not an
+  oversight (matches the review's own framing: "not modeled by the graph
+  itself in M2.1").
+- The "sufficient evidence, no remediation needed" terminal path (e.g. an
+  INC-002-style conclusion) maps to `resolution_status = "verified_resolution"`
+  in `verify_recovery_node` — treating the Evidence Validator's own skeptical
+  sufficiency/groundedness check as the closest available proxy for
+  independent confirmation, since no approval interrupt fires on this path to
+  get real human sign-off. This wasn't explicitly specified and is worth
+  revisiting once a real approval UI exists at M3.
+- `RecoveryCriteria.comparison = "within_pct"` semantics were underspecified
+  (no baseline field to compute a percentage against); implemented as a ±20%
+  band around `threshold` as a placeholder — untested, since the LLM is
+  steered toward `"lte"`/`"gte"` for the incident types actually exercised.
+- `hypothesis_degraded`, `evidence_progress_possible`, and
+  `confidence_components` were added to `IncidentState` beyond the originally
+  specified field list, as necessary plumbing for safe-degradation handling,
+  the no-progress heuristic, and confidence observability — called out
+  explicitly in the notebook's own markdown rather than added silently.
+
+**Next action:** run the notebook top-to-bottom (`jupyter nbconvert --execute
+--inplace` or interactively) to actually populate outputs and confirm the
+five M2.1 test cells pass live (retrieval regression vs. the frozen snapshot,
+tool-call dedup, tool-failure handling, the INC-021 insufficient-evidence
+escalation, confidence bounds) before treating M2.1 as verified-complete.
+Milestone 3 (FastAPI scaffolding) has **not** been started.
