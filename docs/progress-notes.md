@@ -720,3 +720,54 @@ Remaining known limitations:
   per-model/key circuit breaker is still not implemented.
 - FastAPI TestClient still emits the Starlette deprecation warning about
   `httpx`.
+
+## Update: M4 async execution and MongoDB persistence implemented
+
+Replaced M3's request-path investigation execution with an M4 lifecycle:
+`POST /alerts/ingest` validates the alert, creates a queued incident, enqueues
+one ARQ job with stable job id `investigation:{incident_id}`, and returns
+`202 Accepted` with `incident_id` and `status` for polling. `GET /incidents`,
+`GET /incidents/{incident_id}`, and `POST /incidents/{incident_id}/approve`
+are preserved.
+
+MongoDB persistence is implemented behind the existing `IncidentRepository`
+abstraction using PyMongo's async `AsyncMongoClient`. FastAPI lifespan creates
+one Mongo client when `MONGODB_URI` is configured and closes it on shutdown.
+The `incidents` collection stores the required incident/API fields plus
+sanitized graph state. Indexes are created on `incident_id` (unique),
+`created_at`, `status`, and `service`. In-memory repository mode remains only
+for offline tests/local runs without `MONGODB_URI`.
+
+ARQ worker architecture: `backend/app/worker.py` creates its own Mongo
+repository during worker startup and delegates job execution to
+`InvestigationService.run_investigation()`. Worker failures are logged through
+the backend logger, persist `status = failed`, and store only a safe failure
+reason in API-facing fields. ARQ retry policy is bounded with `max_tries = 1`
+for M4.
+
+Checkpoint decision: because API process and ARQ worker process are separate,
+production M4 uses LangGraph's official Redis checkpointer
+(`langgraph-checkpoint-redis`) whenever `REDIS_URL` is configured. This makes
+the approval resume path process-safe without inventing a custom checkpoint
+format. Offline tests/local mode falls back to `InMemorySaver` and is not
+claimed production-safe across processes.
+
+Approval resume behavior: approval remains synchronous in M4 for smaller scope.
+It resumes the existing graph checkpoint/thread with `Command(resume=...)` and
+does not create a new investigation.
+
+Known limitations: MongoDB Atlas and Redis were not live-validated in this
+update; Atlas Vector Search/persistent semantic memory migration remain future
+milestones; no WebSockets/SSE were added; approval resume is not queued.
+
+Actual tests executed:
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+```
+
+Exact result:
+
+```
+17 passed, 1 skipped, 1 warning in 4.38s
+```

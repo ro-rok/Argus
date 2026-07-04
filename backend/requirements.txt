@@ -4,7 +4,10 @@ pytest
 httpx
 numpy
 python-dotenv
+pymongo
+arq
 langgraph
+langgraph-checkpoint-redis
 langchain
 langchain-groq
 langchain-openai

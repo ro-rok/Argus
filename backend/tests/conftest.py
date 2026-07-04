@@ -1,7 +1,10 @@
 import sys
+import os
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ["MONGODB_URI"] = ""
+os.environ["REDIS_URL"] = ""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,12 +15,25 @@ from app.agent.investigation import retrieval
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.tools import reset_simulated_infra_state
 from app.main import app
-from app.repositories.incidents import incident_repository
+from app.repositories.incidents import InMemoryIncidentRepository
+from app.services.jobs import NoopInvestigationQueue
+
+
+class FakeInvestigationQueue(NoopInvestigationQueue):
+    def __init__(self):
+        self.enqueued: list[str] = []
+
+    async def enqueue_investigation(self, incident_id: str) -> str:
+        self.enqueued.append(incident_id)
+        return f"investigation:{incident_id}"
 
 
 @pytest.fixture(autouse=True)
 def reset_state(monkeypatch):
-    incident_repository._records.clear()
+    repository = InMemoryIncidentRepository()
+    queue = FakeInvestigationQueue()
+    app.state.incident_repository = repository
+    app.state.investigation_queue = queue
     nodes.INCIDENT_HISTORY.clear()
     retrieval.POSTMORTEM_CHUNKS.clear()
     retrieval.get_chunk_vectors.cache_clear()
@@ -76,4 +92,17 @@ def reset_state(monkeypatch):
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    with TestClient(app) as test_client:
+        test_client.app.state.incident_repository = InMemoryIncidentRepository()
+        test_client.app.state.investigation_queue = FakeInvestigationQueue()
+        yield test_client
+
+
+@pytest.fixture
+def incident_repository():
+    return app.state.incident_repository
+
+
+@pytest.fixture
+def investigation_queue():
+    return app.state.investigation_queue

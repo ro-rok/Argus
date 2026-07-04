@@ -1,3 +1,5 @@
+import os
+
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
@@ -20,7 +22,24 @@ from app.agent.investigation.nodes import (
 from app.agent.investigation.routing import route_after_action_proposal, route_after_confidence, route_after_recovery_criteria
 from app.agent.investigation.state import IncidentState
 
-checkpointer = InMemorySaver()
+_checkpoint_context = None
+
+
+def build_checkpointer():
+    redis_url = os.getenv("REDIS_URL", "")
+    if not redis_url:
+        return InMemorySaver()
+
+    from langgraph.checkpoint.redis import RedisSaver
+
+    global _checkpoint_context
+    _checkpoint_context = RedisSaver.from_conn_string(redis_url)
+    saver = _checkpoint_context.__enter__()
+    saver.setup()
+    return saver
+
+
+checkpointer = build_checkpointer()
 
 APPROVED_NODES = [
     "triage",
