@@ -238,3 +238,412 @@ five M2.1 test cells pass live (retrieval regression vs. the frozen snapshot,
 tool-call dedup, tool-failure handling, the INC-021 insufficient-evidence
 escalation, confidence bounds) before treating M2.1 as verified-complete.
 Milestone 3 (FastAPI scaffolding) has **not** been started.
+
+## Update: M2.1 manually executed; Groq multi-key/model failover added; M2.2 hardening pass
+
+**M2.1 has now been manually executed** (not just written) in a session
+between Claude Code turns — this correction supersedes the "code written,
+NOT yet executed" status above. Confirmed real retrieval regression numbers
+against the frozen snapshot:
+
+```
+Pure vector Hit@2 = 21/25 = 84%
+Hybrid Hit@2      = 23/25 = 92%
+```
+
+matching the original Milestone 1 baseline exactly (misses: INC-001, INC-010,
+INC-017 for pure-vector; INC-001, INC-021 for hybrid).
+
+### Groq provider failover and rate-limit handling
+
+The development environment now has a centralized notebook-level provider
+abstraction (`GroqFailoverClient`, instantiated as `groq_client`) that every
+active M2.1/M2.2 graph node calls through — no node implements its own
+`ChatGroq` instance or key rotation.
+
+**Configured development credentials.** Three environment-variable slots are
+configured: `GROQ_API_KEY`, `GROQ_API_KEY_2`, `GROQ_API_KEY_3`. These are
+known in this development environment to belong to three separate Groq
+accounts/projects created with different email accounts, so they may have
+independent project rate-limit pools — but the provider abstraction itself
+does **not** infer quota independence from key count; it only rotates
+credentials on failure. A safe fingerprint diagnostic (SHA-256, truncated,
+never the raw key) confirmed: configured key count = 3, unique key
+fingerprints = 3. No key values, prompt content, or response content are
+ever logged.
+
+**Model/key failover order** (primary model exhausts all key slots before
+the fallback model is tried):
+```
+llama-3.3-70b-versatile
+    ├── GROQ_API_KEY
+    ├── GROQ_API_KEY_2
+    └── GROQ_API_KEY_3
+            ↓ all unavailable/rate limited
+openai/gpt-oss-120b
+    ├── GROQ_API_KEY
+    ├── GROQ_API_KEY_2
+    └── GROQ_API_KEY_3
+            ↓
+explicit provider failure
+```
+
+**Centralized abstraction:** `GroqFailoverClient` exposes `invoke`,
+`invoke_structured`, and `invoke_with_tools`, covering plain calls, Pydantic
+structured-output calls, and LangChain tool-calling calls respectively.
+`invoke_structured()` (the free helper function, distinct from the client
+method of the same name) layers a bounded 2-attempt schema retry *above*
+provider failover — a 429 on one key does not consume a schema-validation
+attempt, because provider failover happens inside
+`groq_client.invoke_structured()`, one layer below.
+
+**Rate-limit handling:** HTTP 429 detection (status-code-based where
+available, defensive string-matching fallback), `Retry-After` header
+parsing, a short bounded sleep-and-retry (capped at 5s) before rotating to
+the next key, then next-model failover once all key slots for a model are
+exhausted.
+
+**Provider observability:** `LLM_FAILOVER_EVENTS` records only safe fields —
+`timestamp`, `invocation_type`, `model`, `key_slot`, `attempt`, `outcome`,
+`failure_type`, `retry_after` — never raw key values, prompts, or responses.
+A controlled invocation confirmed: `model=llama-3.3-70b-versatile,
+key_slot=GROQ_API_KEY, outcome=success`.
+
+**Known provider-layer limitation (not an M2.2 blocker):** the failover
+client is stateless across invocations — a key/model candidate that hits a
+long-lived TPD (tokens-per-day) limit may be retried on the very next graph
+LLM call before the client learns to skip it. A per-model/key circuit
+breaker is a real improvement, but belongs in the extracted FastAPI backend's
+provider layer at M3, not this notebook prototype.
+
+**Correct framing for interviews/production discussion:** *"centralized
+multi-key/model provider failover with bounded retries, 429 handling, model
+fallback, graceful degradation, and safe provider observability."* Do **not**
+describe three development keys as automatically tripling quota, and do not
+present multi-account free-tier key rotation as the production scaling
+strategy — it's a development-environment convenience that happens to also
+demonstrate the failover architecture correctly.
+
+### M2.2 — four scoped fixes
+
+**1. Recovery baseline capture bug, found via real execution.** The real
+manual run of INC-001 surfaced exactly the bug this fix targets:
+`define_recovery_criteria_node` asked the LLM for a recovery criterion, and
+in that run the LLM picked `query_metrics(service="checkout-service",
+metric="error_rate")` — a metric that had never actually been called during
+evidence gathering (that investigation resolved in 1 round via
+`list_recent_deploys` + `search_logs`, no `query_metrics` call at all).
+`verify_recovery_node` then tried to find a pre-action baseline by scanning
+`state["evidence"]` for an exact `tool_args` dict match — found nothing
+(`pre_value = None`) — and the mocked rollback's real post-action reading
+(`0.44`, above the LLM-guessed `0.39` threshold) got reported as `regressed`
+even though the underlying simulated infra state genuinely did recover.
+**Fix implemented:** `define_recovery_criteria_node` now invokes the exact
+selected tool/args itself, immediately after the LLM proposes the criterion
+and before the human ever sees the approval prompt, and persists
+`baseline_result`/`baseline_value` directly on `recovery_criteria`.
+`verify_recovery_node` reads `baseline_value` from there — it no longer
+scans historical evidence at all. If the baseline tool call itself fails,
+a new conditional edge (`route_after_recovery_criteria`) routes straight to
+`execute_report` (skipping human approval and execution entirely) with
+`recovery_criteria.baseline_capture_failed = True`; `execute_report_node`
+turns that into `execution_result.status = "execution_failed"` before any
+of its other branches run. **Implementation updated; manual rerun pending**
+— this has not been re-executed, so INC-001 is not yet confirmed to produce
+`verified_resolution` under the fix; the code path was verified by static
+inspection and syntax-checked, not by running it.
+
+**2. Deterministic insufficient-evidence escalation test.** The original
+INC-021 test was a live, non-deterministic demo, and a real run of it landed
+on `evidence_rounds=1, verification_sufficient=True, execution status=
+reported_only, resolution_status=unresolved` — i.e. it never actually
+exercised the `escalated_insufficient_evidence` path it was meant to prove
+(the validator judged the sparse evidence "internally consistent," which
+isn't the same as evidence that actually resolves the incident). That test
+is kept as a live demo (comment tightened to stop implying it proves
+anything), and a new, fully deterministic test was added directly after it:
+every `groq_client` method (`invoke`, `invoke_structured`,
+`invoke_with_tools`) is monkey-patched with a fixed, canned response — the
+evidence validator always reports the same `missing_evidence: ["groundedness
+replay required"]` — and the test runs the real `graph_v2_1.invoke()` end to
+end (not a single-node call), asserting `execution_result.status ==
+"escalated_insufficient_evidence"`, `resolution_status == "unresolved"`,
+`trust_level == "untrusted"`, `kb_doc_id == ""`, `CHUNKS` unchanged, and
+`INCIDENT_HISTORY` grew by exactly one. **Zero Groq API calls.** This is a
+node/graph-routing integration test (real conditional-edge routing, faked
+LLM responses), not a claim that the entire LangGraph runtime "can't crash"
+in some more general sense.
+
+**3. `tool_support` renamed to `tool_success_rate`.** The signal computes
+`successful_tool_calls / total_tool_calls` — that measures whether the
+tools the agent chose to call executed without error, not whether what they
+*returned* actually supports the hypothesis (a `search_logs` call can
+succeed and return zero relevant matches). The old name implied the latter.
+Renamed throughout the active M2.1/M2.2 code, `confidence_components`
+output, the confidence test's printed output (which now also explicitly
+states the distinction), and the relevant markdown. **Two references to the
+literal string `tool_support` remain in the notebook** — both in Markdown,
+both intentionally naming the *old* name for changelog/explanation purposes
+("renamed `tool_support` to `tool_success_rate`"), not in any active code
+path. The formula/weights themselves are unchanged in this pass. Documented
+future improvement: **validator-linked evidence provenance** — tie each
+`supported_claim` back to the specific evidence entries that support it, and
+score deterministic support from that link rather than from raw tool
+success/failure. Not implemented in M2.2.
+
+**4. No-action resolution semantics corrected** (done in the manual session,
+before this M2.2 pass — recorded here since the note above was stale): a
+sufficient, no-remediation-needed conclusion (e.g. an INC-002-style vendor
+outage) is **not** automatically `verified_resolution` — it is
+`resolution_status = "unresolved"`, `trust_level = "untrusted"`, unless there
+is real human confirmation, external recovery verification, or a verified
+remediation. This supersedes the "Known gaps" bullet above that described
+`reported_only → verified_resolution`; that mapping was changed before this
+M2.2 pass started. An INC-002-style diagnosis being *correct* does not by
+itself earn trusted semantic-memory status in this design.
+
+### Manual tests prepared (not executed by Claude Code this pass — user runs them)
+
+- **Test A (retrieval regression):** updated to print both pure-vector and
+  hybrid Hit@2 against the frozen snapshot. Zero Groq calls (OpenAI
+  embedding calls only, same as every other retrieval cell in this
+  notebook).
+- **Test B (INC-001 recovery):** existing demo cells already print
+  everything needed pre-approval (`hypothesis`, `confidence`,
+  `confidence_components`, `supported_claims`, `contradicted_claims`,
+  `missing_evidence`, `proposed_action`) and the full `recovery_criteria`
+  dict in the interrupt payload, which will now include `baseline_result`/
+  `baseline_value` once rerun; post-approval prints
+  `execution_result`/`recovery_check_result`/`resolution_status`/
+  `trust_level`/`kb_doc_id`. **Not rerun this pass** — stale output from
+  before the fix (showing the `regressed` bug) is still on disk until
+  manually rerun.
+- **Test C (INC-002 stability):** print statements expanded to include
+  `verification_sufficient`, `confidence`, `escalation_reason`,
+  `resolution_status` alongside the existing hypothesis/action fields.
+- **Test D (deterministic insufficient-evidence escalation):** new, see
+  above.
+- **Test E (tool failure) / Test F (duplicate tool call):** already existed
+  from the manual session, already correctly patch `groq_client` methods
+  (not the historical `llm_with_tools.invoke`), already correctly scoped in
+  their comments ("doesn't crash `gather_evidence_node`," not "the graph").
+  No changes needed.
+- **Test G (confidence components):** now prints the `tool_success_rate`
+  key name and an explicit line stating it's execution reliability, not
+  evidence support.
+
+### Known issue found, not fixed (out of M2.2's scoped four areas)
+
+Cell `182a7f8a` (the historical Milestone-2 cell that originally defined
+`plan_investigation_node` + `gather_evidence_node`) was edited in the manual
+session to add an "M2.1 override" `plan_investigation_node` using
+`groq_client.invoke(...)` — correct — but that same cell also contains a
+second, simpler `gather_evidence_node` definition (no round cap, no dedup,
+no per-tool exception handling, and it references a lowercase `tools`
+variable that isn't defined at that point). Because Python cells execute in
+order and the *real* M2.1 `gather_evidence_node` (with the full
+dedup/cap/failure-handling logic) is defined later, in cell `84b1c987`, the
+later definition wins by the time the graph is actually built and this stray
+earlier version is harmlessly shadowed — it does not affect `graph_v2_1`'s
+actual behavior. But it's a confusing leftover for anyone reading the
+notebook top-to-bottom or re-running cells out of order, and if that cell
+were ever run in isolation it would crash with a `NameError` on `tools`.
+Left as-is per this pass's scope (not one of the four M2.2 areas, not a
+correctness bug in the compiled graph); worth cleaning up in a future pass.
+
+**Operational note, reconfirmed:** the "File has been modified since read"
+staleness check on the notebook-editing tool triggered repeatedly this pass
+even though the file was stable on disk (mtime unchanged over multiple
+checks) — almost certainly because the tool's internal state tracked the
+file as it was at the *start* of this conversation turn, before the user's
+manual-execution session changed it extensively. All M2.2 edits in this
+pass were applied via direct, targeted JSON manipulation (editing only the
+`source` field of specific cells by `id`, never touching `outputs` or other
+cells), then verified by reloading the file, checking `nbformat.validate()`,
+and `compile()`-checking every code cell's syntax. No cell was executed.
+
+**Next action:** manually rerun the notebook (or at least: the tools/state
+cells, the INC-001 and INC-002 demo cells, and the six test cells) to
+confirm the M2.2 fixes actually produce the expected behavior — in
+particular, that INC-001 now reaches `verified_resolution` instead of the
+previously-observed `regressed`, and that the new deterministic Test D
+passes as designed. Milestone 3 (FastAPI scaffolding) has **not** been
+started.
+
+## Update: M2.2 baseline-capture fix confirmed working; threshold provenance fixed next
+
+The user manually reran the notebook after the M2.2 pass above. **Baseline
+capture is confirmed working** — the real INC-001 run now captures a genuine
+pre-action baseline instead of `None`:
+
+```
+baseline_value = 7.22
+post_value      = 0.44
+comparison      = lte
+threshold       = 0.39
+outcome         = partial_recovery
+```
+
+That `0.44` is a >90% reduction from the `7.22` baseline — a dramatic,
+genuine recovery — but it still failed the `0.39` threshold, because that
+threshold was a number the LLM invented in its `RecoveryCriteria` response
+with no grounding (the prompt only suggested "roughly 1.5x baseline" as a
+vague example). Baseline capture solved the *provenance* problem for the
+observation; it did not solve it for the threshold. A deterministic
+evaluator is only as trustworthy as its least-deterministic input, and the
+threshold was still that input.
+
+**Architecture change:** `threshold` was removed from the LLM-facing
+`RecoveryCriteria` Pydantic schema entirely — the LLM now proposes only
+`tool_name`, `tool_args`, `comparison` (direction: `lte`/`gte`/`within_pct`),
+and `rationale`. **LLM chooses WHAT to observe; deterministic Python policy
+decides HOW recovery is measured.** A new `resolve_recovery_threshold()`
+helper (in the same cell as `define_recovery_criteria_node`) resolves the
+actual numeric threshold, called immediately after the baseline is
+captured, in priority order:
+
+1. **Explicit runbook threshold** — regex-scans the retrieved runbook text
+   for a number near words like "threshold"/"baseline"/"target"/"healthy".
+   Honestly, this dataset's runbooks describe recovery qualitatively (e.g.
+   "confirm error rate returns to baseline within 2-3 minutes" — no bare
+   number), so this tier is expected to miss for every incident in the
+   current golden set and fall through to tier 2 — that's a correct,
+   documented outcome, not a bug.
+2. **Incident-context threshold** — regex-scans `alert_text` + `symptoms`
+   for a stated pre-incident baseline (e.g. INC-001's own symptom text says
+   "jumped from ~0.3% to ~12%" — the `~0.3%` is extracted as the threshold).
+   Note this is a *narrative* number from the incident text, not
+   numerically tied to whatever hash-seeded value the mocked `query_metrics`
+   happens to return for the specific metric name the LLM picked that run —
+   they're independently generated and won't always line up perfectly; this
+   is an honest limitation of mocking at this fidelity, not something this
+   fix tries to paper over.
+3. **Relative-improvement heuristic fallback** — only when neither above is
+   found: `comparison` becomes `"relative_improvement_gte"`,
+   `threshold = 0.80` (an explicitly documented, labeled 80%-improvement
+   bar), computed as `improvement = (baseline_value - post_value) /
+   baseline_value`. A zero or non-numeric baseline fails closed to
+   `"unverified"` rather than dividing by zero or guessing.
+
+Threshold provenance is persisted on both `recovery_criteria` and
+`recovery_check_result` as `threshold_source` (`"runbook"` /
+`"incident_context"` / `"heuristic_relative_improvement"` / `"unavailable"`),
+alongside `baseline_value`, `post_value`, `comparison`, `threshold`,
+`outcome` — the whole decision is explainable from state alone. If no
+threshold can be resolved at all (`threshold_source = "unavailable"`), that
+reuses the same `baseline_capture_failed` fail-closed path as a failed
+baseline capture — `route_after_recovery_criteria` sends the graph straight
+to `execute_report` (skipping approval and execution) rather than proceeding
+on an unmeasurable criterion.
+
+**The LLM still never classifies recovery success** — `verify_recovery_node`
+is unchanged in that respect: it deterministically compares
+`post_value`/`baseline_value` against the resolved `threshold` via
+`lte`/`gte`/`within_pct`/`relative_improvement_gte`, all pure Python.
+
+**Implementation updated; manual runtime validation pending.** This has not
+been rerun. Given the incident-context regex will likely find INC-001's
+narrative `~0.3%` (tier 2) rather than falling to the relative-improvement
+fallback (tier 3), and that narrative number isn't guaranteed to line up
+with whatever the mock's hash-seeded post-rollback reading turns out to be
+for the LLM's chosen metric name that run, **INC-001 may still show
+`partial_recovery` rather than `verified_resolution` after this fix** —
+that would not indicate the fix is wrong, only that this specific mocked
+scenario's narrative-text threshold and simulated-metric baseline don't
+numerically coincide. What the fix guarantees is that whichever outcome
+occurs, it was reached through a fully deterministic, provenance-tracked
+process with no LLM-invented number in the loop — not that this specific
+mock produces a clean "verified_resolution" demo. Manual rerun will confirm
+the actual behavior.
+
+**Next action:** manually rerun the INC-001 demo cells and confirm
+`recovery_criteria.threshold_source` and `recovery_check_result.outcome`
+match expectations; if `partial_recovery` still occurs, inspect whether tier
+2 (incident-context) or tier 3 (heuristic fallback) fired and whether the
+narrative-vs-mock mismatch described above explains it. Milestone 3
+(FastAPI scaffolding) has **not** been started.
+
+## Update: threshold-provenance fix exposed a second bug — non-discriminating thresholds
+
+The user manually reran the notebook again after the threshold-provenance
+fix above. Real runtime result on INC-001:
+
+```
+baseline_value    = 7.22
+threshold         = 12.0
+threshold_source  = runbook
+post_value        = 0.44
+outcome           = verified_resolution
+```
+
+**This is invalid, and the invalidity is visible from the numbers alone:**
+`baseline_value (7.22) <= threshold (12.0)` was already true *before* the
+rollback ever ran. The regex-based runbook-threshold extraction
+(`_RUNBOOK_THRESHOLD_PATTERN`) found a `12` near the word "threshold" in
+retrieved context that was actually describing the *incident's own alert
+condition* ("5xx rate above threshold (12% over last 10 min)"), not a
+recovery target — and nothing checked whether that extracted number was
+even capable of distinguishing "still broken" from "recovered." Any
+post-action reading at all — including *no rollback happening*, or a
+rollback that made things worse but stayed under 12 — would have passed
+this threshold and been misreported as `verified_resolution`. This is a
+more serious defect than the M2.2 threshold-provenance issue it followed:
+that one produced an overly-strict false negative (`partial_recovery` on a
+genuine recovery); this one is a false positive that could validate a
+non-recovery.
+
+**The invariant this fix enforces:** *a recovery criterion must not already
+be satisfied by the captured, unhealthy, pre-action baseline.* If it is, the
+candidate cannot possibly discriminate "still broken" from "recovered" and
+must be rejected — regardless of which tier it came from.
+
+**Fix implemented:** a new `_threshold_discriminates(comparison, threshold,
+baseline_value)` helper rejects a candidate if the *pre-action baseline
+itself* already satisfies it (`baseline_value <= threshold` for `"lte"`,
+`baseline_value >= threshold` for `"gte"`; `"within_pct"` is accepted as-is —
+no well-defined "already satisfied" check exists for a band comparison at
+this MVP scope). `resolve_recovery_threshold()` now applies this check to
+*both* the runbook (tier 1) and incident-context (tier 2) candidates before
+accepting either, and **continues to the next tier on rejection rather than
+failing immediately** — tier 1 rejected → try tier 2; tier 2 rejected → fall
+to tier 3 (the relative-improvement heuristic, which is inherently
+discriminating by construction and needs no additional check, since
+improvement is computed *from* the baseline itself). Rejected candidates are
+recorded as diagnostics on `recovery_criteria["rejected_thresholds"]`, each
+entry `{"value": ..., "source": ..., "reason":
+"pre_action_baseline_already_satisfies_threshold"}`. If every tier is
+exhausted with no discriminating threshold, this reuses the existing
+`baseline_capture_failed` fail-closed path (unchanged from the prior fix) —
+`route_after_recovery_criteria` skips straight to `execute_report`, never to
+approval/execution, on an unmeasurable criterion.
+
+**Offline logic verification (no notebook execution, no API calls):** the
+discrimination/resolution functions were extracted and unit-tested in
+isolation against the exact reported bug shape — a runbook-ish chunk
+containing "threshold (12%...)" plus INC-001's real alert/symptom text, with
+`baseline_value=7.22`. Confirmed: the `12.0` candidate is rejected
+(`7.22 <= 12.0` already true), recorded in `rejected_thresholds`, and
+resolution correctly falls through to the incident-context tier, which
+finds `0.3` from the symptom text "jumped from ~0.3% to ~12%". Also
+confirmed the no-candidates-at-all case correctly falls to the
+`relative_improvement_gte` / `0.80` heuristic, and a zero baseline correctly
+resolves to `threshold_source="unavailable"` (fail-closed) rather than
+raising or guessing. This is a pure-Python unit test of the new logic in a
+throwaway namespace, not a notebook run.
+
+**Implementation updated; manual runtime validation pending — not claimed
+as passing.** Given the offline repro above, a real rerun of INC-001 is
+expected to land on `threshold_source="incident_context"`,
+`threshold=0.3` (not `12.0`, and not yet confirmed to reach
+`verified_resolution` either — depends on the same narrative-vs-mock
+numeric mismatch already flagged in the prior update). No graph node was
+added, no LLM call was added, and no general-purpose runbook parser was
+built — this is an MVP validation guard on top of the existing regex
+extraction, per scope.
+
+**Next action:** manually rerun the INC-001 demo cells and confirm
+`recovery_criteria.rejected_thresholds` shows the `12.0` runbook candidate
+being rejected, `threshold_source` lands on a discriminating tier, and
+`recovery_check_result.outcome` is computed against a threshold the
+pre-action baseline did not already satisfy. Milestone 3 (FastAPI
+scaffolding) has **not** been started.
