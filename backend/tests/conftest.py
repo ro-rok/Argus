@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
 from app.agent.investigation import nodes
+from app.agent.investigation import retrieval
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.tools import reset_simulated_infra_state
 from app.main import app
@@ -17,6 +18,9 @@ from app.repositories.incidents import incident_repository
 @pytest.fixture(autouse=True)
 def reset_state(monkeypatch):
     incident_repository._records.clear()
+    nodes.INCIDENT_HISTORY.clear()
+    retrieval.POSTMORTEM_CHUNKS.clear()
+    retrieval.get_chunk_vectors.cache_clear()
     reset_simulated_infra_state()
 
     def fake_invoke(messages):

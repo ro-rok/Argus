@@ -664,3 +664,59 @@ Actual test result:
 .\.venv\Scripts\python.exe -m pytest backend/tests -q
 2 passed, 1 warning in 0.15s
 ```
+
+## Update: M3 extraction parity / backend hardening pass
+
+Extraction regressions found:
+- Retrieval parity regressed: backend retrieval had been replaced with lexical
+  overlap, losing the final M2.2 vector + keyword reciprocal-rank-fusion
+  implementation and its validated score semantics.
+- Groq provider parity regressed: backend provider had only simple rotation and
+  was missing M2.2's bounded 429 retry, `Retry-After` parsing, capped sleep,
+  model fallback semantics, transient retry, typed failure classification, and
+  safe failover event fields.
+- Mock tool parity regressed: backend `search_logs` only returned one log line
+  per template instead of the final notebook's full mocked line sets.
+- Trust-gated memory write-back was incomplete: trusted resolutions produced a
+  `kb_doc_id` but did not add a trusted postmortem chunk back into retrievable
+  memory.
+
+Fixes made:
+- Restored the final M2.2 hybrid retrieval implementation using
+  `OpenAIEmbeddings(text-embedding-3-small)`, cosine similarity, keyword score,
+  fused rank, service/shared filtering, and normalized fused-rank `score`.
+- Restored the M2.2 Groq failover behavior: `GROQ_API_KEY` →
+  `GROQ_API_KEY_2` → `GROQ_API_KEY_3`, primary model
+  `llama-3.3-70b-versatile` before fallback `openai/gpt-oss-120b`, bounded
+  429 retry using `Retry-After`, capped sleep, transient retry, and safe
+  observability fields only.
+- Restored full mocked log templates and added trusted postmortem chunks to
+  backend retrieval memory while keeping M3's in-memory scope.
+- Added deterministic backend parity tests for graph topology, retrieval
+  regression, duplicate tool-call skipping, tool-failure recording,
+  insufficient-evidence escalation, confidence bounds/components, recovery
+  threshold discrimination, trust-gated memory writes, approval resume, and
+  Groq failover behavior using mocks only.
+
+Actual retrieval result:
+
+```
+Hybrid Hit@2 = 23/25
+Misses: INC-001, INC-021
+```
+
+Actual test result:
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+12 passed, 1 warning in 25.10s
+```
+
+Remaining known limitations:
+- Retrieval parity uses live OpenAI embeddings, matching the notebook; backend
+  tests do not call Groq, but the retrieval regression does require a configured
+  `OPENAI_API_KEY` and network access.
+- The Groq provider remains stateless across invocations; the deferred
+  per-model/key circuit breaker is still not implemented.
+- FastAPI TestClient still emits the Starlette deprecation warning about
+  `httpx`.

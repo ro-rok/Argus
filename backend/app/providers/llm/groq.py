@@ -1,64 +1,197 @@
 import os
 import time
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import datetime, timezone
 
 from langchain_groq import ChatGroq
 
 
+PRIMARY_MODEL = "llama-3.3-70b-versatile"
+FALLBACK_MODEL = "openai/gpt-oss-120b"
 GROQ_KEY_SLOTS = ("GROQ_API_KEY", "GROQ_API_KEY_2", "GROQ_API_KEY_3")
+MAX_RATE_LIMIT_SLEEP_SECONDS = 5
+TRANSIENT_RETRY_SECONDS = 1
 LLM_FAILOVER_EVENTS: list[dict] = []
 
 
 def get_configured_groq_keys() -> list[tuple[str, str]]:
-    return [(slot, os.getenv(slot, "").strip()) for slot in GROQ_KEY_SLOTS if os.getenv(slot, "").strip()]
+    configured = []
+    for slot in GROQ_KEY_SLOTS:
+        value = os.getenv(slot, "").strip()
+        if value:
+            configured.append((slot, value))
+    if not configured:
+        raise RuntimeError("No Groq API keys configured. Expected one of: " + ", ".join(GROQ_KEY_SLOTS))
+    return configured
 
 
-def _status(error: Exception) -> int | None:
+def _http_status_from_error(error: Exception) -> int | None:
     if isinstance(getattr(error, "status_code", None), int):
         return error.status_code
     response = getattr(error, "response", None)
-    return getattr(response, "status_code", None)
+    if response is not None and isinstance(getattr(response, "status_code", None), int):
+        return response.status_code
+    return None
 
 
-def _is_rate_limit(error: Exception) -> bool:
-    return _status(error) == 429 or "rate limit" in str(error).lower() or "429" in str(error)
+def is_rate_limit_error(error: Exception) -> bool:
+    status_code = _http_status_from_error(error)
+    if status_code == 429:
+        return True
+    error_name = type(error).__name__.lower()
+    if "ratelimit" in error_name or "rate_limit" in error_name:
+        return True
+    message = str(error).lower()
+    return (
+        "rate limit" in message
+        or "rate_limit" in message
+        or "too many requests" in message
+        or "status code: 429" in message
+        or "error code: 429" in message
+    )
 
 
-def _event(invocation_type: str, model: str, key_slot: str, outcome: str):
+def is_auth_error(error: Exception) -> bool:
+    status_code = _http_status_from_error(error)
+    if status_code in (401, 403):
+        return True
+    error_name = type(error).__name__.lower()
+    return "authentication" in error_name or "permission" in error_name
+
+
+def is_invalid_request_error(error: Exception) -> bool:
+    return _http_status_from_error(error) in (400, 404, 405, 422)
+
+
+def is_model_error(error: Exception) -> bool:
+    status_code = _http_status_from_error(error)
+    message = str(error).lower()
+    return (
+        status_code == 404
+        or "model_not_found" in message
+        or "model not found" in message
+        or "model unavailable" in message
+        or "decommissioned" in message
+    )
+
+
+def _retry_after_seconds(error: Exception) -> float | None:
+    response = getattr(error, "response", None)
+    headers = getattr(response, "headers", None) if response is not None else None
+    if not headers:
+        return None
+    retry_after = headers.get("retry-after")
+    if retry_after is None:
+        return None
+    try:
+        return float(retry_after)
+    except (TypeError, ValueError):
+        return None
+
+
+def _record_failover_event(
+    *,
+    invocation_type: str,
+    model: str,
+    key_slot: str,
+    attempt: int,
+    outcome: str,
+    failure_type: str | None = None,
+    retry_after: float | None = None,
+):
     LLM_FAILOVER_EVENTS.append({
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "invocation_type": invocation_type,
         "model": model,
         "key_slot": key_slot,
+        "attempt": attempt,
         "outcome": outcome,
+        "failure_type": failure_type,
+        "retry_after": retry_after,
     })
 
 
 class GroqFailoverClient:
-    def __init__(self, primary_model: str = "llama-3.3-70b-versatile", fallback_model: str = "openai/gpt-oss-120b", temperature: float = 0):
+    def __init__(self, primary_model: str = PRIMARY_MODEL, fallback_model: str = FALLBACK_MODEL, temperature: float = 0):
         self.models = (primary_model, fallback_model)
         self.temperature = temperature
 
     def _build(self, model: str, api_key: str) -> ChatGroq:
         return ChatGroq(model=model, temperature=self.temperature, api_key=api_key)
 
-    def _invoke(self, invocation_type: str, fn: Callable):
-        keys = get_configured_groq_keys()
-        if not keys:
-            raise RuntimeError("No Groq API keys configured.")
+    def _invoke_candidate(self, *, model: str, key_slot: str, api_key: str, invocation_type: str, invoke_fn: Callable):
+        transient_attempt = 0
+        rate_limit_retry_used = False
+        while True:
+            attempt = transient_attempt + 1
+            try:
+                result = invoke_fn(self._build(model, api_key))
+                _record_failover_event(invocation_type=invocation_type, model=model, key_slot=key_slot, attempt=attempt, outcome="success")
+                return result
+            except Exception as error:
+                retry_after = _retry_after_seconds(error)
+
+                if is_rate_limit_error(error):
+                    _record_failover_event(
+                        invocation_type=invocation_type,
+                        model=model,
+                        key_slot=key_slot,
+                        attempt=attempt,
+                        outcome="rate_limited",
+                        failure_type="rate_limit",
+                        retry_after=retry_after,
+                    )
+                    if not rate_limit_retry_used and retry_after is not None and retry_after <= MAX_RATE_LIMIT_SLEEP_SECONDS:
+                        rate_limit_retry_used = True
+                        time.sleep(retry_after)
+                        continue
+                    raise
+
+                if is_auth_error(error):
+                    _record_failover_event(invocation_type=invocation_type, model=model, key_slot=key_slot, attempt=attempt, outcome="auth_failed", failure_type="authentication")
+                    raise
+
+                if is_invalid_request_error(error) and not is_model_error(error):
+                    _record_failover_event(invocation_type=invocation_type, model=model, key_slot=key_slot, attempt=attempt, outcome="invalid_request", failure_type="invalid_request")
+                    raise RuntimeError(f"Invalid LLM request for {invocation_type}; credential rotation will not fix this request.") from error
+
+                if is_model_error(error):
+                    _record_failover_event(invocation_type=invocation_type, model=model, key_slot=key_slot, attempt=attempt, outcome="model_failed", failure_type="model")
+                    raise
+
+                _record_failover_event(invocation_type=invocation_type, model=model, key_slot=key_slot, attempt=attempt, outcome="transient_failed", failure_type="transient")
+                if transient_attempt == 0:
+                    transient_attempt += 1
+                    time.sleep(TRANSIENT_RETRY_SECONDS)
+                    continue
+                raise
+
+    def _invoke(self, invocation_type: str, invoke_fn: Callable):
+        configured_keys = get_configured_groq_keys()
         last_error = None
         for model in self.models:
-            for key_slot, api_key in keys:
+            model_unavailable = False
+            for key_slot, api_key in configured_keys:
+                if model_unavailable:
+                    break
                 try:
-                    result = fn(self._build(model, api_key))
-                    _event(invocation_type, model, key_slot, "success")
-                    return result
+                    return self._invoke_candidate(
+                        model=model,
+                        key_slot=key_slot,
+                        api_key=api_key,
+                        invocation_type=invocation_type,
+                        invoke_fn=invoke_fn,
+                    )
+                except RuntimeError as error:
+                    if "Invalid LLM request" in str(error):
+                        raise
+                    last_error = error
                 except Exception as error:
                     last_error = error
-                    _event(invocation_type, model, key_slot, "rate_limited" if _is_rate_limit(error) else "failed")
-                    if _is_rate_limit(error):
-                        time.sleep(0)
+                    if is_model_error(error):
+                        model_unavailable = True
+                        break
         raise RuntimeError("All configured Groq model/key candidates failed.") from last_error
 
     def invoke(self, messages):
@@ -72,3 +205,10 @@ class GroqFailoverClient:
 
 
 llm_client = GroqFailoverClient()
+
+
+def llm_failover_summary() -> dict:
+    grouped = defaultdict(Counter)
+    for event in LLM_FAILOVER_EVENTS:
+        grouped[(event["model"], event["key_slot"])][event["outcome"]] += 1
+    return {f"{model}:{key_slot}": dict(counts) for (model, key_slot), counts in grouped.items()}

@@ -4,7 +4,7 @@ import time
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import interrupt
 
-from app.agent.investigation.retrieval import retrieve_relevant_chunks_hybrid
+from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.state import IncidentState
 from app.agent.investigation.tools import SIMULATED_INFRA_STATE, TOOLS, TOOLS_BY_NAME
@@ -312,4 +312,12 @@ def update_knowledge_base_node(state: IncidentState) -> dict:
     INCIDENT_HISTORY.append(entry)
     if not trusted:
         return {"kb_doc_id": ""}
-    return {"kb_doc_id": f"postmortem-{state['service']}-{int(time.time())}"}
+    doc_id = f"postmortem-{state['service']}-{int(time.time())}"
+    add_trusted_postmortem_chunk({
+        "doc_id": doc_id,
+        "service": state["service"],
+        "section": f"{state['service']}: Postmortem - {state['hypothesis'][:60]}",
+        "text": state["postmortem"],
+        "trust_level": state.get("trust_level", trust_level),
+    })
+    return {"kb_doc_id": doc_id}

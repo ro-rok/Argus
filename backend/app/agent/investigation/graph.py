@@ -22,6 +22,44 @@ from app.agent.investigation.state import IncidentState
 
 checkpointer = InMemorySaver()
 
+APPROVED_NODES = [
+    "triage",
+    "retrieve_context",
+    "plan_investigation",
+    "gather_evidence",
+    "hypothesis_generator",
+    "evidence_validator",
+    "confidence_scorer",
+    "propose_action",
+    "define_recovery_criteria",
+    "human_approval",
+    "execute_report",
+    "verify_recovery",
+    "draft_postmortem",
+    "update_knowledge_base",
+]
+
+APPROVED_EDGES = [
+    ("__start__", "triage"),
+    ("triage", "retrieve_context"),
+    ("retrieve_context", "plan_investigation"),
+    ("plan_investigation", "gather_evidence"),
+    ("gather_evidence", "hypothesis_generator"),
+    ("hypothesis_generator", "evidence_validator"),
+    ("evidence_validator", "confidence_scorer"),
+    ("human_approval", "execute_report"),
+    ("execute_report", "verify_recovery"),
+    ("verify_recovery", "draft_postmortem"),
+    ("draft_postmortem", "update_knowledge_base"),
+    ("update_knowledge_base", "__end__"),
+]
+
+APPROVED_CONDITIONAL_EDGES = {
+    "confidence_scorer": {"gather_evidence": "gather_evidence", "propose_action": "propose_action"},
+    "propose_action": {"define_recovery_criteria": "define_recovery_criteria", "execute_report": "execute_report"},
+    "define_recovery_criteria": {"human_approval": "human_approval", "execute_report": "execute_report"},
+}
+
 
 def build_graph():
     builder = StateGraph(IncidentState)

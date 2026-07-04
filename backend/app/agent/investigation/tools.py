@@ -54,10 +54,22 @@ def query_metrics(service: str, metric: str, minutes_back: int = 30) -> dict:
 
 
 _LOG_TEMPLATES = [
-    (("promo", "discount", "null", "cache"), ["ERROR checkout-service: NullPointerException in PromoCodeResolver.lookup() - promo_code not found in refactored cache, no fallback path"]),
-    (("timeout", "latency", "slow"), ["WARN shipping-service: client timeout after 500ms waiting for ShipRight rate API"]),
-    (("pool", "redis", "connection"), ["ERROR cart-service: RedisConnectionError: connection pool exhausted"]),
-    (("5xx", "error", "exception", "500"), ["ERROR: 500 Internal Server Error - unhandled exception in request handler"]),
+    (("promo", "discount", "null", "cache"), [
+        "ERROR checkout-service: NullPointerException in PromoCodeResolver.lookup() - promo_code not found in refactored cache, no fallback path",
+        "ERROR checkout-service: unhandled exception processing POST /checkout, promo_code=SUMMER25",
+    ]),
+    (("timeout", "latency", "slow"), [
+        "WARN shipping-service: client timeout after 500ms waiting for ShipRight rate API",
+        "ERROR shipping-service: request to carrier-rate-api timed out (attempt 1/1, no retry configured)",
+    ]),
+    (("pool", "redis", "connection"), [
+        "ERROR cart-service: RedisConnectionError: connection pool exhausted (max_connections=20, in_use=20)",
+        "WARN cart-service: request queued waiting for available Redis connection >500ms",
+    ]),
+    (("5xx", "error", "exception", "500"), [
+        "ERROR: 500 Internal Server Error - unhandled exception in request handler",
+        "ERROR: request failed with status 500 after 1 retry",
+    ]),
 ]
 
 

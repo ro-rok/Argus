@@ -2,6 +2,9 @@ import json
 import re
 from functools import lru_cache
 
+import numpy as np
+from langchain_openai import OpenAIEmbeddings
+
 from app.core.config import get_settings
 
 
@@ -22,27 +25,70 @@ def chunk_by_section(doc: dict) -> list[dict]:
 
 
 @lru_cache
-def load_chunks() -> tuple[dict, ...]:
+def load_base_chunks() -> tuple[dict, ...]:
     path = get_settings().data_dir / "runbooks.json"
     with path.open(encoding="utf-8") as handle:
         runbooks = json.load(handle)
     return tuple(chunk for runbook in runbooks for chunk in chunk_by_section(runbook))
 
 
+POSTMORTEM_CHUNKS: list[dict] = []
+
+
+def load_chunks() -> tuple[dict, ...]:
+    return load_base_chunks() + tuple(POSTMORTEM_CHUNKS)
+
+
 def _terms(text: str) -> set[str]:
     return set(re.findall(r"[a-z0-9_]+", text.lower()))
 
 
-def retrieve_relevant_chunks_hybrid(query: str, service: str | None = None, k: int = 3) -> list[dict]:
-    candidates = [c for c in load_chunks() if service is None or c["service"] in (service, "shared")]
+def keyword_score(query: str, text: str) -> float:
     query_terms = _terms(query)
-    scored = []
-    for chunk in candidates:
-        section_terms = _terms(chunk["section"])
-        text_terms = _terms(chunk["text"])
-        score = (len(query_terms & text_terms) / max(1, len(query_terms))) + (0.2 * len(query_terms & section_terms))
-        scored.append((score, chunk))
-    scored.sort(key=lambda item: item[0], reverse=True)
-    best = scored[:k]
-    max_score = max((score for score, _ in best), default=1.0) or 1.0
-    return [dict(chunk, score=score / max_score) for score, chunk in best]
+    text_terms = _terms(text)
+    return len(query_terms & text_terms) / len(query_terms) if query_terms else 0.0
+
+
+@lru_cache
+def get_embedder():
+    settings = get_settings()
+    return OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key)
+
+
+@lru_cache
+def get_chunk_vectors() -> np.ndarray:
+    chunks = load_chunks()
+    return np.array(get_embedder().embed_documents([chunk["text"] for chunk in chunks]))
+
+
+def add_trusted_postmortem_chunk(chunk: dict) -> None:
+    POSTMORTEM_CHUNKS.append(chunk)
+    get_chunk_vectors.cache_clear()
+
+
+def retrieve_relevant_chunks_hybrid(query: str, service: str | None = None, k: int = 3) -> list[dict]:
+    chunks = load_chunks()
+    candidates = [c for c in chunks if service is None or c["service"] in (service, "shared")]
+    candidate_idx = [i for i, chunk in enumerate(chunks) if chunk in candidates]
+    if not candidates:
+        return []
+
+    query_vec = np.array(get_embedder().embed_query(query))
+    sub_vectors = get_chunk_vectors()[candidate_idx]
+    cos_sims = sub_vectors @ query_vec / (
+        np.linalg.norm(sub_vectors, axis=1) * np.linalg.norm(query_vec) + 1e-8
+    )
+    kw_scores = np.array([keyword_score(query, chunk["text"]) for chunk in candidates])
+
+    vec_rank = np.argsort(np.argsort(-cos_sims))
+    kw_rank = np.argsort(np.argsort(-kw_scores))
+    fused_rank = vec_rank + kw_rank
+
+    top_k = np.argsort(fused_rank)[:k]
+    max_rank = float(fused_rank.max()) if len(fused_rank) else 1.0
+    results = []
+    for i in top_k:
+        chunk = dict(candidates[i])
+        chunk["score"] = 1.0 - (float(fused_rank[i]) / max(max_rank, 1.0))
+        results.append(chunk)
+    return results

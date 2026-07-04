@@ -2,6 +2,9 @@ fastapi
 uvicorn
 pytest
 httpx
+numpy
+python-dotenv
 langgraph
 langchain
 langchain-groq
+langchain-openai
