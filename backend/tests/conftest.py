@@ -1,0 +1,75 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
+
+from app.agent.investigation import nodes
+from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
+from app.agent.investigation.tools import reset_simulated_infra_state
+from app.main import app
+from app.repositories.incidents import incident_repository
+
+
+@pytest.fixture(autouse=True)
+def reset_state(monkeypatch):
+    incident_repository._records.clear()
+    reset_simulated_infra_state()
+
+    def fake_invoke(messages):
+        return AIMessage(content="Fake plan/postmortem.")
+
+    def fake_invoke_with_tools(messages, tools):
+        return AIMessage(
+            content="",
+            tool_calls=[
+                {"name": "list_recent_deploys", "args": {"service": "checkout-service", "hours_back": 6}, "id": "call_deploys"},
+                {"name": "search_logs", "args": {"service": "checkout-service", "query": "promo_code null cache", "minutes_back": 30}, "id": "call_logs"},
+                {"name": "query_metrics", "args": {"service": "checkout-service", "metric": "5xx_error_rate", "minutes_back": 15}, "id": "call_metrics"},
+            ],
+        )
+
+    def fake_invoke_structured(schema, messages):
+        if schema is TriageResult:
+            return TriageResult(severity="P2", alert_type="5xx_spike", key_entities=["checkout-service"])
+        if schema is HypothesisResult:
+            return HypothesisResult(
+                root_cause="checkout-service v2.14.0 introduced a promo-code null pointer regression.",
+                supporting_evidence=["checkout-service: Deploy Rollback", "search_logs", "list_recent_deploys"],
+            )
+        if schema is EvidenceValidationResult:
+            return EvidenceValidationResult(
+                grounded=True,
+                sufficient=True,
+                supported_claims=["deploy and log evidence support the regression hypothesis"],
+                contradicted_claims=[],
+                missing_evidence=[],
+                feedback="Sufficient evidence to act.",
+            )
+        if schema is ActionDecision:
+            return ActionDecision(
+                action_required=True,
+                action_type="rollback_deploy",
+                action_target="checkout-service v2.14.0",
+                reasoning="The implicated deploy matches the onset and log pattern.",
+            )
+        if schema is RecoveryCriteria:
+            return RecoveryCriteria(
+                tool_name="query_metrics",
+                tool_args={"service": "checkout-service", "metric": "5xx_error_rate", "minutes_back": 15},
+                comparison="lte",
+                rationale="5xx error rate should return to a healthy level.",
+            )
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    monkeypatch.setattr(nodes.llm_client, "invoke", fake_invoke)
+    monkeypatch.setattr(nodes.llm_client, "invoke_with_tools", fake_invoke_with_tools)
+    monkeypatch.setattr(nodes.llm_client, "invoke_structured", fake_invoke_structured)
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)

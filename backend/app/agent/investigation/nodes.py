@@ -1,0 +1,315 @@
+import json
+import time
+
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langgraph.types import interrupt
+
+from app.agent.investigation.retrieval import retrieve_relevant_chunks_hybrid
+from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
+from app.agent.investigation.state import IncidentState
+from app.agent.investigation.tools import SIMULATED_INFRA_STATE, TOOLS, TOOLS_BY_NAME
+from app.domain.confidence import score_confidence
+from app.domain.memory_policy import memory_write_policy
+from app.domain.recovery import READ_ONLY_VERIFICATION_TOOLS, evaluate_recovery, extract_comparable_value, resolve_recovery_threshold
+from app.providers.llm.groq import llm_client
+
+INCIDENT_HISTORY: list[dict] = []
+
+
+def format_context(chunks: list[dict]) -> str:
+    return "\n\n".join(f"[{c['section']}] {c['text']}" for c in chunks) or "(no runbook context retrieved)"
+
+
+def format_evidence(evidence: list[dict]) -> str:
+    if not evidence:
+        return "(no tool evidence gathered yet)"
+    return "\n".join(
+        f"- {e['tool']}({e['args']}) -> {json.dumps(e['result'])}" + (" [FAILED]" if e.get("status") == "failed" else "")
+        for e in evidence
+    )
+
+
+def invoke_structured(schema, prompt: str, degrade_to: dict, node_name: str = ""):
+    last_error = None
+    for attempt in range(2):
+        message = prompt if attempt == 0 else f"{prompt}\n\nPrevious structured-output validation failed: {last_error}\nRespond again with the required schema."
+        try:
+            return llm_client.invoke_structured(schema=schema, messages=message), False
+        except Exception as error:
+            last_error = error
+    return schema(**degrade_to), True
+
+
+def triage_node(state: IncidentState) -> dict:
+    prompt = f"""You are the triage step of an SRE investigation agent.
+
+Alert: {state['alert_text']}
+Service: {state['service']}
+Symptoms:
+{chr(10).join(f'- {s}' for s in state['symptoms'])}
+
+Classify this incident with severity, alert_type, and key_entities.
+"""
+    result, _ = invoke_structured(TriageResult, prompt, {"severity": "P2", "alert_type": "unknown", "key_entities": []}, "triage")
+    return {"severity": result.severity, "entities": {"alert_type": result.alert_type, "key_entities": result.key_entities}}
+
+
+def retrieve_context_node(state: IncidentState) -> dict:
+    query = state["alert_text"] + "\n" + "\n".join(state["symptoms"])
+    return {"retrieved_chunks": retrieve_relevant_chunks_hybrid(query, service=state["service"], k=3)}
+
+
+def plan_investigation_node(state: IncidentState) -> dict:
+    system = SystemMessage(content=(
+        "You are Argus, an SRE investigation agent. You have three tools available: "
+        "query_metrics, search_logs, and list_recent_deploys. Gather concrete evidence before committing to a root-cause hypothesis."
+    ))
+    human = HumanMessage(content=f"""Incident under investigation:
+
+Alert: {state['alert_text']}
+Service: {state['service']}
+Severity: {state.get('severity', 'unknown')}
+Symptoms:
+{chr(10).join(f'- {s}' for s in state['symptoms'])}
+
+Relevant runbook context:
+{format_context(state['retrieved_chunks'])}
+""")
+    response = llm_client.invoke([system, human, HumanMessage(content="In 2-3 bullet points, name which tools, if any, you plan to call and why.")])
+    return {"investigation_plan": response.content, "messages": [system, human]}
+
+
+def gather_evidence_node(state: IncidentState) -> dict:
+    round_num = state.get("evidence_rounds", 0)
+    if round_num >= 3:
+        return {}
+
+    new_messages = []
+    if round_num == 0:
+        new_messages.append(HumanMessage(content=f"Investigation plan:\n{state['investigation_plan']}\n\nCall whichever tools will help confirm or rule out a root cause."))
+    else:
+        gap_text = "\n".join(f"- {g}" for g in state.get("missing_evidence", [])) or "(none specified)"
+        new_messages.append(HumanMessage(content=f"Current missing evidence:\n{gap_text}\n\nSelect tools specifically to close the current evidence gaps."))
+
+    response = llm_client.invoke_with_tools(messages=state["messages"] + new_messages, tools=TOOLS)
+    new_messages.append(response)
+    new_evidence = []
+    for call in response.tool_calls:
+        normalized_args = json.dumps(call["args"], sort_keys=True)
+        duplicate = next(
+            (e for e in state.get("evidence", []) if e["tool"] == call["name"] and json.dumps(e["args"], sort_keys=True) == normalized_args),
+            None,
+        )
+        if duplicate is not None:
+            new_messages.append(ToolMessage(content=f"Duplicate call skipped - prior result: {json.dumps(duplicate['result'])}", tool_call_id=call["id"]))
+            continue
+        try:
+            result = TOOLS_BY_NAME[call["name"]].invoke(call["args"])
+            new_evidence.append({"tool": call["name"], "args": call["args"], "result": result, "status": "ok"})
+            new_messages.append(ToolMessage(content=json.dumps(result), tool_call_id=call["id"]))
+        except Exception as error:
+            error_result = {"error": str(error)}
+            new_evidence.append({"tool": call["name"], "args": call["args"], "result": error_result, "status": "failed"})
+            new_messages.append(ToolMessage(content=json.dumps(error_result), tool_call_id=call["id"]))
+
+    return {"messages": new_messages, "evidence": state.get("evidence", []) + new_evidence, "evidence_rounds": round_num + 1}
+
+
+def hypothesis_generator_node(state: IncidentState) -> dict:
+    prompt = f"""Propose the root-cause explanation that best fits the context and evidence.
+
+Alert: {state['alert_text']}
+Service: {state['service']}
+Relevant runbook context:
+{format_context(state['retrieved_chunks'])}
+Tool evidence:
+{format_evidence(state['evidence'])}
+"""
+    degrade = {"root_cause": "Investigation could not produce a structured hypothesis after retries; manual review required.", "supporting_evidence": []}
+    result, degraded = invoke_structured(HypothesisResult, prompt, degrade, "hypothesis_generator")
+    history_entry = {"round": state.get("evidence_rounds", 0), "hypothesis": result.root_cause}
+    return {
+        "hypothesis": result.root_cause,
+        "citations": result.supporting_evidence,
+        "hypothesis_history": state.get("hypothesis_history", []) + [history_entry],
+        "hypothesis_degraded": degraded,
+    }
+
+
+def evidence_validator_node(state: IncidentState) -> dict:
+    previous_missing = set(state.get("missing_evidence", []))
+    prompt = f"""Validate the hypothesis skeptically.
+
+Hypothesis: {state['hypothesis']}
+Citations: {state.get('citations', [])}
+Runbook context:
+{format_context(state['retrieved_chunks'])}
+Tool evidence:
+{format_evidence(state['evidence'])}
+"""
+    degrade = {
+        "grounded": False,
+        "sufficient": False,
+        "supported_claims": [],
+        "contradicted_claims": [],
+        "missing_evidence": ["structured validation failed after retries - treating as insufficient"],
+        "feedback": "Evidence validator structured output failed after retries; defaulting to insufficient.",
+    }
+    result, _ = invoke_structured(EvidenceValidationResult, prompt, degrade, "evidence_validator")
+    new_missing = set(result.missing_evidence)
+    progress_possible = state.get("evidence_rounds", 0) <= 1 or new_missing != previous_missing
+    return {
+        "grounded": result.grounded,
+        "verification_feedback": result.feedback,
+        "verification_sufficient": bool(result.sufficient and result.grounded),
+        "supported_claims": result.supported_claims,
+        "contradicted_claims": result.contradicted_claims,
+        "missing_evidence": result.missing_evidence,
+        "evidence_progress_possible": progress_possible,
+    }
+
+
+def confidence_scorer_node(state: IncidentState) -> dict:
+    confidence, components = score_confidence(state)
+    return {"confidence": confidence, "confidence_components": components}
+
+
+def propose_action_node(state: IncidentState) -> dict:
+    if not state["verification_sufficient"] or state.get("hypothesis_degraded"):
+        gaps = "; ".join(state.get("missing_evidence", [])) or "no further tool-derived progress possible"
+        reason = "hypothesis generation degraded" if state.get("hypothesis_degraded") else f"insufficient evidence after {state['evidence_rounds']} round(s): {gaps}"
+        return {"action_required": False, "proposed_action": {"type": "none", "target": "", "reasoning": ""}, "escalation_reason": reason}
+
+    prompt = f"""Given this incident hypothesis and evidence, decide whether a concrete state-changing remediation is warranted.
+
+Hypothesis: {state['hypothesis']}
+Confidence: {state['confidence']}
+Tool evidence:
+{format_evidence(state['evidence'])}
+"""
+    degrade = {"action_required": False, "action_type": "none", "action_target": None, "reasoning": "structured output degraded - defaulting to no action."}
+    result, _ = invoke_structured(ActionDecision, prompt, degrade, "propose_action")
+    return {
+        "action_required": result.action_required,
+        "proposed_action": {"type": result.action_type, "target": result.action_target or "", "reasoning": result.reasoning},
+        "escalation_reason": "",
+    }
+
+
+def define_recovery_criteria_node(state: IncidentState) -> dict:
+    prior_metric_calls = [e for e in state["evidence"] if e["tool"] == "query_metrics" and e.get("status") != "failed"]
+    prior_text = "\n".join(f"- query_metrics({e['args']}) -> {e['result']}" for e in prior_metric_calls) or "(no prior query_metrics calls)"
+    prompt = f"""Define a recovery-verification observation before executing the proposed action.
+
+Service: {state['service']}
+Proposed action: {state['proposed_action']}
+Hypothesis: {state['hypothesis']}
+Prior metrics:
+{prior_text}
+"""
+    degrade = {
+        "tool_name": "query_metrics",
+        "tool_args": {"service": state["service"], "metric": "5xx_error_rate", "minutes_back": 15},
+        "comparison": "lte",
+        "rationale": "Default fallback recovery observation.",
+    }
+    result, _ = invoke_structured(RecoveryCriteria, prompt, degrade, "define_recovery_criteria")
+    criteria = result.model_dump()
+    if criteria["tool_name"] not in READ_ONLY_VERIFICATION_TOOLS or criteria["tool_name"] not in TOOLS_BY_NAME:
+        criteria["baseline_capture_failed"] = True
+        criteria["baseline_capture_error"] = f"Recovery tool {criteria['tool_name']!r} is not permitted."
+        return {"recovery_criteria": criteria}
+
+    try:
+        baseline_result = TOOLS_BY_NAME[criteria["tool_name"]].invoke(criteria["tool_args"])
+        criteria["baseline_result"] = baseline_result
+        criteria["baseline_value"] = extract_comparable_value(baseline_result)
+        criteria["baseline_capture_failed"] = False
+    except Exception as error:
+        criteria["baseline_capture_failed"] = True
+        criteria["baseline_capture_error"] = str(error)
+        return {"recovery_criteria": criteria}
+
+    resolved = resolve_recovery_threshold(state, criteria["comparison"], criteria["baseline_value"])
+    criteria.update(resolved)
+    if criteria["threshold"] is None:
+        criteria["baseline_capture_failed"] = True
+        criteria["baseline_capture_error"] = "No reliable recovery threshold could be resolved."
+    return {"recovery_criteria": criteria}
+
+
+def human_approval_gate_node(state: IncidentState) -> dict:
+    decision = interrupt({
+        "question": "Approve the proposed remediation action?",
+        "hypothesis": state["hypothesis"],
+        "confidence": state["confidence"],
+        "proposed_action": state["proposed_action"],
+        "recovery_criteria": state["recovery_criteria"],
+    })
+    raw_decision = decision.get("decision", "rejected")
+    if raw_decision not in ("approved", "rejected"):
+        raw_decision = "rejected"
+    return {"approval_decision": raw_decision, "approval_reason": decision.get("reason", "")}
+
+
+def execute_report_node(state: IncidentState) -> dict:
+    if state.get("recovery_criteria", {}).get("baseline_capture_failed"):
+        return {"execution_result": {"status": "execution_failed", "detail": f"Unable to resolve a recovery baseline/threshold: {state['recovery_criteria'].get('baseline_capture_error', 'unknown error')}."}}
+    if not state.get("action_required"):
+        status = "escalated_insufficient_evidence" if state.get("escalation_reason") else "reported_only"
+        detail = state["escalation_reason"] if state.get("escalation_reason") else "No state-changing action required; hypothesis reported to on-call."
+        return {"execution_result": {"status": status, "detail": detail}}
+    if state.get("approval_decision") != "approved":
+        return {"execution_result": {"status": "skipped", "detail": f"Proposed action not approved: {state.get('approval_reason', '(no reason given)')}"}}
+
+    action = state["proposed_action"]
+    if action["type"] in ("rollback_deploy", "restart_pod") and state["service"] in SIMULATED_INFRA_STATE:
+        SIMULATED_INFRA_STATE[state["service"]]["rolled_back"] = True
+    return {"execution_result": {"status": "executed_pending_verification", "action": action, "detail": f"Executed {action['type']} on {action['target']} (mocked) - recovery not yet verified."}}
+
+
+def verify_recovery_node(state: IncidentState) -> dict:
+    if state["execution_result"].get("status") != "executed_pending_verification":
+        return {
+            "recovery_check_result": {"outcome": "not_verified", "reason": "No state-changing action was executed and no explicit confirmation exists."},
+            "resolution_status": "unresolved",
+            "trust_level": "untrusted",
+        }
+    criteria = state["recovery_criteria"]
+    try:
+        post_result = TOOLS_BY_NAME[criteria["tool_name"]].invoke(criteria["tool_args"])
+    except Exception as error:
+        return {"recovery_check_result": {"outcome": "unverified", "error": str(error)}, "resolution_status": "unresolved", "trust_level": "untrusted"}
+
+    outcome, recovery_result = evaluate_recovery(criteria, post_result)
+    resolution_status, trust_level = {"verified_resolution": ("verified_resolution", "high")}.get(outcome, ("unresolved", "untrusted"))
+    return {"recovery_check_result": recovery_result, "resolution_status": resolution_status, "trust_level": trust_level}
+
+
+def draft_postmortem_node(state: IncidentState) -> dict:
+    prompt = f"""Draft a concise postmortem.
+
+Alert: {state['alert_text']}
+Service: {state['service']}
+Root cause hypothesis: {state['hypothesis']}
+Action taken: {json.dumps(state['execution_result'])}
+Recovery check: {json.dumps(state.get('recovery_check_result', {}))}
+Resolution status: {state.get('resolution_status', 'unresolved')}
+"""
+    response = llm_client.invoke(prompt)
+    return {"postmortem": response.content}
+
+
+def update_knowledge_base_node(state: IncidentState) -> dict:
+    trusted, trust_level = memory_write_policy(state.get("resolution_status", "unresolved"))
+    entry = {
+        "incident_service": state["service"],
+        "hypothesis": state["hypothesis"],
+        "postmortem": state["postmortem"],
+        "resolution_status": state.get("resolution_status", "unresolved"),
+        "trust_level": state.get("trust_level", trust_level),
+    }
+    INCIDENT_HISTORY.append(entry)
+    if not trusted:
+        return {"kb_doc_id": ""}
+    return {"kb_doc_id": f"postmortem-{state['service']}-{int(time.time())}"}

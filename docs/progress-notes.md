@@ -647,3 +647,20 @@ being rejected, `threshold_source` lands on a discriminating tier, and
 `recovery_check_result.outcome` is computed against a threshold the
 pre-action baseline did not already satisfy. Milestone 3 (FastAPI
 scaffolding) has **not** been started.
+
+## Update: M3 FastAPI extraction implemented
+
+Created `backend/` with the M2.2 14-node LangGraph extracted into FastAPI,
+including synchronous `/alerts/ingest`, `/incidents`, `/incidents/{incident_id}`,
+and `/incidents/{incident_id}/approve`. Approval resumes the same LangGraph
+thread with `Command(resume=...)`. Incident storage is an in-memory
+`IncidentRepository`; deterministic confidence, recovery, and memory-write
+policy live under `backend/app/domain/`. No MongoDB, Redis, ARQ, WebSockets,
+auth, or frontend were added.
+
+Actual test result:
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+2 passed, 1 warning in 0.15s
+```
