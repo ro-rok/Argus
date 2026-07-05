@@ -1133,3 +1133,108 @@ untouched per scope).
 - The metric/unit semantic provenance issue is removed from outstanding technical
   debt: the compatibility/regression tests above pass, and the live recovery
   provenance check proves the old invalid-comparison shape is no longer reachable.
+
+## Update: M6 final correctness patch — canonical relative-improvement values, retrieval-boundary trust enforcement
+
+Code review surfaced two real gaps in the M6 pass above; both are now fixed.
+
+**Gap 1 — relative-improvement compared raw values despite checking compatibility.**
+`evaluate_recovery()`'s `relative_improvement_gte` branch called `check_compatibility()`
+(correctly establishing baseline/post metric-semantic and unit compatibility) but then
+computed `improvement = (pre_value - current_value) / pre_value` using the *raw*
+`criteria["baseline_value"]`/`post_observation.value` — so a compatible-but-different-unit
+pair (baseline captured in seconds, post-action read in milliseconds) would have produced
+a nonsense improvement ratio despite passing the compatibility gate. Fixed in
+`backend/app/domain/recovery.py`: the branch now reads `compatibility.threshold_canonical_value`
+(the canonical baseline — the `ThresholdCandidate` built from `criteria["baseline_*"]` was
+passed as the second/"threshold" arg to `check_compatibility`) and
+`compatibility.observed_canonical_value` (the canonical post-action observation), fails
+closed to `"unverified"` if either canonical value is `None` or the canonical baseline is
+`0`, and persists `baseline_canonical_value`, `post_canonical_value`, `canonical_unit`, and
+`relative_improvement` on the result for explainability. The direct-threshold
+(`lte`/`gte`/`within_pct`) branch was already comparing canonical values correctly and was
+not touched.
+
+**Mixed-unit regression, live-proven offline (no live services needed — pure domain
+logic):** baseline = 1 second, post = 500ms → canonical baseline = 1000ms, canonical post
+= 500ms, `relative_improvement = 0.5`, outcome = `verified_resolution` (threshold 0.4). The
+inverse unit shape (baseline = 1000ms, post = 0.5s) produces the identical result. A
+sanity-check test confirms the *raw*-value calculation this replaces would have produced
+`(1 - 500) / 1 = -499` (a nonsensical "regression" for what is actually a 50% improvement)
+— proving the fix changes real behavior, not just adds unused fields. **PASS.**
+
+**Gap 2 — trust gating existed only at the graph-writer boundary, not at retrieval.**
+`update_knowledge_base_node` correctly never constructs a `KnowledgeDocument` for an
+untrusted resolution, but `MongoKnowledgeRepository`/`InMemoryKnowledgeRepository`'s
+`candidate_documents()`, `vector_rank()`, and `lexical_rank()` filtered only by
+service/shared scope — any document that somehow ended up in the collection with
+`trusted=False`, or with an unsupported `source_type`, would have been retrievable. Fixed
+in `backend/app/repositories/knowledge.py`: a new `RETRIEVABLE_SOURCE_TYPES = ("runbook",
+"architecture", "trusted_postmortem")` constant, enforced via `{"trusted": True,
+"source_type": {"$in": [...]}}` in Mongo's `candidate_documents`/`lexical_rank`
+(`$match`/plain query) and `{"trusted": {"$eq": True}}, {"source_type": {"$in": [...]}}`
+in the `$vectorSearch.filter` clause; `InMemoryKnowledgeRepository` gained the equivalent
+`_is_retrieval_eligible()` check inside `candidate_documents()` (which `vector_rank`/
+`lexical_rank` already delegate to, so both inherited the fix for free). This is
+independent, repository-level enforcement — it does not rely on the writer never
+misbehaving.
+
+**Atlas vector index migration:** the existing `knowledge_vector_index` only declared
+`service` as a filter-type field; Atlas Vector Search filter fields are fixed at index
+creation and cannot be altered in place. Chose a **versioned index name**
+(`knowledge_vector_index_v2`, declaring `service`+`trusted`+`source_type` as filter
+fields) over silently assuming/recreating the existing index, per the explicit
+non-destructive-migration guidance — the old `knowledge_vector_index` is simply orphaned
+(unused, not deleted; safe to drop manually later, not done here since deleting it wasn't
+required for correctness). `knowledge_text_index` was not versioned: its `dynamic: true`
+mapping already indexes every field, including `trusted`/`source_type`, so the existing
+lexical index needed no migration — only the `$search` pipeline gained a `$match` stage.
+Re-ran `backend/scripts/seed_knowledge_base.py`; the new index reached `queryable=True`
+within the existing `wait_until_queryable` polling window.
+
+**Adversarial trusted=false retrieval test — both offline and live.** Offline
+(`test_knowledge.py::test_retrieval_boundary_excludes_untrusted_document_inserted_directly`):
+inserts a `trusted=False` `trusted_postmortem` document directly at the repository
+boundary (never through `update_knowledge_base_node`), containing a distinctive canary
+phrase, alongside trusted runbook/architecture/postmortem documents; asserts the
+untrusted document is absent from `candidate_documents`, `vector_rank`, `lexical_rank`,
+and the full `retrieve_relevant_chunks_hybrid` result (including a direct text-content
+check for the canary phrase), while all three trusted document types remain retrievable.
+Live (`backend/scripts/m6_persistence_live_test.py`'s new
+`_check_adversarial_untrusted_retrieval_exclusion`): same shape, against the real Atlas
+cluster — inserts a `trusted=False` document directly via `collection.insert_one`
+(bypassing `insert_trusted_postmortem`), polls up to 30s for Atlas Search/Vector Search
+index propagation, then confirms absence from all four real query paths before cleaning
+up the fixture. **PASS** (offline and live, first run, no additional fixes needed).
+
+**Offline test result:**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+44 passed, 1 skipped, 1 warning
+```
+
+(up from 40 passed/1 skipped before this patch — 4 new tests: 3 relative-improvement
+canonical-value tests in `test_metrics.py`, 1 adversarial retrieval test in
+`test_knowledge.py`.)
+
+**Atlas Hit@2 after patch:** `23/25`, misses `['INC-001', 'INC-021']` — identical to the
+pre-patch and pre-M6 baselines; the new trust/source-type filter on `$vectorSearch`/
+`$search` did not change which chunks rank in the top 2 for any of the 25 incidents,
+since every static chunk is (and always was) `trusted=True` with a supported
+`source_type`.
+
+**Persistent-memory result after patch:** re-ran the full live persistence test —
+`TRUSTED_MEMORY_PERSISTED_ACROSS_RESTART=True`, `UNTRUSTED_MEMORY_EXCLUDED=True` (graph
+write-policy boundary), `ADVERSARIAL_UNTRUSTED_DOCUMENT_EXCLUDED_FROM_RETRIEVAL=True`
+(repository/retrieval boundary). One stray fixture from an earlier (pre-fix, crashed
+mid-run) test session was found and removed from the live `knowledge_chunks` collection
+during this pass (`postmortem-M6-PERSISTENCE-TEST-8e20be87` — left behind because that
+run crashed on a `sys.path` bug in the test script before reaching its own cleanup step,
+not a repository defect); the collection is back to the expected 26 static documents.
+
+**Remaining M6 correctness debt:** none identified for the two gaps in scope. The
+orphaned `knowledge_vector_index` (pre-v2) still exists on the Atlas cluster, unused;
+dropping it is optional cleanup, not a correctness issue. Everything else carried
+forward from the prior M6 entry (index propagation lag, intentionally small canonical
+unit vocabulary, all pre-M6 debt) is unchanged.

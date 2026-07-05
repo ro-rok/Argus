@@ -7,9 +7,17 @@ from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-KNOWLEDGE_VECTOR_INDEX = "knowledge_vector_index"
+KNOWLEDGE_VECTOR_INDEX = "knowledge_vector_index_v2"
 KNOWLEDGE_TEXT_INDEX = "knowledge_text_index"
 EMBEDDING_DIMENSIONS = 1536  # text-embedding-3-small
+
+# The only source types the production retrieval path is allowed to surface. This is
+# the repository-level enforcement of the M6 trust invariant: retrieval must not rely
+# solely on the graph writer never inserting untrusted documents -- a document with
+# trusted=False or an unsupported source_type must be unreachable from every retrieval
+# entry point (candidate_documents, vector_rank, lexical_rank), not just absent in
+# practice.
+RETRIEVABLE_SOURCE_TYPES = ("runbook", "architecture", "trusted_postmortem")
 
 
 def utc_now() -> str:
@@ -90,10 +98,16 @@ class InMemoryKnowledgeRepository:
         self._trusted_docs[doc.doc_id] = doc
         return True
 
+    def _is_retrieval_eligible(self, doc: KnowledgeDocument) -> bool:
+        return doc.trusted and doc.source_type in RETRIEVABLE_SOURCE_TYPES
+
     def candidate_documents(self, service: str | None = None) -> list[KnowledgeDocument]:
         self._ensure_static_loaded()
         docs = list(self._static_docs.values()) + list(self._trusted_docs.values())
-        return [d for d in docs if service is None or d.service in (service, "shared")]
+        return [
+            d for d in docs
+            if self._is_retrieval_eligible(d) and (service is None or d.service in (service, "shared"))
+        ]
 
     def _ensure_embedded(self, candidates: list[KnowledgeDocument]):
         from app.agent.investigation.retrieval import get_embedder
@@ -152,6 +166,8 @@ class MongoKnowledgeRepository:
                         "fields": [
                             {"type": "vector", "path": "embedding", "numDimensions": EMBEDDING_DIMENSIONS, "similarity": "cosine"},
                             {"type": "filter", "path": "service"},
+                            {"type": "filter", "path": "trusted"},
+                            {"type": "filter", "path": "source_type"},
                         ]
                     },
                     name=KNOWLEDGE_VECTOR_INDEX,
@@ -200,28 +216,33 @@ class MongoKnowledgeRepository:
         except DuplicateKeyError:
             return False
 
+    def _eligibility_query(self, service: str | None) -> dict:
+        query: dict = {"trusted": True, "source_type": {"$in": list(RETRIEVABLE_SOURCE_TYPES)}}
+        if service is not None:
+            query["service"] = {"$in": [service, "shared"]}
+        return query
+
     def candidate_documents(self, service: str | None = None) -> list[KnowledgeDocument]:
-        query = {} if service is None else {"service": {"$in": [service, "shared"]}}
-        return [_doc_from_mongo(d) for d in self.collection.find(query)]
+        return [_doc_from_mongo(d) for d in self.collection.find(self._eligibility_query(service))]
 
     def vector_rank(self, query_embedding: list[float], service: str | None, limit: int) -> list[str]:
+        filter_clauses = [{"trusted": {"$eq": True}}, {"source_type": {"$in": list(RETRIEVABLE_SOURCE_TYPES)}}]
+        if service is not None:
+            filter_clauses.append({"service": {"$in": [service, "shared"]}})
         stage = {
             "index": KNOWLEDGE_VECTOR_INDEX,
             "path": "embedding",
             "queryVector": query_embedding,
             "numCandidates": max(limit * 10, 200),
             "limit": limit,
+            "filter": {"$and": filter_clauses},
         }
-        if service is not None:
-            stage["filter"] = {"service": {"$in": [service, "shared"]}}
         pipeline = [{"$vectorSearch": stage}, {"$project": {"doc_id": 1}}]
         return [d["doc_id"] for d in self.collection.aggregate(pipeline)]
 
     def lexical_rank(self, query_text: str, service: str | None, limit: int) -> list[str]:
         search_stage: dict = {"index": KNOWLEDGE_TEXT_INDEX, "text": {"query": query_text, "path": "text"}}
-        pipeline: list[dict] = [{"$search": search_stage}]
-        if service is not None:
-            pipeline.append({"$match": {"service": {"$in": [service, "shared"]}}})
+        pipeline: list[dict] = [{"$search": search_stage}, {"$match": self._eligibility_query(service)}]
         pipeline.append({"$limit": limit})
         pipeline.append({"$project": {"doc_id": 1}})
         return [d["doc_id"] for d in self.collection.aggregate(pipeline)]

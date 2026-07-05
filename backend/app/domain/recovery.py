@@ -168,7 +168,7 @@ def evaluate_recovery(criteria: dict, post_observation: MetricObservation | None
             source="captured_baseline",
         )
         compatibility = check_compatibility(post_observation, baseline_candidate)
-        if not compatibility.compatible or not isinstance(pre_value, (int, float)) or pre_value == 0:
+        if not compatibility.compatible or not isinstance(pre_value, (int, float)):
             outcome = "unverified"
             return outcome, {
                 "outcome": outcome,
@@ -179,8 +179,43 @@ def evaluate_recovery(criteria: dict, post_observation: MetricObservation | None
                 "threshold": threshold,
                 "threshold_source": criteria.get("threshold_source"),
             }
-        improvement = (pre_value - current_value) / pre_value
+
+        # `observed_canonical_*` belongs to post_observation (the first arg to
+        # check_compatibility above); `threshold_canonical_*` belongs to baseline_candidate
+        # (the second arg) -- despite the field name, it is the captured baseline here, not
+        # a recovery threshold. Using these instead of raw pre_value/current_value is the
+        # actual fix: compatible-but-different units (e.g. baseline in seconds, post in
+        # milliseconds) must be compared on the same canonical scale, not as raw numbers.
+        baseline_canonical_value = compatibility.threshold_canonical_value
+        post_canonical_value = compatibility.observed_canonical_value
+        canonical_unit = compatibility.threshold_canonical_unit
+
+        if baseline_canonical_value is None or post_canonical_value is None or baseline_canonical_value == 0:
+            outcome = "unverified"
+            return outcome, {
+                "outcome": outcome,
+                "reason": "invalid_canonical_baseline_for_relative_improvement",
+                "baseline_value": pre_value,
+                "post_value": current_value,
+                "comparison": comparison,
+                "threshold": threshold,
+                "threshold_source": criteria.get("threshold_source"),
+            }
+
+        improvement = (baseline_canonical_value - post_canonical_value) / baseline_canonical_value
         outcome = "verified_resolution" if improvement >= threshold else ("partial_recovery" if improvement > 0 else "regressed")
+        return outcome, {
+            "outcome": outcome,
+            "baseline_value": pre_value,
+            "post_value": current_value,
+            "baseline_canonical_value": baseline_canonical_value,
+            "post_canonical_value": post_canonical_value,
+            "canonical_unit": canonical_unit,
+            "relative_improvement": improvement,
+            "comparison": comparison,
+            "threshold": threshold,
+            "threshold_source": criteria.get("threshold_source"),
+        }
     else:
         threshold_candidate = ThresholdCandidate(
             value=threshold,

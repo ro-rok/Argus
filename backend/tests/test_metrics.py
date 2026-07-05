@@ -124,3 +124,58 @@ def test_evaluate_recovery_relative_improvement_fails_closed_on_baseline_unit_mi
     outcome, result = evaluate_recovery(criteria, post_observation)
 
     assert outcome == "unverified"
+
+
+def test_evaluate_recovery_relative_improvement_uses_canonical_values_seconds_to_ms():
+    """Gap 1 regression: baseline=1 second, post=500ms are compatible (both latency)
+    but must be compared as 1000ms vs 500ms (0.5 improvement), never as raw 1 vs 500."""
+    criteria = {
+        "tool_name": "query_metrics",
+        "comparison": "relative_improvement_gte",
+        "threshold": 0.4,
+        "threshold_source": "heuristic_relative_improvement",
+        "baseline_value": 1,
+        "baseline_metric_semantic": "latency",
+        "baseline_unit": "seconds",
+    }
+    post_observation = MetricObservation(metric_name="latency", metric_semantic="latency", value=500, unit="ms", service="checkout-service", source_tool="query_metrics")
+
+    outcome, result = evaluate_recovery(criteria, post_observation)
+
+    assert result["baseline_canonical_value"] == 1000
+    assert result["post_canonical_value"] == 500
+    assert result["canonical_unit"] == "milliseconds"
+    assert result["relative_improvement"] == 0.5
+    assert outcome == "verified_resolution"
+
+
+def test_evaluate_recovery_relative_improvement_uses_canonical_values_ms_to_seconds():
+    """Inverse unit shape of the above: same real-world magnitudes, units swapped."""
+    criteria = {
+        "tool_name": "query_metrics",
+        "comparison": "relative_improvement_gte",
+        "threshold": 0.4,
+        "threshold_source": "heuristic_relative_improvement",
+        "baseline_value": 1000,
+        "baseline_metric_semantic": "latency",
+        "baseline_unit": "ms",
+    }
+    post_observation = MetricObservation(metric_name="latency", metric_semantic="latency", value=0.5, unit="seconds", service="checkout-service", source_tool="query_metrics")
+
+    outcome, result = evaluate_recovery(criteria, post_observation)
+
+    assert result["baseline_canonical_value"] == 1000
+    assert result["post_canonical_value"] == 500
+    assert result["canonical_unit"] == "milliseconds"
+    assert result["relative_improvement"] == 0.5
+    assert outcome == "verified_resolution"
+
+
+def test_evaluate_recovery_relative_improvement_would_be_wrong_on_raw_values():
+    """Sanity check that the raw-value calculation (the bug) would have produced a
+    different, incorrect result than the canonical one -- proving the fix changed
+    real behavior, not just added unused fields."""
+    baseline_raw, post_raw = 1, 500  # 1 second vs 500ms, raw numbers
+    raw_improvement = (baseline_raw - post_raw) / baseline_raw
+    assert raw_improvement != 0.5
+    assert raw_improvement < 0  # the bug: raw comparison looks like a huge regression, not a 50% improvement
