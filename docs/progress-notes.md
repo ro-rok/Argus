@@ -862,3 +862,104 @@ Known limitations carried forward from this pass:
 - Duplicate handling is conflict detection only, not idempotent replay —
   a retried ingest with the same `incident_id` after a genuine success still
   returns 409 rather than the original result.
+
+## Update: M5 live distributed integration validated — no production code changes required
+
+Ran the M5 live smoke test against real infrastructure: MongoDB Atlas, Redis,
+Groq (3-key failover), and OpenAI embeddings, with the API and ARQ worker as
+two separate OS processes (verified distinct PIDs). One live INC-001
+investigation was driven end to end via a new orchestration script,
+`backend/scripts/m5_smoke_test.py`.
+
+**Runtime topology traced (read-only, Phase 1):** `app.main.lifespan` builds
+the Mongo repository and `ArqInvestigationQueue`/`NoopInvestigationQueue`
+from `REDIS_URL` at API startup; `app.worker.startup()` builds its own Mongo
+repository independently at worker startup. Both processes import
+`app.agent.investigation.graph`, whose module-level `checkpointer =
+build_checkpointer()` reads `REDIS_URL` at import time and constructs a
+`langgraph-checkpoint-redis` `RedisSaver` against the same Redis instance
+when configured — this is what makes cross-process resume possible, since
+checkpoints live in Redis rather than either process's memory.
+`IncidentRecord.thread_id` (`f"incident-{incident_id}"`) is generated once
+at Mongo-backed creation and persisted, so both processes address the same
+LangGraph thread. Approval (`InvestigationService.approve`) always resumes
+via `Command(resume=...)` against that `thread_id` and never re-invokes with
+a fresh `initial_state`.
+
+**Preflight (Phase 2):** `.env` had all required values present
+(`MONGODB_URI`, `REDIS_URL`, `GROQ_API_KEY` + 2 fallback slots,
+`OPENAI_API_KEY`). Live connectivity confirmed for MongoDB (ping), Redis
+(ping), and an ARQ pool (ping) before starting any processes. **One real
+blocker found:** the venv had no `pip` (`ensurepip` had never been run) and
+`arq` was not installed despite being declared in `backend/requirements.txt`
+— `app.main.build_investigation_queue` would have raised
+`RuntimeError("ARQ is required when REDIS_URL is configured")` at first
+ingest. Fixed by bootstrapping pip via `ensurepip --upgrade` and running
+`pip install -r backend/requirements.txt`, which also picked up
+`langgraph-checkpoint-redis`'s `redis<6` pin (downgraded a stray
+`redis==7.4.1` to `5.3.1` already compatible with `arq`). This is a
+deployment/environment issue, not an application-code blocker — no source
+was changed for it.
+
+**Live smoke procedure (Phase 3):** `m5_smoke_test.py` starts `uvicorn
+app.main:app` and `arq app.worker.WorkerSettings` as two subprocesses (cwd
+`backend/`, confirmed distinct PIDs), posts an INC-001-shaped alert to
+`/alerts/ingest`, polls `/incidents/{id}` for `pending_approval`, **then
+terminates the worker process entirely before calling approve** so the only
+way resume can succeed is by reading a checkpoint the now-dead worker
+process wrote to Redis — this is the deliberate falsification test for
+cross-process resume, not just a stable-`thread_id` check. It then calls
+`POST /incidents/{id}/approve` against the API process alone and polls for
+a terminal status.
+
+**Live lifecycle actually observed, first run, no retries needed:**
+`queued` → worker executes triage → retrieve_context → plan_investigation →
+gather_evidence (1 round, real Groq tool-calling) → hypothesis_generator →
+evidence_validator → confidence_scorer → propose_action → 
+define_recovery_criteria → interrupt → `pending_approval` persisted to
+Mongo. Worker process terminated (confirmed dead, exit code from SIGTERM).
+API process alone called `Command(resume=...)`; graph resumed at
+`human_approval` → `execute_report` (mocked rollback) → `verify_recovery`
+→ `draft_postmortem` → `update_knowledge_base` → `completed`, persisted to
+Mongo.
+
+**Evidence of cross-process resume:** `incident_id` and `thread_id`
+identical before/after; `hypothesis` and `evidence_rounds` byte-for-byte
+identical between the pre-approval snapshot and the final result (proving
+the graph did not restart from `triage`, since the LLM's real Groq
+hypothesis text is not something a fresh run would reproduce verbatim);
+approval succeeded and reached a terminal status even though the worker
+process that created the interrupt no longer existed at approval time.
+
+**Recorded fields:** `incident_id=INC-001-m5-smoke`,
+`thread_id=incident-INC-001-m5-smoke`, `confidence=0.55`,
+`proposed_action.type=rollback_deploy`, `recovery_criteria.threshold_source
+="incident_context"`, `baseline_value=323`, `threshold=0.3`,
+`rejected_thresholds=[]`, final `execution_result.status=
+"executed_pending_verification"`, `recovery_check_result.outcome=
+"partial_recovery"`, final `status="completed"`,
+`resolution_status="unresolved"`, `trust_level="untrusted"` — a partial,
+not full, recovery is expected/valid per the M2.2 deterministic recovery
+policy (LLM-proposed `within_pct` threshold, not tuned for this mock's
+numbers), and per scope this run does not need to reach
+`verified_resolution` to prove M5.
+
+**No production code changes were required.** The existing M4 checkpoint
+architecture (module-level `RedisSaver` built from `REDIS_URL`, thread_id
+persisted on the Mongo record, synchronous `Command(resume=...)` approval)
+worked correctly against real infrastructure on the first attempt.
+
+**Offline regression:** re-ran `backend/tests` after both the dependency
+fix and the live run — unchanged: `21 passed, 1 skipped, 1 warning`.
+
+**Remaining technical debt (all pre-existing, out of scope for M5, not
+touched):** approval resume is still synchronous inside the API request
+(not queued); Noop-queue guard still fires at request time, not startup;
+duplicate-ingest handling is conflict detection, not idempotent replay; the
+Groq provider is still stateless across invocations (no per-key/model
+circuit breaker); Mongo Atlas Vector Search and persistent semantic-memory
+migration are still future milestones; `within_pct` recovery threshold
+semantics are still the MVP placeholder band. `backend/scripts/_m5_api.log`
+and `backend/scripts/_m5_worker.log` are per-run process logs (already
+covered by the repo's `*.log` gitignore entry) — rerun
+`backend/scripts/m5_smoke_test.py` any time to regenerate live evidence.
