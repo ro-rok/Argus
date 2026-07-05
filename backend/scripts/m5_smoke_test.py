@@ -11,6 +11,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -24,8 +26,13 @@ BASE_URL = f"http://{HOST}:{PORT}"
 API_LOG = REPO_ROOT / "backend" / "scripts" / "_m5_api.log"
 WORKER_LOG = REPO_ROOT / "backend" / "scripts" / "_m5_worker.log"
 
+# Unique per run (UTC timestamp + short UUID suffix) so the script is safely rerunnable
+# against the same Atlas database -- the API correctly returns 409 for a duplicate
+# caller-supplied incident_id, so reusing a fixed ID would break on every rerun.
+_RUN_SUFFIX = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')}-{uuid.uuid4().hex[:6]}"
+
 INC_001_PAYLOAD = {
-    "incident_id": "INC-001-m5-smoke",
+    "incident_id": f"INC-001-m5-smoke-{_RUN_SUFFIX}",
     "service": "checkout-service",
     "alert_text": "PagerDuty: checkout-service 5xx rate above threshold (12% over last 10 min) - service: checkout-service, env: production",
     "symptoms": [

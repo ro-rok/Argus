@@ -6,12 +6,14 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 
 from app.agent.investigation import nodes
 from app.agent.investigation.graph import APPROVED_CONDITIONAL_EDGES, APPROVED_EDGES, APPROVED_NODES, graph
-from app.agent.investigation.retrieval import POSTMORTEM_CHUNKS, retrieve_relevant_chunks_hybrid
+from app.agent.investigation.retrieval import retrieve_relevant_chunks_hybrid
 from app.agent.investigation.schemas import EvidenceValidationResult, HypothesisResult, TriageResult
 from app.agent.investigation.state import initial_state
 from app.agent.investigation.tools import TOOLS_BY_NAME, reset_simulated_infra_state
 from app.domain.confidence import score_confidence
+from app.domain.metrics import MetricObservation
 from app.domain.recovery import resolve_recovery_threshold
+from app.repositories.knowledge import knowledge_repository
 
 
 def test_graph_structure_matches_m22_reference():
@@ -154,8 +156,12 @@ def test_recovery_threshold_rejects_pre_action_already_satisfied_candidate():
         "alert_text": "PagerDuty: checkout-service 5xx rate above threshold (12% over last 10 min)",
         "symptoms": ["5xx error rate jumped from ~0.3% to ~12%"],
     }
+    observation = MetricObservation(
+        metric_name="5xx_error_rate", metric_semantic="error_rate", value=7.22, unit="%",
+        service="checkout-service", source_tool="query_metrics",
+    )
 
-    resolved = resolve_recovery_threshold(state, "lte", 7.22)
+    resolved = resolve_recovery_threshold(state, "lte", observation)
 
     assert resolved["threshold"] == 0.3
     assert resolved["threshold_source"] == "incident_context"
@@ -166,8 +172,52 @@ def test_recovery_threshold_rejects_pre_action_already_satisfied_candidate():
     }]
 
 
+def test_recovery_threshold_rejects_incompatible_metric_semantic_regression():
+    """Regression for the M5 bug: a latency observation (323ms) must never be compared
+    against an error-rate threshold (0.3%) extracted from incident narrative text."""
+    state = {
+        "retrieved_chunks": [],
+        "alert_text": "PagerDuty: checkout-service 5xx rate above threshold (12% over last 10 min)",
+        "symptoms": ["5xx error rate on POST /checkout jumped from ~0.3% to ~12%"],
+    }
+    observation = MetricObservation(
+        metric_name="latency", metric_semantic="latency", value=323, unit="ms",
+        service="checkout-service", source_tool="query_metrics",
+    )
+
+    resolved = resolve_recovery_threshold(state, "within_pct", observation)
+
+    # The old bug shape (323 <= 0.3-style comparison) must be impossible: the incompatible
+    # incident-context candidate is rejected outright, never accepted as a threshold.
+    assert resolved["threshold"] != 0.3
+    assert resolved["threshold_source"] == "heuristic_relative_improvement"
+    assert {"value": 0.3, "source": "incident_context", "reason": "metric_semantic_mismatch"} in resolved["rejected_thresholds"]
+
+
+def test_recovery_threshold_accepts_compatible_error_rate_candidate():
+    state = {
+        "retrieved_chunks": [],
+        "alert_text": "PagerDuty: checkout-service 5xx rate above threshold (12% over last 10 min)",
+        "symptoms": ["5xx error rate on POST /checkout jumped from ~0.3% to ~12%"],
+    }
+    observation = MetricObservation(
+        metric_name="5xx_error_rate", metric_semantic="error_rate", value=7.22, unit="%",
+        service="checkout-service", source_tool="query_metrics",
+    )
+
+    resolved = resolve_recovery_threshold(state, "lte", observation)
+
+    assert resolved["threshold"] == 0.3
+    assert resolved["threshold_source"] == "incident_context"
+    assert resolved["threshold_metric_semantic"] == "error_rate"
+    assert resolved["observed_canonical_unit"] == "percent"
+    assert resolved["threshold_canonical_unit"] == "percent"
+    assert resolved["threshold_canonical_value"] == 0.3
+
+
 def test_trusted_memory_write_only_for_trusted_statuses():
     base_state = {
+        "incident_id": "INC-PARITY-MEMORY",
         "service": "checkout-service",
         "hypothesis": "deploy regression",
         "postmortem": "Summary\nResolved.",
@@ -176,11 +226,13 @@ def test_trusted_memory_write_only_for_trusted_statuses():
 
     unresolved = nodes.update_knowledge_base_node({**base_state, "resolution_status": "unresolved"})
     assert unresolved["kb_doc_id"] == ""
-    assert POSTMORTEM_CHUNKS == []
+    assert not [d for d in knowledge_repository.candidate_documents(service="checkout-service") if d.source_type == "trusted_postmortem"]
 
     trusted = nodes.update_knowledge_base_node({**base_state, "resolution_status": "verified_resolution", "trust_level": "high"})
-    assert trusted["kb_doc_id"].startswith("postmortem-checkout-service-")
-    assert len(POSTMORTEM_CHUNKS) == 1
+    assert trusted["kb_doc_id"] == "postmortem-INC-PARITY-MEMORY"
+    trusted_docs = [d for d in knowledge_repository.candidate_documents(service="checkout-service") if d.source_type == "trusted_postmortem"]
+    assert len(trusted_docs) == 1
+    assert trusted_docs[0].doc_id == "postmortem-INC-PARITY-MEMORY"
 
 
 def test_approval_resume_uses_same_thread(client):

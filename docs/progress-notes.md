@@ -963,3 +963,173 @@ semantics are still the MVP placeholder band. `backend/scripts/_m5_api.log`
 and `backend/scripts/_m5_worker.log` are per-run process logs (already
 covered by the repo's `*.log` gitignore entry) — rerun
 `backend/scripts/m5_smoke_test.py` any time to regenerate live evidence.
+
+## Update: M6 persistent Atlas hybrid retrieval, trust-gated semantic memory, metric-safe recovery verification
+
+**Current retrieval boundary found (Phase 1):** `app/agent/investigation/retrieval.py`
+held two process-local pieces of state — a module-level `POSTMORTEM_CHUNKS: list`
+(mutated in place by `add_trusted_postmortem_chunk`) and an `@lru_cache`d
+`get_chunk_vectors()` numpy array recomputed whenever that list changed. Neither
+survived a process restart, and neither was visible across the API/worker process
+boundary M5 validated — a trusted postmortem written by the ARQ worker would never
+be retrievable from the API process, or from either process after a restart. The
+recovery-verification bug traced to `domain/recovery.py`'s `extract_comparable_value`
+pulling a bare numeric `"current"`/`"match_count"` value with no notion of what
+metric or unit it represented, compared against a bare float threshold extracted by
+regex from incident text with the same blindness — nothing in the code path ever
+asked "are these the same kind of number."
+
+**Persistent-memory ownership:** a new `app/repositories/knowledge.py` owns chunk
+persistence, vector/lexical candidate ranking, and trusted-postmortem insertion,
+mirroring the existing `IncidentRepository` pattern (`KnowledgeRepository` protocol,
+`InMemoryKnowledgeRepository` for offline/no-`MONGODB_URI` mode,
+`MongoKnowledgeRepository` for production) and the existing `checkpointer`
+module-level-singleton convention (`knowledge_repository` built once at import time
+from `MONGODB_URI`). `retrieval.py`'s public functions (`retrieve_relevant_chunks_hybrid`,
+`add_trusted_postmortem_chunk`) keep their exact prior signatures so `nodes.py`
+needed no changes beyond the recovery/state additions below.
+
+**MongoDB collection:** `knowledge_chunks` — `doc_id` (stable, unique index),
+`source_type` (`runbook`/`architecture`/`trusted_postmortem`), `source_doc_id`,
+`service`, `section`, `text`, `embedding`, `trusted`, `created_at`, `metadata`.
+Every document in the collection is retrievable by construction — untrusted
+resolutions are never constructed as documents, so there's no read-time trust
+filter to bypass. Static chunk IDs are `chunk-{sha256(doc_id::section)[:16]}`;
+trusted postmortem IDs are `postmortem-{incident_id}` (required adding
+`incident_id` to `IncidentState`/`initial_state`, threaded through from
+`InvestigationService`, since the graph state had no incident-identifying field
+before this).
+
+**Atlas indexes, live-verified on the configured M0 cluster (not assumed):**
+`knowledge_vector_index` (Atlas Vector Search, cosine, 1536-dim
+`text-embedding-3-small`) and `knowledge_text_index` (Atlas Search, dynamic
+mapping) — both created via `pymongo`'s `create_search_index`/`SearchIndexModel`
+and confirmed `queryable` within ~25s of creation. A live probe before
+implementation confirmed this M0 cluster does support both Atlas Search and
+Atlas Vector Search (contrary to the older assumption that vector search needs
+M10+ — MongoDB has since enabled it on shared/free tiers), consistent with
+`docs/design-doc.md` §14's existing "Note on the free tier."
+
+**Runbook seed strategy:** `backend/scripts/seed_knowledge_base.py` loads
+`data/synthetic/runbooks.json`, chunks by section (unchanged `chunk_by_section`),
+embeds via `text-embedding-3-small`, and `update_one(..., upsert=True)`s each
+chunk keyed by its stable `doc_id` — reseeding is a no-op beyond overwriting the
+same 26 documents (verified: ran twice, `knowledge_chunks` stayed at 26 documents
+both times). Does not touch trusted postmortems (those are written only by the
+graph at investigation time).
+
+**Fusion algorithm preserved, not redesigned:** per the M6 spec, Atlas produces
+the two ranked candidate lists (`$vectorSearch`, `$search` with `numCandidates`/
+`limit` sized to the full service-filtered candidate count, not a small top-N) —
+Python still does the fusion, using the exact prior rank-sum formula
+(`fused_rank = vector_rank + lexical_rank`, missing-from-a-list candidates tied at
+worst rank, `score = 1 - fused_rank/max_rank`). This is a deliberate, documented
+deviation at the per-modality scoring level (Atlas's HNSW/BM25 replace the old
+manual cosine-similarity/word-overlap computation) while the fusion algorithm and
+score semantics are byte-for-byte the same code.
+
+**Atlas hybrid retrieval result — live, full 25-incident golden set
+(`backend/scripts/m6_atlas_retrieval_eval.py`):**
+
+```
+Atlas-backed hybrid retrieval Hit@2 = 23/25
+Misses: ['INC-001', 'INC-021']
+```
+
+Identical to the pre-M6 in-process baseline (23/25, same two misses) — no
+regression from moving retrieval onto Atlas.
+
+**Trusted-memory persistence, live, across a real process restart
+(`backend/scripts/m6_persistence_live_test.py`, two real subprocesses):** process A
+inserted a trusted test document and exited; process B (fresh Python interpreter,
+fresh imports) found it both via direct repository lookup and via the production
+`retrieve_relevant_chunks_hybrid` path. One operational wrinkle, not a bug: Atlas
+Search/Vector Search index propagation is near-real-time, not synchronous — the
+freshly-inserted document was visible to a direct Mongo `find()` immediately but
+took a few seconds to become visible to `$vectorSearch`/`$search`; the live test
+polls for up to 30s to account for this. `TRUSTED_MEMORY_PERSISTED_ACROSS_RESTART
+=True`. The same script's untrusted-exclusion check (a direct call to
+`nodes.update_knowledge_base_node` with an untrusted resolution, not a storage-layer
+test) confirmed `kb_doc_id == ""` and no document was ever inserted:
+`UNTRUSTED_MEMORY_EXCLUDED=True`.
+
+**Recovery metric/unit semantic provenance — the M6 correctness fix.** New
+`app/domain/metrics.py`: a small canonical vocabulary (`error_rate`→percent,
+`latency`→milliseconds, `utilization`→percent, `error_count`→count), a
+`MetricObservation`/`ThresholdCandidate` contract, and `check_compatibility()`
+which rejects (`metric_semantic_mismatch` or `unit_mismatch`) before any numeric
+comparison. `domain/recovery.py`'s `resolve_recovery_threshold()` now takes a
+`MetricObservation` (not a bare float) and runs both runbook- and incident-context-
+extracted candidates through compatibility *and* the existing
+pre-action-already-satisfied discrimination check before accepting either;
+`evaluate_recovery()` re-checks compatibility between the post-action observation
+and the resolved threshold (and, for the `relative_improvement_gte` fallback,
+between post-action and the captured baseline) before comparing, failing closed to
+`"unverified"` with the rejection reason persisted. `query_metrics`'s mock now
+returns an explicit `metric_semantic` field (deterministic, from the same
+keyword branches the tool already used for units) so mock and real observations
+carry the same contract.
+
+**Old `323` vs `0.3%` regression — reproduced and proven blocked
+(`backend/scripts/m6_recovery_provenance_check.py`, deterministic, no live
+services needed):**
+
+```
+Case 1 (M5 bug shape): observed latency=432ms vs incident-context threshold
+0.3% (error_rate) -> rejected (metric_semantic_mismatch), falls through to the
+relative-improvement heuristic instead. Final outcome: "regressed" (not
+verified_resolution from an invalid comparison).
+OLD BUG SHAPE NOW IMPOSSIBLE: True
+
+Case 2 (compatible): observed 5xx_error_rate=6.3% vs incident-context threshold
+0.3% (error_rate) -> compatible, normalized to percent on both sides, threshold
+accepted (source=incident_context), comparison proceeds on canonical values.
+```
+
+**M5 smoke script rerun fix (Phase 7):** `backend/scripts/m5_smoke_test.py`'s
+hardcoded `INC-001-m5-smoke` incident_id caused a 409 on every rerun against the
+same Atlas database (the API's existing, unchanged duplicate-ingest semantics
+correctly rejected it). Fixed by suffixing a UTC timestamp + short UUID per run
+(`INC-001-m5-smoke-{timestamp}-{uuid6}`); the INC-001 alert shape/symptoms are
+unchanged. No change to production duplicate-ingest handling.
+
+**Offline regression:** `backend/tests` grew from 21 passed/1 skipped to
+**40 passed, 1 skipped, 1 warning** — 19 new tests (`test_knowledge.py`,
+`test_metrics.py`, plus additions to `test_parity.py`) covering stable/idempotent
+chunk IDs, trusted-postmortem idempotent insertion, untrusted exclusion, hybrid
+RRF result shape/score bounds, metric semantic/unit compatibility and conversion,
+incompatible-threshold rejection, the exact M5 regression shape, and a positive
+compatible-comparison case. All new tests use fakes/fixed embeddings/the existing
+synthetic mock tools — none require live Groq, OpenAI, Mongo, or Redis. Two
+pre-existing tests (`test_recovery_threshold_rejects_pre_action_already_satisfied_candidate`,
+`test_trusted_memory_write_only_for_trusted_statuses`) were updated in place to
+match the new `MetricObservation`-based signature and the repository-backed
+memory check, respectively — their original assertions/intent are preserved, only
+the accessor changed. The pre-existing skipped live-retrieval test and the
+pre-existing INC-021 full-graph test (which has always required a live
+`OPENAI_API_KEY` for embeddings, per the M3 hardening note above) are unchanged.
+
+**External services actually tested live this pass:** MongoDB Atlas (seeding,
+indexing, `$vectorSearch`, `$search`, cross-process persistence), OpenAI
+embeddings (chunk + postmortem embedding). Groq/Redis/ARQ were not touched in this
+pass (no proven blocker required it; M5's distributed architecture was left
+untouched per scope).
+
+**Remaining technical debt:**
+- Atlas Search/Vector Search index propagation lag (observed: a few seconds) means
+  a document inserted by one process may not be immediately visible via hybrid
+  retrieval from another process querying at nearly the same instant — direct
+  repository lookups are unaffected. Not a correctness bug, just near-real-time
+  rather than synchronous; worth knowing if a future test assumes instant
+  cross-process visibility.
+- The metric/unit canonical vocabulary is intentionally small (4 semantics) and
+  scoped to what the synthetic `query_metrics`/`search_logs` mocks actually
+  produce — not a general-purpose units framework. A real metrics provider would
+  need this vocabulary extended, not redesigned.
+- All pre-M6 remaining technical debt (approval resume still synchronous in-request,
+  Noop-queue guard fires at request time, duplicate-ingest is conflict detection
+  not idempotent replay, Groq provider stateless across invocations, `within_pct`
+  still an MVP ±20% band) is unchanged and out of scope for this pass.
+- The metric/unit semantic provenance issue is removed from outstanding technical
+  debt: the compatibility/regression tests above pass, and the live recovery
+  provenance check proves the old invalid-comparison shape is no longer reachable.

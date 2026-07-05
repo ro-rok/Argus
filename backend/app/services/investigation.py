@@ -33,7 +33,7 @@ class InvestigationService:
         try:
             result = await asyncio.to_thread(
                 graph.invoke,
-                initial_state(record.alert_text, record.service, record.symptoms),
+                initial_state(record.alert_text, record.service, record.symptoms, incident_id=record.incident_id),
                 self._config(record),
             )
             self._apply_graph_result(record, result)

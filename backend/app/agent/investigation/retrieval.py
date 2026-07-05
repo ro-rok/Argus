@@ -1,11 +1,12 @@
+import hashlib
 import json
 import re
 from functools import lru_cache
 
-import numpy as np
 from langchain_openai import OpenAIEmbeddings
 
 from app.core.config import get_settings
+from app.repositories.knowledge import KnowledgeDocument, knowledge_repository
 
 
 def chunk_by_section(doc: dict) -> list[dict]:
@@ -32,21 +33,9 @@ def load_base_chunks() -> tuple[dict, ...]:
     return tuple(chunk for runbook in runbooks for chunk in chunk_by_section(runbook))
 
 
-POSTMORTEM_CHUNKS: list[dict] = []
-
-
-def load_chunks() -> tuple[dict, ...]:
-    return load_base_chunks() + tuple(POSTMORTEM_CHUNKS)
-
-
-def _terms(text: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9_]+", text.lower()))
-
-
-def keyword_score(query: str, text: str) -> float:
-    query_terms = _terms(query)
-    text_terms = _terms(text)
-    return len(query_terms & text_terms) / len(query_terms) if query_terms else 0.0
+def stable_chunk_id(doc_id: str, section: str) -> str:
+    digest = hashlib.sha256(f"{doc_id}::{section}".encode("utf-8")).hexdigest()[:16]
+    return f"chunk-{digest}"
 
 
 @lru_cache
@@ -55,40 +44,54 @@ def get_embedder():
     return OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key)
 
 
-@lru_cache
-def get_chunk_vectors() -> np.ndarray:
-    chunks = load_chunks()
-    return np.array(get_embedder().embed_documents([chunk["text"] for chunk in chunks]))
-
-
-def add_trusted_postmortem_chunk(chunk: dict) -> None:
-    POSTMORTEM_CHUNKS.append(chunk)
-    get_chunk_vectors.cache_clear()
-
-
 def retrieve_relevant_chunks_hybrid(query: str, service: str | None = None, k: int = 3) -> list[dict]:
-    chunks = load_chunks()
-    candidates = [c for c in chunks if service is None or c["service"] in (service, "shared")]
-    candidate_idx = [i for i, chunk in enumerate(chunks) if chunk in candidates]
+    candidates = knowledge_repository.candidate_documents(service)
     if not candidates:
         return []
 
-    query_vec = np.array(get_embedder().embed_query(query))
-    sub_vectors = get_chunk_vectors()[candidate_idx]
-    cos_sims = sub_vectors @ query_vec / (
-        np.linalg.norm(sub_vectors, axis=1) * np.linalg.norm(query_vec) + 1e-8
-    )
-    kw_scores = np.array([keyword_score(query, chunk["text"]) for chunk in candidates])
+    candidate_count = len(candidates)
+    query_embedding = get_embedder().embed_query(query)
+    vector_ids = knowledge_repository.vector_rank(query_embedding, service, limit=candidate_count)
+    lexical_ids = knowledge_repository.lexical_rank(query, service, limit=candidate_count)
 
-    vec_rank = np.argsort(np.argsort(-cos_sims))
-    kw_rank = np.argsort(np.argsort(-kw_scores))
-    fused_rank = vec_rank + kw_rank
+    vector_rank_of = {doc_id: rank for rank, doc_id in enumerate(vector_ids)}
+    lexical_rank_of = {doc_id: rank for rank, doc_id in enumerate(lexical_ids)}
+    worst_rank = candidate_count
 
-    top_k = np.argsort(fused_rank)[:k]
-    max_rank = float(fused_rank.max()) if len(fused_rank) else 1.0
+    scored = []
+    for doc in candidates:
+        vec_rank = vector_rank_of.get(doc.doc_id, worst_rank)
+        kw_rank = lexical_rank_of.get(doc.doc_id, worst_rank)
+        scored.append((doc, vec_rank + kw_rank))
+
+    scored.sort(key=lambda item: item[1])
+    max_rank = float(max((fused for _, fused in scored), default=1.0))
+
     results = []
-    for i in top_k:
-        chunk = dict(candidates[i])
-        chunk["score"] = 1.0 - (float(fused_rank[i]) / max(max_rank, 1.0))
-        results.append(chunk)
+    for doc, fused_rank in scored[:k]:
+        results.append({
+            "doc_id": doc.doc_id,
+            "service": doc.service,
+            "section": doc.section,
+            "text": doc.text,
+            "score": 1.0 - (float(fused_rank) / max(max_rank, 1.0)),
+        })
     return results
+
+
+def add_trusted_postmortem_chunk(chunk: dict) -> bool:
+    # Embedding is deferred to the repository: InMemoryKnowledgeRepository embeds lazily on
+    # first retrieval (matching static-chunk behavior, keeping offline tests OpenAI-free);
+    # MongoKnowledgeRepository embeds eagerly at insert time since Atlas Vector Search needs
+    # the embedding present in the persisted document.
+    doc = KnowledgeDocument(
+        doc_id=chunk["doc_id"],
+        source_type="trusted_postmortem",
+        source_doc_id=chunk["doc_id"],
+        service=chunk["service"],
+        section=chunk["section"],
+        text=chunk["text"],
+        trusted=True,
+        metadata={"trust_level": chunk.get("trust_level", "high")},
+    )
+    return knowledge_repository.insert_trusted_postmortem(doc)

@@ -5,6 +5,7 @@ from langgraph.graph.message import add_messages
 
 
 class IncidentState(TypedDict):
+    incident_id: str
     alert_text: str
     service: str
     symptoms: list[str]
@@ -42,8 +43,9 @@ class IncidentState(TypedDict):
     kb_doc_id: str
 
 
-def initial_state(alert_text: str, service: str, symptoms: list[str]) -> IncidentState:
+def initial_state(alert_text: str, service: str, symptoms: list[str], incident_id: str = "") -> IncidentState:
     return {
+        "incident_id": incident_id,
         "alert_text": alert_text,
         "service": service,
         "symptoms": symptoms,

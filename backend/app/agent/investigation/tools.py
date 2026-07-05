@@ -2,6 +2,8 @@ import random
 
 from langchain_core.tools import tool
 
+from app.domain.metrics import infer_metric_semantic
+
 SIMULATED_INFRA_STATE = {
     "checkout-service": {"active_version": "v2.14.0", "rolled_back": False},
     "payment-service": {"active_version": "v5.2.1", "rolled_back": False},
@@ -50,7 +52,15 @@ def query_metrics(service: str, metric: str, minutes_back: int = 30) -> dict:
     else:
         baseline, unit = round(rng.uniform(20, 60)), "%"
         current = round(baseline * rng.uniform(0.9, 1.1))
-    return {"service": service, "metric": metric, "window_minutes": minutes_back, "baseline": baseline, "current": current, "unit": unit}
+    return {
+        "service": service,
+        "metric": metric,
+        "metric_semantic": infer_metric_semantic(metric),
+        "window_minutes": minutes_back,
+        "baseline": baseline,
+        "current": current,
+        "unit": unit,
+    }
 
 
 _LOG_TEMPLATES = [

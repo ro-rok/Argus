@@ -11,12 +11,12 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
 from app.agent.investigation import nodes
-from app.agent.investigation import retrieval
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.tools import reset_simulated_infra_state
 from app.api.dependencies import get_investigation_queue
 from app.main import app
 from app.repositories.incidents import InMemoryIncidentRepository
+from app.repositories.knowledge import knowledge_repository
 from app.services.jobs import NoopInvestigationQueue
 
 
@@ -36,8 +36,7 @@ def reset_state(monkeypatch):
     app.state.incident_repository = repository
     app.state.investigation_queue = queue
     nodes.INCIDENT_HISTORY.clear()
-    retrieval.POSTMORTEM_CHUNKS.clear()
-    retrieval.get_chunk_vectors.cache_clear()
+    knowledge_repository.clear_trusted()
     reset_simulated_infra_state()
 
     def fake_invoke(messages):

@@ -49,25 +49,43 @@ Move validated notebook code into a real app structure.
 > `/ws/incidents/{id}` WebSocket endpoint that streams each LangGraph node's
 > output as it completes, so a client can watch the investigation happen live."
 
-### M5 — Real MongoDB Atlas Vector Search
-Replace the notebook's in-memory cosine-similarity retrieval with the real thing.
+### M5 — Live distributed integration validation (COMPLETE)
+**Actual sequence note:** the original plan for M5 was "Real MongoDB Atlas Vector
+Search" (see the superseded prompt in source history) and for M6 was a multi-model
+Groq fallback router. In practice, the Groq multi-key/model failover router was
+already built and validated back in M2.2 (see `docs/progress-notes.md`), well ahead
+of this slot — so by the time M4 (async ARQ execution + Mongo persistence) was
+done, what actually blocked progress wasn't retrieval quality, it was proving the
+M4 architecture (separate API/worker processes, Redis-backed LangGraph checkpoint,
+approval resume) actually worked against real infrastructure. M5 was redefined to
+that live-validation goal instead.
 
-> **Prompt:** "Replace the in-memory retrieval from the notebook with real hybrid
-> retrieval per §11 of the design doc: create a MongoDB Atlas Vector Search index
-> on a `chunks` collection (embeddings via OpenAI `text-embedding-3-small`,
-> config-flag-abstracted per §11 so a local `fastembed` provider can be swapped in
-> later), combine with an Atlas Search text index via reciprocal rank fusion, and
-> add metadata pre-filtering by `service_name`/`doc_type`. Write an ingestion
-> script that chunks and embeds the hardcoded runbooks from the notebook into
-> Atlas."
+Validate the existing M4 production topology (FastAPI → MongoDB Atlas → Redis →
+ARQ worker → LangGraph → Redis checkpoint → approval resume) against real
+infrastructure, with the API and ARQ worker as genuinely separate OS processes.
+Done when one INC-001 investigation completes end to end live, including the
+worker being terminated before approval to prove the API process resumes from a
+checkpoint it did not create. **Result: COMPLETE**, no application-code changes
+required — see `docs/progress-notes.md`'s M5 entry.
 
-### M6 — Multi-model fallback router
-> **Prompt:** "Implement the model router from §20 of the design doc: try
-> `llama-3.3-70b-versatile`, fall back to a second and third Groq model on a 429
-> (reading the retry-after header), and only fall back to OpenAI as an absolute
-> last resort. Wire this in underneath the existing LangGraph agent calls — it
-> should be a drop-in replacement for however the notebook currently calls Groq,
-> not a second agent."
+### M6 — Persistent Atlas hybrid retrieval + trust-gated semantic memory + metric-safe recovery verification (COMPLETE)
+Replace the still-process-local retrieval/memory (`POSTMORTEM_CHUNKS`, in-process
+cosine similarity) with the real MongoDB Atlas Vector Search + Atlas Search hybrid
+retrieval originally scoped for M5, absorbed here — persisted in a `knowledge_chunks`
+collection, preserving the exact validated rank-sum RRF fusion algorithm and score
+semantics (Atlas supplies the two ranked candidate lists; Python still does the
+fusion). Trusted postmortems (gated by the existing, unchanged trust policy) become
+persistent, restart-surviving retrievable memory through the same path; untrusted
+resolutions are never inserted. Also fixes a real correctness defect the M5 live run
+exposed: the deterministic recovery evaluator was comparing numeric observations
+against thresholds without ever confirming they shared a metric semantic and unit
+(a `latency`-in-`ms` reading was compared against an `error_rate`-in-`%` threshold
+purely because both were numbers) — `app/domain/metrics.py` now enforces metric
+semantic + unit compatibility (with a small deterministic canonical-unit conversion
+table) before any recovery comparison happens, rejecting incompatible candidates
+with an explicit, persisted reason instead of guessing. **Result: COMPLETE** — see
+`docs/progress-notes.md`'s M6 entry for the live Atlas Hit@2 result (23/25, no
+regression from the pre-M6 baseline) and the recovery-provenance regression proof.
 
 ### M7 — Next.js frontend
 > **Prompt:** "Scaffold a Next.js frontend at `frontend/` per §16 of the design

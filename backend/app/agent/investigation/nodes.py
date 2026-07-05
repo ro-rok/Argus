@@ -10,7 +10,13 @@ from app.agent.investigation.state import IncidentState
 from app.agent.investigation.tools import SIMULATED_INFRA_STATE, TOOLS, TOOLS_BY_NAME
 from app.domain.confidence import score_confidence
 from app.domain.memory_policy import memory_write_policy
-from app.domain.recovery import READ_ONLY_VERIFICATION_TOOLS, evaluate_recovery, extract_comparable_value, resolve_recovery_threshold
+from app.domain.recovery import (
+    READ_ONLY_VERIFICATION_TOOLS,
+    build_metric_observation,
+    evaluate_recovery,
+    extract_comparable_value,
+    resolve_recovery_threshold,
+)
 from app.providers.llm.groq import llm_client
 
 INCIDENT_HISTORY: list[dict] = []
@@ -230,7 +236,10 @@ Prior metrics:
         criteria["baseline_capture_error"] = str(error)
         return {"recovery_criteria": criteria}
 
-    resolved = resolve_recovery_threshold(state, criteria["comparison"], criteria["baseline_value"])
+    baseline_observation = build_metric_observation(criteria["tool_name"], criteria["tool_args"], baseline_result)
+    criteria["baseline_metric_semantic"] = baseline_observation.metric_semantic if baseline_observation else None
+    criteria["baseline_unit"] = baseline_observation.unit if baseline_observation else ""
+    resolved = resolve_recovery_threshold(state, criteria["comparison"], baseline_observation)
     criteria.update(resolved)
     if criteria["threshold"] is None:
         criteria["baseline_capture_failed"] = True
@@ -281,7 +290,8 @@ def verify_recovery_node(state: IncidentState) -> dict:
     except Exception as error:
         return {"recovery_check_result": {"outcome": "unverified", "error": str(error)}, "resolution_status": "unresolved", "trust_level": "untrusted"}
 
-    outcome, recovery_result = evaluate_recovery(criteria, post_result)
+    post_observation = build_metric_observation(criteria["tool_name"], criteria["tool_args"], post_result)
+    outcome, recovery_result = evaluate_recovery(criteria, post_observation)
     resolution_status, trust_level = {"verified_resolution": ("verified_resolution", "high")}.get(outcome, ("unresolved", "untrusted"))
     return {"recovery_check_result": recovery_result, "resolution_status": resolution_status, "trust_level": trust_level}
 
@@ -312,7 +322,8 @@ def update_knowledge_base_node(state: IncidentState) -> dict:
     INCIDENT_HISTORY.append(entry)
     if not trusted:
         return {"kb_doc_id": ""}
-    doc_id = f"postmortem-{state['service']}-{int(time.time())}"
+    incident_id = state.get("incident_id") or f"{state['service']}-{int(time.time())}"
+    doc_id = f"postmortem-{incident_id}"
     add_trusted_postmortem_chunk({
         "doc_id": doc_id,
         "service": state["service"],
@@ -320,4 +331,7 @@ def update_knowledge_base_node(state: IncidentState) -> dict:
         "text": state["postmortem"],
         "trust_level": state.get("trust_level", trust_level),
     })
+    # Idempotent by doc_id: a duplicate insert for the same incident is safely
+    # conflict-detected by the repository and does not overwrite the original entry,
+    # but the postmortem is still known to exist in the knowledge base under this ID.
     return {"kb_doc_id": doc_id}
