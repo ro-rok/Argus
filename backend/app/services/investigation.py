@@ -40,7 +40,7 @@ class InvestigationService:
             return await self.repository.save(record)
         except Exception:
             logger.exception("Investigation failed", extra={"incident_id": incident_id})
-            return await self._mark_failed(record, "investigation_failed")
+            return await self.mark_failed(record, "investigation_failed")
 
     async def approve(self, incident_id: str, *, decision: str, reason: str = "") -> IncidentRecord | None:
         record = await self.repository.get_by_id(incident_id)
@@ -56,7 +56,7 @@ class InvestigationService:
             return await self.repository.save(record)
         except Exception:
             logger.exception("Approval resume failed", extra={"incident_id": incident_id})
-            return await self._mark_failed(record, "approval_resume_failed")
+            return await self.mark_failed(record, "approval_resume_failed")
 
     def _config(self, record: IncidentRecord) -> dict[str, Any]:
         return {"configurable": {"thread_id": record.thread_id}}
@@ -85,7 +85,7 @@ class InvestigationService:
             return "escalated"
         return "completed"
 
-    async def _mark_failed(self, record: IncidentRecord, reason: str) -> IncidentRecord:
+    async def mark_failed(self, record: IncidentRecord, reason: str) -> IncidentRecord:
         record.status = "failed"
         record.interrupt = None
         record.execution_result = {"status": "failed", "reason": reason}

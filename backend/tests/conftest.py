@@ -14,6 +14,7 @@ from app.agent.investigation import nodes
 from app.agent.investigation import retrieval
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.tools import reset_simulated_infra_state
+from app.api.dependencies import get_investigation_queue
 from app.main import app
 from app.repositories.incidents import InMemoryIncidentRepository
 from app.services.jobs import NoopInvestigationQueue
@@ -91,18 +92,21 @@ def reset_state(monkeypatch):
 
 
 @pytest.fixture
-def client():
-    with TestClient(app) as test_client:
-        test_client.app.state.incident_repository = InMemoryIncidentRepository()
-        test_client.app.state.investigation_queue = FakeInvestigationQueue()
-        yield test_client
+def investigation_queue():
+    return FakeInvestigationQueue()
+
+
+@pytest.fixture
+def client(investigation_queue):
+    app.dependency_overrides[get_investigation_queue] = lambda: investigation_queue
+    try:
+        with TestClient(app) as test_client:
+            test_client.app.state.incident_repository = InMemoryIncidentRepository()
+            yield test_client
+    finally:
+        app.dependency_overrides.pop(get_investigation_queue, None)
 
 
 @pytest.fixture
 def incident_repository():
     return app.state.incident_repository
-
-
-@pytest.fixture
-def investigation_queue():
-    return app.state.investigation_queue

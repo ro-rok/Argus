@@ -771,3 +771,94 @@ Exact result:
 ```
 17 passed, 1 skipped, 1 warning in 4.38s
 ```
+
+## Update: M4 hardening pass — three API lifecycle fixes
+
+Three scoped bugs found in the M4 lifecycle (not the graph, retrieval, Groq
+provider, confidence/recovery policy, or Mongo architecture, all out of scope
+for this pass):
+
+**1. Enqueue failure could leave an incident permanently `queued`.**
+`POST /alerts/ingest` created the queued incident, then called
+`investigation_queue.enqueue_investigation()` with no failure handling — if
+that raised (Redis down, connection refused, etc.), the incident was already
+persisted as `queued` but no ARQ job existed to ever move it forward. Fixed
+in `backend/app/api/routes/alerts.py`: the enqueue call is now wrapped in
+`try/except`; on failure it calls the (renamed-public)
+`InvestigationService.mark_failed(record, "investigation_enqueue_failed")`
+(`backend/app/services/investigation.py`, previously the private
+`_mark_failed`, reused as-is from the existing worker-failure path) and
+raises `HTTPException(503)`. Only the safe literal reason string is
+persisted in `execution_result`; the real exception is logged via
+`logger.exception(...)`, never stored on the record or returned in the
+response body.
+
+**2. `NoopInvestigationQueue` could silently accept work and return 202 in a
+real running app.** `get_investigation_queue` in
+`backend/app/api/dependencies.py` now raises
+`InvestigationQueueUnavailable` (a `RuntimeError`) if
+`request.app.state.investigation_queue` is a `NoopInvestigationQueue`
+instance — so a deployment with no `REDIS_URL` configured fails the async
+ingest request instead of quietly discarding the job. `NoopInvestigationQueue`
+itself is unchanged (`backend/app/services/jobs.py`) and lifespan still
+constructs it as the no-Redis fallback (`backend/app/main.py`,
+`build_investigation_queue`, unchanged) — the enforcement point is
+request-time dependency resolution, not process startup, which is the
+scoped fix and is called out below as a known limitation. Fake/Noop queues
+remain usable only via FastAPI's `app.dependency_overrides` mechanism, which
+fully replaces `get_investigation_queue` and never executes the
+`isinstance` guard; `backend/tests/conftest.py`'s `client` fixture was
+updated to override the dependency instead of poking
+`app.state.investigation_queue` directly, and `test_api_incidents.py`'s
+enqueue-tracking assertion was updated to read from the overridden
+`investigation_queue` fixture instead of `client.app.state.investigation_queue`.
+No inline/synchronous execution fallback was added.
+
+**3. Duplicate caller-supplied `incident_id` produced a generic 500.**
+Added `DuplicateIncidentError` in `backend/app/repositories/incidents.py`.
+`MongoIncidentRepository.create()` now catches `pymongo.errors.DuplicateKeyError`
+from the existing unique index on `incident_id` (index unchanged) and
+re-raises it as `DuplicateIncidentError`; `InMemoryIncidentRepository.create()`
+raises the same error on an in-dict collision so the behavior is testable
+offline and consistent between backing stores. `POST /alerts/ingest` catches
+`DuplicateIncidentError` and returns `HTTPException(409)`. Full idempotent
+ingestion (e.g., returning the existing record instead of erroring) was not
+implemented, per scope.
+
+Files changed: `backend/app/api/routes/alerts.py`,
+`backend/app/api/dependencies.py`, `backend/app/services/investigation.py`,
+`backend/app/repositories/incidents.py`, `backend/tests/conftest.py`,
+`backend/tests/test_api_incidents.py`, `backend/tests/test_alert_lifecycle.py`
+(new).
+
+Actual tests executed:
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+```
+
+Exact result:
+
+```
+21 passed, 1 skipped, 1 warning in 5.15s
+```
+
+(The 1 skip is the pre-existing live-retrieval-parity test, unchanged and
+still excluded from offline runs; no Groq, OpenAI, MongoDB Atlas, or real
+Redis calls were made by any test in this pass.)
+
+Known limitations carried forward from this pass:
+- The Noop-queue guard fires at request time (first `/alerts/ingest` call),
+  not at process startup — a misconfigured deployment with no `REDIS_URL`
+  will boot successfully and only fail on the first real ingest request. Fail-fast-at-startup enforcement was considered
+  but rejected for this pass: it would require either running `arq.create_pool`
+  against a real Redis during app startup (violating the offline-test
+  constraint) or a separate test-mode flag not otherwise needed by the
+  codebase.
+- Enqueue-failure handling covers `investigation_queue.enqueue_investigation()`
+  raising; it does not add retries or a dead-letter path — a single failure
+  marks the incident `failed` immediately, matching M4's existing
+  `max_tries = 1` posture for ARQ jobs.
+- Duplicate handling is conflict detection only, not idempotent replay —
+  a retried ingest with the same `incident_id` after a genuine success still
+  returns 409 rather than the original result.

@@ -19,7 +19,7 @@ def _alert_payload(incident_id="INC-API-1"):
     }
 
 
-def test_alert_ingest_persists_queued_incident_enqueues_once_and_returns_202_without_graph(client, monkeypatch):
+def test_alert_ingest_persists_queued_incident_enqueues_once_and_returns_202_without_graph(client, investigation_queue, monkeypatch):
     def graph_should_not_run(*args, **kwargs):
         raise AssertionError("graph must not run in POST /alerts/ingest")
 
@@ -29,7 +29,7 @@ def test_alert_ingest_persists_queued_incident_enqueues_once_and_returns_202_wit
 
     assert response.status_code == 202
     assert response.json() == {"incident_id": "INC-API-1", "status": "queued"}
-    assert client.app.state.investigation_queue.enqueued == ["INC-API-1"]
+    assert investigation_queue.enqueued == ["INC-API-1"]
 
     fetched = client.get("/incidents/INC-API-1").json()
     assert fetched["incident_id"] == "INC-API-1"

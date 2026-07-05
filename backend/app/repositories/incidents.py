@@ -4,6 +4,13 @@ from typing import Any, Protocol
 from uuid import uuid4
 
 from pymongo import ASCENDING, ReturnDocument
+from pymongo.errors import DuplicateKeyError
+
+
+class DuplicateIncidentError(Exception):
+    def __init__(self, incident_id: str):
+        super().__init__(f"Incident '{incident_id}' already exists")
+        self.incident_id = incident_id
 
 
 GRAPH_STATE_FIELDS = [
@@ -103,6 +110,8 @@ class InMemoryIncidentRepository:
 
     async def create(self, *, alert_text: str, service: str, symptoms: list[str], incident_id: str | None = None, status: str = "queued") -> IncidentRecord:
         record_id = incident_id or f"inc-{uuid4().hex[:12]}"
+        if record_id in self._records:
+            raise DuplicateIncidentError(record_id)
         record = IncidentRecord(
             incident_id=record_id,
             alert_text=alert_text,
@@ -157,7 +166,10 @@ class MongoIncidentRepository:
             thread_id=f"incident-{record_id}",
             status=status,
         )
-        await self.collection.insert_one(incident_to_document(record))
+        try:
+            await self.collection.insert_one(incident_to_document(record))
+        except DuplicateKeyError as exc:
+            raise DuplicateIncidentError(record_id) from exc
         return record
 
     async def get_by_id(self, incident_id: str) -> IncidentRecord | None:
