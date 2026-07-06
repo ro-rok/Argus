@@ -14,6 +14,7 @@ in `[0, 1]`.
 """
 
 from app.domain.confidence import score_confidence
+from evaluations.schemas import IncidentEvaluationRecord
 
 
 def _chunk(evidence_id: str, score: float) -> dict:
@@ -220,3 +221,30 @@ def test_all_confidence_components_are_present_and_bounded():
         "missing_evidence_penalty", "grounding_penalty", "missing_fields_penalty", "ambiguity_penalty",
     ):
         assert 0.0 <= components[key] <= 1.0
+
+
+def test_confidence_components_construct_a_real_incident_evaluation_record():
+    """End-to-end integration check, not just a type-of-values check: feeds
+    score_confidence()'s real output straight into the real
+    IncidentEvaluationRecord constructor, exactly like
+    live_runner._run_and_score_one_incident() does -- this is the exact path
+    that crashed in the live comparison run before this fix."""
+    for state in (strong_grounded, correct_weak_support, ambiguous, unsupported, insufficient_evidence):
+        confidence, components = score_confidence(state)
+        IncidentEvaluationRecord(
+            evaluator_version="TEST_V1", evaluation_run_id="test-run", incident_id="INC-001", service="checkout-service",
+            expected_root_cause_label="x", predicted_root_cause_label="unresolved", root_cause_normalization_provenance="unresolved",
+            decision_status="no_action_reported", deterministic_confidence=confidence, confidence_components=components,
+        )  # must not raise
+
+
+def test_confidence_components_are_always_purely_numeric():
+    """IncidentEvaluationRecord.confidence_components is typed dict[str, float]
+    -- a non-numeric value here would crash record construction in
+    live_runner (as it did once, on the very first real incident, before this
+    regression test existed: score_confidence() had briefly returned a
+    'structured_causal_status' string entry inside this dict)."""
+    for state in (strong_grounded, correct_weak_support, ambiguous, unsupported, insufficient_evidence):
+        _value, components = score_confidence(state)
+        for key, value in components.items():
+            assert isinstance(value, (int, float)) and not isinstance(value, bool), f"{key}={value!r} is not numeric"
