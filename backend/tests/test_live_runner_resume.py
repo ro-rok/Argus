@@ -1,13 +1,19 @@
-"""M7 post-baseline integrity pass, Part 8: resume/invocation-history hardening
-and the exclusive run lock.
+"""M7 post-baseline integrity pass, Part 8 (+ M7 final integrity closure, Fix
+4): resume/invocation-history hardening and the exclusive run lock.
 
 No live Groq/OpenAI/MongoDB Atlas/Redis/ARQ call anywhere in this file --
 every test exercises `evaluations.live_runner`'s pure, filesystem-only helper
-functions directly (`_load_or_init_metadata`, `_record_invocation`, `RunLock`,
-`_next_attempt_number`, `_record_retry_lineage`), never the full
-`run_benchmark()` orchestration (which requires live infrastructure and is out
-of scope for this offline suite). `os.getpid()`/`os.kill(pid, 0)` liveness
-checks are local OS calls, not calls to any of the five forbidden services.
+functions directly (`_load_or_init_metadata`, `_record_invocation`, `RunLock`),
+never the full `run_benchmark()` orchestration (which requires live
+infrastructure and is out of scope for this offline suite).
+`os.getpid()`/`os.kill(pid, 0)` liveness checks are local OS calls, not calls
+to any of the five forbidden services.
+
+Per-incident retry-lineage/atomic-attempt-commit tests moved to
+`evaluations.attempts` and live in `test_evaluation_attempts.py` -- Fix 4
+replaced the old flat-file `_attempts_path`/`_next_attempt_number`/
+`_record_retry_lineage` helpers (which recorded a reconstructed, not actual,
+thread ID) with that module's whole-attempt-atomic commit protocol.
 """
 
 import json
@@ -111,44 +117,29 @@ def test_default_pid_is_alive_false_for_a_nonexistent_pid():
 
 
 # ---------------------------------------------------------------------------
-# Retry lineage
+# _record_invocation now accepts/returns an explicit invocation_id (Fix 4),
+# so run_benchmark() can reuse the same ID for every attempt it commits in
+# one invocation.
 # ---------------------------------------------------------------------------
 
 
-def test_next_attempt_number_starts_at_2_for_a_never_retried_incident(tmp_path):
-    incidents_dir = tmp_path / "incidents"
-    incidents_dir.mkdir()
-    assert live_runner._next_attempt_number(incidents_dir, "INC-X") == 2
-
-
-def test_retry_lineage_recorded_and_next_attempt_number_increments(tmp_path):
-    incidents_dir = tmp_path / "incidents"
-    incidents_dir.mkdir()
-
-    live_runner._record_retry_lineage(
-        incidents_dir, "INC-X", attempt_number=2, thread_id="eval-run-INC-X",
-        prior_record_hash="a" * 64, resulting_record_hash="b" * 64, retry_reason="test retry",
+def test_record_invocation_returns_the_generated_invocation_id_when_none_supplied(tmp_path):
+    progress_dir = tmp_path / ".run.progress"
+    metadata = live_runner._load_or_init_metadata(progress_dir, initial_payload={"evaluation_run_id": "x"})
+    invocation_id = live_runner._record_invocation(
+        progress_dir, metadata, invocation_started_at="t0", retry_failed=False, completed_before=0, completed_after=1,
     )
-    assert live_runner._next_attempt_number(incidents_dir, "INC-X") == 3
+    stored = json.loads((progress_dir / "metadata.json").read_text(encoding="utf-8"))
+    assert stored["invocations"][0]["invocation_id"] == invocation_id
 
-    attempts = json.loads(live_runner._attempts_path(incidents_dir, "INC-X").read_text(encoding="utf-8"))
-    assert len(attempts) == 1
-    assert attempts[0]["attempt_number"] == 2
-    assert attempts[0]["prior_record_hash"] == "a" * 64
-    assert attempts[0]["resulting_record_hash"] == "b" * 64
 
-    live_runner._record_retry_lineage(
-        incidents_dir, "INC-X", attempt_number=3, thread_id="eval-run-INC-X-2",
-        prior_record_hash="b" * 64, resulting_record_hash="c" * 64, retry_reason="second retry",
+def test_record_invocation_uses_the_supplied_invocation_id(tmp_path):
+    progress_dir = tmp_path / ".run.progress"
+    metadata = live_runner._load_or_init_metadata(progress_dir, initial_payload={"evaluation_run_id": "x"})
+    invocation_id = live_runner._record_invocation(
+        progress_dir, metadata, invocation_started_at="t0", retry_failed=False, completed_before=0, completed_after=1,
+        invocation_id="fixed-invocation-id",
     )
-    attempts_after = json.loads(live_runner._attempts_path(incidents_dir, "INC-X").read_text(encoding="utf-8"))
-    assert len(attempts_after) == 2  # appended, not replaced
-    assert attempts_after[0]["attempt_number"] == 2  # first entry untouched
-
-
-def test_record_json_hash_is_deterministic_and_sensitive_to_content():
-    a = live_runner._record_json_hash({"incident_id": "INC-1", "value": 1})
-    b = live_runner._record_json_hash({"incident_id": "INC-1", "value": 1})
-    c = live_runner._record_json_hash({"incident_id": "INC-1", "value": 2})
-    assert a == b
-    assert a != c
+    assert invocation_id == "fixed-invocation-id"
+    stored = json.loads((progress_dir / "metadata.json").read_text(encoding="utf-8"))
+    assert stored["invocations"][0]["invocation_id"] == "fixed-invocation-id"

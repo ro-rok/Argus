@@ -2622,3 +2622,107 @@ priority order:
 None of the above was implemented in this pass. No production graph, prompt,
 confidence formula, retrieval ranking, or golden incident was changed. V1
 normalization rules were not changed. V1 metrics were not rescored.
+
+## Update: M7 final integrity closure + M7.4 structured causal comparison
+
+**`ARGUS_E2E_BASELINE_V1` remains the frozen historical baseline. It was not
+modified, rescored, replaced, or relabeled anywhere in this pass.** This pass
+closes the four remaining M7 post-baseline integrity gaps (Phase 1), then adds
+M7.4: a production-owned structured causal hypothesis contract with
+evidence-linked provenance, a deterministic evaluation-only adapter mapping it
+to the frozen V1 label space, and a new paired comparison benchmark.
+
+### Phase 1 — integrity closure
+
+1. **Provenance clarification.** A second, separate immutable erratum
+   addendum (`backend/evaluations/errata/argus-e2e-baseline-v1-live-run-1-provenance-clarification/`)
+   corrects an overstatement in the original erratum: the exact uncommitted
+   M7.3 runner source bytes that produced `ARGUS_E2E_BASELINE_V1` were never
+   preserved in committed or content-addressed form, so the original
+   erratum's hashes identify post-baseline hardened descendants of
+   `live_runner.py`/`run_live_benchmark.py`, not the original executed bytes.
+   New `evaluations/source_manifest.py` requires a clean, fully-tracked git
+   tree for every load-bearing production/evaluation file and freezes a
+   source manifest once per run (`capture_and_require_frozen_source()`, wired
+   into `live_runner.run_benchmark(enforce_frozen_source=True)`) so a future
+   run can never again "recover provenance later."
+2. **Canonical corpus snapshot across every resumed invocation.**
+   `evaluations.corpus.require_canonical_corpus_snapshot()` establishes one
+   canonical snapshot the first time a run's progress directory is used, and
+   every subsequent invocation (not just its own pre/post pair) must match it
+   exactly, including one final check before finalization
+   (`live_runner.verify_final_corpus_against_canonical()`). Closes the gap
+   where invocation 1 and invocation 2 of the same run could each pass their
+   own internal pre/post check while silently using two different corpora.
+3. **Only approved boundary outcomes may produce a scored record.**
+   `evaluations.boundary.consume_bounded_stream()` now raises
+   `FatalBoundaryOutcomeError` for `runner_safety_cap`/`unexpected_graph_end`
+   (previously both silently returned an ordinary, scorable result) --
+   documented honestly as a fail-closed structural guard, not proof the next
+   graph node never executed before the cap could be inspected. The new
+   `validate_boundary_audit_for_terminal_record()` is the single comprehensive
+   per-incident gate `run_live_benchmark.py`/`run_causal_comparison_benchmark.py`
+   both call before computing any metric.
+4. **Correct, atomic retry lineage.** New `evaluations/attempts.py` replaces
+   the earlier flat-file retry helpers, which recorded a *reconstructed*
+   thread ID instead of the actual one the graph ran with. Every attempt
+   (including the first) is committed as one whole, atomically-renamed unit
+   under `incidents/<incident_id>/attempts/<n>/`, with `current.*` pointer
+   files updated only after that commit succeeds -- a successful retry never
+   leaves a stale `current.error_detail.json` behind.
+
+### M7.4 — structured causal hypothesis, evidence-linked provenance, adapter, comparison
+
+- **Production-owned schema** (`app/agent/investigation/causal_schemas.py`):
+  `StructuredCausalHypothesis` (affected component, failure mechanism,
+  optional trigger/dependency, causal consequence, alternative hypotheses,
+  unresolved questions), each assertion carrying `evidence_references`. No
+  V1 label, alias, or benchmark-specific concept appears anywhere in this
+  module (enforced by test). The existing free-text `hypothesis`/`citations`
+  fields are unchanged and still populated exactly as before.
+- **Stable evidence IDs**, assigned at the source and stored directly inside
+  the already-persisted `retrieved_chunks`/`evidence` state lists (no new
+  top-level state field): `retrieval:<doc_id>` and
+  `tool:<tool_name>:obs-<n>`. `app/agent/investigation/causal_grounding.py`
+  deterministically validates that every populated causal assertion cites at
+  least one real, non-contradicting evidence ID for this incident's own
+  state -- no LLM judge.
+- **Deterministic evaluation adapter** (`evaluations/causal_adapter.py`):
+  maps the five structured semantic fields' text (never the free-text
+  hypothesis) through the existing, unmodified
+  `normalize_root_cause_prediction()`/`root_cause_normalization_rules_v1.json`
+  to the frozen V1 label space, and independently re-verifies grounding
+  rather than trusting the production-computed status blindly. Rules are
+  frozen and hashed (`ADAPTER_RULES_VERSION`, `adapter_rules_sha256()`).
+- **Confidence repair (feature wiring, not calibration).** Traced the
+  historical 23/24-at-`0.55` collapse to its exact arithmetic cause:
+  `retrieval_support`/`citation_coverage` matched free-text `citations`
+  against exact `section`/tool-name strings, which real LLM prose essentially
+  never satisfies (`0.25×tool_success_rate(=1) + 0.30×evidence_agreement(=1)
+  = 0.55` reproduces the observed value exactly). `app/domain/confidence.py`
+  now derives `retrieval_support`/`citation_coverage`/`evidence_agreement`
+  from the evidence-ID-linked `StructuredCausalHypothesis.evidence_references`
+  instead, with explicit `missing_fields_penalty`/`ambiguity_penalty`/
+  `grounding_penalty` terms, all non-positive contributions only. A synthetic
+  ordering contract (`backend/tests/test_confidence_contract.py`) proves
+  `strong_grounded > correct_weak_support > ambiguous > unsupported >
+  insufficient_evidence`. Routing/threshold behavior is unchanged --
+  `route_after_confidence()` still never reads `state["confidence"]`.
+- **Comparison benchmark**, evaluator version `ARGUS_E2E_CAUSAL_COMPARISON_V1`,
+  run ID `argus-e2e-causal-comparison-v1-live-run-1`, `run_mode="live_nonbaseline"`
+  (the existing enum value that already refuses `is_baseline`/
+  `baseline_locked=True`). New `evaluations/comparisons.py` writes a separate,
+  immutable, five-file bundle (`records.json`/`v1_summary.json`/
+  `structured_summary.json`/`paired_analysis.json`/`comparison_report.md`)
+  under `evaluations/comparisons/<run_id>/` -- never `runs/` or `errata/` --
+  and refuses to persist unless the report documents the same-25 limitation.
+  **This is a paired engineering comparison against the same 25 incidents
+  already inspected during V1's development, not an unbiased holdout
+  estimate; adapter rules must not be tuned after inspecting this run's
+  results.**
+
+No V1 rule, label, normalizer, or scorer changed. No production prompt,
+retrieval ranking, or graph topology changed -- the graph gained one additive
+node-level call (`hypothesis_generator_node`'s structured-causal generation)
+alongside its existing free-text call, and `score_confidence()`'s internal
+composition changed, not its call signature or downstream usage.

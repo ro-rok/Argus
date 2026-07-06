@@ -20,6 +20,7 @@ production code must never import anything from `evaluations` (enforced by
 
 import hashlib
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -276,6 +277,38 @@ def compute_expected_static_content_sha256(runbooks_path: Path = RUNBOOKS_PATH) 
     records, _, _ = _build_static_chunk_records(runbooks_path)
     docs = [{**record, "metadata": {}} for record in records]
     return compute_full_content_snapshot_hash(docs)
+
+
+def _canonical_snapshot_path(progress_dir: Path) -> Path:
+    return progress_dir / "canonical_corpus_snapshot.json"
+
+
+def require_canonical_corpus_snapshot(progress_dir: Path, current_snapshot: FullCorpusSnapshot) -> FullCorpusSnapshot:
+    """M7 final integrity closure, Fix 2: capture-once / require-match-forever
+    across every resumed invocation of one evaluation run -- not just a
+    single invocation's own pre/post comparison (which cannot detect
+    invocation 1 using corpus A and invocation 2 using corpus B, as long as
+    each invocation's own start/end matched itself).
+
+    If `progress_dir/canonical_corpus_snapshot.json` does not exist yet, this
+    is the run's first invocation: `current_snapshot` is persisted, exactly
+    once, and returned as-is. If it already exists, `current_snapshot` must
+    equal it exactly (via `assert_snapshots_match()`) or
+    `CorpusSnapshotMismatchError` is raised -- the persisted canonical
+    snapshot is never overwritten, on any path.
+    """
+    path = _canonical_snapshot_path(progress_dir)
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(current_snapshot.as_dict(), indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+        os.replace(tmp, path)
+        return current_snapshot
+
+    canonical_payload = json.loads(path.read_text(encoding="utf-8"))
+    canonical = FullCorpusSnapshot(**canonical_payload)
+    assert_snapshots_match(canonical, current_snapshot)
+    return canonical
 
 
 def assert_snapshots_match(pre: FullCorpusSnapshot, post: FullCorpusSnapshot) -> None:

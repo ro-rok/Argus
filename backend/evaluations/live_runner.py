@@ -49,7 +49,13 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from evaluations.boundary import EvaluationBoundaryViolation, ExecutionBoundaryAudit, consume_bounded_stream
+from evaluations import attempts
+from evaluations.boundary import (
+    EvaluationBoundaryViolation,
+    ExecutionBoundaryAudit,
+    consume_bounded_stream,
+    validate_boundary_audit_for_terminal_record,
+)
 from evaluations.corpus import (
     CorpusSnapshotMismatchError,
     FullCorpusSnapshot,
@@ -57,6 +63,7 @@ from evaluations.corpus import (
     compute_expected_static_content_sha256,
     compute_full_corpus_snapshot,
     compute_static_corpus_identity,
+    require_canonical_corpus_snapshot,
 )
 from evaluations.error_classification import EvaluationExecutionError, classify_execution_error
 from evaluations.live_retrieval import (
@@ -68,10 +75,52 @@ from evaluations.manifest import EvaluationManifest, ManifestIncident, load_mani
 from evaluations.normalization import load_category_rules, load_root_cause_rules
 from evaluations.schemas import IncidentEvaluationRecord
 from evaluations.scoring import score_hypothesis
+from evaluations.source_manifest import capture_and_require_frozen_source
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RAW_INCIDENTS_PATH = REPO_ROOT / "data" / "synthetic" / "incidents.json"
 PROGRESS_ROOT = Path(__file__).resolve().parent / "runs"
+
+# M7 final integrity closure, Fix 1 (future-run requirement): every file whose
+# content genuinely affects what a live run produces or how it is scored.
+# Passed to `evaluations.source_manifest.capture_and_require_frozen_source()`
+# when `run_benchmark(enforce_frozen_source=True)` -- never applies
+# retroactively to `ARGUS_E2E_BASELINE_V1`, only to future immutable runs that
+# opt in (e.g. the M7.4 comparison benchmark).
+LOAD_BEARING_SOURCE_PATHS = [
+    REPO_ROOT / "backend" / "app" / "agent" / "investigation" / "graph.py",
+    REPO_ROOT / "backend" / "app" / "agent" / "investigation" / "nodes.py",
+    REPO_ROOT / "backend" / "app" / "agent" / "investigation" / "state.py",
+    REPO_ROOT / "backend" / "app" / "agent" / "investigation" / "schemas.py",
+    REPO_ROOT / "backend" / "app" / "agent" / "investigation" / "routing.py",
+    REPO_ROOT / "backend" / "app" / "agent" / "investigation" / "retrieval.py",
+    REPO_ROOT / "backend" / "app" / "agent" / "investigation" / "tools.py",
+    REPO_ROOT / "backend" / "app" / "agent" / "investigation" / "causal_schemas.py",
+    REPO_ROOT / "backend" / "app" / "agent" / "investigation" / "causal_grounding.py",
+    REPO_ROOT / "backend" / "app" / "domain" / "confidence.py",
+    REPO_ROOT / "backend" / "evaluations" / "live_runner.py",
+    REPO_ROOT / "backend" / "evaluations" / "boundary.py",
+    REPO_ROOT / "backend" / "evaluations" / "corpus.py",
+    REPO_ROOT / "backend" / "evaluations" / "attempts.py",
+    REPO_ROOT / "backend" / "evaluations" / "error_classification.py",
+    REPO_ROOT / "backend" / "evaluations" / "manifest.py",
+    REPO_ROOT / "backend" / "evaluations" / "normalization.py",
+    REPO_ROOT / "backend" / "evaluations" / "scoring.py",
+    REPO_ROOT / "backend" / "evaluations" / "engine.py",
+    REPO_ROOT / "backend" / "evaluations" / "metrics.py",
+    REPO_ROOT / "backend" / "evaluations" / "calibration.py",
+    REPO_ROOT / "backend" / "evaluations" / "calibration_metrics.py",
+    REPO_ROOT / "backend" / "evaluations" / "provenance.py",
+    REPO_ROOT / "backend" / "evaluations" / "failure_taxonomy.py",
+    REPO_ROOT / "backend" / "evaluations" / "thresholds.py",
+    REPO_ROOT / "backend" / "evaluations" / "causal_adapter.py",
+    REPO_ROOT / "backend" / "evaluations" / "manifests" / "argus_e2e_manifest_v1.json",
+    REPO_ROOT / "backend" / "evaluations" / "root_cause_normalization_rules_v1.json",
+    REPO_ROOT / "backend" / "evaluations" / "category_normalization_rules_v1.json",
+    REPO_ROOT / "backend" / "evaluations" / "root_cause_label_map_v1.json",
+    REPO_ROOT / "backend" / "data" / "synthetic" / "incidents.json",
+    REPO_ROOT / "backend" / "data" / "synthetic" / "runbooks.json",
+]
 
 MAX_STREAM_STEPS = 40  # generous safety cap; the graph's structural max is ~19 node-chunks on any path
 
@@ -171,6 +220,21 @@ def verify_live_corpus_matches_contract(database) -> dict:
         "source_document_count": identity.source_document_count,
         "live_static_doc_count": len(live_doc_ids),
     }
+
+
+def verify_final_corpus_against_canonical(evaluation_run_id: str, database) -> FullCorpusSnapshot:
+    """M7 final integrity closure, Fix 2: the last check before finalization
+    -- captures one final live corpus snapshot and requires it to equal the
+    canonical snapshot already established for this run (by the first
+    invocation's `require_canonical_corpus_snapshot()` call), regardless of
+    how many invocations/retries happened in between. Raises
+    `evaluations.corpus.CorpusSnapshotMismatchError` on any mismatch."""
+    progress_dir = progress_directory(evaluation_run_id)
+    canonical_path = progress_dir / "canonical_corpus_snapshot.json"
+    canonical = FullCorpusSnapshot(**_read_json(canonical_path))
+    final_snapshot = capture_full_corpus_snapshot(database)
+    assert_snapshots_match(canonical, final_snapshot)
+    return final_snapshot
 
 
 def capture_full_corpus_snapshot(database, *, expected_embedding_dimensions: int = 1536) -> FullCorpusSnapshot:
@@ -323,9 +387,15 @@ def _load_or_init_metadata(progress_dir: Path, *, initial_payload: dict) -> dict
     return payload
 
 
-def _record_invocation(progress_dir: Path, metadata: dict, *, invocation_started_at: str, retry_failed: bool, completed_before: int, completed_after: int) -> None:
+def _record_invocation(
+    progress_dir: Path, metadata: dict, *, invocation_started_at: str, retry_failed: bool, completed_before: int, completed_after: int,
+    invocation_id: str | None = None,
+) -> str:
+    """Returns the `invocation_id` used, so callers can reuse the exact same
+    ID when committing per-incident attempts for this invocation (Fix 4)."""
+    invocation_id = invocation_id or uuid.uuid4().hex
     invocation = {
-        "invocation_id": uuid.uuid4().hex,
+        "invocation_id": invocation_id,
         "started_at": invocation_started_at,
         "finished_at": utc_now(),
         "retry_failed": retry_failed,
@@ -337,43 +407,7 @@ def _record_invocation(progress_dir: Path, metadata: dict, *, invocation_started
     metadata["invocations"] = [*metadata.get("invocations", []), invocation]
     metadata["finished_at"] = invocation["finished_at"]
     _atomic_write_json(progress_dir / "metadata.json", metadata)
-
-
-# ---------------------------------------------------------------------------
-# Part 8: per-incident retry-lineage preservation.
-# ---------------------------------------------------------------------------
-
-
-def _attempts_path(incidents_dir: Path, incident_id: str) -> Path:
-    return incidents_dir / f"{incident_id}.attempts.json"
-
-
-def _next_attempt_number(incidents_dir: Path, incident_id: str) -> int:
-    path = _attempts_path(incidents_dir, incident_id)
-    if not path.exists():
-        return 2  # attempt 1 is the original run this retry is superseding
-    return len(_read_json(path)) + 2
-
-
-def _record_retry_lineage(incidents_dir: Path, incident_id: str, *, attempt_number: int, thread_id: str, prior_record_hash: str, resulting_record_hash: str, retry_reason: str) -> None:
-    path = _attempts_path(incidents_dir, incident_id)
-    existing = _read_json(path) if path.exists() else []
-    existing.append({
-        "attempt_number": attempt_number,
-        "thread_id": thread_id,
-        "timestamp": utc_now(),
-        "prior_record_hash": prior_record_hash,
-        "resulting_record_hash": resulting_record_hash,
-        "retry_reason": retry_reason,
-    })
-    _atomic_write_json(path, existing)
-
-
-def _record_json_hash(payload: dict) -> str:
-    import hashlib
-
-    serialized = json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
-    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+    return invocation_id
 
 
 # ---------------------------------------------------------------------------
@@ -458,6 +492,9 @@ def _run_and_score_one_incident(
     evidence_validated = "evidence_validator" in reached_nodes
     escalation_status = decision_status == "escalated_insufficient_evidence"
 
+    hypothesis_reached = "hypothesis_generator" in reached_nodes
+    evidence_ids = sorted({c.get("evidence_id", "") for c in retrieved_chunks if c.get("evidence_id")} | {e.get("evidence_id", "") for e in evidence if e.get("evidence_id")})
+
     fields = dict(
         evaluator_version=evaluator_version,
         evaluation_run_id=evaluation_run_id,
@@ -493,6 +530,9 @@ def _run_and_score_one_incident(
         investigation_latency_ms=latency_ms,
         raw_hypothesis_text=raw_hypothesis_text,
         evaluation_errors=evaluation_errors,
+        structured_causal_hypothesis=(accumulated.get("structured_causal_hypothesis") if hypothesis_reached else None),
+        structured_causal_status=(accumulated.get("structured_causal_status") if hypothesis_reached else None),
+        evidence_ids=evidence_ids,
     )
     record = IncidentEvaluationRecord(**fields)
     return IncidentRunOutcome(record=record, audit=audit, execution_error=execution_error)
@@ -508,24 +548,36 @@ def run_benchmark(
     evaluation_run_id: str,
     evaluator_version: str,
     retry_failed: bool = False,
+    enforce_frozen_source: bool = False,
 ) -> Path:
     """Executes every not-yet-terminal manifest incident (in manifest/incident-ID
     order) through the real graph, persisting one atomic JSON record -- plus an
     `ExecutionBoundaryAudit` sidecar, and (on failure) a typed error-detail
-    sidecar -- per incident as it completes.
+    sidecar -- per incident as it completes, via `evaluations.attempts`'s
+    whole-attempt-atomic commit protocol (Fix 4).
 
     Safe to interrupt and re-invoke with the same `evaluation_run_id`:
     already-terminal incidents are skipped (unless `retry_failed` is set, in
-    which case only records with a non-empty `evaluation_errors` are
-    re-attempted, with retry lineage preserved -- successful records are never
-    touched). Protected by an exclusive `RunLock`: a second concurrent
-    invocation against the same `evaluation_run_id` fails immediately rather
-    than racing to write the same incident files.
+    which case only incidents whose current attempt has a non-empty
+    `evaluation_errors` are re-attempted, with full retry lineage preserved --
+    successful records are never touched). Protected by an exclusive
+    `RunLock`: a second concurrent invocation against the same
+    `evaluation_run_id` fails immediately rather than racing to write the
+    same incident files.
 
-    Raises `evaluations.corpus.CorpusSnapshotMismatchError` if the live static
-    corpus changed between the start and end of this invocation (Part 5) --
-    this blocks the caller from ever finalizing a baseline over a corpus that
-    drifted mid-run.
+    `enforce_frozen_source=True` (Fix 1 future-run requirement -- never
+    applied retroactively to `ARGUS_E2E_BASELINE_V1`) requires a clean,
+    fully-tracked git working tree for every `LOAD_BEARING_SOURCE_PATHS`
+    entry and persists a source manifest once per `evaluation_run_id`; every
+    subsequent resumed invocation must reproduce it exactly.
+
+    Every invocation (Fix 2), including the first, is checked against one
+    canonical corpus snapshot for the whole run
+    (`evaluations.corpus.require_canonical_corpus_snapshot`) -- not just its
+    own pre/post pair -- raising `evaluations.corpus.CorpusSnapshotMismatchError`
+    if the live static corpus disagrees with the canonical snapshot already
+    established for this run, either before this invocation's incidents run
+    or after they finish.
     """
     from app.core.config import get_settings
 
@@ -554,6 +606,11 @@ def run_benchmark(
     lock = RunLock(progress_dir)
     lock.acquire()
     try:
+        if enforce_frozen_source:
+            capture_and_require_frozen_source(progress_dir, load_bearing_paths=LOAD_BEARING_SOURCE_PATHS, repo_root=REPO_ROOT)
+
+        canonical_snapshot = require_canonical_corpus_snapshot(progress_dir, pre_run_snapshot)
+
         identity = compute_static_corpus_identity()
         initial_payload = {
             "evaluation_run_id": evaluation_run_id,
@@ -569,22 +626,21 @@ def run_benchmark(
         }
         metadata = _load_or_init_metadata(progress_dir, initial_payload=initial_payload)
 
-        completed_before = sum(1 for i in manifest.incidents if (incidents_dir / f"{i.incident_id}.json").exists())
+        completed_before = sum(1 for i in manifest.incidents if attempts.has_current_attempt(incidents_dir, i.incident_id))
         invocation_started_at = utc_now()
+        invocation_id = uuid.uuid4().hex
 
         original_repo, _eval_repo = install_eval_retrieval_repository(database)
         try:
             for incident in manifest.incidents:
-                record_path = incidents_dir / f"{incident.incident_id}.json"
-                prior_record_hash = None
+                existing = attempts.load_current_record_payload(incidents_dir, incident.incident_id)
                 attempt_number = 1
-                if record_path.exists():
-                    existing_raw = record_path.read_text(encoding="utf-8")
-                    existing = json.loads(existing_raw)
+                retry_reason = "initial attempt"
+                if existing is not None:
                     if not (retry_failed and existing.get("evaluation_errors")):
                         continue
-                    prior_record_hash = _record_json_hash(existing)
-                    attempt_number = _next_attempt_number(incidents_dir, incident.incident_id)
+                    attempt_number = attempts.next_attempt_number(incidents_dir, incident.incident_id)
+                    retry_reason = "retry_failed flag set; prior current attempt had a non-empty evaluation_errors list"
 
                 raw_incident = raw_incidents[incident.incident_id]
                 outcome = _run_and_score_one_incident(
@@ -596,29 +652,30 @@ def run_benchmark(
                     category_rules=category_rules,
                 )
                 record_payload = outcome.record.model_dump(mode="json")
-                _atomic_write_json(record_path, record_payload)
-                _atomic_write_json(incidents_dir / f"{incident.incident_id}.boundary_audit.json", outcome.audit.model_dump(mode="json"))
-                if outcome.execution_error is not None:
-                    _atomic_write_json(incidents_dir / f"{incident.incident_id}.error_detail.json", outcome.execution_error.model_dump(mode="json"))
+                audit_payload = outcome.audit.model_dump(mode="json")
+                error_detail_payload = outcome.execution_error.model_dump(mode="json") if outcome.execution_error is not None else None
 
-                if prior_record_hash is not None:
-                    _record_retry_lineage(
-                        incidents_dir, incident.incident_id, attempt_number=attempt_number, thread_id=f"eval-{evaluation_run_id}-{incident.incident_id}",
-                        prior_record_hash=prior_record_hash, resulting_record_hash=_record_json_hash(record_payload),
-                        retry_reason="retry_failed flag set; prior record had a non-empty evaluation_errors list",
-                    )
+                attempts.commit_attempt(
+                    incidents_dir, incident.incident_id,
+                    attempt_number=attempt_number, record_payload=record_payload, audit_payload=audit_payload,
+                    error_detail_payload=error_detail_payload, retry_reason=retry_reason,
+                    invocation_id=invocation_id, timestamp=utc_now(),
+                )
 
                 status = "OK" if not outcome.record.evaluation_errors else f"FAILED ({outcome.record.evaluation_errors[0][:80]})"
                 print(f"[{incident.incident_id}] decision={outcome.record.decision_status} root_cause_correct={outcome.record.root_cause_correct} boundary_stop={outcome.audit.stop_reason} {status}")
         finally:
             restore_retrieval_repository(original_repo)
 
-        completed_after = sum(1 for i in manifest.incidents if (incidents_dir / f"{i.incident_id}.json").exists())
-        _record_invocation(progress_dir, metadata, invocation_started_at=invocation_started_at, retry_failed=retry_failed, completed_before=completed_before, completed_after=completed_after)
+        completed_after = sum(1 for i in manifest.incidents if attempts.has_current_attempt(incidents_dir, i.incident_id))
+        _record_invocation(
+            progress_dir, metadata, invocation_started_at=invocation_started_at, retry_failed=retry_failed,
+            completed_before=completed_before, completed_after=completed_after, invocation_id=invocation_id,
+        )
 
         post_run_snapshot = capture_full_corpus_snapshot(database)
         _atomic_write_json(progress_dir / "post_run_corpus_snapshot.json", post_run_snapshot.as_dict())
-        assert_snapshots_match(pre_run_snapshot, post_run_snapshot)
+        assert_snapshots_match(canonical_snapshot, post_run_snapshot)
     finally:
         lock.release()
 
@@ -628,34 +685,54 @@ def run_benchmark(
 def load_terminal_records(evaluation_run_id: str, manifest: EvaluationManifest) -> list[IncidentEvaluationRecord] | None:
     """Returns the full list of 25 terminal records in manifest order, or
     `None` if any manifest incident does not yet have a persisted terminal
-    record (the run is not complete)."""
+    (current) record (the run is not complete)."""
     incidents_dir = progress_directory(evaluation_run_id) / "incidents"
     records = []
     for incident in manifest.incidents:
-        path = incidents_dir / f"{incident.incident_id}.json"
-        if not path.exists():
+        payload = attempts.load_current_record_payload(incidents_dir, incident.incident_id)
+        if payload is None:
             return None
-        records.append(IncidentEvaluationRecord(**_read_json(path)))
+        records.append(IncidentEvaluationRecord(**payload))
     return records
 
 
 def load_boundary_audits(evaluation_run_id: str, manifest: EvaluationManifest) -> list[ExecutionBoundaryAudit] | None:
-    """Returns every persisted `ExecutionBoundaryAudit` sidecar in manifest
-    order, or `None` if any is missing. Callers must refuse to finalize a run
-    if any audit reports a forbidden-node observation (Part 6)."""
+    """Returns every persisted `ExecutionBoundaryAudit` sidecar (the current
+    attempt's) in manifest order, or `None` if any is missing. Callers must
+    run `evaluations.boundary.validate_boundary_audit_for_terminal_record()`
+    per incident before finalizing -- `assert_no_boundary_violations()` below
+    is kept only for narrow forbidden-node-only checks and is not sufficient
+    on its own (Fix 3)."""
     incidents_dir = progress_directory(evaluation_run_id) / "incidents"
     audits = []
     for incident in manifest.incidents:
-        path = incidents_dir / f"{incident.incident_id}.boundary_audit.json"
-        if not path.exists():
+        payload = attempts.load_current_audit_payload(incidents_dir, incident.incident_id)
+        if payload is None:
             return None
-        audits.append(ExecutionBoundaryAudit(**_read_json(path)))
+        audits.append(ExecutionBoundaryAudit(**payload))
     return audits
+
+
+def load_attempt_thread_ids(evaluation_run_id: str, manifest: EvaluationManifest) -> dict[str, str]:
+    """The actual (never reconstructed) thread ID of each incident's current
+    attempt, keyed by incident_id -- used as `expected_thread_id` for
+    `validate_boundary_audit_for_terminal_record()` at finalization time."""
+    incidents_dir = progress_directory(evaluation_run_id) / "incidents"
+    result = {}
+    for incident in manifest.incidents:
+        history = attempts.load_attempt_metadata_history(incidents_dir, incident.incident_id)
+        if history:
+            result[incident.incident_id] = history[-1].thread_id
+    return result
 
 
 def assert_no_boundary_violations(audits: list[ExecutionBoundaryAudit]) -> None:
     """Raises `EvaluationBoundaryViolation` (never silently converts to an
-    ordinary pass) if any persisted audit observed a forbidden node."""
+    ordinary pass) if any persisted audit observed a forbidden node. Kept for
+    backward compatibility -- superseded by the comprehensive
+    `evaluations.boundary.validate_boundary_audit_for_terminal_record()`,
+    which callers must use instead (this alone does not check
+    safety-cap/unexpected-end/successful-stop-reason invariants -- Fix 3)."""
     offenders = [a for a in audits if a.forbidden_nodes_observed]
     if offenders:
         details = {a.incident_id: a.forbidden_nodes_observed for a in offenders}

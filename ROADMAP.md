@@ -133,6 +133,30 @@ hardening added for future runs (execution-boundary auditing, full-content
 corpus snapshotting, typed error classification, resume/concurrency
 hardening) — none of it changes this frozen baseline.
 
+**M7 final integrity closure + M7.4 (COMPLETE)** — `ARGUS_E2E_BASELINE_V1`
+remains frozen and untouched. Closed the four remaining integrity gaps
+(provenance clarification + future clean-tree/source-manifest enforcement,
+canonical corpus snapshot across every resumed invocation rather than each
+invocation's own pre/post pair, fail-closed safety-cap/unexpected-graph-end
+handling, atomic whole-attempt retry commits with the actual not
+reconstructed thread ID). Added M7.4: a production-owned structured causal
+hypothesis (`app/agent/investigation/causal_schemas.py`) with evidence-linked
+provenance via stable evidence IDs and deterministic grounding validation
+(`causal_grounding.py`, no LLM judge); a deterministic, frozen/hashed
+evaluation-only adapter (`evaluations/causal_adapter.py`) mapping it to the
+frozen V1 label space, never reading the free-text hypothesis; a confidence
+wiring repair (`app/domain/confidence.py`) that traced and fixed the exact
+arithmetic cause of the historical 23/24-at-`0.55` collapse (free-text
+citation-string matching that real LLM prose essentially never satisfies),
+proven via a synthetic strict-ordering contract; and a new paired comparison
+benchmark (`ARGUS_E2E_CAUSAL_COMPARISON_V1`,
+`argus-e2e-causal-comparison-v1-live-run-1`, `run_mode="live_nonbaseline"`)
+reporting V1 and structured metrics side by side in a separate immutable
+`evaluations/comparisons/` bundle. See `docs/progress-notes.md`'s "M7 final
+integrity closure + M7.4 structured causal comparison" entry for the full
+breakdown. **Explicitly not a replacement baseline and not an unbiased
+holdout — same 25 incidents, paired engineering comparison only.**
+
 ### M8 — Phase B: real chaos-engineering testbed
 This is the one that turns the project from "RAG over documents" into "real
 observability + real faults" — see §6 of the design doc.

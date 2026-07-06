@@ -1,0 +1,43 @@
+{
+  "artifact_hashes": [
+    {
+      "path": "c:\\Argus\\backend\\evaluations\\live_runner.py",
+      "sha256": "677f0b0073758a2ff95134ad0e10ffddff6008d14a73bbd32456ec1a55b24a2a",
+      "size_bytes": 31400
+    },
+    {
+      "path": "c:\\Argus\\backend\\scripts\\run_live_benchmark.py",
+      "sha256": "47f3ad745912d4a08133946ec0430135d6a082e3fc96e9a3f034aacb1a598612",
+      "size_bytes": 7118
+    }
+  ],
+  "corpus_identifier": "static-chunks-v1-ba32e6b7294d925d",
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1-provenance-clarification",
+  "evaluator_input_hashes": [],
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "git": {
+    "current_head_sha": "a9873d4e44a3b1865b70d208dd17bb77e3fe76ef",
+    "dirty_paths": [],
+    "recorded_head_sha": "7431db9dd18cfe3d682c20bfba8010fbd41e0061",
+    "untracked_paths": [
+      "backend/evaluations/source_manifest.py",
+      "backend/tests/test_evaluation_provenance_clarification.py",
+      "backend/tests/test_evaluation_source_manifest.py"
+    ],
+    "working_tree_clean": false
+  },
+  "limitations": [
+    "The exact uncommitted M7.3 runner source bytes that produced the historical baseline were not preserved in a committed or content-addressed form. The existing hashes identify post-baseline hardened descendants of those runner files, not the exact source bytes used during the original execution.",
+    "Metric artifacts (records.json, summary.json, report.md) remain preserved and unmodified.",
+    "Exact runner-source reproducibility for ARGUS_E2E_BASELINE_V1 was not recovered and cannot be recovered after the fact.",
+    "The historical baseline remains usable as an empirical measurement of Argus's investigation quality at the time it was run.",
+    "Future runs require a committed or content-addressed evaluator/production source manifest (evaluations.source_manifest) captured before the first incident executes, with a clean git tree and no untracked load-bearing files -- see evaluations/source_manifest.py."
+  ],
+  "runtime": {
+    "command": "write_provenance_clarification.py (M7 final closure, Fix 1)",
+    "dependency_snapshot_hash": "26c4c930e85b6a196b2a896db678b76c44ffcc2571e9274bbb400c1fe28ef094",
+    "package_lock_hash": "045e16fb0f6beb87f6a5cf56b88e374733b542fe2ac1457b73253d0fa1c3ca38",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_version": "3.13.3 (tags/v3.13.3:6280bb5, Apr  8 2025, 14:47:33) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

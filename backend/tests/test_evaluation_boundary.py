@@ -11,7 +11,18 @@ mid-stream.
 
 import pytest
 
-from evaluations.boundary import FORBIDDEN_EVALUATION_NODES, EvaluationBoundaryViolation, consume_bounded_stream
+from evaluations.boundary import (
+    FATAL_BOUNDARY_STOP_REASONS,
+    FORBIDDEN_EVALUATION_NODES,
+    SUCCESSFUL_BOUNDARY_STOP_REASONS,
+    BoundaryValidationError,
+    EvaluationBoundaryViolation,
+    ExecutionBoundaryAudit,
+    FatalBoundaryOutcomeError,
+    consume_bounded_stream,
+    validate_boundary_audit_for_terminal_record,
+)
+from evaluations.schemas import IncidentEvaluationRecord
 
 
 def test_human_approval_interrupt_stop_path():
@@ -76,12 +87,31 @@ def test_baseline_capture_failed_stop_path():
     assert "human_approval" not in result.audit.reached_nodes
 
 
-def test_runner_safety_cap_fires_and_stops():
+def test_runner_safety_cap_fires_and_raises_fatal_not_a_normal_result():
+    """M7 final integrity closure, Fix 3: a safety-cap termination must never
+    silently produce an ordinary `BoundedStreamResult` -- it is a fail-closed
+    structural guard, so it raises `FatalBoundaryOutcomeError` with a partial
+    audit attached, exactly like `EvaluationBoundaryViolation` does."""
     chunks = [{"gather_evidence": {}} for _ in range(50)]
-    result = consume_bounded_stream(chunks, incident_id="INC-TEST", thread_id="t-5", initial_state={}, max_steps=5)
-    assert result.audit.safety_cap_fired is True
-    assert result.audit.stop_reason == "runner_safety_cap"
-    assert len(result.audit.reached_nodes) == 5
+    with pytest.raises(FatalBoundaryOutcomeError) as exc_info:
+        consume_bounded_stream(chunks, incident_id="INC-TEST", thread_id="t-5", initial_state={}, max_steps=5)
+
+    audit = exc_info.value.boundary_audit_partial
+    assert audit.safety_cap_fired is True
+    assert audit.stop_reason == "runner_safety_cap"
+    assert len(audit.reached_nodes) == 5
+
+
+def test_unexpected_graph_end_fires_and_raises_fatal():
+    """The stream ends (generator exhausted) without ever matching any
+    defined stop condition -- also always fatal."""
+    chunks = [{"triage": {}}, {"retrieve_context": {}}]
+    with pytest.raises(FatalBoundaryOutcomeError) as exc_info:
+        consume_bounded_stream(chunks, incident_id="INC-TEST", thread_id="t-5b", initial_state={}, max_steps=40)
+
+    audit = exc_info.value.boundary_audit_partial
+    assert audit.stop_reason == "unexpected_graph_end"
+    assert audit.reached_nodes == ["triage", "retrieve_context"]
 
 
 @pytest.mark.parametrize("forbidden_node", sorted(FORBIDDEN_EVALUATION_NODES))
