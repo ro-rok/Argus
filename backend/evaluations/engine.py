@@ -1,38 +1,110 @@
 """M7.2 offline evaluation engine: ties `metrics.py` / `calibration_metrics.py`
 / `provenance.py` / `failure_taxonomy.py` together into one
-`EvaluationRunSummary` (the frozen M7.1 typed model) plus a supplementary
-`metrics_detail` dict carrying the full numerator/denominator/bin-level detail
-the M7.2 brief requires.
+`EvaluationRunSummary` (the frozen M7.1 typed model) plus a fully-typed
+`EvaluationMetricsDetail` (M7.2 correction pass, Fix 2) carrying the complete
+numerator/denominator/bin-level detail the M7.2 brief requires.
 
 Pure and deterministic: takes an already-built list of `IncidentEvaluationRecord`
 and returns a result. Does not run the production graph, call any provider, or
 perform file/network I/O -- that is `artifacts.py`'s job, given this module's
 output.
 
-`OFFLINE_FIXTURE_EVALUATOR_VERSION` is deliberately NOT `ARGUS_E2E_BASELINE_V1`
--- that identifier is reserved (see ARGUS_E2E_EVALUATION_V1.md Section 9) for
-the first genuine live run against real provider output, which this pass does
-not perform.
+M7.2 correction pass, Fix 3 -- explicit run-mode identity
+----------------------------------------------------------
+Baseline status is no longer inferred from an arbitrary `evaluator_version`
+string. `evaluate_records()` requires an explicit `run_mode`
+(`evaluations.schemas.EvaluationRunMode`) and enforces the matching
+evaluator-version invariant:
+
+* `"offline_fixture"` -- `evaluator_version` must NOT be the reserved
+  `RESERVED_BASELINE_EVALUATOR_VERSION` ("ARGUS_E2E_BASELINE_V1"). Always
+  produces `is_baseline=False`, `baseline_locked=False`.
+* `"live_baseline"` -- `evaluator_version` must be EXACTLY
+  `RESERVED_BASELINE_EVALUATOR_VERSION`. Produces `is_baseline=True`, but
+  `baseline_locked` is always `False` on the object this function returns --
+  locking is deferred to `evaluations.artifacts.finalize_and_write_evaluation_run()`,
+  which is the only code path that may set `baseline_locked=True`, and only
+  once the immutable artifact commit actually succeeds.
+* `"live_nonbaseline"` -- `evaluator_version` must NOT be the reserved
+  version. Always `is_baseline=False`, `baseline_locked=False`.
+
+`OFFLINE_FIXTURE_EVALUATOR_VERSION` is deliberately NOT the reserved baseline
+identifier -- this pass never performs a live run.
 """
 
 from dataclasses import dataclass
 
 from evaluations import calibration_metrics, failure_taxonomy, metrics, provenance
-from evaluations.schemas import EvaluationRunSummary, IncidentEvaluationRecord
+from evaluations.metric_schemas import (
+    ConsistencyViolationMetric,
+    EvaluationMetricsDetail,
+)
+from evaluations.schemas import (
+    RESERVED_BASELINE_EVALUATOR_VERSION,
+    EvaluationRunMode,
+    EvaluationRunSummary,
+    IncidentEvaluationRecord,
+    RunModeViolationError,
+)
 from evaluations.thresholds import HIGH_CONFIDENCE_THRESHOLD, HIGH_CONFIDENCE_THRESHOLD_SOURCE
 
 OFFLINE_FIXTURE_EVALUATOR_VERSION = "ARGUS_E2E_OFFLINE_FIXTURE_V1"
+
+assert OFFLINE_FIXTURE_EVALUATOR_VERSION != RESERVED_BASELINE_EVALUATOR_VERSION
 
 
 @dataclass(frozen=True)
 class EvaluationRunResult:
     summary: EvaluationRunSummary
-    metrics_detail: dict
+    metrics_detail: EvaluationMetricsDetail
     scored_records: list[IncidentEvaluationRecord]  # input records with failure_categories populated
 
 
-def _with_failure_categories(records: list[IncidentEvaluationRecord]) -> list[IncidentEvaluationRecord]:
-    return [r.model_copy(update={"failure_categories": failure_taxonomy.classify(r)}) for r in records]
+def _finalize_records(
+    records: list[IncidentEvaluationRecord], *, evaluation_run_id: str, evaluator_version: str
+) -> list[IncidentEvaluationRecord]:
+    """Populates `failure_categories` and stamps this run's `evaluation_run_id`
+    / `evaluator_version` onto every record. Stamping run identity here --
+    rather than trusting it was already set correctly on each input record --
+    is what lets `artifacts.write_evaluation_run()`'s cross-file identity
+    check (M7.2 correction pass, Fix 1) be a meaningful guarantee instead of a
+    footgun every caller has to remember to satisfy by hand."""
+    return [
+        r.model_copy(update={
+            "failure_categories": failure_taxonomy.classify(r),
+            "evaluation_run_id": evaluation_run_id,
+            "evaluator_version": evaluator_version,
+        })
+        for r in records
+    ]
+
+
+def _validate_run_mode(run_mode: EvaluationRunMode, evaluator_version: str) -> tuple[bool, bool]:
+    """Returns `(is_baseline, baseline_locked)` for the pre-persistence
+    summary, or raises `RunModeViolationError`. `baseline_locked` is always
+    `False` here regardless of mode -- see the module docstring."""
+    if run_mode == "offline_fixture":
+        if evaluator_version == RESERVED_BASELINE_EVALUATOR_VERSION:
+            raise RunModeViolationError(
+                f"run_mode='offline_fixture' may never use the reserved evaluator_version "
+                f"{RESERVED_BASELINE_EVALUATOR_VERSION!r}"
+            )
+        return False, False
+    if run_mode == "live_baseline":
+        if evaluator_version != RESERVED_BASELINE_EVALUATOR_VERSION:
+            raise RunModeViolationError(
+                f"run_mode='live_baseline' requires evaluator_version == "
+                f"{RESERVED_BASELINE_EVALUATOR_VERSION!r}, got {evaluator_version!r}"
+            )
+        return True, False
+    if run_mode == "live_nonbaseline":
+        if evaluator_version == RESERVED_BASELINE_EVALUATOR_VERSION:
+            raise RunModeViolationError(
+                f"run_mode='live_nonbaseline' may never use the reserved evaluator_version "
+                f"{RESERVED_BASELINE_EVALUATOR_VERSION!r}"
+            )
+        return False, False
+    raise RunModeViolationError(f"unknown run_mode {run_mode!r}")
 
 
 def evaluate_records(
@@ -43,16 +115,25 @@ def evaluate_records(
     dataset_version: str,
     corpus_identifier: str,
     timestamp: str,
+    run_mode: EvaluationRunMode,
 ) -> EvaluationRunResult:
     """Compute every M7.2 metric over `records` and assemble the frozen
-    `EvaluationRunSummary` plus the richer `metrics_detail` breakdown.
+    `EvaluationRunSummary` plus the fully-typed `EvaluationMetricsDetail`.
 
     `records` should already carry their normalization-derived fields (see
     `evaluations.scoring.score_hypothesis`) and their operational/confidence
     fields -- this function only aggregates, it does not itself normalize
     hypothesis text or invoke any node.
+
+    Raises `RunModeViolationError` if `evaluator_version` does not match the
+    invariant required by `run_mode` (Fix 3) -- this happens before any metric
+    is computed.
     """
-    computed_records = _with_failure_categories(records)
+    is_baseline, baseline_locked = _validate_run_mode(run_mode, evaluator_version)
+
+    computed_records = _finalize_records(
+        records, evaluation_run_id=evaluation_run_id, evaluator_version=evaluator_version
+    )
 
     scored = metrics.scored_records(computed_records)
     rc_hit = metrics.root_cause_hit_at_1(computed_records)
@@ -81,27 +162,29 @@ def evaluate_records(
     evidence_ref_validity = provenance.evidence_reference_validity(computed_records)
     numeric_provenance = provenance.aggregate_numeric_provenance_completeness(computed_records)
 
-    metrics_detail = {
-        "root_cause_hit_at_1": rc_hit.as_dict(),
-        "category_hit_at_1": cat_hit.as_dict(),
-        "retrieval_hit_at_2": retrieval_hit.as_dict(),
-        "evidence_sufficiency": evidence_suff.as_dict(),
-        "escalation": escalation.as_dict(),
-        "tool_success": tool_success.as_dict(),
-        "evidence_rounds": evidence_rounds.as_dict(),
-        "latency": latency.as_dict(),
-        "confidence_contract_violations": contract_violations,
-        "brier_score": brier,
-        "expected_calibration_error": ece.as_dict(),
-        "confidence_bands": [b.as_dict() for b in bands],
-        "selective_accuracy": [s.as_dict() for s in selective],
-        "confidently_wrong": conf_wrong.as_dict(),
-        "overconfident_failures": [f.as_dict() for f in overconfident],
-        "failure_taxonomy": taxonomy.as_dict(),
-        "evidence_reference_validity_rule": provenance.EVIDENCE_REFERENCE_VALIDITY_RULE,
-        "supported_contradicted_violations": [v.__dict__ for v in consistency_violations],
-        "missing_evidence_summary": missing_evidence.as_dict(),
-    }
+    metrics_detail = EvaluationMetricsDetail(
+        root_cause_hit_at_1=rc_hit.as_dict(),
+        category_hit_at_1=cat_hit.as_dict(),
+        retrieval_hit_at_2=retrieval_hit.as_dict(),
+        evidence_sufficiency=evidence_suff.as_dict(),
+        escalation=escalation.as_dict(),
+        tool_success=tool_success.as_dict(),
+        evidence_rounds=evidence_rounds.as_dict(),
+        latency=latency.as_dict(),
+        confidence_contract_violations=contract_violations,
+        brier_score=brier,
+        expected_calibration_error=ece.as_dict(),
+        confidence_bands=[b.as_dict() for b in bands],
+        selective_accuracy=[s.as_dict() for s in selective],
+        confidently_wrong=conf_wrong.as_dict(),
+        overconfident_failures=[f.as_dict() for f in overconfident],
+        failure_taxonomy=taxonomy.as_dict(),
+        evidence_reference_validity_rule=provenance.EVIDENCE_REFERENCE_VALIDITY_RULE,
+        supported_contradicted_violations=[
+            ConsistencyViolationMetric(incident_id=v.incident_id, reason=v.reason) for v in consistency_violations
+        ],
+        missing_evidence_summary=missing_evidence.as_dict(),
+    )
 
     summary = EvaluationRunSummary(
         evaluator_version=evaluator_version,
@@ -127,8 +210,6 @@ def evaluate_records(
         p95_latency_ms=latency.p95_ms,
         brier_score=brier,
         expected_calibration_error=ece.ece,
-        confidence_band_results={"bands": [b.as_dict() for b in bands]},
-        selective_accuracy_results={"cutoffs": [s.as_dict() for s in selective]},
         high_confidence_threshold=HIGH_CONFIDENCE_THRESHOLD,
         high_confidence_threshold_source=HIGH_CONFIDENCE_THRESHOLD_SOURCE,
         failure_category_counts=taxonomy.counts,
@@ -136,8 +217,8 @@ def evaluate_records(
         category_breakdown={k: v.as_dict() for k, v in category_bd.items()} if category_bd is not None else None,
         evidence_reference_validity=evidence_ref_validity,
         numeric_provenance_completeness=numeric_provenance,
-        is_baseline=False,
-        baseline_locked=False,
+        is_baseline=is_baseline,
+        baseline_locked=baseline_locked,
         metrics_detail=metrics_detail,
     )
 

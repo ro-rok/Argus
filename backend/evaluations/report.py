@@ -1,14 +1,33 @@
-"""M7.2 Phase 8: deterministic Markdown report renderer.
+"""M7.2 Phase 8 (+ M7.2 correction pass, Fix 2 + Fix 5): deterministic
+Markdown report renderer.
 
-Pure string formatting over an already-computed `EvaluationRunSummary`
-(`evaluations.schemas`) and `RunMetadata` (`evaluations.artifacts`) -- no LLM
-call, no charts, no live I/O. Given the same summary/metadata/records input,
-`render_report()` produces byte-identical output except for whatever the
-caller's metadata timestamp happens to be -- every other field is formatted
-from stable, already-sorted data structures.
+Pure string formatting over an already-computed, fully-typed
+`EvaluationRunSummary` (`evaluations.schemas`, with a typed
+`EvaluationMetricsDetail` on `.metrics_detail` -- see `evaluations.metric_schemas`)
+and `RunMetadata` (`evaluations.artifacts`) -- no LLM call, no charts, no live
+I/O. Every value is read off a typed attribute, never via `.get()` on an
+arbitrary dict -- a malformed metrics payload fails Pydantic validation
+upstream in `evaluations.engine`, before it can ever reach this renderer.
+Given the same summary/metadata/records input, `render_report()` produces
+byte-identical output except for whatever the caller's metadata timestamp
+happens to be.
+
+M7.2 correction pass, Fix 5 -- interval rendering
+--------------------------------------------------
+Two rendering defects are corrected here:
+
+* The ECE table previously wrote the same interval string into both a "Bin"
+  and a "Bounds" column. "Bin" is now the bin's integer index (0-9); "Bounds"
+  is the interval text.
+* The confidence-band table previously rendered every band with closed
+  brackets on both ends regardless of the band's actual inclusivity. Bands
+  are half-open except the final one (`ConfidenceBandMetric.lower_inclusive`
+  / `.upper_inclusive`, mirroring the ECE bins) -- the rendered bracket
+  characters now reflect that: `[0.00, 0.50)`, `[0.50, 0.80)`, `[0.80, 1.00]`.
 """
 
 from evaluations.artifacts import RunMetadata
+from evaluations.metric_schemas import ConfidenceBandMetric, ECEBinMetric
 from evaluations.schemas import EvaluationRunSummary, IncidentEvaluationRecord
 
 
@@ -28,8 +47,21 @@ def _fmt_pct(value) -> str:
     return f"{value * 100:.2f}%"
 
 
+def _interval_text(lower: float, upper: float, lower_inclusive: bool, upper_inclusive: bool) -> str:
+    left = "[" if lower_inclusive else "("
+    right = "]" if upper_inclusive else ")"
+    return f"{left}{lower:.2f}, {upper:.2f}{right}"
+
+
+def _ece_bin_index(bin_: ECEBinMetric) -> int:
+    """The bin's integer index (0-9), derived from its lower bound -- kept
+    distinct from the interval text so the "Bin" and "Bounds" report columns
+    are no longer the same string twice (M7.2 correction pass, Fix 5)."""
+    return round(bin_.lower_bound * 10)
+
+
 def render_report(summary: EvaluationRunSummary, metadata: RunMetadata, records: list[IncidentEvaluationRecord]) -> str:
-    detail = summary.metrics_detail or {}
+    detail = summary.metrics_detail
     lines: list[str] = []
 
     lines += _identity_section(summary, metadata)
@@ -55,6 +87,7 @@ def _identity_section(summary: EvaluationRunSummary, metadata: RunMetadata) -> l
         f"- **Evaluation run ID:** {summary.evaluation_run_id}",
         f"- **Evaluator version:** {summary.evaluator_version}",
         f"- **Is baseline:** {summary.is_baseline}",
+        f"- **Baseline locked:** {summary.baseline_locked}",
         f"- **Timestamp:** {summary.timestamp}",
         f"- **Dataset version:** {summary.dataset_version}",
         f"- **Corpus identifier:** {summary.corpus_identifier}",
@@ -69,20 +102,20 @@ def _identity_section(summary: EvaluationRunSummary, metadata: RunMetadata) -> l
     ]
 
 
-def _topline_section(summary: EvaluationRunSummary, detail: dict) -> list[str]:
-    rc = detail.get("root_cause_hit_at_1", {})
-    cat = detail.get("category_hit_at_1", {})
-    ret = detail.get("retrieval_hit_at_2", {})
+def _topline_section(summary: EvaluationRunSummary, detail) -> list[str]:
+    rc = detail.root_cause_hit_at_1 if detail else None
+    cat = detail.category_hit_at_1 if detail else None
+    ret = detail.retrieval_hit_at_2 if detail else None
     lines = [
         "## Top-line metrics",
         "",
         "| Metric | Numerator | Denominator | Rate |",
         "|---|---|---|---|",
-        f"| Root-cause Hit@1 (PRIMARY) | {rc.get('numerator', 'n/a')} | {rc.get('denominator', 'n/a')} | {_fmt_pct(summary.root_cause_hit_at_1)} |",
-        f"| Category Hit@1 (secondary) | {cat.get('numerator', 'n/a')} | {cat.get('denominator', 'n/a')} | {_fmt_pct(summary.category_hit_at_1)} |",
-        f"| Retrieval Hit@2 | {ret.get('numerator', 'n/a')} | {ret.get('denominator', 'n/a')} | {_fmt_pct(summary.retrieval_hit_at_2)} |",
+        f"| Root-cause Hit@1 (PRIMARY) | {rc.numerator if rc else 'n/a'} | {rc.denominator if rc else 'n/a'} | {_fmt_pct(summary.root_cause_hit_at_1)} |",
+        f"| Category Hit@1 (secondary) | {cat.numerator if cat else 'n/a'} | {cat.denominator if cat else 'n/a'} | {_fmt_pct(summary.category_hit_at_1)} |",
+        f"| Retrieval Hit@2 | {ret.numerator if ret else 'n/a'} | {ret.denominator if ret else 'n/a'} | {_fmt_pct(summary.retrieval_hit_at_2)} |",
         "",
-        f"- **Unresolved root-cause predictions:** {rc.get('unresolved_count', 'n/a')}",
+        f"- **Unresolved root-cause predictions:** {rc.unresolved_count if rc else 'n/a'}",
         f"- **Evidence sufficiency rate:** {_fmt_pct(summary.evidence_sufficiency_rate)}",
         f"- **Escalation rate:** {_fmt_pct(summary.escalation_rate)}",
         f"- **Tool success rate:** {_fmt_pct(summary.tool_success_rate)}",
@@ -93,62 +126,63 @@ def _topline_section(summary: EvaluationRunSummary, detail: dict) -> list[str]:
     return lines
 
 
-def _calibration_section(detail: dict) -> list[str]:
-    ece = detail.get("expected_calibration_error", {})
+def _calibration_section(detail) -> list[str]:
+    ece = detail.expected_calibration_error if detail else None
     lines = [
         "## Calibration",
         "",
-        f"- **Brier score:** {_fmt(detail.get('brier_score'))}",
-        f"- **Expected Calibration Error (10 equal-width bins):** {_fmt(ece.get('ece'))}",
+        f"- **Brier score:** {_fmt(detail.brier_score if detail else None)}",
+        f"- **Expected Calibration Error (10 equal-width bins):** {_fmt(ece.ece if ece else None)}",
         "",
         "| Bin | Bounds | Count | Mean confidence | Empirical accuracy | Gap | Weighted contribution |",
         "|---|---|---|---|---|---|---|",
     ]
-    for b in ece.get("bins", []):
-        lower_bracket = "[" if b["lower_inclusive"] else "("
-        upper_bracket = "]" if b["upper_inclusive"] else ")"
-        bounds = f"{lower_bracket}{b['lower_bound']:.1f}, {b['upper_bound']:.1f}{upper_bracket}"
+    bins = ece.bins if ece else []
+    for b in bins:
+        bounds = _interval_text(b.lower_bound, b.upper_bound, b.lower_inclusive, b.upper_inclusive)
         lines.append(
-            f"| {bounds} | {bounds} | {b['count']} | {_fmt(b['mean_confidence'], 3)} | {_fmt(b['empirical_accuracy'], 3)} | {_fmt(b['calibration_gap'], 3)} | {_fmt(b['weighted_contribution'], 4)} |"
+            f"| {_ece_bin_index(b)} | {bounds} | {b.count} | {_fmt(b.mean_confidence, 3)} | {_fmt(b.empirical_accuracy, 3)} | {_fmt(b.calibration_gap, 3)} | {_fmt(b.weighted_contribution, 4)} |"
         )
-    if not ece.get("bins"):
+    if not bins:
         lines.append("| (no calibration-eligible records) | | | | | | |")
-    violations = detail.get("confidence_contract_violations", [])
+    violations = detail.confidence_contract_violations if detail else []
     lines.append("")
     lines.append(f"- **Confidence contract violations (confidence outside [0,1], excluded from calibration):** {violations if violations else 'none'}")
     lines.append("")
     return lines
 
 
-def _confidence_band_section(detail: dict) -> list[str]:
+def _confidence_band_section(detail) -> list[str]:
     lines = [
         "## Confidence bands",
         "",
         "| Band | Bounds | Count | Mean confidence | Accuracy | Gap |",
         "|---|---|---|---|---|---|",
     ]
-    for band in detail.get("confidence_bands", []):
-        bounds = f"[{band['lower_bound']:.2f}, {band['upper_bound']:.2f}]"
-        lines.append(f"| {band['name']} | {bounds} | {band['count']} | {_fmt(band['mean_confidence'], 3)} | {_fmt(band['accuracy'], 3)} | {_fmt(band['confidence_gap'], 3)} |")
+    bands: list[ConfidenceBandMetric] = detail.confidence_bands if detail else []
+    for band in bands:
+        bounds = _interval_text(band.lower_bound, band.upper_bound, band.lower_inclusive, band.upper_inclusive)
+        lines.append(f"| {band.name} | {bounds} | {band.count} | {_fmt(band.mean_confidence, 3)} | {_fmt(band.accuracy, 3)} | {_fmt(band.confidence_gap, 3)} |")
     lines.append("")
     return lines
 
 
-def _selective_accuracy_section(detail: dict) -> list[str]:
+def _selective_accuracy_section(detail) -> list[str]:
     lines = [
         "## Selective accuracy",
         "",
         "| Cutoff | Selected | Coverage | Selected accuracy | Correct |",
         "|---|---|---|---|---|",
     ]
-    for row in detail.get("selective_accuracy", []):
-        lines.append(f"| {row['cutoff']:.2f} | {row['selected_count']} | {_fmt_pct(row['coverage'])} | {_fmt_pct(row['selected_accuracy'])} | {row['correct_count']} |")
+    rows = detail.selective_accuracy if detail else []
+    for row in rows:
+        lines.append(f"| {row.cutoff:.2f} | {row.selected_count} | {_fmt_pct(row.coverage)} | {_fmt_pct(row.selected_accuracy)} | {row.correct_count} |")
     lines.append("")
-    cw = detail.get("confidently_wrong", {})
-    among_scored = cw.get("confidently_wrong_among_scored", {})
-    among_high = cw.get("wrong_among_high_confidence", {})
-    lines.append(f"- **Confidently wrong among all scored incidents:** {among_scored.get('numerator', 'n/a')} / {among_scored.get('denominator', 'n/a')} ({_fmt_pct(among_scored.get('rate'))})")
-    lines.append(f"- **Wrong among high-confidence incidents (>= {cw.get('threshold', 'n/a')}):** {among_high.get('numerator', 'n/a')} / {among_high.get('denominator', 'n/a')} ({_fmt_pct(among_high.get('rate'))})")
+    cw = detail.confidently_wrong if detail else None
+    among_scored = cw.confidently_wrong_among_scored if cw else None
+    among_high = cw.wrong_among_high_confidence if cw else None
+    lines.append(f"- **Confidently wrong among all scored incidents:** {among_scored.numerator if among_scored else 'n/a'} / {among_scored.denominator if among_scored else 'n/a'} ({_fmt_pct(among_scored.rate if among_scored else None)})")
+    lines.append(f"- **Wrong among high-confidence incidents (>= {cw.threshold if cw else 'n/a'}):** {among_high.numerator if among_high else 'n/a'} / {among_high.denominator if among_high else 'n/a'} ({_fmt_pct(among_high.rate if among_high else None)})")
     lines.append("")
     return lines
 
@@ -157,7 +191,7 @@ def _service_breakdown_section(summary: EvaluationRunSummary) -> list[str]:
     lines = ["## Service breakdown", "", "| Service | Incidents | Correct | Accuracy |", "|---|---|---|---|"]
     for service in sorted(summary.service_breakdown):
         entry = summary.service_breakdown[service]
-        lines.append(f"| {service} | {entry['incident_count']} | {entry['correct_count']} | {_fmt_pct(entry['accuracy'])} |")
+        lines.append(f"| {service} | {entry.incident_count} | {entry.correct_count} | {_fmt_pct(entry.accuracy)} |")
     lines.append("")
     return lines
 
@@ -171,12 +205,12 @@ def _category_breakdown_section(summary: EvaluationRunSummary) -> list[str]:
     lines += ["| Category | Incidents | Correct | Accuracy |", "|---|---|---|---|"]
     for category in sorted(summary.category_breakdown):
         entry = summary.category_breakdown[category]
-        lines.append(f"| {category} | {entry['incident_count']} | {entry['correct_count']} | {_fmt_pct(entry['accuracy'])} |")
+        lines.append(f"| {category} | {entry.incident_count} | {entry.correct_count} | {_fmt_pct(entry.accuracy)} |")
     lines.append("")
     return lines
 
 
-def _overconfident_failures_section(detail: dict) -> list[str]:
+def _overconfident_failures_section(detail) -> list[str]:
     lines = [
         "## Overconfident failures",
         "",
@@ -185,13 +219,13 @@ def _overconfident_failures_section(detail: dict) -> list[str]:
         "| Incident | Expected | Predicted | Provenance | Confidence | Retrieval Hit@2 | Evidence sufficient | Tool failures | Failure categories |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
-    failures = detail.get("overconfident_failures", [])
+    failures = detail.overconfident_failures if detail else []
     for f in failures:
         lines.append(
-            f"| {f['incident_id']} | {f['expected_root_cause_label']} | {f['predicted_root_cause_label']} | "
-            f"{f['root_cause_normalization_provenance']} | {_fmt(f['deterministic_confidence'], 3)} | "
-            f"{f['retrieval_hit_at_2']} | {f['evidence_sufficient']} | {f['tool_failure_count']} | "
-            f"{', '.join(f['failure_categories']) or '(none)'} |"
+            f"| {f.incident_id} | {f.expected_root_cause_label} | {f.predicted_root_cause_label} | "
+            f"{f.root_cause_normalization_provenance} | {_fmt(f.deterministic_confidence, 3)} | "
+            f"{f.retrieval_hit_at_2} | {f.evidence_sufficient} | {f.tool_failure_count} | "
+            f"{', '.join(f.failure_categories) or '(none)'} |"
         )
     if not failures:
         lines.append("| (no wrong predictions with a valid confidence) | | | | | | | | |")
@@ -199,29 +233,29 @@ def _overconfident_failures_section(detail: dict) -> list[str]:
     return lines
 
 
-def _failure_taxonomy_section(summary: EvaluationRunSummary, detail: dict) -> list[str]:
+def _failure_taxonomy_section(summary: EvaluationRunSummary, detail) -> list[str]:
     lines = ["## Failure taxonomy", "", "| Category | Count |", "|---|---|"]
     for category in sorted(summary.failure_category_counts):
         lines.append(f"| {category} | {summary.failure_category_counts[category]} |")
-    restricted = detail.get("failure_taxonomy", {}).get("restricted", {})
+    restricted = detail.failure_taxonomy.restricted if detail else {}
     for category in sorted(restricted):
         lines.append(f"| {category} | {restricted[category]} |")
     lines.append("")
     return lines
 
 
-def _provenance_section(summary: EvaluationRunSummary, detail: dict) -> list[str]:
-    missing = detail.get("missing_evidence_summary", {})
-    violations = detail.get("supported_contradicted_violations", [])
+def _provenance_section(summary: EvaluationRunSummary, detail) -> list[str]:
+    missing = detail.missing_evidence_summary if detail else None
+    violations = detail.supported_contradicted_violations if detail else []
     lines = [
         "## Structural grounding / provenance",
         "",
         f"- **Evidence-reference validity:** {summary.evidence_reference_validity}",
         f"- **Numeric provenance completeness:** {summary.numeric_provenance_completeness}",
         f"- **Supported/contradicted consistency violations:** {len(violations)}",
-        f"- **Total missing-evidence count (across all records):** {missing.get('total_missing_evidence_count', 'n/a')}",
-        f"- **Incidents with non-empty missing evidence:** {missing.get('incidents_with_missing_evidence', [])}",
-        f"- **Missing-evidence descriptions:** {missing.get('missing_evidence_descriptions', 'n/a')}",
+        f"- **Total missing-evidence count (across all records):** {missing.total_missing_evidence_count if missing else 'n/a'}",
+        f"- **Incidents with non-empty missing evidence:** {missing.incidents_with_missing_evidence if missing else []}",
+        f"- **Missing-evidence descriptions:** {missing.missing_evidence_descriptions if missing else 'n/a'}",
         "",
     ]
     return lines

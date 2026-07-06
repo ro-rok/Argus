@@ -151,6 +151,8 @@ class ConfidenceBandResult:
     name: str
     lower_bound: float
     upper_bound: float
+    lower_inclusive: bool
+    upper_inclusive: bool
     count: int
     mean_confidence: float | None
     accuracy: float | None
@@ -161,6 +163,8 @@ class ConfidenceBandResult:
             "name": self.name,
             "lower_bound": self.lower_bound,
             "upper_bound": self.upper_bound,
+            "lower_inclusive": self.lower_inclusive,
+            "upper_inclusive": self.upper_inclusive,
             "count": self.count,
             "mean_confidence": self.mean_confidence,
             "accuracy": self.accuracy,
@@ -170,18 +174,25 @@ class ConfidenceBandResult:
 
 def confidence_bands(pairs: list[CalibrationTarget], bands: tuple[tuple[str, float, float], ...] = CONFIDENCE_BANDS) -> list[ConfidenceBandResult]:
     """Bands are half-open [lower, upper) except the final band, which is
-    closed at 1.0 (matches ECE's boundary convention)."""
+    closed at 1.0 (matches ECE's boundary convention) -- `lower_inclusive` is
+    always True, `upper_inclusive` is True only for the final band."""
     results = []
     for index, (name, lower, upper) in enumerate(bands):
         is_last = index == len(bands) - 1
         members = [p for p in pairs if (lower <= p.p < upper) or (is_last and p.p == upper)]
         if not members:
-            results.append(ConfidenceBandResult(name=name, lower_bound=lower, upper_bound=upper, count=0, mean_confidence=None, accuracy=None, confidence_gap=None))
+            results.append(ConfidenceBandResult(
+                name=name, lower_bound=lower, upper_bound=upper,
+                lower_inclusive=True, upper_inclusive=is_last,
+                count=0, mean_confidence=None, accuracy=None, confidence_gap=None,
+            ))
             continue
         mean_confidence = sum(p.p for p in members) / len(members)
         accuracy = sum(p.y for p in members) / len(members)
         results.append(ConfidenceBandResult(
-            name=name, lower_bound=lower, upper_bound=upper, count=len(members),
+            name=name, lower_bound=lower, upper_bound=upper,
+            lower_inclusive=True, upper_inclusive=is_last,
+            count=len(members),
             mean_confidence=mean_confidence, accuracy=accuracy, confidence_gap=abs(mean_confidence - accuracy),
         ))
     return results

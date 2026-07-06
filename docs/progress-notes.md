@@ -1806,3 +1806,171 @@ genuine live 25-incident benchmark run producing real `IncidentEvaluationRecord`
 from actual graph output, plus wiring the graph's real
 `app.domain.confidence.score_confidence()` output and real tool/evidence state
 into this engine) has not been started.
+
+## Update: M7.2 correction pass — immutable artifacts, typed metrics, baseline locking, taxonomy gating
+
+**Still not a live baseline. No Groq/OpenAI/Atlas/Redis/ARQ call was made or is
+required by the default suite. `ARGUS_E2E_BASELINE_V1` was not created; M7 is
+not marked complete.** Review of the M7.2 implementation found four
+correctness/contract defects, fixed here without touching the frozen M7.1
+manifest, labels, normalization rules, calibration contract, high-confidence
+threshold, or corpus identity, and without touching any file under
+`backend/app/`.
+
+**Fix 1 — whole-run atomic artifact commit.** `write_evaluation_run()`
+previously wrote `records.json`/`summary.json`/`report.md` individually, each
+atomic on its own but not as a unit — a second write with the same run ID
+could silently mix files from two different runs, and a failure partway
+through could leave a directory with some but not all three files.
+`backend/evaluations/artifacts.py` now stages every artifact in a private
+sibling directory (`.{run_id}.staging-{random}/`), re-parses everything just
+written back through the real Pydantic models, cross-checks identity
+(`evaluation_run_id`/`evaluator_version` agree across path, metadata, summary,
+and every record; record count matches `summary.incident_count`;
+`scored_incident_count + evaluation_error_count == incident_count`; directory
+contains exactly the three expected files and nothing else), and only then
+performs one atomic `os.rename()` into the final directory
+(`validate_staged_run_directory()`). Any failure at any point removes the
+staging directory and never touches (or creates) the final one. A final
+directory that already exists raises `EvaluationRunAlreadyExistsError`
+uniformly for fixture, non-baseline, and baseline runs alike — the baseline is
+not "more protected," it is impossible to overwrite the same way every run is.
+`write_evaluation_run()` now takes real typed models
+(`list[IncidentEvaluationRecord]`, `EvaluationRunSummary`, `RunMetadata`) as
+its primary API, not raw dicts; `RunMetadata` itself is now a validated
+Pydantic model instead of a plain dataclass. `evaluations.engine.evaluate_records()`
+now also stamps its own `evaluation_run_id`/`evaluator_version` onto every
+output record, so the cross-file identity check is a guarantee the engine
+upholds by construction rather than a footgun every caller has to satisfy by
+hand.
+
+**Fix 2 — typed metric-detail contracts.** `EvaluationRunSummary.metrics_detail`
+was a generic `dict | None`; a field-name typo, missing denominator, invalid
+confidence range, or malformed ECE bin would have validated silently. New
+`backend/evaluations/metric_schemas.py` defines a Pydantic model for every
+metric payload (`RateMetric`, `RootCauseHitAt1Metric`, `RetrievalHitAt2Metric`,
+`ToolSuccessMetric`, `EvidenceRoundsMetric`, `LatencyMetric`, `ECEBinMetric`,
+`ECEMetric`, `ConfidenceBandMetric`, `SelectiveAccuracyMetric`,
+`ConfidentlyWrongRate`/`ConfidentlyWrongMetric`, `OverconfidentFailureMetric`,
+`BreakdownMetric`, `FailureTaxonomyMetric`, `ConsistencyViolationMetric`,
+`MissingEvidenceMetric`) with structural validators: numerator ≤ denominator,
+rate is `None` iff denominator is 0 else in `[0,1]`, confidence/accuracy/bound
+values in `[0,1]`, lower bound ≤ upper bound, non-negative counts/gaps, a
+reported ECE bin must have `count > 0` (empty bins are omitted, never
+reported), `correct_count ≤ selected_count`/`incident_count`. All of the above
+compose into `EvaluationMetricsDetail`, and
+`EvaluationRunSummary.metrics_detail` is now typed as
+`EvaluationMetricsDetail | None`. `service_breakdown`/`category_breakdown` were
+retyped from `dict[str, dict]` to `dict[str, BreakdownMetric]`. The original
+M7.2 `confidence_band_results`/`selective_accuracy_results` fields — untyped
+duplicates of data now properly typed inside `metrics_detail.confidence_bands`
+/ `.selective_accuracy` — were removed rather than kept as a second, untyped
+copy. `evaluations/engine.py` builds `EvaluationMetricsDetail` directly (no
+intermediate untyped dict); malformed data now fails Pydantic validation
+before it can reach an artifact, and `artifacts.py`'s staging validation
+re-proves this on every write.
+
+**Fix 3 — baseline identity and lock semantics.** `evaluate_records()`
+previously hard-coded `is_baseline=False, baseline_locked=False` regardless of
+the `evaluator_version` string passed in — a caller could have supplied
+`ARGUS_E2E_BASELINE_V1` and still gotten `is_baseline=False`. `evaluate_records()`
+now requires an explicit `run_mode: EvaluationRunMode` (`"offline_fixture"` /
+`"live_baseline"` / `"live_nonbaseline"`, `evaluations/schemas.py`) and enforces
+the matching evaluator-version invariant against the newly frozen
+`RESERVED_BASELINE_EVALUATOR_VERSION = "ARGUS_E2E_BASELINE_V1"` constant,
+raising `RunModeViolationError` on any mismatch (fixture/non-baseline modes
+may never use the reserved version; baseline mode must use exactly it). Even
+in `"live_baseline"` mode, the summary `evaluate_records()` returns always has
+`baseline_locked=False` — locking is deferred entirely to the new
+`artifacts.finalize_and_write_evaluation_run()`, the only code path allowed to
+persist `baseline_locked=True`: it re-validates the run-mode invariant
+independently (defense in depth), and for `"live_baseline"` only, builds a
+locked copy of the summary immediately before staging, so a reader can only
+ever observe `baseline_locked=True` on a directory that was already fully
+validated and atomically committed — if staging/validation/the commit rename
+fails, that locked copy was never persisted anywhere. A residual gap found
+while writing this pass's own tests was also closed: the general
+`write_evaluation_run()` path now explicitly refuses any hand-constructed
+summary with `baseline_locked=True` passed in directly (raising
+`RunModeViolationError`), forcing every locked persistence to go through
+`finalize_and_write_evaluation_run()`; the actual stage/validate/commit logic
+was factored into a private `_stage_and_commit()` shared by both entry points.
+
+**Fix 4 — failure-taxonomy eligibility gating.** A record whose evaluation
+failed *before* any hypothesis was produced (e.g. a provider outage) could
+previously still be tagged `prediction_unresolved` — since
+`root_cause_normalization_provenance` defaults to the `unresolved` sentinel on
+such a record, and the old rule only checked that field. This conflated "no
+prediction was made" with "a prediction was made and is bad."
+`failure_taxonomy.py` now defines three eligibility domains: **execution/evaluator
+failure** (`provider_failure`, `evaluation_failure` — may apply to any record,
+including fatal ones), **prediction-quality** (`prediction_unresolved`,
+`wrong_root_cause`, `confidently_wrong`, `unsupported_hypothesis` — gated
+behind a new `has_successful_hypothesis(record)` helper: no fatal
+`evaluation_errors`, `raw_hypothesis_text is not None`, `root_cause_correct is
+not None`), and **investigation-quality** (`retrieval_miss` only when
+`retrieval_hit_at_2 is not None`, `tool_execution_failure` only when a tool
+call was actually attempted, `insufficient_evidence` only when
+`evidence_sufficient is not None`, `expected_live_state_limitation` only when
+the evidence-round cap was reached with explicit insufficiency). `CATEGORY_RULES`
+now documents each category's eligibility gate inline. Verified end-to-end: a
+fatal fixture record now receives only `["evaluation_failure",
+"provider_failure"]`, never `prediction_unresolved`/`wrong_root_cause`/
+`confidently_wrong`/`unsupported_hypothesis`.
+
+**Fix 5 — report interval rendering.** The ECE table wrote the same interval
+string into both a "Bin" and "Bounds" column; "Bin" is now the bin's integer
+index (0-9), "Bounds" the interval text — genuinely different columns. The
+confidence-band table rendered every band with closed brackets on both ends
+regardless of actual inclusivity; `ConfidenceBandMetric`/`ConfidenceBandResult`
+(`calibration_metrics.py`) gained `lower_inclusive`/`upper_inclusive` fields
+(mirroring the existing ECE bin fields — always `True`/only-final-band
+respectively), and `report.py` now renders the correct bracket per band:
+`low: [0.00, 0.50)`, `medium: [0.50, 0.80)`, `high: [0.80, 1.00]`. `report.py`
+was also rewritten to read every field off the typed `EvaluationMetricsDetail`
+model (attribute access), never `.get()` on an arbitrary dict — malformed
+metric data now fails upstream in Pydantic validation, never silently renders
+as blank cells.
+
+**Files changed:** `backend/evaluations/artifacts.py`,
+`backend/evaluations/calibration_metrics.py` (added band inclusivity fields,
+no formula change), `backend/evaluations/engine.py`,
+`backend/evaluations/failure_taxonomy.py`, `backend/evaluations/report.py`,
+`backend/evaluations/schemas.py` (typed `metrics_detail`, typed
+`service_breakdown`/`category_breakdown`, removed `confidence_band_results`/
+`selective_accuracy_results`, added `EvaluationRunMode`,
+`RESERVED_BASELINE_EVALUATOR_VERSION`, `RunModeViolationError`),
+`backend/tests/test_evaluation_artifacts.py`,
+`backend/tests/test_evaluation_engine.py`,
+`backend/tests/test_evaluation_failure_taxonomy.py`,
+`backend/tests/test_evaluation_report.py`. **Files created:**
+`backend/evaluations/metric_schemas.py`,
+`backend/tests/test_evaluation_metric_schemas.py`. All existing formulas
+(Brier, ECE bin count/boundaries, confidence-band thresholds,
+selective-accuracy cutoffs, high-confidence threshold, calibration denominator
+selection) are unchanged — every accepted M7.2 number computed the same way as
+before this pass. `root_cause_normalization_rules_v1.json`,
+`category_normalization_rules_v1.json`, `root_cause_label_map_v1.json`,
+`argus_e2e_manifest_v1.json`, `evaluations/calibration.py`,
+`evaluations/thresholds.py`, `evaluations/corpus.py`, and every file under
+`backend/app/` are unchanged.
+
+**Exact offline test result:**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+525 passed, 1 skipped, 1 warning in 7.29s
+```
+
+(up from 434 passed/1 skipped/1 warning at the end of the original M7.2 pass —
+91 net new tests: `test_evaluation_metric_schemas.py` is new at 38 tests;
+`test_evaluation_artifacts.py` grew 10→34, `test_evaluation_engine.py` grew
+10→18, `test_evaluation_failure_taxonomy.py` grew 15→30, and
+`test_evaluation_report.py` grew 9→15.)
+
+No live Atlas/Groq/OpenAI/Redis/ARQ call was made or is required by any test in
+this pass. **No `ARGUS_E2E_BASELINE_V1` exists; M7 is not complete.** M7.3 (a
+genuine live 25-incident benchmark run, wiring real graph/provider output into
+`evaluations.scoring.score_hypothesis()` and this engine, then persisting via
+`finalize_and_write_evaluation_run(..., run_mode="live_baseline", ...)`) has
+not been started.

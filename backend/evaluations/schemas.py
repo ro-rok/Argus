@@ -20,6 +20,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from evaluations.metric_schemas import BreakdownMetric, EvaluationMetricsDetail
+
 NOT_AVAILABLE = "not_available"
 NOT_ASSESSABLE = "not_assessable"
 NOT_ASSESSED = "not_assessed"
@@ -34,6 +36,27 @@ DecisionStatus = Literal[
     "baseline_capture_failed",
     "not_reached",
 ]
+
+# M7.2 correction pass, Fix 3: the reserved evaluator-version identifier for the
+# eventual first genuine live run (see ARGUS_E2E_EVALUATION_V1.md Section 9).
+# No offline/fixture run and no live-non-baseline run may ever claim it; a
+# live-baseline run must use exactly this value. See `EvaluationRunMode` and
+# `evaluations.engine.evaluate_records()`.
+RESERVED_BASELINE_EVALUATOR_VERSION = "ARGUS_E2E_BASELINE_V1"
+
+# Explicit run-mode identity -- replaces inferring baseline status from an
+# arbitrary evaluator_version string. Offline-fixture and live-nonbaseline runs
+# are never baselines; only live_baseline runs are, and even then
+# `baseline_locked` becomes true only once the immutable artifact commit
+# actually succeeds (see `evaluations.artifacts.finalize_and_write_evaluation_run`).
+EvaluationRunMode = Literal["offline_fixture", "live_baseline", "live_nonbaseline"]
+
+
+class RunModeViolationError(ValueError):
+    """Raised when `evaluator_version` does not match the invariant required
+    by a requested `EvaluationRunMode` -- see `evaluations.engine.evaluate_records()`
+    and `evaluations.artifacts.finalize_and_write_evaluation_run()`, which both
+    independently enforce this (defense in depth)."""
 
 
 class IncidentEvaluationRecord(BaseModel):
@@ -149,8 +172,6 @@ class EvaluationRunSummary(BaseModel):
 
     brier_score: float | None = None
     expected_calibration_error: float | None = None
-    confidence_band_results: dict | None = None
-    selective_accuracy_results: dict | None = None
 
     # Frozen evaluation-only analysis constant (see Fix 4 / evaluations/thresholds.py).
     # No single production confidence threshold exists to adopt instead.
@@ -158,8 +179,8 @@ class EvaluationRunSummary(BaseModel):
     high_confidence_threshold_source: str | None = None
 
     failure_category_counts: dict[str, int] = Field(default_factory=dict)
-    service_breakdown: dict[str, dict] = Field(default_factory=dict)
-    category_breakdown: dict[str, dict] | None = None
+    service_breakdown: dict[str, BreakdownMetric] = Field(default_factory=dict)
+    category_breakdown: dict[str, BreakdownMetric] | None = None
 
     evidence_reference_validity: str = NOT_ASSESSABLE
     numeric_provenance_completeness: str = NOT_ASSESSABLE
@@ -167,9 +188,14 @@ class EvaluationRunSummary(BaseModel):
     is_baseline: bool = False
     baseline_locked: bool = False
 
-    # Additive M7.2 field (offline evaluation engine): the full numerator/
-    # denominator/bin-level detail behind the summary rates above (e.g. Hit@1
-    # unresolved-prediction count, ECE bin table, overconfident-failures list,
-    # per-incident failure-taxonomy tags). Optional and additive -- every M7.1
-    # record/summary that predates this field remains valid with it left `None`.
-    metrics_detail: dict | None = None
+    # M7.2 correction pass, Fix 2: replaces the original untyped `dict | None`.
+    # Every numerator/denominator/bin-level detail behind the summary rates
+    # above (Hit@1 unresolved count, ECE bins, confidence bands, selective
+    # accuracy, overconfident failures, per-incident failure-taxonomy tags,
+    # ...) is now a fully validated `EvaluationMetricsDetail` -- a field-name
+    # typo, missing denominator, or invalid confidence range fails Pydantic
+    # validation before it can reach an artifact. `confidence_band_results`
+    # and `selective_accuracy_results` (the M7.2-original untyped duplicates of
+    # this same data) are removed rather than kept as a second, untyped copy --
+    # see `metrics_detail.confidence_bands` / `metrics_detail.selective_accuracy`.
+    metrics_detail: EvaluationMetricsDetail | None = None
