@@ -118,8 +118,8 @@ LOAD_BEARING_SOURCE_PATHS = [
     REPO_ROOT / "backend" / "evaluations" / "root_cause_normalization_rules_v1.json",
     REPO_ROOT / "backend" / "evaluations" / "category_normalization_rules_v1.json",
     REPO_ROOT / "backend" / "evaluations" / "root_cause_label_map_v1.json",
-    REPO_ROOT / "backend" / "data" / "synthetic" / "incidents.json",
-    REPO_ROOT / "backend" / "data" / "synthetic" / "runbooks.json",
+    REPO_ROOT / "data" / "synthetic" / "incidents.json",
+    REPO_ROOT / "data" / "synthetic" / "runbooks.json",
 ]
 
 MAX_STREAM_STEPS = 40  # generous safety cap; the graph's structural max is ~19 node-chunks on any path
