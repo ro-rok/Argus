@@ -160,6 +160,5 @@ def score_confidence(state: dict) -> tuple[float, dict]:
         "grounding_penalty": round(grounding_penalty, 3),
         "missing_fields_penalty": round(missing_fields_penalty, 3),
         "ambiguity_penalty": round(ambiguity_penalty, 3),
-        "structured_causal_status": state.get("structured_causal_status", "unavailable"),
         "final_confidence": round(confidence, 3),
     }
