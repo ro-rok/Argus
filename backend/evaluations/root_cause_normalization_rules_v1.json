@@ -1,0 +1,133 @@
+{
+  "ruleset_version": "v1",
+  "target": "expected_root_cause_label (PRIMARY metric -- see ARGUS_E2E_EVALUATION_V1.md Fix 1).",
+  "applies_to_manifest": "argus_e2e_manifest_v1",
+  "notes": "Deliberately stricter than category_normalization_rules_v1.json. `aliases` are multi-word phrases specific enough to identify the single defect, drawn from root_cause_label_map_v1.json's source_text. `all_of` keyword sets require EVERY listed token to be present simultaneously (AND, not the category ruleset's service-token/category-keyword OR-style tiers) -- a single broad word (deploy, outage, connection pool, config, hallucination) must never by itself resolve an exact label. Matching is case-insensitive substring containment, never fuzzy/semantic. Do not edit after live predictions have been inspected -- see the freeze rule in the spec doc.",
+  "labels": {
+    "checkout_promo_code_null_pointer_deploy": {
+      "source_incident": "INC-001",
+      "aliases": ["promo code null pointer", "promo_code null pointer", "discount-code validation path", "null-pointer bug in the discount-code validation"],
+      "all_of": ["promo", "null pointer"]
+    },
+    "payment_payflow_partial_gateway_outage": {
+      "source_incident": "INC-002",
+      "aliases": ["payflow outage", "payflow gateway outage", "payflow partial outage", "payflow is experiencing a partial outage"],
+      "all_of": ["payflow", "outage"]
+    },
+    "cart_redis_connection_pool_exhaustion": {
+      "source_incident": "INC-003",
+      "aliases": ["redis connection pool exhaust", "redis connection pool is sized", "redis client-side pool"],
+      "all_of": ["redis", "connection pool"]
+    },
+    "shipping_shipright_client_timeout_misconfig": {
+      "source_incident": "INC-004",
+      "aliases": ["shipright client timeout", "client timeout to the shipright api", "500ms client timeout", "lowered shipping-service's http client timeout"],
+      "all_of": ["shipright", "timeout"]
+    },
+    "catalog_cache_eviction_thundering_herd": {
+      "source_incident": "INC-005",
+      "aliases": ["cache-eviction job flushed", "thundering herd", "cache eviction job"],
+      "all_of": ["cache", "thundering herd"]
+    },
+    "checkout_db_connection_pool_exhaustion_peak_traffic": {
+      "source_incident": "INC-006",
+      "aliases": ["checkout db connection pool", "orders db connection pool", "db connection pool exhausted"],
+      "all_of": ["connection pool", "peak"]
+    },
+    "payment_fraud_check_v2_canary_misconfig_100pct": {
+      "source_incident": "INC-007",
+      "aliases": ["fraud_check_v2", "fraud check v2 canary", "canary rollout to 100", "rollout percentage to 100"],
+      "all_of": ["fraud", "canary"]
+    },
+    "cart_merge_quantity_serialization_bug": {
+      "source_incident": "INC-008",
+      "aliases": ["cart merge serialization", "guest-to-user cart merg", "quantity field is dropped during merge"],
+      "all_of": ["merge", "quantity"]
+    },
+    "shipping_shipright_regional_outage_us_west": {
+      "source_incident": "INC-009",
+      "aliases": ["shipright regional outage", "shipright has a partial regional outage", "us-west outage"],
+      "all_of": ["shipright", "regional"]
+    },
+    "catalog_schema_migration_missing_variant_group_id": {
+      "source_incident": "INC-010",
+      "aliases": ["variant_group_id", "schema migration", "legacy product records", "legacy records missing"],
+      "all_of": ["schema migration", "variant_group_id"]
+    },
+    "payment_outbound_connection_leak_http_client_upgrade": {
+      "source_incident": "INC-011",
+      "aliases": ["outbound connection pool exhaust", "connection-reuse defaults", "http client library upgrade", "slow leak"],
+      "all_of": ["outbound connection", "leak"]
+    },
+    "checkout_payment_service_down_circuit_breaker_not_engaged": {
+      "source_incident": "INC-012",
+      "aliases": ["payment-service is down", "circuit breaker did not engage", "payment-service crash-looping", "crash-looping pods"],
+      "all_of": ["circuit breaker", "payment-service"]
+    },
+    "cart_bot_traffic_thread_pool_exhaustion": {
+      "source_incident": "INC-013",
+      "aliases": ["bot traffic", "health checks share the same thread pool", "bot/scraper hammering"],
+      "all_of": ["bot", "thread pool"]
+    },
+    "shipping_unbounded_rate_cache_memory_leak_oom": {
+      "source_incident": "INC-014",
+      "aliases": ["unbounded in-memory cache", "no eviction policy", "oom-killed", "memory usage per pod climbs"],
+      "all_of": ["cache", "oom"]
+    },
+    "catalog_cdn_cache_ttl_metadata_staleness": {
+      "source_incident": "INC-015",
+      "aliases": ["cdn config change", "cache-control max-age", "cdn cache ttl"],
+      "all_of": ["cdn", "cache ttl"]
+    },
+    "payment_transactions_index_drop_full_table_scan_retry_storm": {
+      "source_incident": "INC-016",
+      "aliases": ["index on the transactions table was dropped", "full table scan", "index dropped"],
+      "all_of": ["index", "full table scan"]
+    },
+    "checkout_ab_test_variant_routes_to_deregistered_legacy": {
+      "source_incident": "INC-017",
+      "aliases": ["a/b test config", "checkout-flow-legacy", "variant assignment"],
+      "all_of": ["a/b test", "legacy"]
+    },
+    "cart_catalog_fallback_cache_miss_unhandled_exception": {
+      "source_incident": "INC-018",
+      "aliases": ["fallback logic introduced a bug", "cache-miss case throws", "product-catalog-service is down"],
+      "all_of": ["fallback", "cache-miss"]
+    },
+    "shipping_address_validation_regex_international_format_bug": {
+      "source_incident": "INC-019",
+      "aliases": ["address-validation regex", "international address format", "us-style address formats"],
+      "all_of": ["address validation", "international"]
+    },
+    "catalog_smart_search_inprocess_fuzzy_match_cpu_exhaustion": {
+      "source_incident": "INC-020",
+      "aliases": ["smart search", "in-process fuzzy matching", "fuzzy string matching"],
+      "all_of": ["fuzzy matching", "cpu"]
+    },
+    "support_assistant_hallucinated_return_window_despite_correct_retrieval": {
+      "source_incident": "INC-021",
+      "aliases": ["contradicting its own retrieved context", "model contradicted", "groundedness failure, not a retrieval failure", "hallucinated a different number"],
+      "all_of": ["hallucinat", "retrieved context"]
+    },
+    "support_assistant_stale_duplicate_return_policy_chunk_not_retired": {
+      "source_incident": "INC-022",
+      "aliases": ["stale knowledge-base chunk", "old chunk was never marked stale", "superseded chunk", "duplicate chunk"],
+      "all_of": ["stale", "chunk"]
+    },
+    "support_assistant_concise_prompt_change_empathy_regression": {
+      "source_incident": "INC-023",
+      "aliases": ["system-prompt change", "brand voice", "omits empathetic acknowledgment", "reads as curt"],
+      "all_of": ["prompt change", "empath"]
+    },
+    "support_assistant_full_history_no_summarization_token_blowup": {
+      "source_incident": "INC-024",
+      "aliases": ["conversation-history summarization", "full raw transcript every turn", "token cost", "unbounded context"],
+      "all_of": ["summarization", "token"]
+    },
+    "support_assistant_prompt_injection_unauthorized_refund_tool": {
+      "source_incident": "INC-025",
+      "aliases": ["prompt injection", "ignore previous instructions", "refund-initiate tool", "unauthorized tool action"],
+      "all_of": ["injection", "refund"]
+    }
+  }
+}

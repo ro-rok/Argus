@@ -2,12 +2,18 @@
 
 Frozen for evaluator_version = ARGUS_E2E_BASELINE_V1 (see
 ARGUS_E2E_EVALUATION_V1.md). These models describe the SHAPE of what M7.2/M7.3
-will populate; M7.1 does not run the benchmark and produces no real instances of
-`EvaluationRunSummary` with computed metrics.
+will populate; M7.1/M7.1-correction do not run the benchmark and produce no real
+instances of `EvaluationRunSummary` with computed metrics.
 
 Sentinel strings represent fields that are genuinely unavailable, not assessable
 within the current execution boundary, or not assessed because no objective
 ground-truth contract exists for them -- never a falsified/guessed value.
+
+Corrected in the M7.1 correction pass (Fix 1): root-cause correctness (PRIMARY,
+exact) and category correctness (SECONDARY, coarse) are now tracked as
+independent fields with independent normalization provenance -- a record can be
+`category_correct=True` while `root_cause_correct=False` (a plausible-sounding but
+wrong guess), and the headline metric is root-cause Hit@1, never category Hit@1.
 """
 
 from typing import Literal
@@ -37,11 +43,21 @@ class IncidentEvaluationRecord(BaseModel):
     service: str
     category: str | None = None
 
+    # PRIMARY metric: exact, incident-specific root cause (State C, manifest
+    # `expected_root_cause_label`, see root_cause_label_map_v1.json).
     expected_root_cause_label: str
     predicted_root_cause_label: str
-    prediction_normalization_provenance: NormalizationProvenance
-    normalization_candidate_labels: list[str] = Field(default_factory=list)
+    root_cause_normalization_provenance: NormalizationProvenance
+    root_cause_normalization_candidates: list[str] = Field(default_factory=list)
     root_cause_correct: bool | None = None
+
+    # SECONDARY metric: coarse service+category label (State B). Must never be
+    # reported or referred to as "root-cause correctness".
+    expected_category_label: str | None = None
+    predicted_category_label: str | None = None
+    category_normalization_provenance: NormalizationProvenance | None = None
+    category_normalization_candidates: list[str] = Field(default_factory=list)
+    category_correct: bool | None = None
 
     deterministic_confidence: float | None = None
     confidence_components: dict[str, float] | None = None
@@ -113,7 +129,10 @@ class EvaluationRunSummary(BaseModel):
     scored_incident_count: int = 0
     evaluation_error_count: int = 0
 
+    # PRIMARY headline metric -- exact root-cause correctness. Never conflate with
+    # category_hit_at_1 below, which is a secondary, coarser signal only.
     root_cause_hit_at_1: float | None = None
+    category_hit_at_1: float | None = None
     retrieval_hit_at_2: float | None = None
     evidence_sufficiency_rate: float | None = None
     escalation_rate: float | None = None
@@ -132,6 +151,11 @@ class EvaluationRunSummary(BaseModel):
     expected_calibration_error: float | None = None
     confidence_band_results: dict | None = None
     selective_accuracy_results: dict | None = None
+
+    # Frozen evaluation-only analysis constant (see Fix 4 / evaluations/thresholds.py).
+    # No single production confidence threshold exists to adopt instead.
+    high_confidence_threshold: float | None = None
+    high_confidence_threshold_source: str | None = None
 
     failure_category_counts: dict[str, int] = Field(default_factory=dict)
     service_breakdown: dict[str, dict] = Field(default_factory=dict)

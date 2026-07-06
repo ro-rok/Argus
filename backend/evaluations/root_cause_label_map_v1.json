@@ -1,0 +1,156 @@
+{
+  "map_version": "v1",
+  "notes": "Reviewed, hand-authored exact root-cause labels for the frozen 25-incident golden dataset. Each label is derived by a human reading `ground_truth_root_cause` (and, where noted, `symptoms`) in data/synthetic/incidents.json -- never generated algorithmically from free text at runtime. build_manifest.py loads this file verbatim and fails if it does not contain exactly one entry per incident_id in the golden dataset. This file is not imported by app.*.",
+  "entries": {
+    "INC-001": {
+      "exact_root_cause_label": "checkout_promo_code_null_pointer_deploy",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The v2.14.0 deploy introduced a null-pointer bug in the discount-code validation path: requests carrying a promo_code that wasn't in the newly-refactored lookup cache threw an unhandled exception instead of falling back to 'no discount applied'.",
+      "derivation_note": "Category alone (checkout_deploy_regression) does not distinguish this specific defect from any other checkout deploy regression; the exact label names the specific mechanism (promo_code lookup null-pointer)."
+    },
+    "INC-002": {
+      "exact_root_cause_label": "payment_payflow_partial_gateway_outage",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "PayFlow (the external payment gateway) is experiencing a partial outage in the region payment-service routes to; the elevated latency and timeouts are entirely on PayFlow's side, not payment-service's.",
+      "derivation_note": "Names the specific vendor (PayFlow) and outage type (partial, gateway-side) rather than the generic dependency_outage category."
+    },
+    "INC-003": {
+      "exact_root_cause_label": "cart_redis_connection_pool_exhaustion",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "cart-service's Redis connection pool is sized for normal traffic (max 20 connections per pod) and is being exhausted by the 6x traffic spike from the flash sale; Redis itself is fine, the client-side pool is the bottleneck.",
+      "derivation_note": "Already specific to a single mechanism; happens to read the same as a plausible category label but the wording is drawn directly from the incident text, not the category taxonomy."
+    },
+    "INC-004": {
+      "exact_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "A config deploy 25 minutes ago accidentally lowered shipping-service's HTTP client timeout to the ShipRight API from 5000ms to 500ms (a typo in a config value), which is shorter than ShipRight's normal p95 response time under regular load.",
+      "derivation_note": "Distinguishes from INC-009 (ShipRight's own outage) -- here the defect is shipping-service's own client-timeout config, not anything wrong with ShipRight itself."
+    },
+    "INC-005": {
+      "exact_root_cause_label": "catalog_cache_eviction_thundering_herd",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "A scheduled cache-eviction job flushed product-catalog-service's entire in-memory cache at once instead of incrementally; the resulting flood of uncached DB queries (a thundering herd) exhausted the DB connection pool, and because checkout-service and cart-service both call product-catalog-service synchronously for pricing with no caching of their own, the slowdown cascaded to both.",
+      "derivation_note": "Names the specific trigger (scheduled full-cache eviction) and mechanism (thundering herd), not just 'cascading_failure'."
+    },
+    "INC-006": {
+      "exact_root_cause_label": "checkout_db_connection_pool_exhaustion_peak_traffic",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "checkout-service's DB connection pool size was never tuned for peak-season traffic and its horizontal pod autoscaler has no policy configured for this deployment, so pod count stayed flat under 4x load, exhausting the fixed-size connection pool per pod.",
+      "derivation_note": "Distinguishes from INC-003's Redis pool exhaustion by naming the DB connection pool and the peak-traffic/no-autoscaling trigger specifically."
+    },
+    "INC-007": {
+      "exact_root_cause_label": "payment_fraud_check_v2_canary_misconfig_100pct",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The fraud_check_v2 feature flag was intended as a 5% canary rollout but a config error set the rollout percentage to 100%, applying a much stricter (and not yet tuned) fraud-scoring rule to all traffic instead of a small sample.",
+      "derivation_note": "Names the specific flag (fraud_check_v2) and the specific misconfiguration (5% canary shipped as 100%)."
+    },
+    "INC-008": {
+      "exact_root_cause_label": "cart_merge_quantity_serialization_bug",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The v3.2.0 deploy refactored guest-to-user cart merging and introduced a serialization bug: the quantity field is dropped during merge and silently defaults to 1, which doesn't throw an error but produces incorrect order totals.",
+      "derivation_note": "Names the specific field (quantity) and the specific code path (guest-to-user cart merge) affected."
+    },
+    "INC-009": {
+      "exact_root_cause_label": "shipping_shipright_regional_outage_us_west",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "ShipRight (the external carrier-rate API) has a partial regional outage affecting US-West; shipping-service has no fallback rate-estimation logic for when ShipRight is degraded, so those requests fail outright instead of degrading gracefully.",
+      "derivation_note": "Distinguishes from INC-004 (shipping-service's own timeout misconfig) -- here the fault is on ShipRight's side, regional to US-West."
+    },
+    "INC-010": {
+      "exact_root_cause_label": "catalog_schema_migration_missing_variant_group_id",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The schema migration added a required variant_group_id field but didn't backfill it on legacy product records or add a backward-compatible default, so ~8% of older records fail deserialization.",
+      "derivation_note": "Names the specific field (variant_group_id) and the specific migration defect (no backfill/default for legacy records)."
+    },
+    "INC-011": {
+      "exact_root_cause_label": "payment_outbound_connection_leak_http_client_upgrade",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The HTTP client library upgrade 3 days ago changed connection-reuse defaults, causing connections to PayFlow to not be released back to the pool properly -- a slow leak that finally exhausted the pool after 3 days, not a sudden traffic or gateway issue.",
+      "derivation_note": "Distinguishes from INC-002 (PayFlow's own outage) and INC-016 (payment DB index issue) by naming the HTTP client library upgrade and connection-reuse leak specifically."
+    },
+    "INC-012": {
+      "exact_root_cause_label": "checkout_payment_service_down_circuit_breaker_not_engaged",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "payment-service is down due to a failed deploy (crash-looping pods). checkout-service's circuit breaker on its synchronous call to payment-service did not engage as expected because its config wasn't reapplied after the last checkout-service deploy, so instead of failing fast, every checkout request hangs until it eventually times out, making the outage look far worse than it needs to.",
+      "derivation_note": "Names both halves of the compound cause: payment-service's crash-looping deploy AND checkout-service's circuit breaker failing to engage."
+    },
+    "INC-013": {
+      "exact_root_cause_label": "cart_bot_traffic_thread_pool_exhaustion",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "A bot/scraper is hammering POST /cart/add-item, exhausting cart-service's thread pool. Because health checks share the same thread pool as regular requests, they start failing too, and the load balancer's response (removing 'unhealthy' instances) concentrates load on fewer pods, creating a cascading failure -- the root problem is the bot traffic, not a code or infra defect.",
+      "derivation_note": "Names the specific trigger (bot/scraper traffic on add-item) and mechanism (shared thread pool with health checks)."
+    },
+    "INC-014": {
+      "exact_root_cause_label": "shipping_unbounded_rate_cache_memory_leak_oom",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The v1.9.0 deploy added an in-memory cache for carrier rate tables with no eviction policy or size limit; it grows unbounded as new rate combinations are looked up, eventually exhausting pod memory and triggering OOM kills roughly every few hours depending on traffic.",
+      "derivation_note": "Names the specific cache (carrier rate table cache) and failure mode (unbounded growth -> OOM), distinct from INC-005's cache-eviction thundering herd."
+    },
+    "INC-015": {
+      "exact_root_cause_label": "catalog_cdn_cache_ttl_metadata_staleness",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "Yesterday's CDN config change increased the cache-control max-age for product endpoints from 5 minutes to 24 hours, intending to only affect images, but the header change was applied at a path level that also covers the product-metadata JSON responses, so price/description updates are now stale for up to 24 hours instead of 5 minutes.",
+      "derivation_note": "Names the specific config change (CDN cache-control max-age) and the specific scope error (applied to metadata JSON, not just images)."
+    },
+    "INC-016": {
+      "exact_root_cause_label": "payment_transactions_index_drop_full_table_scan_retry_storm",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "A migration 40 minutes ago dropped an index on the transactions table that a fraud-scoring query depended on, turning it into a full table scan; the resulting slow queries caused request queueing in payment-service, and checkout-service's retry-on-timeout logic amplified the load further, turning a single slow query into a broader cascading slowdown.",
+      "derivation_note": "Names the specific migration defect (dropped index on transactions table) and the amplification mechanism (checkout retry storm)."
+    },
+    "INC-017": {
+      "exact_root_cause_label": "checkout_ab_test_variant_routes_to_deregistered_legacy",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The A/B test config pushed 10 minutes ago has a bug in its variant assignment: it's routing the 'control' group to 'checkout-flow-legacy' instead of the current production flow, and that legacy route was deregistered months ago when it was assumed dead, so those requests 404.",
+      "derivation_note": "Names the specific config bug (control-group variant routed to a deregistered legacy route)."
+    },
+    "INC-018": {
+      "exact_root_cause_label": "cart_catalog_fallback_cache_miss_unhandled_exception",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "product-catalog-service is down (a separate incident). cart-service is supposed to fall back to its last-known cached price when catalog is unreachable, but a change 2 weeks ago to the fallback logic introduced a bug where the cache-miss case (no cached price exists for that item) throws an unhandled exception instead of a graceful 'price unavailable' response, so the fallback itself is broken for a subset of items.",
+      "derivation_note": "Names the specific broken fallback path (cache-miss case throwing instead of degrading gracefully), not just 'a dependency was down'."
+    },
+    "INC-019": {
+      "exact_root_cause_label": "shipping_address_validation_regex_international_format_bug",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The v2.3.0 deploy updated the address-validation regex and introduced a bug that only matches US-style address formats (5-digit zip, 2-letter state code), rejecting valid international address formats as invalid.",
+      "derivation_note": "Names the specific defect (regex only matching US-style formats) in the specific subsystem (address validation)."
+    },
+    "INC-020": {
+      "exact_root_cause_label": "catalog_smart_search_inprocess_fuzzy_match_cpu_exhaustion",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The new 'smart search' feature deployed 3 days ago does expensive in-process fuzzy string matching against the full product catalog on every search request instead of using a proper search index; under normal peak traffic this is enough to exhaust available CPU and degrade latency on the whole service, not just the search endpoint.",
+      "derivation_note": "Names the specific feature (smart search) and mechanism (in-process fuzzy matching instead of an index)."
+    },
+    "INC-021": {
+      "exact_root_cause_label": "support_assistant_hallucinated_return_window_despite_correct_retrieval",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The retrieved context correctly stated the 30-day return policy, but the model hallucinated a different number (90 days) in its response, contradicting its own retrieved context -- a groundedness failure, not a retrieval failure. This started after a routine model-version bump on the underlying Groq model 6 hours earlier.",
+      "derivation_note": "Explicitly names this as a groundedness/hallucination failure despite correct retrieval, distinguishing it from INC-022's retrieval-degradation failure mode."
+    },
+    "INC-022": {
+      "exact_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The knowledge-base publishing pipeline inserts new chunks on content update but doesn't retire the superseded chunk, so both the old and new versions of the return policy are in the index simultaneously; because the old chunk is near-duplicate text to the new one, it's retrieved about as often, and roughly half the time the model grounds its answer in the stale version.",
+      "derivation_note": "Names the specific pipeline defect (superseded chunk never retired) causing stale/duplicate retrieval, distinct from INC-021's hallucination-with-correct-retrieval."
+    },
+    "INC-023": {
+      "exact_root_cause_label": "support_assistant_concise_prompt_change_empathy_regression",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "The system-prompt change deployed to enforce a 'more concise' brand voice went further than intended: the model now frequently omits empathetic acknowledgment of the customer's issue before answering, which reads as curt.",
+      "derivation_note": "Names the specific prompt change (conciseness/brand-voice) and the specific quality regression (loss of empathetic acknowledgment)."
+    },
+    "INC-024": {
+      "exact_root_cause_label": "support_assistant_full_history_no_summarization_token_blowup",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "A deploy removed the conversation-history summarization step (described as a 'simplification' in the PR) and now passes the full raw transcript every turn; token cost per turn grows roughly linearly with turn count, so total tokens for a long conversation grow quadratically.",
+      "derivation_note": "Names the specific removed mechanism (conversation-history summarization) and the resulting cost-growth shape (quadratic)."
+    },
+    "INC-025": {
+      "exact_root_cause_label": "support_assistant_prompt_injection_unauthorized_refund_tool",
+      "source_field": "ground_truth_root_cause",
+      "source_text": "A prompt-injection attempt successfully overrode support-assistant-service's system instructions because the refund-initiate tool call was reachable without a human-approval gate -- unlike Argus's own remediation-tool design, support-assistant-service's high-risk tool was only 'discouraged' via system-prompt instructions, which a direct injection attempt bypassed entirely.",
+      "derivation_note": "Names the specific attack (prompt injection) and the specific missing control (no human-approval gate on the refund-initiate tool)."
+    }
+  }
+}

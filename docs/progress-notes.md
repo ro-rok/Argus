@@ -1343,3 +1343,124 @@ container shapes exist. **Concrete blockers for M7.3:** live run orchestration
 first real baseline) has not started; no decision has been made yet on where run
 output should be persisted (new Mongo `evaluations` collection per the original
 design doc §14, vs. a local JSON artifact for CI).
+
+## Update: M7.1 correction pass — exact root-cause labels, calibration, Atlas isolation, threshold, chunk-level corpus hash
+
+**Still a contract-freezing pass only. No live benchmark was run; M7 is not
+complete; no `ARGUS_E2E_BASELINE_V1` results exist.** Review of the original M7.1
+pass found five benchmark-contract defects, all corrected here without reopening
+any accepted M1–M6 behavior.
+
+**Why service+category was insufficient.** The original single label
+(`{service_slug}_{root_cause_category}`) was unique across the current 25
+incidents but only identified service + broad failure category — it could not
+distinguish, e.g., INC-001's specific promo-code/null-pointer defect from any other
+hypothetical checkout deploy regression, and would have let a category-plausible
+guess score as "root-cause correct."
+
+**Exact-label strategy.** Ground truth is now two independent labels per incident:
+`expected_root_cause_label` (PRIMARY, State C — hand-reviewed in the new
+`backend/evaluations/root_cause_label_map_v1.json`, one entry per incident with
+`source_text` and `derivation_note`; `build_manifest.py` only validates
+completeness/uniqueness/format, it never derives labels from prose itself) and
+`expected_category_label` (SECONDARY, State B — the original formula, unchanged,
+demoted). Normalization is now two separate contracts
+(`normalize_root_cause_prediction()` / `normalize_category_prediction()`,
+`root_cause_normalization_rules_v1.json` / `category_normalization_rules_v1.json`)
+— the exact-label ruleset requires either a curated incident-specific alias or
+*every* token in a small `all_of` set simultaneously, so a single broad word
+(deploy/outage/connection pool/config/hallucination) can never by itself resolve
+an exact label. Adversarial tests confirm generic category-flavored wording (e.g.
+"checkout deployment regression", "shipping provider outage", "resource
+exhaustion under heavy load") fails closed to `unresolved` at the exact tier while
+still resolving at the coarser category tier. One real rule collision was caught
+this way during testing (a standalone `"hallucinat"` alias for INC-021 would have
+matched the single generic sentence "the model experienced a hallucination") and
+fixed by requiring it alongside `"retrieved context"` instead.
+
+**Secondary category metric.** `category_correct`/`category_hit_at_1` are now
+explicitly typed as secondary fields on `IncidentEvaluationRecord`/
+`EvaluationRunSummary`, never to be reported or referred to as root-cause
+correctness. A record can legitimately be `category_correct=True` while
+`root_cause_correct=False` (a plausible-sounding but wrong exact guess).
+
+**Calibration denominator correction.** The original pass excluded `unresolved`
+normalized predictions from calibration, biasing Brier score/ECE optimistic by
+removing failed predictions from the denominator. `backend/evaluations/calibration.py`'s
+`calibration_target()` (record-selection/target contract only — no Brier/ECE
+computation added, per scope) now assigns `y=0` to both wrong-but-resolved and
+unresolved/ambiguous predictions, excluding a record from calibration only for a
+fatal evaluation error or a missing/invalid `deterministic_confidence`.
+
+**Atlas live-isolation strategy.** Two explicit, dependency-injected retrieval
+modes: offline (`InMemoryKnowledgeRepository`, `{"runbook","architecture"}`, no
+external calls, M7.2 CI-safe) and live (`MongoKnowledgeRepository` against the
+real Atlas indexes, same restricted source-type set, M7.3). Implemented via one
+additive, backward-compatible constructor parameter,
+`retrievable_source_types`, on both repository classes in
+`backend/app/repositories/knowledge.py` — the only production file touched this
+pass. `build_knowledge_repository()` (the production singleton factory) passes no
+argument, so the default production behavior (`{"runbook","architecture",
+"trusted_postmortem"}`) is unchanged; verified explicitly by
+`test_evaluation_retrieval_isolation.py`.
+
+**High-confidence threshold and source.** Inspected `app.domain.confidence` and
+`app.agent.investigation.routing`/`nodes`: no production numeric confidence
+threshold exists anywhere (`route_after_confidence` branches on
+`verification_sufficient` + the evidence-round cap, never on the confidence value
+itself; `propose_action_node` only surfaces confidence to the LLM as prompt
+context). Froze `HIGH_CONFIDENCE_THRESHOLD = 0.80` in
+`backend/evaluations/thresholds.py` as an evaluation-only analysis constant, with
+the "no production threshold exists" finding empirically verified by a test that
+calls `route_after_confidence()` with confidence `0.01` vs. `0.99`, all else
+equal, and confirms identical routing.
+
+**Chunk-level corpus hash strategy.** The original corpus identity hashed only
+`data/synthetic/runbooks.json`, blind to a chunking-code change that could alter
+the actual retrievable corpus without touching that file.
+`backend/evaluations/corpus.py::compute_static_corpus_identity()` now builds the
+real per-chunk records via the actual chunking pipeline
+(`chunk_by_section`/`stable_chunk_id`, imported read-only from `app.*` — pure,
+side-effect-free, no embeddings/network) and hashes the six canonical fields
+(`doc_id`, `source_doc_id`, `service`, `section`, `source_type`, `trusted`,
+`text`), sorted deterministically, explicitly excluding embeddings from the hash.
+Verified against the real dataset: 7 source documents, 26 static chunks (matches
+the accepted M6 baseline exactly). Drift detection proven with a synthetic
+fixture, not by mutating the real dataset.
+
+**Files created:** `backend/evaluations/root_cause_label_map_v1.json`,
+`root_cause_normalization_rules_v1.json`, `category_normalization_rules_v1.json`
+(renamed from `normalization_rules_v1.json`), `calibration.py`, `thresholds.py`,
+`live_retrieval.py`, `ROOT_CAUSE_LABEL_REVIEW.md`;
+`backend/tests/test_evaluation_calibration.py`, `test_evaluation_threshold.py`,
+`test_evaluation_corpus.py`, `test_evaluation_retrieval_isolation.py`.
+
+**Files changed:** `backend/evaluations/build_manifest.py`, `manifest.py`,
+`normalization.py`, `schemas.py`, `corpus.py`, `manifests/argus_e2e_manifest_v1.json`
+(regenerated with both labels), `backend/tests/test_evaluation_contract.py`
+(rewritten for dual-label + AST-based isolation check);
+`backend/app/repositories/knowledge.py` (additive `retrievable_source_types`
+constructor parameter — the only production file touched, backward-compatible by
+construction and by test).
+
+**Exact offline test result:**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+110 passed, 1 skipped, 1 warning in 4.54s
+```
+
+(up from the pre-correction M7.1 suite's 67 passed/1 skipped/1 warning — 43 new
+tests across 5 test files; no regressions to the accepted 44/1/1 baseline or the
+prior M7.1 additions.)
+
+**No live Atlas smoke validation was performed** in this pass — the new
+`retrievable_source_types` parameter and the live-mode helper functions are
+verified offline only (fake dict-like `database` handles, no network I/O). A
+genuine one-query Atlas smoke test, if wanted before M7.3, belongs in a separate
+manual script, not the default suite.
+
+**Remaining blockers for M7.2/M7.3 are otherwise unchanged** from the original
+M7.1 entry above (execution-boundary wrapper script, metric engine, live run
+orchestration, persistence-target decision) — this pass corrected the frozen
+contract, it did not begin implementing the engine that consumes it.

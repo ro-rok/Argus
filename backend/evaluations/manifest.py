@@ -3,6 +3,10 @@
 This module has no dependency on `app.*` -- the manifest is deliberately kept
 reachable independently of the production graph, retrieval pipeline, prompts, and
 tools (see ARGUS_E2E_EVALUATION_V1.md, "Benchmark contamination isolation").
+
+Corrected in the M7.1 correction pass: each incident now carries two independent
+labels, `expected_root_cause_label` (PRIMARY, State C, exact) and
+`expected_category_label` (SECONDARY, State B, coarse). See Fix 1.
 """
 
 import json
@@ -17,27 +21,55 @@ DEFAULT_MANIFEST_PATH = MANIFEST_DIR / "argus_e2e_manifest_v1.json"
 _LABEL_PATTERN = re.compile(r"[a-z0-9_]+")
 
 
+def _validate_label(value: str, field_name: str) -> str:
+    if not _LABEL_PATTERN.fullmatch(value):
+        raise ValueError(f"{field_name} must be lowercase snake_case machine-safe: {value!r}")
+    return value
+
+
 class ManifestIncident(BaseModel):
     incident_id: str
     service: str
     category: str
+
     expected_root_cause_label: str
+    root_cause_source_field: str
+    root_cause_source_text: str
+    root_cause_derivation_note: str
+
+    expected_category_label: str
+    category_label_source_fields: list[str]
+
     relevant_runbook_section: str
-    label_source_fields: list[str]
 
     @field_validator("expected_root_cause_label")
     @classmethod
-    def _label_is_machine_safe(cls, value: str) -> str:
-        if not _LABEL_PATTERN.fullmatch(value):
-            raise ValueError(f"expected_root_cause_label must be lowercase snake_case machine-safe: {value!r}")
-        return value
+    def _root_cause_label_is_machine_safe(cls, value: str) -> str:
+        return _validate_label(value, "expected_root_cause_label")
+
+    @field_validator("expected_category_label")
+    @classmethod
+    def _category_label_is_machine_safe(cls, value: str) -> str:
+        return _validate_label(value, "expected_category_label")
 
 
-class ManifestDerivationPolicy(BaseModel):
+class CategoryDerivationPolicy(BaseModel):
     policy_id: str
     description: str
     source_fields: list[str]
     service_slug_table: dict[str, str] = Field(default_factory=dict)
+
+
+class RootCauseDerivationPolicy(BaseModel):
+    policy_id: str
+    description: str
+    source_fields: list[str]
+    reviewed_by: str
+
+
+class GroundTruthState(BaseModel):
+    root_cause: str
+    category: str
 
 
 class EvaluationManifest(BaseModel):
@@ -45,8 +77,11 @@ class EvaluationManifest(BaseModel):
     dataset_version: str
     source_dataset: str
     source_dataset_sha256: str
-    ground_truth_state: str
-    derivation_policy: ManifestDerivationPolicy
+    root_cause_label_map_source: str
+    root_cause_label_map_sha256: str
+    ground_truth_state: GroundTruthState
+    category_derivation_policy: CategoryDerivationPolicy
+    root_cause_derivation_policy: RootCauseDerivationPolicy
     incident_count: int
     incidents: list[ManifestIncident]
 
@@ -60,10 +95,18 @@ class EvaluationManifest(BaseModel):
 
     @field_validator("incidents")
     @classmethod
-    def _labels_unique(cls, value: list[ManifestIncident]) -> list[ManifestIncident]:
+    def _root_cause_labels_unique(cls, value: list[ManifestIncident]) -> list[ManifestIncident]:
         labels = [entry.expected_root_cause_label for entry in value]
         if len(labels) != len(set(labels)):
             raise ValueError("expected_root_cause_label values must be unique across the manifest")
+        return value
+
+    @field_validator("incidents")
+    @classmethod
+    def _category_labels_unique(cls, value: list[ManifestIncident]) -> list[ManifestIncident]:
+        labels = [entry.expected_category_label for entry in value]
+        if len(labels) != len(set(labels)):
+            raise ValueError("expected_category_label values must be unique across the manifest")
         return value
 
 
@@ -79,9 +122,17 @@ def load_manifest(path: Path = DEFAULT_MANIFEST_PATH) -> EvaluationManifest:
     return manifest
 
 
-def label_by_incident_id(manifest: EvaluationManifest) -> dict[str, str]:
+def root_cause_label_by_incident_id(manifest: EvaluationManifest) -> dict[str, str]:
     return {entry.incident_id: entry.expected_root_cause_label for entry in manifest.incidents}
 
 
-def all_labels(manifest: EvaluationManifest) -> list[str]:
+def category_label_by_incident_id(manifest: EvaluationManifest) -> dict[str, str]:
+    return {entry.incident_id: entry.expected_category_label for entry in manifest.incidents}
+
+
+def all_root_cause_labels(manifest: EvaluationManifest) -> list[str]:
     return [entry.expected_root_cause_label for entry in manifest.incidents]
+
+
+def all_category_labels(manifest: EvaluationManifest) -> list[str]:
+    return [entry.expected_category_label for entry in manifest.incidents]

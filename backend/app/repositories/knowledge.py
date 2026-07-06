@@ -66,7 +66,15 @@ class InMemoryKnowledgeRepository:
     exercise retrieval still don't require a live OpenAI call.
     """
 
-    def __init__(self):
+    def __init__(self, retrievable_source_types: tuple[str, ...] = RETRIEVABLE_SOURCE_TYPES):
+        # Additive, backward-compatible: every existing caller constructs this with
+        # no arguments and gets the exact prior production behavior (all three
+        # source types). The parameter exists so the M7 benchmark's evaluation-only
+        # retrieval mode (see backend/evaluations/live_retrieval.py) can restrict
+        # candidates to {"runbook", "architecture"} -- excluding trusted_postmortem
+        # -- via configuration, without weakening or duplicating the production
+        # trust/source-type filter itself.
+        self.retrievable_source_types = tuple(retrievable_source_types)
         self._static_docs: dict[str, KnowledgeDocument] | None = None
         self._trusted_docs: dict[str, KnowledgeDocument] = {}
 
@@ -99,7 +107,7 @@ class InMemoryKnowledgeRepository:
         return True
 
     def _is_retrieval_eligible(self, doc: KnowledgeDocument) -> bool:
-        return doc.trusted and doc.source_type in RETRIEVABLE_SOURCE_TYPES
+        return doc.trusted and doc.source_type in self.retrievable_source_types
 
     def candidate_documents(self, service: str | None = None) -> list[KnowledgeDocument]:
         self._ensure_static_loaded()
@@ -147,8 +155,12 @@ class InMemoryKnowledgeRepository:
 
 
 class MongoKnowledgeRepository:
-    def __init__(self, database):
+    def __init__(self, database, retrievable_source_types: tuple[str, ...] = RETRIEVABLE_SOURCE_TYPES):
+        # See InMemoryKnowledgeRepository.__init__ for why this parameter exists.
+        # `build_knowledge_repository()` (the production singleton factory) never
+        # passes it, so the live production repository's behavior is unchanged.
         self.collection = database["knowledge_chunks"]
+        self.retrievable_source_types = tuple(retrievable_source_types)
 
     def ensure_indexes(self) -> None:
         self.collection.create_index([("doc_id", 1)], unique=True)
@@ -217,7 +229,7 @@ class MongoKnowledgeRepository:
             return False
 
     def _eligibility_query(self, service: str | None) -> dict:
-        query: dict = {"trusted": True, "source_type": {"$in": list(RETRIEVABLE_SOURCE_TYPES)}}
+        query: dict = {"trusted": True, "source_type": {"$in": list(self.retrievable_source_types)}}
         if service is not None:
             query["service"] = {"$in": [service, "shared"]}
         return query
@@ -226,7 +238,7 @@ class MongoKnowledgeRepository:
         return [_doc_from_mongo(d) for d in self.collection.find(self._eligibility_query(service))]
 
     def vector_rank(self, query_embedding: list[float], service: str | None, limit: int) -> list[str]:
-        filter_clauses = [{"trusted": {"$eq": True}}, {"source_type": {"$in": list(RETRIEVABLE_SOURCE_TYPES)}}]
+        filter_clauses = [{"trusted": {"$eq": True}}, {"source_type": {"$in": list(self.retrievable_source_types)}}]
         if service is not None:
             filter_clauses.append({"service": {"$in": [service, "shared"]}})
         stage = {

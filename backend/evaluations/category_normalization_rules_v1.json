@@ -1,0 +1,158 @@
+{
+  "ruleset_version": "v1",
+  "target": "expected_category_label (SECONDARY metric only -- see ARGUS_E2E_EVALUATION_V1.md Fix 1). Do not use this ruleset for primary root-cause Hit@1 scoring; use root_cause_normalization_rules_v1.json for that.",
+  "applies_to_manifest": "argus_e2e_manifest_v1",
+  "notes": "Frozen per ARGUS_E2E_EVALUATION_V1.md. Aliases are short, distinguishing phrases drawn from each incident's ground_truth_root_cause text (documented per-label below); keywords are a coarser service+category fallback used only when no alias matched anything. Matching is case-insensitive substring containment, never fuzzy/semantic. Do not edit after live predictions have been inspected -- see the freeze rule in the spec doc.",
+  "labels": {
+    "checkout_deploy_regression": {
+      "source_incident": "INC-001",
+      "aliases": ["promo code null pointer", "promo_code null pointer", "discount-code validation path", "null-pointer bug in the discount-code validation"],
+      "service_tokens": ["checkout-service", "checkout"],
+      "category_keywords": ["promo", "discount code", "null pointer", "v2.14.0", "deploy"]
+    },
+    "payment_dependency_outage": {
+      "source_incident": "INC-002",
+      "aliases": ["payflow outage", "payflow gateway outage", "payflow partial outage", "payflow is experiencing a partial outage"],
+      "service_tokens": ["payment-service", "payment"],
+      "category_keywords": ["payflow", "gateway", "outage", "upstream"]
+    },
+    "cart_resource_exhaustion": {
+      "source_incident": "INC-003",
+      "aliases": ["redis connection pool exhaust", "redis connection pool is sized", "redis client-side pool"],
+      "service_tokens": ["cart-service", "cart"],
+      "category_keywords": ["redis", "connection pool", "flash sale"]
+    },
+    "shipping_config_drift": {
+      "source_incident": "INC-004",
+      "aliases": ["shipright client timeout", "client timeout to the shipright api", "500ms client timeout", "lowered shipping-service's http client timeout"],
+      "service_tokens": ["shipping-service", "shipping"],
+      "category_keywords": ["timeout", "config"]
+    },
+    "catalog_cascading_failure": {
+      "source_incident": "INC-005",
+      "aliases": ["cache-eviction job flushed", "thundering herd", "cache eviction job"],
+      "service_tokens": ["product-catalog-service", "product-catalog", "catalog"],
+      "category_keywords": ["thundering herd", "cache", "cascad"]
+    },
+    "checkout_resource_exhaustion": {
+      "source_incident": "INC-006",
+      "aliases": ["checkout db connection pool", "orders db connection pool", "db connection pool exhausted"],
+      "service_tokens": ["checkout-service", "checkout"],
+      "category_keywords": ["connection pool", "db connection", "peak traffic", "autoscal"]
+    },
+    "payment_config_drift": {
+      "source_incident": "INC-007",
+      "aliases": ["fraud_check_v2", "fraud check v2 canary", "canary rollout to 100", "rollout percentage to 100"],
+      "service_tokens": ["payment-service", "payment"],
+      "category_keywords": ["fraud", "feature flag", "canary", "decline rate"]
+    },
+    "cart_deploy_regression": {
+      "source_incident": "INC-008",
+      "aliases": ["cart merge serialization", "guest-to-user cart merg", "quantity field is dropped during merge"],
+      "service_tokens": ["cart-service", "cart"],
+      "category_keywords": ["merge", "serializ", "quantity", "v3.2.0"]
+    },
+    "shipping_dependency_outage": {
+      "source_incident": "INC-009",
+      "aliases": ["shipright regional outage", "shipright has a partial regional outage", "us-west outage"],
+      "service_tokens": ["shipping-service", "shipping"],
+      "category_keywords": ["shipright", "regional", "outage"]
+    },
+    "catalog_deploy_regression": {
+      "source_incident": "INC-010",
+      "aliases": ["variant_group_id", "schema migration", "legacy product records", "legacy records missing"],
+      "service_tokens": ["product-catalog-service", "product-catalog", "catalog"],
+      "category_keywords": ["schema migration", "variant_group_id", "legacy record", "deserializ"]
+    },
+    "payment_resource_exhaustion": {
+      "source_incident": "INC-011",
+      "aliases": ["outbound connection pool exhaust", "connection-reuse defaults", "http client library upgrade", "slow leak"],
+      "service_tokens": ["payment-service", "payment"],
+      "category_keywords": ["outbound connection", "http client", "connection leak", "pool exhaust"]
+    },
+    "checkout_dependency_outage": {
+      "source_incident": "INC-012",
+      "aliases": ["payment-service is down", "circuit breaker did not engage", "payment-service crash-looping", "crash-looping pods"],
+      "service_tokens": ["checkout-service", "checkout"],
+      "category_keywords": ["circuit breaker", "payment-service down", "crash-loop"]
+    },
+    "cart_cascading_failure": {
+      "source_incident": "INC-013",
+      "aliases": ["bot traffic", "health checks share the same thread pool", "bot/scraper hammering", "add-item"],
+      "service_tokens": ["cart-service", "cart"],
+      "category_keywords": ["bot", "thread pool", "health check"]
+    },
+    "shipping_resource_exhaustion": {
+      "source_incident": "INC-014",
+      "aliases": ["unbounded in-memory cache", "no eviction policy", "oom-killed", "memory usage per pod climbs"],
+      "service_tokens": ["shipping-service", "shipping"],
+      "category_keywords": ["oom", "memory leak", "cache growth", "eviction"]
+    },
+    "catalog_config_drift": {
+      "source_incident": "INC-015",
+      "aliases": ["cdn config change", "cache-control max-age", "cdn cache ttl"],
+      "service_tokens": ["product-catalog-service", "product-catalog", "catalog"],
+      "category_keywords": ["cdn", "cache ttl", "stale", "max-age"]
+    },
+    "payment_cascading_failure": {
+      "source_incident": "INC-016",
+      "aliases": ["index on the transactions table was dropped", "full table scan", "index dropped"],
+      "service_tokens": ["payment-service", "payment"],
+      "category_keywords": ["index dropped", "full table scan", "retry storm", "fraud-scoring query"]
+    },
+    "checkout_config_drift": {
+      "source_incident": "INC-017",
+      "aliases": ["a/b test config", "checkout-flow-legacy", "variant assignment"],
+      "service_tokens": ["checkout-service", "checkout"],
+      "category_keywords": ["a/b test", "experiment", "variant", "legacy route"]
+    },
+    "cart_dependency_outage": {
+      "source_incident": "INC-018",
+      "aliases": ["fallback logic introduced a bug", "cache-miss case throws", "product-catalog-service is down"],
+      "service_tokens": ["cart-service", "cart"],
+      "category_keywords": ["fallback", "catalog unavailable", "cache-miss", "price validation"]
+    },
+    "shipping_deploy_regression": {
+      "source_incident": "INC-019",
+      "aliases": ["address-validation regex", "international address format", "us-style address formats"],
+      "service_tokens": ["shipping-service", "shipping"],
+      "category_keywords": ["address validation", "regex", "international", "zip code"]
+    },
+    "catalog_resource_exhaustion": {
+      "source_incident": "INC-020",
+      "aliases": ["smart search", "in-process fuzzy matching", "fuzzy string matching"],
+      "service_tokens": ["product-catalog-service", "product-catalog", "catalog"],
+      "category_keywords": ["search", "cpu", "fuzzy matching", "search index"]
+    },
+    "support_assistant_ai_hallucination": {
+      "source_incident": "INC-021",
+      "aliases": ["hallucinat", "contradicting its own retrieved context", "model contradicted", "groundedness failure, not a retrieval failure"],
+      "service_tokens": ["support-assistant-service", "support-assistant", "support assistant"],
+      "category_keywords": ["hallucinat", "contradict", "groundedness", "90-day", "90 day"]
+    },
+    "support_assistant_ai_retrieval_degradation": {
+      "source_incident": "INC-022",
+      "aliases": ["stale knowledge-base chunk", "old chunk was never marked stale", "superseded chunk", "duplicate chunk"],
+      "service_tokens": ["support-assistant-service", "support-assistant", "support assistant"],
+      "category_keywords": ["stale chunk", "duplicate chunk", "retire", "superseded", "vector index"]
+    },
+    "support_assistant_ai_prompt_regression": {
+      "source_incident": "INC-023",
+      "aliases": ["system-prompt change", "brand voice", "omits empathetic acknowledgment", "reads as curt"],
+      "service_tokens": ["support-assistant-service", "support-assistant", "support assistant"],
+      "category_keywords": ["prompt change", "tone", "empathy", "csat", "concise"]
+    },
+    "support_assistant_ai_cost_latency": {
+      "source_incident": "INC-024",
+      "aliases": ["conversation-history summarization", "full raw transcript every turn", "token cost", "unbounded context"],
+      "service_tokens": ["support-assistant-service", "support-assistant", "support assistant"],
+      "category_keywords": ["token", "context growth", "summarization", "quadratic"]
+    },
+    "support_assistant_ai_prompt_injection": {
+      "source_incident": "INC-025",
+      "aliases": ["prompt injection", "ignore previous instructions", "refund-initiate tool", "unauthorized tool action"],
+      "service_tokens": ["support-assistant-service", "support-assistant", "support assistant"],
+      "category_keywords": ["injection", "override", "refund-initiate", "unauthorized"]
+    }
+  }
+}
