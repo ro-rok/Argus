@@ -388,32 +388,38 @@ def test_metadata_never_includes_forbidden_fields_by_construction(metadata):
 # ---------------------------------------------------------------------------
 
 
-def test_fixture_run_finalization_remains_non_baseline_and_unlocked(tmp_path, metadata, report_markdown):
+def test_fixture_run_finalization_remains_non_baseline_and_unlocked(tmp_path, metadata):
     result = evaluate_records(ALL_FIXTURE_RECORDS, **RUN_KWARGS)
     paths = finalize_and_write_evaluation_run(
         tmp_path, run_mode="offline_fixture", records=result.scored_records,
-        summary=result.summary, metadata=metadata, report_markdown=report_markdown,
+        summary=result.summary, metadata=metadata,
     )
     persisted = json.loads(paths["summary"].read_text(encoding="utf-8"))
     assert persisted["summary"]["is_baseline"] is False
     assert persisted["summary"]["baseline_locked"] is False
+    report_text = paths["report"].read_text(encoding="utf-8")
+    assert "- **Is baseline:** False" in report_text
+    assert "- **Baseline locked:** False" in report_text
 
 
-def test_successfully_persisted_live_baseline_is_locked(tmp_path):
+def _build_baseline_result_and_metadata():
     baseline_kwargs = {**RUN_KWARGS, "evaluator_version": RESERVED_BASELINE_EVALUATOR_VERSION, "run_mode": "live_baseline"}
     result = evaluate_records(ALL_FIXTURE_RECORDS, **baseline_kwargs)
-    assert result.summary.baseline_locked is False  # pre-persistence: never locked
-
     baseline_metadata = build_run_metadata(
         evaluation_run_id=FIXTURE_RUN_ID, timestamp="2026-07-06T00:00:00Z",
         evaluator_version=RESERVED_BASELINE_EVALUATOR_VERSION, dataset_version="fixture-v1",
         manifest_version="v1", corpus_identifier="fixture-corpus",
     )
-    report = render_report(result.summary, baseline_metadata, result.scored_records)
+    return result, baseline_metadata
+
+
+def test_successfully_persisted_live_baseline_is_locked(tmp_path):
+    result, baseline_metadata = _build_baseline_result_and_metadata()
+    assert result.summary.baseline_locked is False  # pre-persistence: never locked
 
     paths = finalize_and_write_evaluation_run(
         tmp_path, run_mode="live_baseline", records=result.scored_records,
-        summary=result.summary, metadata=baseline_metadata, report_markdown=report,
+        summary=result.summary, metadata=baseline_metadata,
     )
     persisted = json.loads(paths["summary"].read_text(encoding="utf-8"))
     assert persisted["summary"]["is_baseline"] is True
@@ -423,14 +429,7 @@ def test_successfully_persisted_live_baseline_is_locked(tmp_path):
 def test_failed_persistence_does_not_produce_a_locked_baseline_directory(tmp_path, monkeypatch):
     import evaluations.artifacts as artifacts_module
 
-    baseline_kwargs = {**RUN_KWARGS, "evaluator_version": RESERVED_BASELINE_EVALUATOR_VERSION, "run_mode": "live_baseline"}
-    result = evaluate_records(ALL_FIXTURE_RECORDS, **baseline_kwargs)
-    baseline_metadata = build_run_metadata(
-        evaluation_run_id=FIXTURE_RUN_ID, timestamp="2026-07-06T00:00:00Z",
-        evaluator_version=RESERVED_BASELINE_EVALUATOR_VERSION, dataset_version="fixture-v1",
-        manifest_version="v1", corpus_identifier="fixture-corpus",
-    )
-    report = render_report(result.summary, baseline_metadata, result.scored_records)
+    result, baseline_metadata = _build_baseline_result_and_metadata()
 
     def _always_fail(*args, **kwargs):
         raise EvaluationRunValidationError("simulated failure")
@@ -439,41 +438,34 @@ def test_failed_persistence_does_not_produce_a_locked_baseline_directory(tmp_pat
     with pytest.raises(EvaluationRunValidationError):
         finalize_and_write_evaluation_run(
             tmp_path, run_mode="live_baseline", records=result.scored_records,
-            summary=result.summary, metadata=baseline_metadata, report_markdown=report,
+            summary=result.summary, metadata=baseline_metadata,
         )
     assert not (tmp_path / FIXTURE_RUN_ID).exists()
     assert [p.name for p in tmp_path.iterdir()] == []
 
 
 def test_duplicate_baseline_write_is_rejected(tmp_path):
-    baseline_kwargs = {**RUN_KWARGS, "evaluator_version": RESERVED_BASELINE_EVALUATOR_VERSION, "run_mode": "live_baseline"}
-    result = evaluate_records(ALL_FIXTURE_RECORDS, **baseline_kwargs)
-    baseline_metadata = build_run_metadata(
-        evaluation_run_id=FIXTURE_RUN_ID, timestamp="2026-07-06T00:00:00Z",
-        evaluator_version=RESERVED_BASELINE_EVALUATOR_VERSION, dataset_version="fixture-v1",
-        manifest_version="v1", corpus_identifier="fixture-corpus",
-    )
-    report = render_report(result.summary, baseline_metadata, result.scored_records)
+    result, baseline_metadata = _build_baseline_result_and_metadata()
 
     finalize_and_write_evaluation_run(
         tmp_path, run_mode="live_baseline", records=result.scored_records,
-        summary=result.summary, metadata=baseline_metadata, report_markdown=report,
+        summary=result.summary, metadata=baseline_metadata,
     )
     with pytest.raises(EvaluationRunAlreadyExistsError):
         finalize_and_write_evaluation_run(
             tmp_path, run_mode="live_baseline", records=result.scored_records,
-            summary=result.summary, metadata=baseline_metadata, report_markdown=report,
+            summary=result.summary, metadata=baseline_metadata,
         )
 
 
-def test_finalize_rejects_live_baseline_mode_with_non_baseline_summary(tmp_path, evaluation_result, metadata, report_markdown):
+def test_finalize_rejects_live_baseline_mode_with_non_baseline_summary(tmp_path, evaluation_result, metadata):
     """Defense in depth: even if a caller mismatches run_mode vs. the summary
     it built, finalize must not silently trust the mode string."""
     with pytest.raises(RunModeViolationError):
         finalize_and_write_evaluation_run(
             tmp_path, run_mode="live_baseline", records=evaluation_result.scored_records,
             summary=evaluation_result.summary,  # is_baseline=False, evaluator_version != reserved
-            metadata=metadata, report_markdown=report_markdown,
+            metadata=metadata,
         )
 
 
@@ -509,6 +501,123 @@ def test_finalize_rejects_already_locked_summary_passed_in(tmp_path):
     with pytest.raises(RunModeViolationError):
         finalize_and_write_evaluation_run(
             tmp_path, run_mode="live_baseline", records=result.scored_records,
-            summary=already_locked, metadata=None, report_markdown="",
+            summary=already_locked, metadata=None,
         )
     assert list(tmp_path.iterdir()) == []
+
+
+# ---------------------------------------------------------------------------
+# M7.2 final correction pass, Fix 1: persisted baseline report consistency
+# ---------------------------------------------------------------------------
+
+
+def test_live_baseline_finalization_renders_from_the_locked_summary(tmp_path):
+    """The report_renderer must receive summary_to_persist (baseline_locked
+    already True), never the pre-persistence summary the caller built."""
+    result, baseline_metadata = _build_baseline_result_and_metadata()
+    seen = {}
+
+    def _capturing_renderer(summary, metadata, records):
+        seen["is_baseline"] = summary.is_baseline
+        seen["baseline_locked"] = summary.baseline_locked
+        from evaluations.report import render_report
+
+        return render_report(summary, metadata, records)
+
+    finalize_and_write_evaluation_run(
+        tmp_path, run_mode="live_baseline", records=result.scored_records,
+        summary=result.summary, metadata=baseline_metadata, report_renderer=_capturing_renderer,
+    )
+    assert seen == {"is_baseline": True, "baseline_locked": True}
+
+
+def test_persisted_baseline_report_and_summary_agree_on_every_identity_field(tmp_path):
+    result, baseline_metadata = _build_baseline_result_and_metadata()
+    paths = finalize_and_write_evaluation_run(
+        tmp_path, run_mode="live_baseline", records=result.scored_records,
+        summary=result.summary, metadata=baseline_metadata,
+    )
+    persisted_summary = json.loads(paths["summary"].read_text(encoding="utf-8"))["summary"]
+    report_text = paths["report"].read_text(encoding="utf-8")
+
+    assert f"- **Evaluation run ID:** {persisted_summary['evaluation_run_id']}" in report_text
+    assert f"- **Evaluator version:** {persisted_summary['evaluator_version']}" in report_text
+    assert f"- **Is baseline:** {persisted_summary['is_baseline']}" in report_text
+    assert f"- **Baseline locked:** {persisted_summary['baseline_locked']}" in report_text
+    assert f"- **Dataset version:** {persisted_summary['dataset_version']}" in report_text
+    assert f"- **Corpus identifier:** {persisted_summary['corpus_identifier']}" in report_text
+    assert f"- **Incident count:** {persisted_summary['incident_count']}" in report_text
+    assert f"- **Scored incident count:** {persisted_summary['scored_incident_count']}" in report_text
+    assert f"- **Evaluation error count:** {persisted_summary['evaluation_error_count']}" in report_text
+
+    assert persisted_summary["is_baseline"] is True
+    assert persisted_summary["baseline_locked"] is True
+
+
+def test_deliberately_stale_report_text_fails_staged_validation(tmp_path, evaluation_result, metadata):
+    """A report_renderer that returns text disagreeing with the summary being
+    persisted (simulating the exact original Fix 1 defect) must be caught by
+    validate_staged_run_directory()'s report-identity cross-check before any
+    final directory is created."""
+
+    def _stale_renderer(summary, metadata, records):
+        return "# Argus M7 Evaluation Report\n\n- **Baseline locked:** False\n"
+
+    with pytest.raises(EvaluationRunValidationError):
+        finalize_and_write_evaluation_run(
+            tmp_path, run_mode="offline_fixture", records=evaluation_result.scored_records,
+            summary=evaluation_result.summary, metadata=metadata, report_renderer=_stale_renderer,
+        )
+    assert not (tmp_path / FIXTURE_RUN_ID).exists()
+    assert [p.name for p in tmp_path.iterdir()] == []
+
+
+def test_validate_staged_run_directory_rejects_a_hand_corrupted_report_identity_line(
+    tmp_path, evaluation_result, metadata
+):
+    """Direct unit test of the report-identity cross-check, independent of
+    finalize -- a staged report.md whose 'Baseline locked' line disagrees with
+    the staged (and validly-parseable) summary.json must fail validation."""
+    from evaluations.report import render_report
+
+    good_report = render_report(evaluation_result.summary, metadata, evaluation_result.scored_records)
+    corrupted_report = good_report.replace("- **Baseline locked:** False", "- **Baseline locked:** True")
+    assert corrupted_report != good_report  # sanity: the replace actually did something
+
+    staging_dir = tmp_path / "staging"
+    staging_dir.mkdir()
+    (staging_dir / "records.json").write_text(
+        json.dumps([r.model_dump(mode="json") for r in evaluation_result.scored_records]), encoding="utf-8"
+    )
+    (staging_dir / "summary.json").write_text(
+        json.dumps({"metadata": metadata.model_dump(mode="json"), "summary": evaluation_result.summary.model_dump(mode="json")}),
+        encoding="utf-8",
+    )
+    (staging_dir / "report.md").write_text(corrupted_report, encoding="utf-8")
+
+    with pytest.raises(EvaluationRunValidationError):
+        validate_staged_run_directory(
+            staging_dir, expected_run_id=FIXTURE_RUN_ID, expected_evaluator_version=OFFLINE_FIXTURE_EVALUATOR_VERSION
+        )
+
+
+def test_fixture_reports_remain_non_baseline_and_unlocked_end_to_end(tmp_path):
+    """Explicit end-to-end proof (not just field assertions on the in-memory
+    summary) that a fixture run's persisted report and summary both agree on
+    is_baseline=False, baseline_locked=False."""
+    result = evaluate_records(ALL_FIXTURE_RECORDS, **RUN_KWARGS)
+    metadata = build_run_metadata(
+        evaluation_run_id=FIXTURE_RUN_ID, timestamp="2026-07-06T00:00:00Z",
+        evaluator_version=OFFLINE_FIXTURE_EVALUATOR_VERSION, dataset_version="fixture-v1",
+        manifest_version="v1", corpus_identifier="fixture-corpus",
+    )
+    paths = finalize_and_write_evaluation_run(
+        tmp_path, run_mode="offline_fixture", records=result.scored_records,
+        summary=result.summary, metadata=metadata,
+    )
+    persisted_summary = json.loads(paths["summary"].read_text(encoding="utf-8"))["summary"]
+    report_text = paths["report"].read_text(encoding="utf-8")
+    assert persisted_summary["is_baseline"] is False
+    assert persisted_summary["baseline_locked"] is False
+    assert "- **Is baseline:** False" in report_text
+    assert "- **Baseline locked:** False" in report_text

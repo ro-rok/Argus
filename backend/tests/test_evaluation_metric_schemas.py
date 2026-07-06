@@ -42,6 +42,17 @@ def evaluation_result():
     return evaluate_records(ALL_FIXTURE_RECORDS, **RUN_KWARGS)
 
 
+@pytest.fixture(scope="module")
+def metadata():
+    from evaluations.artifacts import build_run_metadata
+
+    return build_run_metadata(
+        evaluation_run_id=FIXTURE_RUN_ID, timestamp="2026-07-06T00:00:00Z",
+        evaluator_version=OFFLINE_FIXTURE_EVALUATOR_VERSION, dataset_version="fixture-v1",
+        manifest_version="v1", corpus_identifier="fixture-corpus",
+    )
+
+
 # ---------------------------------------------------------------------------
 # RateMetric
 # ---------------------------------------------------------------------------
@@ -329,3 +340,188 @@ def test_artifact_writer_rejects_malformed_metrics_detail_before_staging_commit(
             metadata=metadata, report_markdown="# report",
         )
     assert list(tmp_path.iterdir()) == []
+
+
+# ---------------------------------------------------------------------------
+# M7.2 final correction pass, Fix 2: unknown fields forbidden everywhere
+# ---------------------------------------------------------------------------
+
+
+def test_strict_evaluation_model_is_the_shared_base():
+    from evaluations.metric_schemas import StrictEvaluationModel
+
+    for model in (RateMetric, ECEBinMetric, ConfidenceBandMetric, EvaluationMetricsDetail, BreakdownMetric):
+        assert issubclass(model, StrictEvaluationModel)
+
+
+def test_rate_metric_rejects_a_valid_rate_plus_a_typo():
+    with pytest.raises(ValidationError, match="raet"):
+        RateMetric(numerator=1, denominator=2, rate=0.5, raet=0.7)
+
+
+def test_ece_bin_metric_rejects_one_extra_field():
+    with pytest.raises(ValidationError, match="unexpected_field"):
+        ECEBinMetric(
+            lower_bound=0.1, upper_bound=0.2, lower_inclusive=True, upper_inclusive=False,
+            count=1, mean_confidence=0.15, empirical_accuracy=1.0, calibration_gap=0.85,
+            weighted_contribution=0.1, unexpected_field="bad",
+        )
+
+
+def test_confidence_band_metric_rejects_one_extra_field():
+    with pytest.raises(ValidationError, match="typo_field"):
+        ConfidenceBandMetric(
+            name="high", lower_bound=0.8, upper_bound=1.0, lower_inclusive=True, upper_inclusive=True,
+            count=1, mean_confidence=0.9, accuracy=1.0, confidence_gap=0.1, typo_field=1,
+        )
+
+
+def _valid_metrics_detail_kwargs() -> dict:
+    return dict(
+        root_cause_hit_at_1=dict(numerator=1, denominator=2, rate=0.5, unresolved_count=0),
+        category_hit_at_1=dict(numerator=1, denominator=2, rate=0.5),
+        retrieval_hit_at_2=dict(numerator=1, denominator=1, rate=1.0, per_incident={"INC-001": True}),
+        evidence_sufficiency=dict(numerator=1, denominator=2, rate=0.5),
+        escalation=dict(numerator=0, denominator=2, rate=0.0),
+        tool_success=dict(successful_count=1, failure_count=0, denominator=1, rate=1.0),
+        evidence_rounds=dict(average=1.0, median=1.0, maximum=1, count=2),
+        latency=dict(p50_ms=100.0, p95_ms=200.0, count=2, policy="linear_interpolation_nearest_neighbors"),
+        confidence_contract_violations=[],
+        brier_score=0.1,
+        expected_calibration_error=dict(ece=None, bins=[]),
+        confidence_bands=[],
+        selective_accuracy=[],
+        confidently_wrong=dict(
+            threshold=0.8,
+            confidently_wrong_among_scored=dict(numerator=0, denominator=2, rate=0.0),
+            wrong_among_high_confidence=dict(numerator=0, denominator=0, rate=None),
+        ),
+        overconfident_failures=[],
+        failure_taxonomy=dict(counts={}, by_incident={}, restricted={}),
+        evidence_reference_validity_rule="rule text",
+        supported_contradicted_violations=[],
+        missing_evidence_summary=dict(total_missing_evidence_count=0, incidents_with_missing_evidence=[], missing_evidence_descriptions="not_available"),
+        service_breakdown={},
+        category_breakdown=None,
+    )
+
+
+def test_evaluation_metrics_detail_rejects_unknown_top_level_metric():
+    kwargs = _valid_metrics_detail_kwargs()
+    kwargs["unexpected_metric"] = 123
+    with pytest.raises(ValidationError, match="unexpected_metric"):
+        EvaluationMetricsDetail(**kwargs)
+
+
+def test_evaluation_metrics_detail_rejects_unknown_field_nested_in_a_metric_dict():
+    kwargs = _valid_metrics_detail_kwargs()
+    kwargs["root_cause_hit_at_1"] = {**kwargs["root_cause_hit_at_1"], "extra_field": "bad"}
+    with pytest.raises(ValidationError, match="extra_field"):
+        EvaluationMetricsDetail(**kwargs)
+
+
+def test_evaluation_metrics_detail_valid_kwargs_construct_successfully():
+    EvaluationMetricsDetail(**_valid_metrics_detail_kwargs())  # must not raise
+
+
+def test_incident_evaluation_record_rejects_unknown_field():
+    from evaluations.schemas import IncidentEvaluationRecord
+
+    with pytest.raises(ValidationError, match="unknown_field"):
+        IncidentEvaluationRecord(
+            evaluator_version="v1", evaluation_run_id="run-1", incident_id="INC-001",
+            service="checkout-service", expected_root_cause_label="checkout_promo_code_null_pointer_deploy",
+            predicted_root_cause_label="checkout_promo_code_null_pointer_deploy",
+            root_cause_normalization_provenance="deterministic_keyword",
+            decision_status="no_action_reported", unknown_field="bad",
+        )
+
+
+def test_evaluation_run_summary_rejects_unknown_field():
+    with pytest.raises(ValidationError, match="unknown_field"):
+        EvaluationRunSummary(
+            evaluator_version="v1", evaluation_run_id="run-1", timestamp="2026-07-06T00:00:00Z",
+            dataset_version="v1", corpus_identifier="c1", incident_count=0, unknown_field="bad",
+        )
+
+
+def test_run_metadata_rejects_unknown_field():
+    from evaluations.artifacts import RunMetadata
+
+    with pytest.raises(ValidationError, match="unknown_field"):
+        RunMetadata(
+            evaluation_run_id="run-1", timestamp="2026-07-06T00:00:00Z", evaluator_version="v1",
+            dataset_version="v1", manifest_version="v1", corpus_identifier="c1",
+            git_commit_sha="not_available", model_provider_identifier="not_available",
+            retrieval_index_names={}, confidence_policy_identifier="p1", unknown_field="bad",
+        )
+
+
+def test_staged_record_with_unknown_field_fails_validation(tmp_path, evaluation_result, metadata):
+    from evaluations.artifacts import EvaluationRunValidationError, validate_staged_run_directory
+
+    staging_dir = tmp_path / "staging"
+    staging_dir.mkdir()
+    records_payload = [r.model_dump(mode="json") for r in evaluation_result.scored_records]
+    records_payload[0]["unknown_field"] = "bad"
+    (staging_dir / "records.json").write_text(json.dumps(records_payload), encoding="utf-8")
+    (staging_dir / "summary.json").write_text(
+        json.dumps({"metadata": metadata.model_dump(mode="json"), "summary": evaluation_result.summary.model_dump(mode="json")}),
+        encoding="utf-8",
+    )
+    (staging_dir / "report.md").write_text("# report\n\ncontent", encoding="utf-8")
+    with pytest.raises(EvaluationRunValidationError, match="unknown_field"):
+        validate_staged_run_directory(
+            staging_dir, expected_run_id=FIXTURE_RUN_ID, expected_evaluator_version=OFFLINE_FIXTURE_EVALUATOR_VERSION
+        )
+
+
+def test_staged_summary_with_unknown_field_fails_validation(tmp_path, evaluation_result, metadata):
+    from evaluations.artifacts import EvaluationRunValidationError, validate_staged_run_directory
+
+    staging_dir = tmp_path / "staging"
+    staging_dir.mkdir()
+    (staging_dir / "records.json").write_text(
+        json.dumps([r.model_dump(mode="json") for r in evaluation_result.scored_records]), encoding="utf-8"
+    )
+    summary_payload = evaluation_result.summary.model_dump(mode="json")
+    summary_payload["unknown_field"] = "bad"
+    (staging_dir / "summary.json").write_text(
+        json.dumps({"metadata": metadata.model_dump(mode="json"), "summary": summary_payload}), encoding="utf-8"
+    )
+    (staging_dir / "report.md").write_text("# report\n\ncontent", encoding="utf-8")
+    with pytest.raises(EvaluationRunValidationError, match="unknown_field"):
+        validate_staged_run_directory(
+            staging_dir, expected_run_id=FIXTURE_RUN_ID, expected_evaluator_version=OFFLINE_FIXTURE_EVALUATOR_VERSION
+        )
+
+
+def test_staged_metadata_with_unknown_field_fails_validation(tmp_path, evaluation_result, metadata):
+    from evaluations.artifacts import EvaluationRunValidationError, validate_staged_run_directory
+
+    staging_dir = tmp_path / "staging"
+    staging_dir.mkdir()
+    (staging_dir / "records.json").write_text(
+        json.dumps([r.model_dump(mode="json") for r in evaluation_result.scored_records]), encoding="utf-8"
+    )
+    metadata_payload = metadata.model_dump(mode="json")
+    metadata_payload["unknown_field"] = "bad"
+    (staging_dir / "summary.json").write_text(
+        json.dumps({"metadata": metadata_payload, "summary": evaluation_result.summary.model_dump(mode="json")}), encoding="utf-8"
+    )
+    (staging_dir / "report.md").write_text("# report\n\ncontent", encoding="utf-8")
+    with pytest.raises(EvaluationRunValidationError, match="unknown_field"):
+        validate_staged_run_directory(
+            staging_dir, expected_run_id=FIXTURE_RUN_ID, expected_evaluator_version=OFFLINE_FIXTURE_EVALUATOR_VERSION
+        )
+
+
+def test_valid_existing_fixtures_still_validate_unchanged():
+    """The strict extra='forbid' migration must not break any of the 15
+    frozen synthetic fixtures -- they were already exhaustively field-complete."""
+    from evaluations.fixtures import ALL_FIXTURE_RECORDS as records
+
+    for record in records:
+        # Round-tripping through dump+reconstruction re-validates with the
+        # now-strict model and must not raise.
+        record.__class__(**record.model_dump(mode="python"))

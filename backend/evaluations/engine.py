@@ -162,6 +162,14 @@ def evaluate_records(
     evidence_ref_validity = provenance.evidence_reference_validity(computed_records)
     numeric_provenance = provenance.aggregate_numeric_provenance_completeness(computed_records)
 
+    # M7.2 final correction pass, Fix 3: built once and reused for both
+    # `metrics_detail.service_breakdown`/`.category_breakdown` and
+    # `EvaluationRunSummary.service_breakdown`/`.category_breakdown` below, so
+    # the two copies are equal by construction -- `EvaluationRunSummary`'s own
+    # validator re-proves this, but there is no reason to compute it twice.
+    service_breakdown_payload = {k: v.as_dict() for k, v in service_bd.items()}
+    category_breakdown_payload = {k: v.as_dict() for k, v in category_bd.items()} if category_bd is not None else None
+
     metrics_detail = EvaluationMetricsDetail(
         root_cause_hit_at_1=rc_hit.as_dict(),
         category_hit_at_1=cat_hit.as_dict(),
@@ -184,6 +192,8 @@ def evaluate_records(
             ConsistencyViolationMetric(incident_id=v.incident_id, reason=v.reason) for v in consistency_violations
         ],
         missing_evidence_summary=missing_evidence.as_dict(),
+        service_breakdown=service_breakdown_payload,
+        category_breakdown=category_breakdown_payload,
     )
 
     summary = EvaluationRunSummary(
@@ -213,8 +223,8 @@ def evaluate_records(
         high_confidence_threshold=HIGH_CONFIDENCE_THRESHOLD,
         high_confidence_threshold_source=HIGH_CONFIDENCE_THRESHOLD_SOURCE,
         failure_category_counts=taxonomy.counts,
-        service_breakdown={k: v.as_dict() for k, v in service_bd.items()},
-        category_breakdown={k: v.as_dict() for k, v in category_bd.items()} if category_bd is not None else None,
+        service_breakdown=service_breakdown_payload,
+        category_breakdown=category_breakdown_payload,
         evidence_reference_validity=evidence_ref_validity,
         numeric_provenance_completeness=numeric_provenance,
         is_baseline=is_baseline,

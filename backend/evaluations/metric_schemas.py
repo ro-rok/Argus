@@ -13,16 +13,41 @@ malformed *shape* before that shape can reach an artifact.
 Imported by `evaluations.schemas` for `EvaluationMetricsDetail`; imported by
 `evaluations.engine` to construct these models from the existing dataclass
 metric results. Has no dependency on `app.*`.
+
+M7.2 final correction pass, Fix 2 -- unknown fields are rejected everywhere
+----------------------------------------------------------------------------
+Pydantic's default (`extra="ignore"`) silently drops a field it doesn't
+recognize -- so `RateMetric(numerator=1, denominator=2, rate=0.5, raet=0.7)`
+(a typo of `rate`) previously validated with the typo simply discarded. That
+contradicts a fail-closed persisted-artifact contract: a field-name typo in
+engine code, or a hand-edited/corrupted JSON artifact, should never validate.
+Every model in this module -- and, via the same `StrictEvaluationModel` base,
+`IncidentEvaluationRecord` / `EvaluationRunSummary` (`evaluations.schemas`) and
+`RunMetadata` (`evaluations.artifacts`) -- now sets `model_config =
+ConfigDict(extra="forbid")`, and this applies recursively: an unknown field
+nested inside `EvaluationMetricsDetail.root_cause_hit_at_1` (for example) fails
+exactly the same as an unknown top-level field.
 """
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class StrictEvaluationModel(BaseModel):
+    """Shared base for every persisted M7 evaluation model: rejects any field
+    not explicitly declared, at every nesting level. Defined here (the
+    lowest-level module in the `evaluations` package's typed-model graph) so
+    both `evaluations.schemas` and `evaluations.artifacts` can import it
+    without a circular import."""
+
+    model_config = ConfigDict(extra="forbid")
+
 
 # ---------------------------------------------------------------------------
 # Shared rate/count primitives
 # ---------------------------------------------------------------------------
 
 
-class RateMetric(BaseModel):
+class RateMetric(StrictEvaluationModel):
     numerator: int
     denominator: int
     rate: float | None
@@ -70,7 +95,7 @@ class RetrievalHitAt2Metric(RateMetric):
         return self
 
 
-class ToolSuccessMetric(BaseModel):
+class ToolSuccessMetric(StrictEvaluationModel):
     successful_count: int
     failure_count: int
     denominator: int
@@ -90,7 +115,7 @@ class ToolSuccessMetric(BaseModel):
         return self
 
 
-class EvidenceRoundsMetric(BaseModel):
+class EvidenceRoundsMetric(StrictEvaluationModel):
     average: float | None
     median: float | None
     maximum: int | None
@@ -110,7 +135,7 @@ class EvidenceRoundsMetric(BaseModel):
         return self
 
 
-class LatencyMetric(BaseModel):
+class LatencyMetric(StrictEvaluationModel):
     p50_ms: float | None
     p95_ms: float | None
     count: int
@@ -136,7 +161,7 @@ class LatencyMetric(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-class _IntervalMixin(BaseModel):
+class _IntervalMixin(StrictEvaluationModel):
     lower_bound: float
     upper_bound: float
     lower_inclusive: bool
@@ -173,7 +198,7 @@ class ECEBinMetric(_IntervalMixin):
         return self
 
 
-class ECEMetric(BaseModel):
+class ECEMetric(StrictEvaluationModel):
     ece: float | None
     bins: list[ECEBinMetric] = Field(default_factory=list)
 
@@ -215,7 +240,7 @@ class ConfidenceBandMetric(_IntervalMixin):
         return self
 
 
-class SelectiveAccuracyMetric(BaseModel):
+class SelectiveAccuracyMetric(StrictEvaluationModel):
     cutoff: float
     selected_count: int
     coverage: float | None
@@ -246,7 +271,7 @@ class ConfidentlyWrongRate(RateMetric):
     pass
 
 
-class ConfidentlyWrongMetric(BaseModel):
+class ConfidentlyWrongMetric(StrictEvaluationModel):
     threshold: float
     confidently_wrong_among_scored: ConfidentlyWrongRate
     wrong_among_high_confidence: ConfidentlyWrongRate
@@ -258,7 +283,7 @@ class ConfidentlyWrongMetric(BaseModel):
         return self
 
 
-class OverconfidentFailureMetric(BaseModel):
+class OverconfidentFailureMetric(StrictEvaluationModel):
     incident_id: str
     expected_root_cause_label: str
     predicted_root_cause_label: str
@@ -283,7 +308,7 @@ class OverconfidentFailureMetric(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-class BreakdownMetric(BaseModel):
+class BreakdownMetric(StrictEvaluationModel):
     incident_count: int
     correct_count: int
     accuracy: float | None
@@ -302,7 +327,7 @@ class BreakdownMetric(BaseModel):
         return self
 
 
-class FailureTaxonomyMetric(BaseModel):
+class FailureTaxonomyMetric(StrictEvaluationModel):
     counts: dict[str, int] = Field(default_factory=dict)
     by_incident: dict[str, list[str]] = Field(default_factory=dict)
     restricted: dict[str, str] = Field(default_factory=dict)
@@ -314,12 +339,12 @@ class FailureTaxonomyMetric(BaseModel):
         return self
 
 
-class ConsistencyViolationMetric(BaseModel):
+class ConsistencyViolationMetric(StrictEvaluationModel):
     incident_id: str
     reason: str
 
 
-class MissingEvidenceMetric(BaseModel):
+class MissingEvidenceMetric(StrictEvaluationModel):
     total_missing_evidence_count: int
     incidents_with_missing_evidence: list[str] = Field(default_factory=list)
     missing_evidence_descriptions: str
@@ -336,7 +361,7 @@ class MissingEvidenceMetric(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-class EvaluationMetricsDetail(BaseModel):
+class EvaluationMetricsDetail(StrictEvaluationModel):
     root_cause_hit_at_1: RootCauseHitAt1Metric
     category_hit_at_1: RateMetric
     retrieval_hit_at_2: RetrievalHitAt2Metric
@@ -356,6 +381,14 @@ class EvaluationMetricsDetail(BaseModel):
     evidence_reference_validity_rule: str
     supported_contradicted_violations: list[ConsistencyViolationMetric] = Field(default_factory=list)
     missing_evidence_summary: MissingEvidenceMetric
+    # M7.2 final correction pass, Fix 3: the canonical, typed home for these
+    # breakdowns. `EvaluationRunSummary.service_breakdown`/`.category_breakdown`
+    # are top-level copies retained for backward-compatible/at-a-glance access;
+    # `EvaluationRunSummary`'s own `model_validator` enforces they are exactly
+    # equal to these fields whenever `metrics_detail` is present, so the two
+    # copies can never silently disagree.
+    service_breakdown: dict[str, BreakdownMetric] = Field(default_factory=dict)
+    category_breakdown: dict[str, BreakdownMetric] | None = None
 
     @model_validator(mode="after")
     def _validate_brier(self):

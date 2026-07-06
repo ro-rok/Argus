@@ -1974,3 +1974,124 @@ genuine live 25-incident benchmark run, wiring real graph/provider output into
 `evaluations.scoring.score_hypothesis()` and this engine, then persisting via
 `finalize_and_write_evaluation_run(..., run_mode="live_baseline", ...)`) has
 not been started.
+
+## Update: M7.2 final correction pass — baseline report consistency, strict schemas, summary/detail invariants
+
+**Still not a live baseline. No Groq/OpenAI/Atlas/Redis/ARQ call was made or is
+required by the default suite. `ARGUS_E2E_BASELINE_V1` was not created; M7 is
+not marked complete.** Review found three remaining contract defects, all
+fixed here without touching the frozen manifest, root-cause/category labels,
+normalization rules/precedence, calibration denominator contract, Brier
+formula, ECE formula/bin boundaries, confidence-band thresholds,
+selective-accuracy cutoffs, high-confidence threshold, corpus identity,
+retrieval isolation, failure-taxonomy eligibility policy, or any file under
+`backend/app/`.
+
+**Fix 1 — persisted baseline report can no longer disagree with the locked
+summary.** The defect: nothing stopped a caller from rendering `report.md`
+off the pre-persistence summary (`is_baseline=True, baseline_locked=False`)
+and then handing that stale string to `finalize_and_write_evaluation_run()`,
+which persisted a *locked* copy of the summary alongside it — an immutable,
+self-contradictory run (`summary.json` says `baseline_locked=true`,
+`report.md` says `Baseline locked: False`). Why this was unsafe: an immutable
+artifact's whole point is that every file in it describes the same finalized
+state; a report rendered from a different (earlier) object than the one
+actually persisted defeats that guarantee even though each file was
+individually valid. `finalize_and_write_evaluation_run()` (`evaluations/artifacts.py`)
+no longer accepts a pre-rendered `report_markdown` string at all — it takes
+an optional `report_renderer` callable (`(summary, metadata, records) -> str`,
+defaulting to `evaluations.report.render_report`, imported lazily inside the
+function to avoid a circular import with that module), builds
+`summary_to_persist` first (locked, for `run_mode="live_baseline"`), and only
+then renders the report from that exact object. `write_evaluation_run()`
+(the lower-level, non-finalize path) is unchanged and still accepts
+`report_markdown` directly — the forced-render behavior is specific to the
+one narrow baseline-locking entry point. `validate_staged_run_directory()`
+also gained an independent, defense-in-depth cross-check
+(`_expected_report_identity_lines()`): the staged, re-parsed summary's
+identity fields (`evaluation_run_id`, `evaluator_version`, `is_baseline`,
+`baseline_locked`, `dataset_version`, `corpus_identifier`, `incident_count`,
+`scored_incident_count`, `evaluation_error_count`) must appear as exact lines
+in the staged `report.md` — deterministic exact-line matching, never general
+Markdown parsing.
+
+**Fix 2 — unknown fields now fail validation everywhere, recursively.**
+Pydantic's default `extra="ignore"` silently dropped a field it didn't
+recognize, so e.g. `RateMetric(numerator=1, denominator=2, rate=0.5,
+raet=0.7)` (a typo of `rate`) previously validated with the typo discarded —
+contradicting a fail-closed persisted-artifact contract, where a code typo or
+a hand-edited/corrupted JSON artifact should never validate. New
+`StrictEvaluationModel` base (`evaluations/metric_schemas.py`, the lowest-level
+module in the typed-model graph, so both `evaluations.schemas` and
+`evaluations.artifacts` can import it without a circular import) sets
+`model_config = ConfigDict(extra="forbid")`. Every model in `metric_schemas.py`
+now inherits it, as do `IncidentEvaluationRecord`/`EvaluationRunSummary`
+(`evaluations/schemas.py`) and `RunMetadata` (`evaluations/artifacts.py`).
+Strictness is recursive by construction (each nested field is itself a
+`StrictEvaluationModel` subclass) — an unknown field nested inside e.g.
+`EvaluationMetricsDetail.root_cause_hit_at_1` fails exactly like an unknown
+top-level field. No validator was weakened to make room for this.
+
+**Fix 3 — summary/detail duplicate fields are now invariant-checked.**
+`EvaluationRunSummary` stores both a top-level rate (e.g. `root_cause_hit_at_1`)
+and the same value nested inside `metrics_detail` (e.g.
+`metrics_detail.root_cause_hit_at_1.rate`); before this pass, nothing enforced
+they agreed — a malformed summary could combine a top-level rate with
+disagreeing detail numerators/denominators, and the report would render the
+inconsistency without complaint. `EvaluationRunSummary` gained a
+`model_validator(mode="after")` enforcing: (1) `scored_incident_count +
+evaluation_error_count == incident_count` always; (2) if `metrics_detail` is
+present, every duplicated scalar (`root_cause_hit_at_1`, `category_hit_at_1`,
+`retrieval_hit_at_2`, `evidence_sufficiency_rate`, `escalation_rate`,
+`tool_success_rate`, `average/median/maximum_evidence_rounds`,
+`p50/p95_latency_ms`, `brier_score`, `expected_calibration_error`,
+`confidently_wrong_rate`, `high_confidence_error_rate`) matches its
+`metrics_detail` source via `math.isclose(rel_tol=1e-12, abs_tol=1e-12)` (`None`
+matched only against `None` — a `None`/numeric pairing is always a mismatch,
+never coerced); (3) `failure_category_counts`, `service_breakdown`, and
+`category_breakdown` are dict-equal to their `metrics_detail` counterparts
+(`EvaluationMetricsDetail` gained its own `service_breakdown`/`category_breakdown`
+fields as the canonical typed home for this data — `evaluations/engine.py`
+computes each breakdown payload once and reuses it for both the summary's and
+the detail's copy, so they agree by construction, and the validator re-proves
+it); and (4) `metrics_detail.root_cause_hit_at_1.denominator ==
+scored_incident_count` (category/retrieval denominators are
+eligibility-dependent and deliberately not constrained to equal it, per the
+brief). `render_report()` was not changed to detect any of this — the report
+trusts the already-validated summary, exactly as required.
+
+**Files changed:** `backend/evaluations/artifacts.py` (Fix 1 finalize
+refactor + report-identity cross-check; `RunMetadata` → `StrictEvaluationModel`),
+`backend/evaluations/engine.py` (populate `metrics_detail.service_breakdown`/
+`.category_breakdown` from the same payload as the summary's copies),
+`backend/evaluations/metric_schemas.py` (new `StrictEvaluationModel` base,
+applied to every metric model; new `EvaluationMetricsDetail.service_breakdown`/
+`.category_breakdown` fields), `backend/evaluations/schemas.py`
+(`IncidentEvaluationRecord`/`EvaluationRunSummary` → `StrictEvaluationModel`;
+new summary/detail consistency `model_validator`), `backend/tests/test_evaluation_artifacts.py`
+(new finalize signature across all baseline tests + new Fix 1 report-consistency
+tests), `backend/tests/test_evaluation_metric_schemas.py` (new Fix 2
+unknown-field tests), `backend/tests/test_evaluation_contract.py` (one M7.1-era
+placeholder-summary test updated from `incident_count=25` with implicit
+`scored=0/error=0` — now inconsistent under the new Fix 3 invariant — to
+`incident_count=0`, matching its own already-default counts; no assertion in
+that test depended on the old value). **Files created:**
+`backend/tests/test_evaluation_summary_consistency.py` (Fix 3). `report.py`
+required no changes — it already rendered every identity field Fix 1's
+cross-check now verifies, and already read every field as a typed attribute.
+
+**Exact offline test result:**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+572 passed, 1 skipped, 1 warning in 7.25s
+```
+
+(up from 525 passed/1 skipped/1 warning at the end of the prior M7.2 correction
+pass — 47 net new tests: `test_evaluation_summary_consistency.py` is new at 28
+tests; `test_evaluation_artifacts.py` grew 34→39, `test_evaluation_metric_schemas.py`
+grew 38→52; `test_evaluation_contract.py` stayed at 33 tests, one body updated.)
+
+No live Atlas/Groq/OpenAI/Redis/ARQ call was made or is required by any test in
+this pass. **No `ARGUS_E2E_BASELINE_V1` exists; M7 is not complete.** M7.3 has
+not been started.

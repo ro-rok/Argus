@@ -1,5 +1,5 @@
-"""M7.2 Phase 7 (+ M7.2 correction pass, Fix 1 + Fix 3): immutable,
-whole-run-atomic evaluation-run artifact generation.
+"""M7.2 Phase 7 (+ M7.2 correction pass, Fix 1 + Fix 3, + M7.2 final correction
+pass, Fix 1): immutable, whole-run-atomic evaluation-run artifact generation.
 
 M7.2 correction pass, Fix 1 -- whole-run atomicity
 -----------------------------------------------------
@@ -8,6 +8,25 @@ The original implementation wrote `records.json` / `summary.json` /
 its own. That is not enough: it allowed overwriting an existing run ID,
 a partially-committed run if a later file failed to write, and a
 mixed-version directory if stale files from an earlier attempt remained.
+
+M7.2 final correction pass, Fix 1 -- persisted baseline report consistency
+-----------------------------------------------------------------------------
+A residual defect in the Fix 3 baseline-locking flow: nothing stopped a caller
+from rendering `report.md` off the pre-persistence summary
+(`is_baseline=True, baseline_locked=False`) and then handing that stale
+string to `finalize_and_write_evaluation_run()`, which persisted a *locked*
+copy of the summary alongside it -- an immutable, self-contradictory run
+(`summary.json` says `baseline_locked=true`, `report.md` says `Baseline
+locked: False`). `finalize_and_write_evaluation_run()` no longer accepts a
+pre-rendered report string at all: it builds `summary_to_persist` first, then
+renders the report from that exact object via a `report_renderer` callable
+(defaulting to `evaluations.report.render_report`), so the two artifacts can
+never disagree about the finalized state. `validate_staged_run_directory()`
+also now cross-checks the staged report's identity lines (run ID, evaluator
+version, `is_baseline`, `baseline_locked`, dataset/corpus identity, and the
+three incident counts) against the staged, re-parsed summary -- exact-line
+matching, not general Markdown parsing -- as an independent, defense-in-depth
+proof that the two files agree.
 
 A completed run is now an immutable THREE-FILE UNIT, written and validated
 entirely inside a private staging directory, then made visible with exactly
@@ -60,9 +79,11 @@ import re
 import shutil
 import uuid
 from pathlib import Path
+from typing import Callable
 
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 
+from evaluations.metric_schemas import StrictEvaluationModel
 from evaluations.schemas import (
     NOT_AVAILABLE,
     RESERVED_BASELINE_EVALUATOR_VERSION,
@@ -99,7 +120,7 @@ class EvaluationRunValidationError(Exception):
     staging directory is removed and the final directory is never created."""
 
 
-class RunMetadata(BaseModel):
+class RunMetadata(StrictEvaluationModel):
     evaluation_run_id: str
     timestamp: str
     evaluator_version: str
@@ -197,6 +218,25 @@ def _staging_directory(runs_dir: Path, evaluation_run_id: str) -> Path:
     return runs_dir / f".{evaluation_run_id}.staging-{uuid.uuid4().hex}"
 
 
+def _expected_report_identity_lines(summary: EvaluationRunSummary) -> list[str]:
+    """The exact identity lines `report.py::_identity_section()` renders for
+    a given summary. Used both by the renderer and by
+    `validate_staged_run_directory()`'s cross-file check (M7.2 final
+    correction pass, Fix 1) -- deliberately exact-line matching, never general
+    Markdown parsing."""
+    return [
+        f"- **Evaluation run ID:** {summary.evaluation_run_id}",
+        f"- **Evaluator version:** {summary.evaluator_version}",
+        f"- **Is baseline:** {summary.is_baseline}",
+        f"- **Baseline locked:** {summary.baseline_locked}",
+        f"- **Dataset version:** {summary.dataset_version}",
+        f"- **Corpus identifier:** {summary.corpus_identifier}",
+        f"- **Incident count:** {summary.incident_count}",
+        f"- **Scored incident count:** {summary.scored_incident_count}",
+        f"- **Evaluation error count:** {summary.evaluation_error_count}",
+    ]
+
+
 def validate_staged_run_directory(
     staging_dir: Path,
     *,
@@ -245,6 +285,16 @@ def validate_staged_run_directory(
     report_text = report_path.read_text(encoding="utf-8")
     if not report_text.strip():
         raise EvaluationRunValidationError("report.md must be non-empty text")
+
+    # M7.2 final correction pass, Fix 1: the report must describe the same
+    # finalized state as the parsed summary -- exact-line checks only, never
+    # general Markdown parsing.
+    report_lines = set(report_text.splitlines())
+    for expected_line in _expected_report_identity_lines(parsed_summary):
+        if expected_line not in report_lines:
+            raise EvaluationRunValidationError(
+                f"report.md is missing or disagrees with an expected identity line: {expected_line!r}"
+            )
 
     run_ids = {expected_run_id, parsed_summary.evaluation_run_id, parsed_metadata.evaluation_run_id}
     run_ids.update(r.evaluation_run_id for r in parsed_records)
@@ -387,6 +437,9 @@ def _enforce_run_mode_invariant(run_mode: EvaluationRunMode, evaluator_version: 
         )
 
 
+ReportRenderer = Callable[[EvaluationRunSummary, RunMetadata, list[IncidentEvaluationRecord]], str]
+
+
 def finalize_and_write_evaluation_run(
     runs_dir: Path,
     *,
@@ -394,19 +447,35 @@ def finalize_and_write_evaluation_run(
     records: list[IncidentEvaluationRecord],
     summary: EvaluationRunSummary,
     metadata: RunMetadata,
-    report_markdown: str,
+    report_renderer: ReportRenderer | None = None,
 ) -> dict[str, Path]:
     """The only code path allowed to persist `baseline_locked=True`.
+
+    M7.2 final correction pass, Fix 1: this function no longer accepts a
+    pre-rendered `report_markdown` string. The original defect: a caller could
+    render `report.md` from the pre-persistence summary
+    (`is_baseline=True, baseline_locked=False`) and then have this function
+    persist a *locked* copy of that same summary alongside that stale report
+    -- producing an immutable, contradictory run
+    (`summary.json: baseline_locked=true` next to `report.md: Baseline
+    locked: False`). Rendering must happen from the exact object being
+    persisted, not from whatever the caller rendered earlier.
 
     `summary` must already be the pre-persistence summary
     `evaluations.engine.evaluate_records(..., run_mode=run_mode)` produced
     (`is_baseline` set correctly for `run_mode`, `baseline_locked` always
     `False`). This function re-validates the run-mode/evaluator-version
-    invariant independently, and for `run_mode == "live_baseline"` only,
-    builds a locked copy of the summary immediately before staging. If
-    staging/validation/the commit rename fails for any reason, that locked
-    copy is never persisted anywhere -- `baseline_locked=True` is only ever
-    true on an immutably-committed directory.
+    invariant independently, builds `summary_to_persist` (for
+    `run_mode == "live_baseline"`, a locked copy), and only then renders the
+    report from `summary_to_persist` -- via `report_renderer` if supplied
+    (defaults to `evaluations.report.render_report`, imported lazily here to
+    avoid a circular import with that module). If staging/validation/the
+    commit rename fails for any reason, neither the locked summary nor the
+    report rendered from it was ever persisted anywhere -- `baseline_locked=True`
+    is only ever true, and only ever paired with a report that agrees, on an
+    immutably-committed directory (`validate_staged_run_directory()` also
+    cross-checks the staged report's identity lines against the staged
+    summary independently, as defense in depth).
     """
     _enforce_run_mode_invariant(run_mode, summary.evaluator_version)
 
@@ -418,11 +487,18 @@ def finalize_and_write_evaluation_run(
                 "summary.baseline_locked must be False prior to finalization -- "
                 "locking is this function's job, not the caller's"
             )
-        summary_to_persist = summary.model_copy(update={"baseline_locked": True})
+        summary_to_persist = EvaluationRunSummary.model_validate(
+            {**summary.model_dump(mode="python"), "is_baseline": True, "baseline_locked": True}
+        )
     else:
         if summary.is_baseline or summary.baseline_locked:
             raise RunModeViolationError(f"run_mode={run_mode!r} must not carry is_baseline/baseline_locked=True")
         summary_to_persist = summary
+
+    if report_renderer is None:
+        from evaluations.report import render_report as report_renderer  # local import: breaks the artifacts<->report cycle
+
+    report_markdown = report_renderer(summary_to_persist, metadata, records)
 
     return _stage_and_commit(
         runs_dir, records=records, summary=summary_to_persist, metadata=metadata, report_markdown=report_markdown

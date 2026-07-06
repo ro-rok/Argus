@@ -14,13 +14,34 @@ exact) and category correctness (SECONDARY, coarse) are now tracked as
 independent fields with independent normalization provenance -- a record can be
 `category_correct=True` while `root_cause_correct=False` (a plausible-sounding but
 wrong guess), and the headline metric is root-cause Hit@1, never category Hit@1.
+
+M7.2 final correction pass, Fix 2 + Fix 3
+------------------------------------------
+`IncidentEvaluationRecord` and `EvaluationRunSummary` now inherit
+`StrictEvaluationModel` (`evaluations.metric_schemas`, `extra="forbid"`) -- an
+unknown field (a typo, or a hand-edited/corrupted JSON artifact) fails
+validation instead of being silently dropped. `EvaluationRunSummary` also gained
+a `model_validator(mode="after")` (Fix 3) enforcing that every summary field
+duplicating a `metrics_detail` value (`root_cause_hit_at_1`, `category_hit_at_1`,
+`retrieval_hit_at_2`, `evidence_sufficiency_rate`, `escalation_rate`,
+`tool_success_rate`, `average/median/maximum_evidence_rounds`,
+`p50/p95_latency_ms`, `brier_score`, `expected_calibration_error`,
+`confidently_wrong_rate`, `high_confidence_error_rate`,
+`failure_category_counts`, `service_breakdown`, `category_breakdown`) is
+exactly equal (small float tolerance) to its `metrics_detail` source, and that
+`scored_incident_count + evaluation_error_count == incident_count` and
+`metrics_detail.root_cause_hit_at_1.denominator == scored_incident_count`. A
+malformed summary with disagreeing top-level/detail values can no longer
+validate -- the report renderer trusts this, it does not re-derive or
+cross-check it itself.
 """
 
+import math
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field, model_validator
 
-from evaluations.metric_schemas import BreakdownMetric, EvaluationMetricsDetail
+from evaluations.metric_schemas import BreakdownMetric, EvaluationMetricsDetail, StrictEvaluationModel
 
 NOT_AVAILABLE = "not_available"
 NOT_ASSESSABLE = "not_assessable"
@@ -59,7 +80,7 @@ class RunModeViolationError(ValueError):
     independently enforce this (defense in depth)."""
 
 
-class IncidentEvaluationRecord(BaseModel):
+class IncidentEvaluationRecord(StrictEvaluationModel):
     evaluator_version: str
     evaluation_run_id: str
     incident_id: str
@@ -141,7 +162,24 @@ class IncidentEvaluationRecord(BaseModel):
     evaluation_errors: list[str] = Field(default_factory=list)
 
 
-class EvaluationRunSummary(BaseModel):
+def _values_equal(a, b) -> bool:
+    """Equality used by `EvaluationRunSummary`'s summary/detail consistency
+    validator (M7.2 final correction pass, Fix 3). `None` is only equal to
+    `None` -- a `None` top-level field paired with a numeric detail value (or
+    vice versa) is always a mismatch, never coerced. Numeric values (int or
+    float, but not bool) are compared with a small, documented
+    floating-point tolerance; everything else (dicts, strings) uses exact
+    equality."""
+    if a is None or b is None:
+        return a is None and b is None
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return math.isclose(float(a), float(b), rel_tol=1e-12, abs_tol=1e-12)
+    return a == b
+
+
+class EvaluationRunSummary(StrictEvaluationModel):
     evaluator_version: str
     evaluation_run_id: str
     timestamp: str
@@ -199,3 +237,80 @@ class EvaluationRunSummary(BaseModel):
     # this same data) are removed rather than kept as a second, untyped copy --
     # see `metrics_detail.confidence_bands` / `metrics_detail.selective_accuracy`.
     metrics_detail: EvaluationMetricsDetail | None = None
+
+    @model_validator(mode="after")
+    def _validate_summary_consistency(self):
+        """M7.2 final correction pass, Fix 3: a malformed summary that
+        disagrees with its own `metrics_detail` must never validate -- the
+        report/artifact layer trusts this validator, not the other way
+        around (`render_report()` is not responsible for detecting
+        inconsistencies).
+
+        1. Top-level run-count arithmetic always holds, with or without
+           `metrics_detail`.
+        2. If `metrics_detail` is absent, nothing further is checked (it is
+           optional).
+        3. Otherwise, every summary field that duplicates a `metrics_detail`
+           value must match it exactly (small float tolerance via
+           `_values_equal`); `failure_category_counts`/`service_breakdown`/
+           `category_breakdown` must be dict-equal to their `metrics_detail`
+           counterparts; and `metrics_detail.root_cause_hit_at_1.denominator`
+           must equal `scored_incident_count` (category/retrieval
+           denominators are eligibility-dependent and may legitimately
+           differ, so they are deliberately not constrained here).
+        """
+        if self.scored_incident_count + self.evaluation_error_count != self.incident_count:
+            raise ValueError(
+                f"scored_incident_count ({self.scored_incident_count}) + evaluation_error_count "
+                f"({self.evaluation_error_count}) must equal incident_count ({self.incident_count})"
+            )
+
+        detail = self.metrics_detail
+        if detail is None:
+            return self
+
+        scalar_checks = (
+            ("root_cause_hit_at_1", self.root_cause_hit_at_1, detail.root_cause_hit_at_1.rate),
+            ("category_hit_at_1", self.category_hit_at_1, detail.category_hit_at_1.rate),
+            ("retrieval_hit_at_2", self.retrieval_hit_at_2, detail.retrieval_hit_at_2.rate),
+            ("evidence_sufficiency_rate", self.evidence_sufficiency_rate, detail.evidence_sufficiency.rate),
+            ("escalation_rate", self.escalation_rate, detail.escalation.rate),
+            ("tool_success_rate", self.tool_success_rate, detail.tool_success.rate),
+            ("average_evidence_rounds", self.average_evidence_rounds, detail.evidence_rounds.average),
+            ("median_evidence_rounds", self.median_evidence_rounds, detail.evidence_rounds.median),
+            ("maximum_evidence_rounds", self.maximum_evidence_rounds, detail.evidence_rounds.maximum),
+            ("p50_latency_ms", self.p50_latency_ms, detail.latency.p50_ms),
+            ("p95_latency_ms", self.p95_latency_ms, detail.latency.p95_ms),
+            ("brier_score", self.brier_score, detail.brier_score),
+            ("expected_calibration_error", self.expected_calibration_error, detail.expected_calibration_error.ece),
+            ("confidently_wrong_rate", self.confidently_wrong_rate, detail.confidently_wrong.confidently_wrong_among_scored.rate),
+            ("high_confidence_error_rate", self.high_confidence_error_rate, detail.confidently_wrong.wrong_among_high_confidence.rate),
+        )
+        for field_name, summary_value, detail_value in scalar_checks:
+            if not _values_equal(summary_value, detail_value):
+                raise ValueError(
+                    f"EvaluationRunSummary.{field_name} ({summary_value!r}) does not match its "
+                    f"metrics_detail equivalent ({detail_value!r})"
+                )
+
+        if self.failure_category_counts != detail.failure_taxonomy.counts:
+            raise ValueError(
+                "EvaluationRunSummary.failure_category_counts does not match "
+                "metrics_detail.failure_taxonomy.counts"
+            )
+        if self.service_breakdown != detail.service_breakdown:
+            raise ValueError(
+                "EvaluationRunSummary.service_breakdown does not match metrics_detail.service_breakdown"
+            )
+        if self.category_breakdown != detail.category_breakdown:
+            raise ValueError(
+                "EvaluationRunSummary.category_breakdown does not match metrics_detail.category_breakdown"
+            )
+
+        if detail.root_cause_hit_at_1.denominator != self.scored_incident_count:
+            raise ValueError(
+                f"metrics_detail.root_cause_hit_at_1.denominator ({detail.root_cause_hit_at_1.denominator}) "
+                f"must equal scored_incident_count ({self.scored_incident_count})"
+            )
+
+        return self

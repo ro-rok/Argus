@@ -434,13 +434,17 @@ def test_incident_evaluation_record_rejects_invalid_provenance():
 
 
 def test_evaluation_run_summary_validates_with_unavailable_metrics_explicit():
+    # incident_count=0 (matching the scored/error defaults of 0) -- an
+    # entirely unpopulated placeholder summary, consistent with the M7.2 final
+    # correction pass's scored_incident_count + evaluation_error_count ==
+    # incident_count invariant (evaluations.schemas.EvaluationRunSummary).
     summary = EvaluationRunSummary(
         evaluator_version="ARGUS_E2E_BASELINE_V1",
         evaluation_run_id="run-0001",
         timestamp="2026-07-06T00:00:00Z",
         dataset_version="argus_golden_incidents_v1-deadbeef",
         corpus_identifier="static-chunks-v1-deadbeef",
-        incident_count=25,
+        incident_count=0,
     )
     assert summary.root_cause_hit_at_1 is None
     assert summary.category_hit_at_1 is None
