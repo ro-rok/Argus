@@ -1,0 +1,208 @@
+{
+  "artifact_hashes": [
+    {
+      "path": "backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/records.json",
+      "sha256": "af5329b052b38dbeaba74cfffef9be5d2ee4e748857bb357b146332b92335d2c",
+      "size_bytes": 69532
+    },
+    {
+      "path": "backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/summary.json",
+      "sha256": "9821cacfdad10faa0fe84f95ee756c236a5e1a8efb07b3da73c0a6e273224e8c",
+      "size_bytes": 25137
+    },
+    {
+      "path": "backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/report.md",
+      "sha256": "1a2553ba606739cdab343a2b7a804ed9c4e94bbc17fd73114c05c27cfb77a692",
+      "size_bytes": 8318
+    }
+  ],
+  "corpus_identifier": "static-chunks-v1-ba32e6b7294d925d",
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_input_hashes": [
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\manifests\\argus_e2e_manifest_v1.json",
+      "sha256": "1255d7719f8c47924c078f799c49409f3fe13b738a5023ca3f53d65f0a77e17c",
+      "size_bytes": 27741
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\root_cause_label_map_v1.json",
+      "sha256": "3a83cc1be354d7f1c03911f5d7f13d41aed4d55eb87a2702b6ef5dc647b20131",
+      "size_bytes": 16392
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\root_cause_normalization_rules_v1.json",
+      "sha256": "730e75966db292c90e933cf4130709967e612693daa7c11ad05218ccf33f08ad",
+      "size_bytes": 10934
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\category_normalization_rules_v1.json",
+      "sha256": "a30dffedaa1843aebc6547ed914956bcdaf58fc82f8409cc500c778ebd8efcfc",
+      "size_bytes": 9423
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\normalization.py",
+      "sha256": "dfe7a9f0530e580fd1ec33611f3e1f2413132be417299ef376fd923504afea1b",
+      "size_bytes": 9677
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\scoring.py",
+      "sha256": "9c4ed1504a4620f86e24525d928d7fcd8b5999a4323c195e35cde72a9652d7a0",
+      "size_bytes": 4077
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\engine.py",
+      "sha256": "db529d9fa972d0cdc2f68dc039d09f6bc6abb27674998533798df75997a4d257",
+      "size_bytes": 11375
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\metrics.py",
+      "sha256": "153e3b00d6370b77d423205231e9ab67d42adf8e84f946909ea2becb1a06074a",
+      "size_bytes": 11545
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\calibration.py",
+      "sha256": "20d4d21f395bf43f8f51dff0d1df5f7419a144ba8b543a589321b55f16d6b7a2",
+      "size_bytes": 2833
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\calibration_metrics.py",
+      "sha256": "78016e366fcecde6426942d6daea075e69ec9cc4c736025a3f867c3d0533965d",
+      "size_bytes": 13138
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\failure_taxonomy.py",
+      "sha256": "a7ce3f4e5e5f577566485fb33d50d6f8d42a48a6f371157fe933ac3e0ee5a43a",
+      "size_bytes": 10601
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\schemas.py",
+      "sha256": "bb656db6b5294fd546bbce3400029247ee4c2f6d65204d4177503191fd46f2dd",
+      "size_bytes": 15933
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\metric_schemas.py",
+      "sha256": "51cd860db91c61d194a0c7fd0e98696af1a43824a249c884df5e1dd8f2a83a5b",
+      "size_bytes": 16606
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\corpus.py",
+      "sha256": "8e36ec6bee6fad11beb42caf0aa9ef3589a98bb6684d666952883f53d3283f31",
+      "size_bytes": 14266
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\live_retrieval.py",
+      "sha256": "ca62e8d24f890cedec410086ea268a5483013c54863be24a800d6502a12b1198",
+      "size_bytes": 4199
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\artifacts.py",
+      "sha256": "059f13c75020cb7bf34d28cce6650459e9572edaf7db09787c34c7015cd30de0",
+      "size_bytes": 25318
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\report.py",
+      "sha256": "c0ff91d0858e006d6dd088dae219bfe2e68c7357da8d68f921a6aadb95db6f98",
+      "size_bytes": 17526
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\live_runner.py",
+      "sha256": "677f0b0073758a2ff95134ad0e10ffddff6008d14a73bbd32456ec1a55b24a2a",
+      "size_bytes": 31400
+    },
+    {
+      "path": "C:\\Argus\\backend\\scripts\\run_live_benchmark.py",
+      "sha256": "47f3ad745912d4a08133946ec0430135d6a082e3fc96e9a3f034aacb1a598612",
+      "size_bytes": 7118
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\graph.py",
+      "sha256": "fe8b778bd6393ec068cc2df51b0c85c4fe89826a326cc7c22eec5f4f7a694156",
+      "size_bytes": 4675
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\nodes.py",
+      "sha256": "6b1ac76add08054e06f17e92161a0b9ef4495c9aaca80c6b851bd54706134c59",
+      "size_bytes": 16550
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\domain\\confidence.py",
+      "sha256": "7a4147a890331d0d8d99a89d251c7e6a6f83dba8c09cb9ae03330a89386d84d2",
+      "size_bytes": 1734
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\retrieval.py",
+      "sha256": "908e04ee834c50f2f386c704d15dba33a566c5488286a485e753b07505b5ce67",
+      "size_bytes": 3470
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\repositories\\knowledge.py",
+      "sha256": "e8b00f252d41c478bbd3d19d5ab0c802f9a1cdee002a3ee5eaa6170d41f27792",
+      "size_bytes": 12164
+    },
+    {
+      "path": "C:\\Argus\\data\\synthetic\\incidents.json",
+      "sha256": "bb1713d089e94c0e48ef4f5b1b6b37d9ded8ba0fa95342cdb4dbbb1bed258e76",
+      "size_bytes": 28129
+    },
+    {
+      "path": "C:\\Argus\\data\\synthetic\\runbooks.json",
+      "sha256": "d0c1f7f9251d64778fc9280f8cba8c956093d53035462b00205422ab10ca56eb",
+      "size_bytes": 14824
+    },
+    {
+      "path": "C:\\Argus\\requirements.txt",
+      "sha256": "b7ed1107a734b7c40dac78488f1cb19cfa6b07a7b47ea5899162b994a4e644b5",
+      "size_bytes": 288
+    },
+    {
+      "path": "C:\\Argus\\backend\\requirements.txt",
+      "sha256": "d29af7d5d07f0dd401bc00d0d6b0e89fe8774803ce4b21ff0b547911e1dd184d",
+      "size_bytes": 140
+    },
+    {
+      "path": "C:\\Argus\\uv.lock",
+      "sha256": "045e16fb0f6beb87f6a5cf56b88e374733b542fe2ac1457b73253d0fa1c3ca38",
+      "size_bytes": 555473
+    }
+  ],
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "git": {
+    "current_head_sha": "63a3d82089ff52eb7c0bb9bd2e720b2cad9dcfff",
+    "dirty_paths": [
+      "ackend/evaluations/artifacts.py",
+      "backend/evaluations/corpus.py",
+      "backend/evaluations/live_retrieval.py",
+      "backend/evaluations/live_runner.py",
+      "backend/evaluations/report.py",
+      "backend/scripts/run_live_benchmark.py"
+    ],
+    "recorded_head_sha": "7431db9dd18cfe3d682c20bfba8010fbd41e0061",
+    "untracked_paths": [
+      "backend/evaluations/boundary.py",
+      "backend/evaluations/errata.py",
+      "backend/evaluations/error_classification.py",
+      "backend/scripts/generate_m7_baseline_erratum.py",
+      "backend/tests/test_evaluation_boundary.py",
+      "backend/tests/test_evaluation_corpus_snapshot.py",
+      "backend/tests/test_evaluation_errata.py",
+      "backend/tests/test_evaluation_error_classification.py",
+      "backend/tests/test_evaluation_report_execution_metadata.py",
+      "backend/tests/test_live_runner_resume.py"
+    ],
+    "working_tree_clean": false
+  },
+  "limitations": [
+    "report.md's Limitations section contains stale M7.2-era boilerplate claiming this was an offline fixture run; see ERRATUM.md.",
+    "The original corpus verification checked only doc_id membership and the trusted flag, not full byte-for-byte content or embeddings; see ERRATUM.md.",
+    "The recorded git_commit_sha does not include evaluations/live_runner.py or scripts/run_live_benchmark.py as committed files; both are bound here by SHA-256 instead.",
+    "INC-002's root cause (provider-side vs. request-shape vs. SDK-related) was never conclusively established; it remains classified as evaluation_failure, not provider_failure.",
+    "Retrieval Hit@2 is reported under two different denominators (22/24 contract metric vs. 23/25 raw attempted-stage diagnostic); see ERRATUM.md for the distinction."
+  ],
+  "runtime": {
+    "command": "backend/scripts/generate_m7_baseline_erratum.py",
+    "dependency_snapshot_hash": "26c4c930e85b6a196b2a896db678b76c44ffcc2571e9274bbb400c1fe28ef094",
+    "package_lock_hash": "045e16fb0f6beb87f6a5cf56b88e374733b542fe2ac1457b73253d0fa1c3ca38",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_version": "3.13.3 (tags/v3.13.3:6280bb5, Apr  8 2025, 14:47:33) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

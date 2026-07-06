@@ -132,3 +132,165 @@ def compute_static_corpus_identity(runbooks_path: Path = RUNBOOKS_PATH) -> Chunk
         embedding_model_identifier=settings.embedding_model,
         expected_vector_dimensions=EMBEDDING_DIMENSIONS,
     )
+
+
+# ---------------------------------------------------------------------------
+# M7 post-baseline integrity pass, Part 5: full-content corpus snapshotting.
+#
+# `ARGUS_E2E_BASELINE_V1` was verified only against `doc_id` set membership
+# plus the `trusted` flag (`evaluations.live_runner.verify_live_corpus_matches_contract`,
+# unchanged, kept for backward compatibility, its docstring now honestly
+# labeled "partial"). That check cannot detect a same-`doc_id` document whose
+# `text`/`section`/`service`/`source_type` silently differs from the frozen
+# corpus, and it was never run again after the benchmark completed. Everything
+# below is new, additive tooling for *future* runs only -- it does not
+# re-derive, weaken, or replace `ChunkCorpusIdentity`/`compute_static_corpus_identity`
+# (still the frozen corpus_id every artifact records), and it makes no live
+# Atlas/Mongo call itself -- callers supply already-fetched document dicts.
+# ---------------------------------------------------------------------------
+
+_FULL_SNAPSHOT_CONTENT_FIELDS = ("doc_id", "source_doc_id", "service", "section", "source_type", "trusted", "text")
+
+
+class CorpusSnapshotMismatchError(Exception):
+    """Raised by `assert_snapshots_match()` when a pre-run and post-run
+    `FullCorpusSnapshot` disagree on content, embeddings, or document counts.
+    Callers must treat this as a hard block on baseline finalization."""
+
+
+def _canonical_full_content_record(doc: dict) -> dict:
+    record = {field_name: doc[field_name] for field_name in _FULL_SNAPSHOT_CONTENT_FIELDS}
+    record["metadata"] = doc.get("metadata") or {}
+    return record
+
+
+def compute_full_content_snapshot_hash(documents: list[dict]) -> str:
+    """sha256 over every full-content field (including `metadata`, unlike the
+    frozen `ChunkCorpusIdentity` hash) of the given documents, sorted by
+    `doc_id`. A same-`doc_id` document whose `text`, `section`, `service`,
+    `source_type`, `trusted`, or `metadata` differs changes this hash -- unlike
+    the doc_id-only membership check the M7.3 baseline run used."""
+    canonical = sorted((_canonical_full_content_record(d) for d in documents), key=lambda d: d["doc_id"])
+    serialized = json.dumps(canonical, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(serialized).hexdigest()
+
+
+def compute_embedding_snapshot_hash(documents: list[dict]) -> str:
+    """sha256 over (doc_id, embedding) pairs, sorted by doc_id. Deliberately
+    separate from `compute_full_content_snapshot_hash()` -- embeddings are
+    provider/model-specific serialization detail, excluded from the frozen
+    `corpus_id` by design (see `compute_chunk_corpus_identity`'s docstring),
+    but still worth snapshotting on its own to detect embedding drift between
+    a run's start and end."""
+    pairs = sorted(
+        ({"doc_id": d["doc_id"], "embedding": list(d.get("embedding") or [])} for d in documents),
+        key=lambda d: d["doc_id"],
+    )
+    serialized = json.dumps(pairs, sort_keys=True).encode("utf-8")
+    return hashlib.sha256(serialized).hexdigest()
+
+
+def validate_embedding(embedding, expected_dimensions: int) -> list[str]:
+    """Structural validation only (existence, numeric-list shape, expected
+    dimension, every value finite) -- never a semantic/quality judgment about
+    the embedding's content. Returns a list of human-readable problems; empty
+    means valid."""
+    import math
+
+    if embedding is None:
+        return ["embedding is missing"]
+    if isinstance(embedding, (str, bytes)) or not isinstance(embedding, (list, tuple)):
+        return ["embedding is not a numeric list"]
+    if len(embedding) == 0:
+        return ["embedding is empty"]
+
+    problems: list[str] = []
+    if len(embedding) != expected_dimensions:
+        problems.append(f"embedding dimension {len(embedding)} != expected {expected_dimensions}")
+    for value in embedding:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            problems.append("embedding contains a non-numeric value")
+            break
+    else:
+        if not all(math.isfinite(value) for value in embedding):
+            problems.append("embedding contains a non-finite value (NaN/inf)")
+    return problems
+
+
+@dataclass(frozen=True)
+class FullCorpusSnapshot:
+    static_content_sha256: str
+    embedding_sha256: str
+    total_document_count: int
+    trusted_postmortem_count: int
+    static_document_count: int
+    embedding_validation_errors: dict[str, list[str]]
+
+    def as_dict(self) -> dict:
+        return {
+            "static_content_sha256": self.static_content_sha256,
+            "embedding_sha256": self.embedding_sha256,
+            "total_document_count": self.total_document_count,
+            "trusted_postmortem_count": self.trusted_postmortem_count,
+            "static_document_count": self.static_document_count,
+            "embedding_validation_errors": self.embedding_validation_errors,
+        }
+
+
+def compute_full_corpus_snapshot(documents: list[dict], *, expected_embedding_dimensions: int, validate_embeddings: bool = True) -> FullCorpusSnapshot:
+    """Builds a `FullCorpusSnapshot` from a list of already-fetched knowledge
+    documents (e.g. a Mongo `find()` result converted to plain dicts, or a
+    fixture list in tests) -- performs no I/O of its own. Static documents are
+    those with `source_type` in `{"runbook", "architecture"}`; everything else
+    (e.g. `trusted_postmortem`) is counted but excluded from the content/
+    embedding hashes, since the frozen corpus contract only ever concerns the
+    static chunks."""
+    static_docs = [d for d in documents if d.get("source_type") in ("runbook", "architecture")]
+    trusted_postmortem_count = sum(1 for d in documents if d.get("source_type") == "trusted_postmortem")
+
+    validation_errors: dict[str, list[str]] = {}
+    if validate_embeddings:
+        for doc in static_docs:
+            errors = validate_embedding(doc.get("embedding"), expected_embedding_dimensions)
+            if errors:
+                validation_errors[doc["doc_id"]] = errors
+
+    return FullCorpusSnapshot(
+        static_content_sha256=compute_full_content_snapshot_hash(static_docs),
+        embedding_sha256=compute_embedding_snapshot_hash(static_docs),
+        total_document_count=len(documents),
+        trusted_postmortem_count=trusted_postmortem_count,
+        static_document_count=len(static_docs),
+        embedding_validation_errors=validation_errors,
+    )
+
+
+def compute_expected_static_content_sha256(runbooks_path: Path = RUNBOOKS_PATH) -> str:
+    """The full-content snapshot hash the live static corpus is expected to
+    match -- computed purely from the frozen source (`runbooks.json`) through
+    the real chunking pipeline, zero embeddings, zero live I/O. Static chunks
+    always have empty `metadata` by construction
+    (`InMemoryKnowledgeRepository._ensure_static_loaded`/
+    `MongoKnowledgeRepository.upsert_static_chunk` never set one), so this is
+    directly comparable to a live snapshot's `static_content_sha256`."""
+    records, _, _ = _build_static_chunk_records(runbooks_path)
+    docs = [{**record, "metadata": {}} for record in records]
+    return compute_full_content_snapshot_hash(docs)
+
+
+def assert_snapshots_match(pre: FullCorpusSnapshot, post: FullCorpusSnapshot) -> None:
+    """Raises `CorpusSnapshotMismatchError` (listing every mismatch found, not
+    just the first) if a pre-run and post-run snapshot disagree on static
+    content, embeddings, or document counts. Callers must treat this as a hard
+    block on baseline finalization -- never a warning."""
+    problems: list[str] = []
+    if pre.static_content_sha256 != post.static_content_sha256:
+        problems.append(f"static content hash changed: {pre.static_content_sha256} -> {post.static_content_sha256}")
+    if pre.embedding_sha256 != post.embedding_sha256:
+        problems.append(f"embedding hash changed: {pre.embedding_sha256} -> {post.embedding_sha256}")
+    if pre.total_document_count != post.total_document_count:
+        problems.append(f"total document count changed: {pre.total_document_count} -> {post.total_document_count}")
+    if pre.trusted_postmortem_count != post.trusted_postmortem_count:
+        problems.append(f"trusted_postmortem count changed: {pre.trusted_postmortem_count} -> {post.trusted_postmortem_count}")
+    if problems:
+        raise CorpusSnapshotMismatchError("; ".join(problems))

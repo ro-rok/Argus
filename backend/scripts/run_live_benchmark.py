@@ -31,10 +31,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evaluations import live_runner
 from evaluations.artifacts import (
     DEFAULT_RUNS_DIR,
+    EvaluationExecutionMetadata,
     EvaluationRunAlreadyExistsError,
     build_run_metadata,
     finalize_and_write_evaluation_run,
 )
+from evaluations.boundary import EvaluationBoundaryViolation
 from evaluations.corpus import compute_static_corpus_identity
 from evaluations.engine import evaluate_records
 from evaluations.manifest import load_manifest
@@ -77,6 +79,19 @@ def main() -> int:
         for r in errored:
             print(f"  - {r.incident_id}: {r.evaluation_errors[0]}")
 
+    # Part 6: a forbidden-node observation must block finalization outright,
+    # never be silently converted into an ordinary scored/failed record.
+    audits = live_runner.load_boundary_audits(args.evaluation_run_id, manifest)
+    if audits is None:
+        print("\nBLOCKED: boundary audit sidecars are missing for one or more incidents; refusing to finalize.")
+        return 1
+    try:
+        live_runner.assert_no_boundary_violations(audits)
+    except EvaluationBoundaryViolation as error:
+        print(f"\nBLOCKED: {error}")
+        print("ARGUS_E2E_BASELINE_V1 NOT created -- a forbidden execution-boundary node was observed.")
+        return 1
+
     identity = compute_static_corpus_identity()
     result = evaluate_records(
         records,
@@ -95,6 +110,13 @@ def main() -> int:
     from app.core.config import get_settings
 
     settings = get_settings()
+    execution_metadata = EvaluationExecutionMetadata(
+        run_mode=args.run_mode,
+        live_graph_executed=True,
+        external_services_exercised=list(live_runner.EXTERNAL_SERVICES_EXERCISED),
+        retrieval_mode="live_atlas_static",
+        artifact_kind=args.run_mode,
+    )
     metadata = build_run_metadata(
         evaluation_run_id=args.evaluation_run_id,
         timestamp=summary.timestamp,
@@ -104,6 +126,7 @@ def main() -> int:
         corpus_identifier=identity.corpus_id,
         model_provider_identifier=f"groq:{settings.groq_primary_model}|{settings.groq_fallback_model};embeddings:{settings.embedding_model}",
         retrieval_index_names={"vector_index": "knowledge_vector_index_v2", "text_index": "knowledge_text_index"},
+        execution=execution_metadata,
     )
 
     try:

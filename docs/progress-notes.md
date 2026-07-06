@@ -2106,6 +2106,17 @@ M7.1. Evaluator version `ARGUS_E2E_BASELINE_V1`, manifest version `v1`
 commit — no production or evaluator code changed between that commit and this
 live run; only the new M7.3 runner files were added).
 
+> **Corrected by the M7 post-baseline integrity-pass erratum** ("Git
+> provenance limitation"): "only the new M7.3 runner files were added" reads
+> as if that is a minor footnote, but `evaluations/live_runner.py` and
+> `scripts/run_live_benchmark.py` **are** evaluator code — they implement the
+> execution boundary, retrieval-mode selection, and per-incident scoring the
+> benchmark actually ran under. Neither file was a tracked, committed file at
+> `7431db9dd18cfe3d682c20bfba8010fbd41e0061`, so a `git checkout` of that SHA
+> alone cannot reproduce the exact code that produced this baseline.
+> `backend/evaluations/errata/argus-e2e-baseline-v1-live-run-1/provenance.json`
+> now binds both files by SHA-256 hash instead.
+
 **New files (M7.3 implementation), no `backend/app/` file touched:**
 `backend/evaluations/live_runner.py` (execution-boundary + retrieval-isolation
 runner, atomic per-incident resumable persistence) and
@@ -2141,6 +2152,21 @@ raises and refuses to start otherwise. **Benchmark corpus identifier:**
 `static-chunks-v1-ba32e6b7294d925d` (7 source documents, 26 static chunks),
 confirmed unchanged after the run completed.
 
+> **Corrected by the M7 post-baseline integrity-pass erratum**
+> (`backend/evaluations/errata/argus-e2e-baseline-v1-live-run-1/ERRATUM.md`,
+> "Corpus-proof limitation"): the "byte-for-byte identical" and "confirmed
+> unchanged after the run" language above overstates what
+> `verify_live_corpus_matches_contract()` actually checked — only the
+> `doc_id` *set* and the `trusted` flag, projected via
+> `{"doc_id": 1, "trusted": 1}`, and only once, before the benchmark started.
+> It did not compare `text`, `section`, `service`, `source_type`, `metadata`,
+> or embeddings, and no check was ever repeated after the run completed. A
+> genuine full-content/embedding snapshot mechanism with pre/post drift
+> blocking (`evaluations.corpus.compute_full_corpus_snapshot()` /
+> `assert_snapshots_match()`) now exists for *future* runs (offline-tested
+> only) but was not run against this baseline and cannot retroactively verify
+> it.
+
 **Exact offline test result (before and after the live run — unchanged):**
 
 ```
@@ -2161,6 +2187,16 @@ Groq-side hiccup rather than a deterministic defect in this incident's request
 shape — preserved as an honest failure record rather than silently retried
 into the frozen baseline).
 
+> **Corrected by the M7 post-baseline integrity-pass erratum** ("INC-002
+> correction"): "reads as a transient Groq-side hiccup" overstates what the
+> frozen evidence actually establishes. The accurate, conservative statement:
+> INC-002 experienced one non-retriable invalid-request graph evaluation
+> failure during tool-calling; the frozen evidence does not establish whether
+> the root cause was provider-side, request-shape-related, SDK-related, or
+> another integration condition. It remains — correctly — classified as
+> `evaluation_failure`, not `provider_failure`, in the frozen failure
+> taxonomy. INC-002 was not retried, reclassified, or rescored.
+
 Primary/secondary accuracy:
 
 ```
@@ -2168,6 +2204,21 @@ Root-cause Hit@1 (PRIMARY):   6 / 24 = 25.00%   (unresolved_count = 16)
 Category Hit@1 (SECONDARY):  13 / 24 = 54.17%
 Retrieval Hit@2:             22 / 24 = 91.67%   (vs. accepted pre-M7 baseline 23/25 -- no regression)
 ```
+
+> **Corrected by the M7 post-baseline integrity-pass erratum** ("Retrieval
+> denominator clarification"): the `22/24` figure above and the historical
+> `23/25` baseline use two different denominators (24 scored incidents here,
+> excluding INC-002's fatal record entirely, vs. 25 attempted incidents in
+> every prior retrieval baseline) and are not directly interchangeable
+> without saying so. `22/24 = 91.67%` remains the correct contract metric to
+> report for `ARGUS_E2E_BASELINE_V1` (root-cause/retrieval accuracy is always
+> scored over `scored_incident_count`, per the frozen calibration/denominator
+> rules). For direct comparability against the historical 25-incident
+> baseline, the raw retrieval-stage diagnostic across all 25 *attempted*
+> incidents (including INC-002's own `retrieve_context` output, captured
+> before its later fatal failure) is **23 / 25 = 92.00%, misses INC-001 and
+> INC-021** — unchanged from, and consistent with, the pre-M7 accepted
+> baseline. Both numbers are real and neither replaces the other.
 
 Evidence/decision/tooling:
 
@@ -2282,6 +2333,16 @@ production `incidents` collection                -> untouched by this benchmark 
 forbidden-secret-substring / raw secret-value scan of all 3 artifacts -> none found
 ```
 
+> **Corrected by the M7 post-baseline integrity-pass erratum:** "corpus
+> identity recomputed after the run -> unchanged" refers only to
+> `compute_static_corpus_identity()`'s source-file-derived hash (which
+> depends solely on `data/synthetic/runbooks.json` and the chunking pipeline,
+> not on the live database at all, so it was never capable of changing
+> "after the run" in any meaningful sense) and the `knowledge_chunks`
+> document-count check directly below it — neither is the genuine
+> pre/post byte-for-byte content/embedding snapshot comparison this entry
+> otherwise implies. See the "Corpus-proof limitation" correction above.
+
 Redis was genuinely exercised (the compiled graph's real, already-configured
 `RedisSaver` checkpointer) under an isolated `eval-argus-e2e-baseline-v1-live-run-1-*`
 key namespace (2,397 checkpoint keys confirmed after the run) -- never
@@ -2318,3 +2379,246 @@ offline metric engine is tested, and a real live baseline
 (`ARGUS_E2E_BASELINE_V1`) has been measured and frozen. No production graph,
 prompt, retrieval ranking, confidence formula, or golden-incident data was
 changed at any point in M7.
+
+## Update: M7 post-baseline integrity pass — erratum, hardened future runs, no baseline changes
+
+**The frozen `ARGUS_E2E_BASELINE_V1` bundle
+(`backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/{records,summary}.json`,
+`report.md`) was not modified, rescored, or overwritten anywhere in this
+pass.** SHA-256 hashes of all three files were computed immediately before
+this pass began and recomputed at the end; they are byte-for-byte identical:
+
+```
+records.json  af5329b052b38dbeaba74cfffef9be5d2ee4e748857bb357b146332b92335d2c
+summary.json  9821cacfdad10faa0fe84f95ee756c236a5e1a8efb07b3da73c0a6e273224e8c
+report.md     1a2553ba606739cdab343a2b7a804ed9c4e94bbc17fd73114c05c27cfb77a692
+```
+
+No incident was rerun; no Groq/OpenAI/MongoDB Atlas/Redis/ARQ call was made
+anywhere in this pass (`evaluations.errata.capture_git_provenance()`/
+`capture_runtime_provenance()` make only local `git`/`sys`/`platform` calls).
+INC-002 was not retried or reclassified.
+
+### Seven confirmed defects, all corrected without touching the baseline
+
+1. **Frozen report contains false live/offline claims** — `report.md`'s
+   Limitations section unconditionally states this was an offline M7.2
+   fixture run and that no Groq/OpenAI/Atlas/Redis call was made; both are
+   false for this live run. The already-persisted `report.md` is untouched
+   (fixing the renderer now would only make it disagree with itself); the
+   defect is documented in a new external erratum (below) and the renderer is
+   fixed for *future* runs (Part 4).
+2. **Recorded Git SHA does not contain all executed evaluator code** —
+   `evaluations/live_runner.py` and `scripts/run_live_benchmark.py` were
+   uncommitted working-tree files at the recorded commit
+   (`7431db9dd18cfe3d682c20bfba8010fbd41e0061`); a checkout of that SHA alone
+   cannot reproduce the exact benchmark runner. Corrected by binding both
+   files (and 27 other load-bearing evaluator/production/dataset files) by
+   SHA-256 hash in the new erratum's `provenance.json`.
+3. **Live corpus verification was not byte-for-byte** —
+   `verify_live_corpus_matches_contract()` only ever compared the `doc_id` set
+   and `trusted` flag, once, before the benchmark; it never compared
+   `text`/`section`/`service`/`source_type`/`metadata`/embeddings, and never
+   ran again after the run. Corrected for future runs with a genuine
+   full-content + embedding snapshot mechanism (Part 5); does not
+   retroactively verify the existing baseline.
+4. **Execution-boundary compliance was not independently audited** — the
+   original runner tracked `reached_nodes` in memory but never persisted or
+   asserted against it. Corrected for future runs with a machine-verifiable,
+   fail-closed `ExecutionBoundaryAudit` (Part 6).
+5. **INC-002 wording overstated the known cause** — described in this same
+   file (above) as "a transient Groq-side hiccup." Corrected: the frozen
+   taxonomy's `evaluation_failure` (not `provider_failure`) classification was
+   always accurate; only the prose describing it overstated certainty. See
+   the correction notes inserted above and the erratum's INC-002 section.
+6. **Retrieval comparisons mixed denominators** — `22/24` (the correct
+   contract metric, scored incidents only) was compared to the historical
+   `23/25` without explaining the denominator difference. Corrected inline
+   above and in the erratum: the raw 25-incident attempted-stage diagnostic
+   is **23/25 = 92.00%, misses INC-001 and INC-021** (verified directly
+   against the frozen records — INC-002's own `retrieve_context` output,
+   captured before its later fatal failure, was `retrieval_hit_at_2=True`).
+   Neither number replaces the other.
+7. **Resume provenance was overwritten** — `run_benchmark()` regenerated
+   `started_at` and replaced `metadata.json` wholesale on every invocation,
+   and had no concurrency protection. Corrected for future runs: `started_at`
+   is now preserved across resumes, an `invocations` history is appended
+   (never replaced), per-incident retry lineage is preserved, and an
+   exclusive `RunLock` rejects a second concurrent process (Part 8).
+
+### Immutable external erratum
+
+`backend/evaluations/errata/argus-e2e-baseline-v1-live-run-1/` (new,
+stage-validate-atomic-rename, same discipline as
+`evaluations.artifacts`'s baseline commit — a second write attempt raises
+`ErratumAlreadyExistsError`, never overwrites):
+
+- `ERRATUM.md` — baseline identity, the three immutable artifact hashes above
+  (with an explicit "not modified" statement), the superseded report
+  statements quoted verbatim (not rewritten in place), the corrected INC-002
+  wording, the retrieval denominator clarification, the corpus-proof and Git
+  provenance limitations, and an explicit status section.
+- `provenance.json` — a typed `BaselineProvenance` (`evaluations/errata.py`,
+  `StrictEvaluationModel`/`extra="forbid"` throughout: `FileHash`,
+  `GitProvenance`, `RuntimeProvenance`) binding 3 artifact hashes + 29
+  evaluator/production/dataset/dependency-lock input file hashes, real
+  `git status`/`rev-parse` output (`current_head_sha` differs from
+  `recorded_head_sha` because commit `63a3d82` — a later, separate commit of
+  the M7.3 work — landed after the baseline was frozen; `working_tree_clean`
+  correctly reports `False` given this pass's own in-progress edits), and
+  Python/platform/dependency-lock runtime detail. No secret values.
+- `failure-analysis.md` — human-reviewed (not a metric, not a rescore)
+  classification of all 18 `root_cause_correct=false` records into
+  named buckets, using only frozen-record evidence and the frozen
+  `required_groups` rules. Tally: likely normalization false negative (7
+  primary + 1 secondary: INC-001, 005, 006, 011, 014, 015, 018),
+  incomplete/underspecified hypothesis (7: INC-010, 012, 016, 019, 020, 023,
+  024), genuine wrong causal mechanism (3 primary + 1 secondary: INC-009,
+  012, 017, 021), retrieval-driven misdiagnosis (2: INC-001, 021),
+  insufficient evidence (1: INC-007). No V1 rule changed; no revised Hit@1
+  calculated anywhere in that document.
+
+### Hardening for future runs (Parts 4–8), all offline-tested, zero baseline impact
+
+- **`evaluations/boundary.py` (new)** — `consume_bounded_stream()`, a pure,
+  graph-agnostic function over any `stream_mode="updates"`-shaped iterable.
+  `FORBIDDEN_EVALUATION_NODES = {execute_report, verify_recovery,
+  draft_postmortem, update_knowledge_base}`; the instant one appears,
+  `EvaluationBoundaryViolation` is raised (never silently absorbed into a
+  scored record), with a partial `ExecutionBoundaryAudit` attached to the
+  exception even on failure paths. 13 deterministic fake-stream tests cover
+  every stop reason (`human_approval_interrupt`,
+  `no_action_after_propose_action`, `baseline_capture_failed`,
+  `runner_safety_cap`) and all four forbidden nodes individually.
+- **`evaluations/error_classification.py` (new)** — typed
+  `EvaluationExecutionError` (`domain`/`provider`/`error_code`/`retryable`/
+  `exception_type`/`sanitized_message`), preferring structured provider
+  attributes (walking `error.__cause__` and reusing
+  `app.providers.llm.groq`'s own `is_rate_limit_error`/`is_auth_error`/
+  `is_invalid_request_error`/`is_model_error`/`_http_status_from_error` —
+  the same functions production already trusts) over message-substring
+  matching, which is now an explicitly-labeled last-resort fallback tier.
+  Does not reclassify INC-002's frozen string. 12 tests, including secret
+  redaction.
+- **`evaluations/corpus.py` (additive)** — `compute_full_content_snapshot_hash()`
+  (includes `metadata`, unlike the frozen `ChunkCorpusIdentity` hash),
+  `compute_embedding_snapshot_hash()`, `validate_embedding()` (existence,
+  numeric-list shape, exact dimension, every value finite),
+  `compute_full_corpus_snapshot()`, `assert_snapshots_match()`
+  (`CorpusSnapshotMismatchError`, reports every mismatch, not just the
+  first). 23 tests prove same-`doc_id`-different-{text,section,service,
+  source_type,trust} all change the hash, and pre/post drift on content,
+  embeddings, document count, or trusted-postmortem count all block via
+  `assert_snapshots_match()`.
+- **`evaluations/artifacts.py` (additive)** — `EvaluationExecutionMetadata`
+  (`run_mode`/`live_graph_executed`/`external_services_exercised`/
+  `retrieval_mode`/`artifact_kind`); `RunMetadata.execution: 
+  EvaluationExecutionMetadata | None = None` (backward-compatible default).
+- **`evaluations/report.py`** — `_limitations_section()` now branches on
+  `metadata.execution.run_mode` (offline_fixture / live_baseline /
+  live_nonbaseline) when present, falling back byte-identically to the
+  original M7.2-era wording when `execution` is `None` (never retroactively
+  changes how an already-persisted pre-Part-4 report would render). 7 tests
+  prove a live report can never contain the two offline-only sentences and an
+  offline/non-baseline report can never claim a baseline was established.
+- **`evaluations/live_runner.py`** — `_run_and_score_one_incident()` now
+  delegates boundary logic entirely to `consume_bounded_stream()`; every
+  incident gets a persisted `<incident_id>.boundary_audit.json` sidecar
+  (and, on failure, an `<incident_id>.error_detail.json` typed sidecar) next
+  to its `IncidentEvaluationRecord`, in the resumable progress directory —
+  never inside the frozen three-file bundle itself.
+  `verify_live_corpus_matches_contract()` (the original, partial check) is
+  kept unchanged for compatibility, now honestly docstring-labeled
+  "partial"; `capture_full_corpus_snapshot()`/
+  `verify_full_corpus_matches_contract()` are the new, actually-used
+  pre-run gate, plus a post-run snapshot that
+  `assert_snapshots_match()`s against it before any finalization is even
+  attempted. `RunLock` (exclusive, `O_CREAT|O_EXCL`, explicit safe stale-lock
+  recovery for a dead PID), `_load_or_init_metadata()`/`_record_invocation()`
+  (preserve `started_at`, append `invocations`), and
+  `_record_retry_lineage()`/`_next_attempt_number()` (append-only per-incident
+  attempt history) hold the Part 8 guarantees. 12 tests cover metadata
+  persistence, concurrent-lock rejection, stale-lock recovery, and retry
+  lineage — all via tmp_path and fakes, no live infrastructure.
+- **`scripts/run_live_benchmark.py`** — now loads every incident's
+  `ExecutionBoundaryAudit` sidecar and calls
+  `live_runner.assert_no_boundary_violations()` before computing metrics at
+  all; a forbidden-node observation blocks finalization outright. Also now
+  builds and passes `EvaluationExecutionMetadata` into `build_run_metadata()`
+  so a *future* live run's report is accurate from the start.
+
+**Exact offline test result (after this pass, still zero live calls):**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+648 passed, 1 skipped, 1 warning in ~19s
+```
+
+(up from 572 passed/1 skipped at the end of M7.3 — 76 new tests across 7 new
+files: `test_evaluation_boundary.py` (13), `test_evaluation_error_classification.py`
+(12), `test_evaluation_corpus_snapshot.py` (23), `test_evaluation_report_execution_metadata.py`
+(7), `test_live_runner_resume.py` (12), `test_evaluation_errata.py` (9); no
+regressions to any existing test.)
+
+### Recommended next engineering target (measured, not tuned) — refined
+
+Confirmed still: **prediction-normalization robustness** is the
+highest-expected-impact target — Category Hit@1 (54%) is more than double
+Root-cause Hit@1 (25%) while retrieval (91.7% raw / 91.67% contract) and tool
+execution (100%) are healthy, and the human-reviewed failure analysis above
+found 7 of 18 wrong records are a clean synonym/phrasing miss (e.g. INC-011:
+explicitly names a PayFlow SDK upgrade, an outbound HTTP connection leak, and
+growing connection counts, yet still normalizes to `unresolved`) and 7 more
+are an incomplete-but-directionally-correct hypothesis missing one specific
+distinguishing fact. The concrete, scoped recommendation: give the production
+hypothesis generator a **production-owned** structured causal schema —
+
+```python
+class CausalHypothesis(BaseModel):
+    affected_component: str
+    failure_mechanism: str
+    triggering_change_or_condition: str | None
+    dependency_or_resource: str | None
+    causal_consequence: str
+    evidence_ids: list[str]
+    uncertainties: list[str]
+```
+
+— with the evaluation package deterministically mapping this structure to the
+frozen labels. Production code must never import the manifest, exact label
+map, normalization rules, or expected labels (the existing, tested
+`test_production_app_package_never_imports_the_evaluations_package`-style
+isolation must hold for this too). This is a new engineering investment, not
+implemented in M7.3 or this pass, and is **not** the same as exposing golden
+labels to the model.
+
+A **second, independently measured finding**, not previously called out with
+its own recommendation: confidence provides almost no discriminating signal
+on this baseline. 23 of the 24 scored incidents landed at exactly
+`confidence=0.55`; none reached 0.60. Several records with successful
+retrieval and multiple supported evidence items (e.g. INC-016: 4 supported
+claims, `retrieval_hit_at_2=True`) still have `retrieval_support=0.0` and
+`citation_coverage=0.0` in their `confidence_components`, because
+`citation_coverage`/`retrieval_support` require a citation string to exactly
+match a retrieved `section` or a called tool name — a condition the model's
+free-text citations rarely satisfy regardless of whether the underlying
+hypothesis is actually well-supported. Recommended follow-on work, in
+priority order:
+
+1. Structured causal output (above).
+2. Stable evidence IDs and claim-to-evidence links (closes the
+   `evidence_reference_validity=not_assessable` gap and would let
+   `citation_coverage` key off a real identifier instead of exact-string
+   citation matching).
+3. Confidence-feature wiring (`retrieval_support`/`citation_coverage`
+   computed against something the model can actually reference).
+4. Confidence resolution/discrimination once the features above are wired.
+5. Evaluation on a new holdout set or new evaluator version once any of the
+   above changes production behavior — **any changed scoring interface or
+   normalization contract must use a new evaluator version and an untouched
+   holdout dataset; production must never be tuned against these same 25
+   frozen incidents and then presented as an unbiased improvement.**
+
+None of the above was implemented in this pass. No production graph, prompt,
+confidence formula, retrieval ranking, or golden incident was changed. V1
+normalization rules were not changed. V1 metrics were not rescored.

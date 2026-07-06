@@ -75,7 +75,7 @@ def render_report(summary: EvaluationRunSummary, metadata: RunMetadata, records:
     lines += _failure_taxonomy_section(summary, detail)
     lines += _provenance_section(summary, detail)
     lines += _unavailable_section(summary)
-    lines += _limitations_section(summary, records)
+    lines += _limitations_section(summary, metadata, records)
 
     return "\n".join(lines) + "\n"
 
@@ -278,15 +278,75 @@ def _unavailable_section(summary: EvaluationRunSummary) -> list[str]:
     ]
 
 
-def _limitations_section(summary: EvaluationRunSummary, records: list[IncidentEvaluationRecord]) -> list[str]:
+def _legacy_offline_only_limitations_lines() -> list[str]:
+    """The original M7.2-era wording, unchanged. Used only when `metadata.execution`
+    is absent (`None`) -- i.e. a caller built before the M7 post-baseline
+    integrity pass (Part 4) ever existed. Kept byte-identical so regenerating
+    any already-persisted pre-Part-4 report (an offline-fixture report; no live
+    baseline report was ever rendered by a caller old enough to omit
+    `execution`) still matches. Do not edit this wording."""
     return [
-        "## Limitations",
-        "",
         "- This report reflects the offline M7.2 evaluation engine exercised "
         "against a frozen fixture/record set. It is **not** a live Argus "
         "benchmark run and does **not** establish `ARGUS_E2E_BASELINE_V1`.",
         "- No Groq, OpenAI, MongoDB Atlas, Redis, or ARQ call was made to "
         "produce this report.",
+    ]
+
+
+def _limitations_section(summary: EvaluationRunSummary, metadata: RunMetadata, records: list[IncidentEvaluationRecord]) -> list[str]:
+    """M7 post-baseline integrity pass, Part 4: the Limitations section is now
+    derived from `metadata.execution` (`EvaluationExecutionMetadata`) when
+    present, instead of one hardcoded paragraph that assumed every run was an
+    offline fixture run -- the exact defect discovered in the frozen
+    `ARGUS_E2E_BASELINE_V1` report (see the erratum in
+    `evaluations/errata/argus-e2e-baseline-v1-live-run-1/`). That already-persisted
+    report is untouched; this function only changes what *future* renders
+    produce.
+
+    `execution=None` (the default on `RunMetadata`) reproduces the original
+    M7.2-era wording exactly -- a caller that never set `execution` gets
+    unchanged behavior.
+    """
+    execution = metadata.execution
+    lines = ["## Limitations", ""]
+
+    if execution is None:
+        lines += _legacy_offline_only_limitations_lines()
+    elif execution.run_mode == "offline_fixture":
+        services = ", ".join(execution.external_services_exercised) or "none"
+        lines += [
+            "- This report reflects the offline evaluation engine exercised "
+            "against a frozen fixture/record set. It is **not** a live Argus "
+            "benchmark run and does **not** establish `ARGUS_E2E_BASELINE_V1`.",
+            f"- Live graph executed: {execution.live_graph_executed}. External services "
+            f"exercised: {services}.",
+        ]
+    elif execution.run_mode == "live_baseline":
+        services = ", ".join(execution.external_services_exercised) or "none"
+        lines += [
+            "- This report reflects a **live** run of the real, unmodified compiled "
+            "investigation graph and **establishes** `ARGUS_E2E_BASELINE_V1`.",
+            f"- Live graph executed: {execution.live_graph_executed}. External services "
+            f"exercised: {services}.",
+            f"- Retrieval isolation mode: {execution.retrieval_mode}.",
+            f"- Scored incidents: {summary.scored_incident_count}. Evaluation/provider "
+            f"failures: {summary.evaluation_error_count}.",
+        ]
+    elif execution.run_mode == "live_nonbaseline":
+        services = ", ".join(execution.external_services_exercised) or "none"
+        lines += [
+            "- This report reflects a **live** run of the real, unmodified compiled "
+            "investigation graph. It does **not** establish a frozen baseline "
+            "(`is_baseline` is False for this run).",
+            f"- Live graph executed: {execution.live_graph_executed}. External services "
+            f"exercised: {services}.",
+            f"- Retrieval isolation mode: {execution.retrieval_mode}.",
+        ]
+    else:
+        raise ValueError(f"unknown EvaluationExecutionMetadata.run_mode: {execution.run_mode!r}")
+
+    lines += [
         f"- Records evaluated: {len(records)}. See `records.json` in this run "
         "directory for the full per-incident detail.",
         "- Metrics marked `not_assessable` or `not_available` above reflect a "
@@ -294,3 +354,4 @@ def _limitations_section(summary: EvaluationRunSummary, records: list[IncidentEv
         "boundary, not a bug in this report.",
         "",
     ]
+    return lines

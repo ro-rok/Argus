@@ -81,7 +81,7 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from evaluations.metric_schemas import StrictEvaluationModel
 from evaluations.schemas import (
@@ -120,6 +120,28 @@ class EvaluationRunValidationError(Exception):
     staging directory is removed and the final directory is never created."""
 
 
+class EvaluationExecutionMetadata(StrictEvaluationModel):
+    """M7 post-baseline integrity pass, Part 4: explicit, typed description of
+    *how* a run was actually executed, so `evaluations.report`'s Limitations
+    section can be derived from data instead of a single hardcoded paragraph
+    that (as `ARGUS_E2E_BASELINE_V1` proved) silently goes stale the moment an
+    offline-fixture-only assumption stops being true.
+
+    Optional on `RunMetadata` (defaults to `None`) -- every caller that
+    predates this field (including whatever produced the already-frozen
+    `ARGUS_E2E_BASELINE_V1` artifact) is unaffected; `evaluations.report`
+    falls back to the original M7.2-era wording when `execution` is absent,
+    so an already-persisted report's bytes are never retroactively describable
+    differently by this same renderer.
+    """
+
+    run_mode: EvaluationRunMode
+    live_graph_executed: bool
+    external_services_exercised: list[str] = Field(default_factory=list)
+    retrieval_mode: str
+    artifact_kind: str
+
+
 class RunMetadata(StrictEvaluationModel):
     evaluation_run_id: str
     timestamp: str
@@ -131,6 +153,7 @@ class RunMetadata(StrictEvaluationModel):
     model_provider_identifier: str
     retrieval_index_names: dict
     confidence_policy_identifier: str
+    execution: EvaluationExecutionMetadata | None = None
 
 
 def _git_commit_sha(repo_root: Path) -> str:
@@ -158,6 +181,7 @@ def build_run_metadata(
     model_provider_identifier: str = NOT_AVAILABLE,
     retrieval_index_names: dict | None = None,
     confidence_policy_identifier: str = "deterministic_confidence_v1",
+    execution: EvaluationExecutionMetadata | None = None,
 ) -> RunMetadata:
     repo_root = repo_root if repo_root is not None else Path(__file__).resolve().parents[2]
     return RunMetadata(
@@ -171,6 +195,7 @@ def build_run_metadata(
         model_provider_identifier=model_provider_identifier,
         retrieval_index_names=retrieval_index_names or {"vector_index": NOT_AVAILABLE, "text_index": NOT_AVAILABLE},
         confidence_policy_identifier=confidence_policy_identifier,
+        execution=execution,
     )
 
 

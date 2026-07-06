@@ -118,6 +118,21 @@ metric breakdown, calibration results, and the measured recommendation for the
 next engineering target (prediction-normalization brittleness against natural
 LLM paraphrasing, not retrieval or tool execution, is the dominant bottleneck).
 
+**Corrected by the M7 post-baseline integrity-pass erratum**
+(`backend/evaluations/errata/argus-e2e-baseline-v1-live-run-1/ERRATUM.md`):
+(1) the one failure (INC-002) is classified `evaluation_failure` in the frozen
+taxonomy, not conclusively "Groq provider failure" — the root cause (provider-
+side, request-shape, or SDK-related) was never established; (2) `22/24` (the
+correct contract metric, scored incidents only) and the historical `23/25`
+(all 25 attempted incidents) use different denominators — the raw
+attempted-stage diagnostic, directly comparable to the historical figure, is
+**23/25 = 92.00%, misses INC-001 and INC-021**, unchanged from the pre-M7
+baseline. See `docs/progress-notes.md`'s "M7 post-baseline integrity pass"
+entry for the full correction, the human-reviewed failure analysis, and the
+hardening added for future runs (execution-boundary auditing, full-content
+corpus snapshotting, typed error classification, resume/concurrency
+hardening) — none of it changes this frozen baseline.
+
 ### M8 — Phase B: real chaos-engineering testbed
 This is the one that turns the project from "RAG over documents" into "real
 observability + real faults" — see §6 of the design doc.

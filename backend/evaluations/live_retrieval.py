@@ -52,6 +52,26 @@ def build_live_static_knowledge_repository(database):
     return MongoKnowledgeRepository(database, retrievable_source_types=STATIC_ONLY_SOURCE_TYPES)
 
 
+def fetch_all_knowledge_documents_for_snapshot(database) -> list[dict]:
+    """M7 post-baseline integrity pass, Part 5: fetches every document in the
+    live `knowledge_chunks` collection, including `metadata` and `embedding`,
+    as plain dicts suitable for `evaluations.corpus.compute_full_corpus_snapshot()`.
+
+    Deliberately fetches every field (unlike the M7.3-era
+    `evaluations.live_runner.verify_live_corpus_matches_contract()`, which only
+    projected `doc_id`/`trusted`) so a same-`doc_id` document whose text,
+    section, service, source_type, metadata, or embedding silently differs can
+    actually be detected. Performs exactly one `find()` call -- the only I/O in
+    this function -- so a caller controls exactly when it runs (once before a
+    benchmark, once after).
+    """
+    documents = list(database["knowledge_chunks"].find({}))
+    for document in documents:
+        document.pop("_id", None)
+        document.pop("created_at", None)
+    return documents
+
+
 def record_retrieval_mode_metadata(mode: RetrievalMode) -> dict:
     """Metadata to persist on `EvaluationRunSummary` describing which retrieval
     mode a run used, so a headline (live) run is never silently confused with an
