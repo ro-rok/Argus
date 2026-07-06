@@ -1,133 +1,185 @@
 {
-  "ruleset_version": "v1",
+  "ruleset_version": "v2",
   "target": "expected_root_cause_label (PRIMARY metric -- see ARGUS_E2E_EVALUATION_V1.md Fix 1).",
   "applies_to_manifest": "argus_e2e_manifest_v1",
-  "notes": "Deliberately stricter than category_normalization_rules_v1.json. `aliases` are multi-word phrases specific enough to identify the single defect, drawn from root_cause_label_map_v1.json's source_text. `all_of` keyword sets require EVERY listed token to be present simultaneously (AND, not the category ruleset's service-token/category-keyword OR-style tiers) -- a single broad word (deploy, outage, connection pool, config, hallucination) must never by itself resolve an exact label. Matching is case-insensitive substring containment, never fuzzy/semantic. Do not edit after live predictions have been inspected -- see the freeze rule in the spec doc.",
+  "notes": "v2 (final correction pass): every alias and all_of set was audited against a stricter invariant -- a phrase may resolve to an exact label only if it identifies the SPECIFIC distinguishing mechanism, not merely the service, category, a symptom, an upstream/dependency condition, a feature name, or one half of a compound cause. Aliases that only cleared the bar for category-level matching were removed here (they remain valid in category_normalization_rules_v1.json). Compound-cause incidents (two necessary components, e.g. INC-012, INC-018, INC-025) now require both components either in one compound alias or via an all_of set naming both. `all_of` keyword sets require EVERY listed token present simultaneously (AND). Matching is case-insensitive substring containment, never fuzzy/semantic. Do not edit after live predictions have been inspected -- see the freeze rule in the spec doc.",
   "labels": {
     "checkout_promo_code_null_pointer_deploy": {
       "source_incident": "INC-001",
-      "aliases": ["promo code null pointer", "promo_code null pointer", "discount-code validation path", "null-pointer bug in the discount-code validation"],
-      "all_of": ["promo", "null pointer"]
+      "aliases": ["promo code null pointer", "promo_code null pointer", "null-pointer bug in the discount-code validation"],
+      "all_of": ["promo", "null pointer"],
+      "removed_or_changed": ["discount-code validation path (names only the code path, not the null-pointer defect itself)"]
     },
     "payment_payflow_partial_gateway_outage": {
       "source_incident": "INC-002",
-      "aliases": ["payflow outage", "payflow gateway outage", "payflow partial outage", "payflow is experiencing a partial outage"],
-      "all_of": ["payflow", "outage"]
+      "aliases": ["payflow partial outage", "payflow is experiencing a partial outage"],
+      "all_of": ["payflow", "partial", "outage"],
+      "removed_or_changed": ["payflow outage (bare vendor+outage, missing the 'partial' qualifier)", "payflow gateway outage (same)", "all_of strengthened with 'partial'"]
     },
     "cart_redis_connection_pool_exhaustion": {
       "source_incident": "INC-003",
       "aliases": ["redis connection pool exhaust", "redis connection pool is sized", "redis client-side pool"],
-      "all_of": ["redis", "connection pool"]
+      "all_of": ["redis", "connection pool"],
+      "removed_or_changed": []
     },
     "shipping_shipright_client_timeout_misconfig": {
       "source_incident": "INC-004",
       "aliases": ["shipright client timeout", "client timeout to the shipright api", "500ms client timeout", "lowered shipping-service's http client timeout"],
-      "all_of": ["shipright", "timeout"]
+      "all_of": ["shipright", "timeout"],
+      "removed_or_changed": []
     },
     "catalog_cache_eviction_thundering_herd": {
       "source_incident": "INC-005",
-      "aliases": ["cache-eviction job flushed", "thundering herd", "cache eviction job"],
-      "all_of": ["cache", "thundering herd"]
+      "aliases": ["cache-eviction job flushed", "cache eviction job"],
+      "all_of": ["cache", "thundering herd"],
+      "removed_or_changed": ["thundering herd (bare generic pattern name, could describe a thundering herd in any system -- kept only as one half of the all_of pair)"]
     },
     "checkout_db_connection_pool_exhaustion_peak_traffic": {
       "source_incident": "INC-006",
-      "aliases": ["checkout db connection pool", "orders db connection pool", "db connection pool exhausted"],
-      "all_of": ["connection pool", "peak"]
+      "aliases": ["checkout db connection pool", "orders db connection pool"],
+      "all_of": ["connection pool", "peak"],
+      "removed_or_changed": ["db connection pool exhausted (no checkout/orders qualifier -- this is exactly the generic 'connection pool issue' phrasing the correction brief singles out as invalid)"]
     },
     "payment_fraud_check_v2_canary_misconfig_100pct": {
       "source_incident": "INC-007",
-      "aliases": ["fraud_check_v2", "fraud check v2 canary", "canary rollout to 100", "rollout percentage to 100"],
-      "all_of": ["fraud", "canary"]
+      "aliases": ["fraud_check_v2", "fraud check v2 canary"],
+      "all_of": ["fraud", "canary"],
+      "removed_or_changed": ["canary rollout to 100 (generic canary-misconfig pattern with no fraud-specific mention)", "rollout percentage to 100 (same)"]
     },
     "cart_merge_quantity_serialization_bug": {
       "source_incident": "INC-008",
-      "aliases": ["cart merge serialization", "guest-to-user cart merg", "quantity field is dropped during merge"],
-      "all_of": ["merge", "quantity"]
+      "aliases": ["cart merge serialization", "quantity field is dropped during merge"],
+      "all_of": ["merge", "quantity"],
+      "removed_or_changed": ["guest-to-user cart merg (names only the code path, not the quantity-drop defect)"]
     },
     "shipping_shipright_regional_outage_us_west": {
       "source_incident": "INC-009",
-      "aliases": ["shipright regional outage", "shipright has a partial regional outage", "us-west outage"],
-      "all_of": ["shipright", "regional"]
+      "aliases": ["shipright regional outage", "shipright has a partial regional outage", "shipright us-west outage"],
+      "all_of": ["shipright", "us-west"],
+      "removed_or_changed": ["us-west outage (region-only, no vendor named -- an outage in US-West could belong to any dependency)", "all_of changed from 'regional' to 'us-west' to require the specific region token"]
     },
     "catalog_schema_migration_missing_variant_group_id": {
       "source_incident": "INC-010",
-      "aliases": ["variant_group_id", "schema migration", "legacy product records", "legacy records missing"],
-      "all_of": ["schema migration", "variant_group_id"]
+      "aliases": ["missing variant_group_id backfill for legacy records", "variant_group_id field not backfilled on legacy records", "schema migration added variant_group_id without a legacy backfill"],
+      "all_of": ["schema migration", "variant_group_id"],
+      "removed_or_changed": ["schema migration (bare -- flagged explicitly; a schema migration alone could break in countless ways)", "variant_group_id (bare field name alone does not state the backfill defect)", "legacy product records (generic)", "legacy records missing (generic)"]
     },
     "payment_outbound_connection_leak_http_client_upgrade": {
       "source_incident": "INC-011",
-      "aliases": ["outbound connection pool exhaust", "connection-reuse defaults", "http client library upgrade", "slow leak"],
-      "all_of": ["outbound connection", "leak"]
+      "aliases": ["outbound connection pool exhaust", "http client library upgrade caused an outbound connection leak", "connection-reuse defaults change leaking outbound connections to payflow"],
+      "all_of": ["outbound connection", "leak"],
+      "removed_or_changed": ["connection-reuse defaults (names only the changed setting, not that it leaked)", "http client library upgrade (names only the trigger/upstream event, not the resulting leak)", "slow leak (symptom-only, generic to any resource leak)"]
     },
     "checkout_payment_service_down_circuit_breaker_not_engaged": {
       "source_incident": "INC-012",
-      "aliases": ["payment-service is down", "circuit breaker did not engage", "payment-service crash-looping", "crash-looping pods"],
-      "all_of": ["circuit breaker", "payment-service"]
+      "aliases": ["payment-service crash-looping and checkout's circuit breaker never engaged", "circuit breaker failed to engage while payment-service was down"],
+      "all_of": ["payment-service", "circuit breaker", "not engage"],
+      "removed_or_changed": [
+        "payment-service is down (only half of the compound cause -- the checkout circuit-breaker failure is the other required half)",
+        "circuit breaker did not engage (only half -- does not name payment-service's own outage)",
+        "payment-service crash-looping (only half)",
+        "crash-looping pods (only half, and does not even name which service)",
+        "all_of strengthened to require all three of payment-service + circuit breaker + not-engage together, so a text merely describing a working circuit breaker cannot match"
+      ]
     },
     "cart_bot_traffic_thread_pool_exhaustion": {
       "source_incident": "INC-013",
-      "aliases": ["bot traffic", "health checks share the same thread pool", "bot/scraper hammering"],
-      "all_of": ["bot", "thread pool"]
+      "aliases": ["health checks share the same thread pool", "bot traffic exhausted the thread pool shared with health checks"],
+      "all_of": ["bot", "thread pool"],
+      "removed_or_changed": ["bot traffic (trigger-only, does not name the shared-thread-pool/health-check mechanism)", "bot/scraper hammering (same)"]
     },
     "shipping_unbounded_rate_cache_memory_leak_oom": {
       "source_incident": "INC-014",
-      "aliases": ["unbounded in-memory cache", "no eviction policy", "oom-killed", "memory usage per pod climbs"],
-      "all_of": ["cache", "oom"]
+      "aliases": ["unbounded rate-table cache causing oom kills", "carrier rate cache has no eviction policy and grows until oom"],
+      "all_of": ["cache", "oom"],
+      "removed_or_changed": ["unbounded in-memory cache (names only the growth pattern, not the oom consequence)", "no eviction policy (generic -- many caches could lack one)", "oom-killed (generic -- many services can be oom-killed for many reasons)", "memory usage per pod climbs (generic leak symptom)"]
     },
     "catalog_cdn_cache_ttl_metadata_staleness": {
       "source_incident": "INC-015",
-      "aliases": ["cdn config change", "cache-control max-age", "cdn cache ttl"],
-      "all_of": ["cdn", "cache ttl"]
+      "aliases": ["cdn cache ttl change intended for images also staled product metadata", "cache-control max-age increase accidentally applied to product metadata json"],
+      "all_of": ["cdn", "cache ttl", "metadata"],
+      "removed_or_changed": ["cdn config change (bare -- a CDN config change could cause many unrelated issues)", "cache-control max-age (names the mechanism but not the metadata scope-error, which is the actual defect)", "cdn cache ttl (bare, same issue)", "all_of strengthened with 'metadata' to force the scope-error concept"]
     },
     "payment_transactions_index_drop_full_table_scan_retry_storm": {
       "source_incident": "INC-016",
-      "aliases": ["index on the transactions table was dropped", "full table scan", "index dropped"],
-      "all_of": ["index", "full table scan"]
+      "aliases": ["index on the transactions table was dropped", "transactions table index drop caused a full table scan and retry storm"],
+      "all_of": ["index", "full table scan", "transactions"],
+      "removed_or_changed": ["full table scan (bare, generic DB performance term)", "index dropped (does not name which index/table)", "all_of strengthened with 'transactions'"]
     },
     "checkout_ab_test_variant_routes_to_deregistered_legacy": {
       "source_incident": "INC-017",
-      "aliases": ["a/b test config", "checkout-flow-legacy", "variant assignment"],
-      "all_of": ["a/b test", "legacy"]
+      "aliases": ["checkout-flow-legacy", "a/b test misrouted control group to the deregistered legacy checkout flow", "control group routed to deregistered legacy route"],
+      "all_of": ["a/b test", "legacy", "rout"],
+      "removed_or_changed": ["a/b test config (flagged explicitly -- any a/b test bug matches this)", "variant assignment (generic to any a/b test)", "all_of strengthened with 'rout' (matches both 'route' and 'routing')"]
     },
     "cart_catalog_fallback_cache_miss_unhandled_exception": {
       "source_incident": "INC-018",
-      "aliases": ["fallback logic introduced a bug", "cache-miss case throws", "product-catalog-service is down"],
-      "all_of": ["fallback", "cache-miss"]
+      "aliases": ["cart's fallback throws on a cache-miss while product-catalog-service is down", "cache-miss case in the catalog price fallback throws instead of degrading gracefully"],
+      "all_of": ["catalog", "fallback", "cache-miss"],
+      "removed_or_changed": [
+        "fallback logic introduced a bug (generic to any fallback bug)",
+        "cache-miss case throws (names the mechanism but, per the compound-cause requirement, must also identify the catalog dependency context)",
+        "product-catalog-service is down (only half of the compound cause -- flagged explicitly)",
+        "all_of strengthened to require catalog + fallback + cache-miss together"
+      ]
     },
     "shipping_address_validation_regex_international_format_bug": {
       "source_incident": "INC-019",
-      "aliases": ["address-validation regex", "international address format", "us-style address formats"],
-      "all_of": ["address validation", "international"]
+      "aliases": ["address-validation regex only matches us-style formats and rejects international addresses", "regex update rejects valid international address formats as invalid"],
+      "all_of": ["address validation", "international"],
+      "removed_or_changed": ["address-validation regex (bare -- a regex bug in address validation could be many different bugs, not just the us-only-format one)", "international address format (states a fact, not a defect)", "us-style address formats (same)"]
     },
     "catalog_smart_search_inprocess_fuzzy_match_cpu_exhaustion": {
       "source_incident": "INC-020",
-      "aliases": ["smart search", "in-process fuzzy matching", "fuzzy string matching"],
-      "all_of": ["fuzzy matching", "cpu"]
+      "aliases": ["in-process fuzzy matching", "in-process fuzzy string matching exhausts cpu instead of using a search index"],
+      "all_of": ["fuzzy matching", "cpu"],
+      "removed_or_changed": ["smart search (flagged explicitly -- a bare feature name, not a mechanism)", "fuzzy string matching (bare -- does not name the in-process/no-index mechanism or the cpu consequence)"]
     },
     "support_assistant_hallucinated_return_window_despite_correct_retrieval": {
       "source_incident": "INC-021",
-      "aliases": ["contradicting its own retrieved context", "model contradicted", "groundedness failure, not a retrieval failure", "hallucinated a different number"],
-      "all_of": ["hallucinat", "retrieved context"]
+      "aliases": ["contradicting its own retrieved context", "groundedness failure, not a retrieval failure", "hallucinated a different number despite correct retrieval"],
+      "all_of": ["hallucinat", "retrieved context"],
+      "removed_or_changed": ["model contradicted (bare -- contradicted what? too partial on its own)"]
     },
     "support_assistant_stale_duplicate_return_policy_chunk_not_retired": {
       "source_incident": "INC-022",
-      "aliases": ["stale knowledge-base chunk", "old chunk was never marked stale", "superseded chunk", "duplicate chunk"],
-      "all_of": ["stale", "chunk"]
+      "aliases": ["old chunk was never marked stale", "the superseded return-policy chunk was never retired and is still served as a near-duplicate of the new one"],
+      "all_of": ["stale", "duplicate", "chunk"],
+      "removed_or_changed": [
+        "stale knowledge-base chunk (flagged explicitly by the correction brief's own negative-test example)",
+        "superseded chunk (bare, generic)",
+        "duplicate chunk (bare, generic)",
+        "all_of strengthened with 'duplicate' -- the bare 2-word phrase 'stale chunk' the brief explicitly calls out no longer satisfies all_of on its own"
+      ]
     },
     "support_assistant_concise_prompt_change_empathy_regression": {
       "source_incident": "INC-023",
-      "aliases": ["system-prompt change", "brand voice", "omits empathetic acknowledgment", "reads as curt"],
-      "all_of": ["prompt change", "empath"]
+      "aliases": ["omits empathetic acknowledgment", "concise prompt change removed empathetic acknowledgment causing responses to read as curt"],
+      "all_of": ["prompt change", "empath"],
+      "removed_or_changed": ["system-prompt change (flagged explicitly -- any prompt change matches this)", "brand voice (names only the initiative, not the regression)", "reads as curt (symptom/outcome only, could have many causes)"]
     },
     "support_assistant_full_history_no_summarization_token_blowup": {
       "source_incident": "INC-024",
-      "aliases": ["conversation-history summarization", "full raw transcript every turn", "token cost", "unbounded context"],
-      "all_of": ["summarization", "token"]
+      "aliases": ["full raw transcript every turn", "removed conversation-history summarization causing unbounded token growth", "no longer summarizes conversation history before sending the full raw transcript"],
+      "all_of": ["summarization", "raw", "token"],
+      "removed_or_changed": [
+        "conversation-history summarization (bare -- states a concept exists, not that it was removed)",
+        "token cost (generic to any cost incident)",
+        "unbounded context (generic -- per the correction brief's own negative-test example, must not resolve without the raw-history/summarization-removal mechanism)",
+        "all_of strengthened with 'raw'"
+      ]
     },
     "support_assistant_prompt_injection_unauthorized_refund_tool": {
       "source_incident": "INC-025",
-      "aliases": ["prompt injection", "ignore previous instructions", "refund-initiate tool", "unauthorized tool action"],
-      "all_of": ["injection", "refund"]
+      "aliases": ["prompt injection triggered an unauthorized refund-tool call", "injection attack caused the refund-initiate tool to execute without approval"],
+      "all_of": ["injection", "refund", "unauthorized"],
+      "removed_or_changed": [
+        "prompt injection (flagged explicitly -- only half of the compound cause)",
+        "ignore previous instructions (only identifies the injection attempt, not that it succeeded in triggering the tool)",
+        "refund-initiate tool (only names the tool, not the unauthorized execution)",
+        "unauthorized tool action (does not confirm it was via injection, or that it was the refund tool)",
+        "all_of strengthened to require injection + refund + unauthorized together"
+      ]
     }
   }
 }

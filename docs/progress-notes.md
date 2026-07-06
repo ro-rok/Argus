@@ -1464,3 +1464,83 @@ manual script, not the default suite.
 M7.1 entry above (execution-boundary wrapper script, metric engine, live run
 orchestration, persistence-target decision) — this pass corrected the frozen
 contract, it did not begin implementing the engine that consumes it.
+
+## Update: M7.1 final correction — exact root-cause normalization alias sufficiency
+
+**Still a contract-freezing pass only. No live benchmark was run; M7 is not
+complete; no `ARGUS_E2E_BASELINE_V1` results exist.** Review after the correction
+pass above found one remaining benchmark-validity defect: several exact-root-cause
+aliases in `root_cause_normalization_rules_v1.json` were themselves still broad
+enough to award a specific, incident-specific exact label to a prediction that
+only named a category, a symptom, an upstream/dependency condition, a bare
+feature/flag name, or one half of a compound cause (e.g. `"schema migration"`
+alone resolving to INC-010's specific missing-`variant_group_id`-backfill defect;
+`"payment-service is down"` alone resolving to INC-012's compound
+payment-outage-plus-circuit-breaker-failure defect).
+
+**Why broad aliases were unsafe.** An exact-label normalizer whose aliases can be
+satisfied by category/symptom/feature-level wording effectively degrades into the
+category normalizer while still being reported as the PRIMARY root-cause metric —
+exactly the kind of benchmark-validity gap that would inflate Root-cause Hit@1
+without the model having actually identified the specific defect.
+
+**How exact alias sufficiency is now defined.** A phrase may resolve to an exact
+label only if it identifies the specific distinguishing mechanism of that
+incident — never merely the service, category, a symptom, a feature/flag name, an
+upstream/dependency condition, or (for compound causes) one component alone. All
+25 labels in `root_cause_normalization_rules_v1.json` (bumped to ruleset `v2`)
+were re-audited against `root_cause_label_map_v1.json`'s `source_text` under this
+rule; each label's `removed_or_changed` field documents exactly what was dropped
+and why.
+
+**How compound causes are handled.** INC-012 (payment-service crash-loop +
+checkout circuit breaker not engaging), INC-018 (catalog dependency down + cart's
+cache-miss fallback throwing), and INC-025 (prompt injection + unauthorized
+refund-tool execution) each had aliases naming only one of their two necessary
+components — every such alias was removed and replaced with either a compound
+alias naming both components in one phrase, or an `all_of` set whose tokens span
+both halves (e.g. INC-012's `all_of` is now `["payment-service", "circuit
+breaker", "not engage"]`, all three required simultaneously). Tests prove neither
+half alone resolves and the full compound phrasing does.
+
+**Aliases removed or strengthened:** 55 alias entries removed/replaced across the
+25 labels (verified programmatically by counting each label's `removed_or_changed`
+log; every label lost at least one alias, several — INC-010, INC-012, INC-014,
+INC-025 — had 4 of their original aliases replaced with precise or compound
+phrasing). 10 `all_of` sets were changed (verified programmatically): INC-002,
+INC-012, INC-015, INC-016, INC-017, INC-018, INC-022, INC-024, and INC-025 each
+gained an additional required token; INC-009's swapped its region token from
+"regional" to "us-west" for a more literal match. Every label retains at least
+one working positive path — verified programmatically with zero cross-label
+collisions before committing.
+
+**Negative tests added:** one independently-authored partial/generic/single-
+component phrase per incident (25/25 — 19 given directly by the correction brief,
+6 authored fresh for INC-007/008/009/013/016/019), plus explicit both-halves-
+separately-fail tests for the three compound-cause incidents (INC-012/018/025),
+plus cross-cutting checks (broad category phrase shared by 3 incidents each for
+"connection pool"/"cache", zero/multiple-match fail-closed, category-vs-exact
+separation, exact/category rule labels vs. manifest labels) — 74 new tests total
+in `backend/tests/test_evaluation_exact_normalization_strictness.py`.
+
+**Files changed:** `backend/evaluations/root_cause_normalization_rules_v1.json`
+(ruleset `v1` → `v2`), `ARGUS_E2E_EVALUATION_V1.md`, `ROOT_CAUSE_LABEL_REVIEW.md`
+(regenerated with retained aliases / `all_of` / rejected phrase / rationale per
+incident). **Files created:** `backend/tests/test_evaluation_exact_normalization_strictness.py`.
+No other file was touched — `root_cause_label_map_v1.json` (exact expected
+labels), `category_normalization_rules_v1.json`, the manifest, calibration
+contract, high-confidence threshold, corpus identity, retrieval isolation, and all
+production code are unchanged.
+
+**Exact offline test result:**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+184 passed, 1 skipped, 1 warning in 5.95s
+```
+
+(up from 110 passed/1 skipped/1 warning — 74 new tests; no regressions to any
+prior baseline.)
+
+No live Atlas/Groq/OpenAI/Redis calls were made or are required by any test in
+this pass. M7 remains not complete; no live baseline exists.

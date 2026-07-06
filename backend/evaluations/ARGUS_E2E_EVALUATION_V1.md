@@ -1,8 +1,8 @@
 # Argus E2E Evaluation — Frozen Contract v1 (`ARGUS_E2E_BASELINE_V1`)
 
-**Status: M7.1 (+ correction pass) — contract frozen, NOT executed. This document
-does not establish a live baseline. No live benchmark run has occurred under this
-contract.**
+**Status: M7.1 (+ correction pass, + final exact-normalization correction) —
+contract frozen, NOT executed. This document does not establish a live baseline.
+No live benchmark run has occurred under this contract.**
 
 Scope of these passes: inspect the repository, freeze the ground-truth manifest,
 the prediction-normalization contracts, the graph execution boundary, and the
@@ -118,7 +118,42 @@ compatibility only.
 - No LLM judge, ever. Pure Python string matching against frozen, human-reviewed
   config files.
 
-### Adversarial verification (see `test_evaluation_contract.py`)
+### Exact alias sufficiency (final correction pass)
+
+**Defect found in review after the correction pass above:** several exact aliases
+in `root_cause_normalization_rules_v1.json` were themselves still too broad to
+justify the exact label they resolved to — they identified only a broad failure
+category, one symptom, an upstream/dependency condition, one half of a compound
+cause, or a bare feature name (e.g. `"schema migration"` resolving to INC-010's
+specific missing-`variant_group_id`-backfill defect; `"payment-service is down"`
+alone resolving to INC-012's compound payment-outage-plus-circuit-breaker-failure
+defect; `"smart search"` alone resolving to INC-020's in-process-fuzzy-matching
+defect).
+
+**Invariant now enforced:** an exact label may resolve only when the prediction
+identifies the specific distinguishing mechanism of that incident — not merely
+the service, category, a symptom, a feature/flag name, a dependency/upstream
+condition, or one component of a compound cause.
+
+**Audit result (`root_cause_normalization_rules_v1.json`, ruleset `v2`):** all 25
+labels were re-reviewed against `root_cause_label_map_v1.json`'s `source_text`.
+Every alias/`all_of` set is classified in each label's `removed_or_changed` field
+as either retained (independently sufficient) or removed/strengthened (was
+partial/broad). Compound-cause incidents (INC-012, INC-018, INC-025 — each with
+two necessary, independently-insufficient components) now require both
+components, either via a compound alias naming both or an `all_of` set listing
+tokens from both halves; verified by tests proving neither half alone resolves,
+and the full compound phrasing does. `backend/evaluations/ROOT_CAUSE_LABEL_REVIEW.md`
+(v2) records, per incident: retained aliases, the `all_of` requirement, one
+rejected partial phrase, and why it is insufficient.
+
+The normalizer *architecture* is unchanged: case-insensitive substring matching,
+no fuzzy/semantic matching, full 25-label search space, multiple/zero matches →
+`unresolved`, no LLM judge. Only the rule *content* (which phrases qualify) was
+tightened.
+
+### Adversarial verification (see `test_evaluation_contract.py`,
+`test_evaluation_exact_normalization_strictness.py`)
 
 - `"checkout deployment regression"` / `"a bad checkout deployment"` /
   `"checkout database deployment bug"` do **not** resolve to INC-001's exact label
@@ -442,3 +477,17 @@ original M7.1 pass, without reopening any accepted M1–M6 behavior:
 No live prediction has been inspected under either version of this contract, so
 none of these corrections required a new evaluator version — `ARGUS_E2E_BASELINE_V1`
 remains reserved for the first real run.
+
+**M7.1 final correction pass** (this revision) fixed a sixth defect found in
+review of the correction pass above: several exact-normalization aliases were
+still broad enough to award a specific, incident-specific label for a prediction
+that only named a category, symptom, feature, dependency, or one half of a
+compound cause. All 25 exact labels' aliases/`all_of` sets were re-audited against
+`root_cause_label_map_v1.json`'s source text; insufficient phrases were removed or
+replaced with precise or compound requirements, `root_cause_normalization_rules_v1.json`
+was bumped to ruleset `v2`, and 74 new tests were added proving both retained
+positive coverage and rejected negative phrases across all 25 incidents. No
+exact/category expected labels, manifest mappings, calibration rules, the
+high-confidence threshold, corpus identity, retrieval isolation, or any production
+code changed in this pass. No live prediction has been inspected, so this again
+did not require a new evaluator version.
