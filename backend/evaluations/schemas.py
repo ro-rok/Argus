@@ -166,3 +166,10 @@ class EvaluationRunSummary(BaseModel):
 
     is_baseline: bool = False
     baseline_locked: bool = False
+
+    # Additive M7.2 field (offline evaluation engine): the full numerator/
+    # denominator/bin-level detail behind the summary rates above (e.g. Hit@1
+    # unresolved-prediction count, ECE bin table, overconfident-failures list,
+    # per-incident failure-taxonomy tags). Optional and additive -- every M7.1
+    # record/summary that predates this field remains valid with it left `None`.
+    metrics_detail: dict | None = None

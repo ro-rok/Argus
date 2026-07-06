@@ -1646,3 +1646,163 @@ tests; `test_evaluation_contract.py` swapped 3 alias/`all_of`-specific tests for
 No live Atlas/Groq/OpenAI/Redis calls were made or are required by any test in
 this pass. M7 remains not complete; no live baseline exists. M7.2 (metric
 engine) and M7.3 (live benchmark run) have not been started.
+
+## Update: M7.2 — offline evaluation engine, calibration metrics, artifact generation
+
+**Still not a live baseline. No Groq/OpenAI/Atlas/Redis/ARQ call was made or is
+required by the default suite. `ARGUS_E2E_BASELINE_V1` was not created; M7 is
+not marked complete.** This pass builds and thoroughly tests the deterministic
+metric engine that will eventually consume real investigation output, entirely
+against frozen fixtures, per the M7.2 thesis: prove the measuring instrument is
+correct before connecting it to real provider output.
+
+**New modules under `backend/evaluations/`** (all pure, no `app.*`
+dependency except `provenance.py`'s one read of `app.domain.metrics.MetricObservation`
+for a standalone completeness-rate function, and `artifacts.py`'s local `git
+rev-parse` call):
+
+- `scoring.py` — Phase 1. Thin wrapper turning a raw hypothesis + frozen
+  expected labels into `IncidentEvaluationRecord`-ready fields
+  (`predicted_*_label`, `*_normalization_provenance`, `*_normalization_candidates`,
+  an `*_ambiguous` diagnostic distinguishing a true zero-match from a
+  multi-match fail-closed, and `*_correct`) by calling the frozen M7.1
+  `normalize_root_cause_prediction()` / `normalize_category_prediction()`
+  exactly as-is. No new normalization behavior.
+- `metrics.py` — Phase 2 + 4. Root-cause Hit@1 (numerator/denominator/rate/
+  unresolved count), category Hit@1, retrieval Hit@2 (independent of root-cause
+  correctness, per-incident detail), service/category breakdown (category
+  confirmed real State-B metadata per M7.1, not fabricated), evidence
+  sufficiency rate, escalation rate, tool success rate (sums executed
+  tool-call outcomes across scored records), evidence-round stats
+  (average/median/maximum, `None` on empty input, never a fabricated 0),
+  and latency P50/P95 (linear-interpolation percentile, NumPy's `"linear"`
+  method, documented and applied identically to both percentiles; boundary
+  tests for empty/one/two/odd/even inputs).
+- `calibration_metrics.py` — Phase 3. Consumes exactly the `(p, y)` pairs the
+  frozen `calibration.calibration_target()` selects (no reinterpretation).
+  Brier score; 10-equal-width-bin ECE with explicit inclusive/exclusive bounds
+  per bin (`[0.0,0.1)` … `[0.9,1.0]`, boundary-tested at 0.0/0.1/0.9/1.0);
+  confidence bands (new, additive, evaluation-only low/medium/high scheme
+  anchored on the frozen `HIGH_CONFIDENCE_THRESHOLD=0.80` — does not modify
+  `thresholds.py`); selective accuracy at the five frozen cutoffs
+  (0.50/0.60/0.70/0.80/0.90); confidently-wrong reported as two distinct
+  numerator/denominator pairs (among all scored vs. among the high-confidence
+  subset only, never conflated); a deterministic overconfident-failures list
+  (confidence descending, incident ID ascending tie-break); and
+  `confidence_contract_violations()`, which surfaces *which* incidents had an
+  out-of-`[0,1]` confidence (never silently clamped — `calibration_target()`
+  already excludes them, this makes the exclusion reason explicit).
+- `provenance.py` — Phase 5, implemented at exactly the granularity the frozen
+  `IncidentEvaluationRecord` schema exposes. Evidence-reference validity is
+  `not_assessable` always (no stable claim→evidence identifier field exists on
+  the typed record) — documented, not inferred from prose.
+  Supported/contradicted consistency is checked only as non-negative-integer
+  validity, deliberately *not* imposing document-level mutual exclusivity
+  (claim-specific evidence can be simultaneously supported and contradicted).
+  Missing-evidence aggregation preserves the real `missing_evidence_count` per
+  incident but reports `missing_evidence_descriptions` as `not_available` (the
+  typed record has no descriptions field, only the count). Numeric-provenance
+  completeness has a pure, fully-tested `numeric_provenance_completeness_rate()`
+  function proven correct against real `app.domain.metrics.MetricObservation`
+  instances — but the aggregate wired into the run summary is always
+  `not_assessable`, because `MetricObservation` is only ever populated by
+  `verify_recovery_node`, outside the frozen M7 execution boundary (Section 5)
+  on every scored path; this is not a fabricated completeness number.
+- `failure_taxonomy.py` — Phase 6. Ten deterministic per-record boolean rules
+  (`retrieval_miss`, `prediction_unresolved`, `wrong_root_cause`,
+  `tool_execution_failure`, `insufficient_evidence`, `unsupported_hypothesis`
+  [`supported_evidence_count == 0`], `confidently_wrong`, `provider_failure`
+  [keyword match against `evaluation_errors`, a controlled error-code field,
+  never hypothesis prose], `evaluation_failure`, and
+  `expected_live_state_limitation` [proxy rule: hit the accepted 3-round
+  evidence cap from `route_after_confidence` while still insufficient — a
+  documented proxy, not a semantic guess]); multiple categories may apply per
+  incident. `wrong_tool_selection` / `correct_hypothesis_bad_action` are
+  restricted: always `not_assessed`, since M7.1 confirmed no objective
+  expected-tool/expected-action contract exists in the golden dataset.
+- `engine.py` — ties every module above into one frozen `EvaluationRunSummary`
+  (M7.1's typed model) plus a `metrics_detail` dict carrying the full
+  numerator/denominator/bin-level breakdown. `OFFLINE_FIXTURE_EVALUATOR_VERSION
+  = "ARGUS_E2E_OFFLINE_FIXTURE_V1"` — deliberately distinct from the reserved
+  `ARGUS_E2E_BASELINE_V1` sentinel, since this pass never runs a live
+  benchmark.
+- `artifacts.py` — Phase 7. `build_run_metadata()` (run ID, timestamp,
+  evaluator version, dataset/manifest version, corpus identifier, git commit
+  SHA via local `git rev-parse HEAD` with `not_available` fallback,
+  model/provider identifier, retrieval index names, confidence policy
+  identifier — never a secret). `write_evaluation_run()` writes exactly
+  `records.json` / `summary.json` / `report.md` under
+  `backend/evaluations/runs/<evaluation_run_id>/` via write-temp-validate-
+  atomic-replace (`os.replace`); a serialized-content secret scrubber blocks
+  writes containing `api_key`/`password`/`connection_string`/`mongodb://`/
+  `redis://`-shaped substrings (deliberately narrow — not bare `token` or
+  `uri`, which would false-positive on ordinary report prose like "token
+  usage" or "during the spike"). Every artifact test writes under pytest's
+  `tmp_path`, never into the real `backend/evaluations/runs/` directory.
+- `report.py` — Phase 8. Pure Markdown string renderer (no LLM, no charts):
+  benchmark identity, top-line metrics with exact denominators, calibration
+  table, confidence-band table, selective-accuracy table, service/category
+  breakdown, overconfident failures, failure-taxonomy counts, structural
+  provenance metrics, an explicit not-assessable/not-available table, and a
+  limitations section stating this is not a live baseline. Proven
+  byte-identical given identical input (timestamp aside).
+- `fixtures.py` — Phase 9. 15 synthetic `IncidentEvaluationRecord`s, IDs
+  prefixed `FIXTURE-*` (never `INC-*`, so they can never be confused with the
+  real golden dataset), module docstring explicitly labeling them as
+  synthetic evaluator test data that must never be reported as a measurement
+  of Argus's real quality. Covers every required scenario: correct/incorrect
+  high-confidence, correct low-confidence, unresolved normalization,
+  retrieval miss, tool failure, provider failure (fatal, excluded from
+  denominators), insufficient evidence, escalation, an
+  invalid-evidence-reference and an incomplete-numeric-provenance scenario
+  slot (both structurally `not_assessable`, included to prove the aggregate
+  says so rather than fabricating a verdict), confidence exactly on the ECE
+  bin boundaries 0.0/0.1/0.9/1.0, and spans all six real services and nine
+  real `root_cause_category` values. Hypothesis-driven fixtures compute their
+  correctness fields via `scoring.score_hypothesis()` against the real,
+  frozen rules — never hand-set independently of what the normalizer would
+  actually produce.
+
+**Schema change (additive only):** `EvaluationRunSummary` (M7.1,
+`evaluations/schemas.py`) gained one new optional field,
+`metrics_detail: dict | None = None`, to carry the richer breakdown the M7.2
+brief requires without inventing dozens of narrow typed fields or touching any
+existing field. Every M7.1-era `EvaluationRunSummary` usage remains valid with
+it left `None`. No other frozen M7.1 file (`normalization.py`'s rules-consuming
+logic, `calibration.py`, `thresholds.py`, `manifest.py`, `corpus.py`,
+`live_retrieval.py`, or any `root_cause_*`/`category_*` rule/manifest file) was
+touched.
+
+**Tests added:** 9 new files under `backend/tests/` —
+`test_evaluation_scoring.py` (8), `test_evaluation_metrics.py` (23),
+`test_evaluation_calibration_metrics.py` (24), `test_evaluation_provenance.py`
+(12), `test_evaluation_failure_taxonomy.py` (15), `test_evaluation_engine.py`
+(10), `test_evaluation_artifacts.py` (10), `test_evaluation_report.py` (9),
+`test_evaluation_fixtures.py` (18) — 129 new tests total.
+
+**Exact offline test result:**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+434 passed, 1 skipped, 1 warning in 6.05s
+```
+
+(up from 305 passed/1 skipped/1 warning at the end of the M7.1 final
+correction pass — 129 new tests, no regressions.)
+
+**Metrics marked unavailable/not-assessable in every run this engine
+produces:** `evidence_reference_validity` (`not_assessable` — no stable
+claim→evidence identifier field on the typed record), `numeric_provenance_completeness`
+(`not_assessable` — `MetricObservation` only populated outside the M7
+execution boundary), `missing_evidence_descriptions` (`not_available` — typed
+record only carries a count), `wrong_tool_selection` and
+`correct_hypothesis_bad_action` (`not_assessed` — no objective contract in the
+golden dataset), provider/model metadata and token usage (`not_available` —
+unchanged from M7.1).
+
+No live Atlas/Groq/OpenAI/Redis/ARQ call was made or is required by any test in
+this pass. **No `ARGUS_E2E_BASELINE_V1` exists; M7 is not complete.** M7.3 (a
+genuine live 25-incident benchmark run producing real `IncidentEvaluationRecord`s
+from actual graph output, plus wiring the graph's real
+`app.domain.confidence.score_confidence()` output and real tool/evidence state
+into this engine) has not been started.
