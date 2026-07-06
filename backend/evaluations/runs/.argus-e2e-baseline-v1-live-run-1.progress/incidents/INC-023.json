@@ -1,0 +1,66 @@
+{
+  "category": "ai_prompt_regression",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "support_assistant_ai_prompt_regression"
+  ],
+  "category_normalization_provenance": "deterministic_keyword",
+  "confidence_components": {
+    "citation_coverage": 0.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "missing_evidence_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "no_action_reported",
+  "deterministic_confidence": 0.55,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "support_assistant_ai_prompt_regression",
+  "expected_root_cause_label": "support_assistant_concise_prompt_change_empathy_regression",
+  "failure_categories": [],
+  "incident_id": "INC-023",
+  "investigation_latency_ms": 29682.940599974245,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "support_assistant_ai_prompt_regression",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "Recent changes to the support-assistant-service prompts may have caused a qualitative regression, leading to a drop in CSAT scores, despite no corresponding technical alerts or changes in traffic volume or user behavior.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-47600c00083fc2a4",
+    "chunk-c60609a3d4c519cd",
+    "chunk-2b942d91e912508d"
+  ],
+  "retrieved_sections": [
+    "support-assistant-service: Prompt-Change Quality Regressions",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "support-assistant-service: Unbounded Context Growth & Token Budget Risk"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "support-assistant-service",
+  "supported_evidence_count": 3,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 4,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

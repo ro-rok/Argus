@@ -1,0 +1,67 @@
+{
+  "category": "resource_exhaustion",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "checkout_deploy_regression",
+    "checkout_resource_exhaustion"
+  ],
+  "category_normalization_provenance": "unresolved",
+  "confidence_components": {
+    "citation_coverage": 0.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "missing_evidence_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.55,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "checkout_resource_exhaustion",
+  "expected_root_cause_label": "checkout_db_connection_pool_exhaustion_peak_traffic",
+  "failure_categories": [],
+  "incident_id": "INC-006",
+  "investigation_latency_ms": 40208.51510000648,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "unresolved",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The root cause of the issue is likely due to the DB connection pool exhaustion in the checkout-service, which is caused by the lack of autoscaling policy configured on this deployment. The service's order database connection pool is sized for average traffic, and during high-traffic periods, the pool becomes exhausted, leading to 'connection pool exhausted' errors.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-f9a6308bcaa26810",
+    "chunk-59e63d5d57a5b5ee",
+    "chunk-c60609a3d4c519cd"
+  ],
+  "retrieved_sections": [
+    "checkout-service: DB Connection Pool Exhaustion",
+    "checkout-service: Payment Dependency Timeout Handling",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "checkout-service",
+  "supported_evidence_count": 2,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 6,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

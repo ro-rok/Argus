@@ -1,0 +1,784 @@
+{
+  "metadata": {
+    "confidence_policy_identifier": "deterministic_confidence_v1",
+    "corpus_identifier": "static-chunks-v1-ba32e6b7294d925d",
+    "dataset_version": "argus_golden_incidents_v1-bb1713d089e94c0e",
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "git_commit_sha": "7431db9dd18cfe3d682c20bfba8010fbd41e0061",
+    "manifest_version": "v1",
+    "model_provider_identifier": "groq:llama-3.3-70b-versatile|openai/gpt-oss-120b;embeddings:text-embedding-3-small",
+    "retrieval_index_names": {
+      "text_index": "knowledge_text_index",
+      "vector_index": "knowledge_vector_index_v2"
+    },
+    "timestamp": "2026-07-06T12:48:50.601957+00:00"
+  },
+  "summary": {
+    "average_evidence_rounds": 1.125,
+    "baseline_locked": true,
+    "brier_score": 0.2662962962962963,
+    "category_breakdown": {
+      "ai_cost_latency": {
+        "accuracy": 0.0,
+        "correct_count": 0,
+        "incident_count": 1
+      },
+      "ai_hallucination": {
+        "accuracy": 0.0,
+        "correct_count": 0,
+        "incident_count": 1
+      },
+      "ai_prompt_injection": {
+        "accuracy": 1.0,
+        "correct_count": 1,
+        "incident_count": 1
+      },
+      "ai_prompt_regression": {
+        "accuracy": 0.0,
+        "correct_count": 0,
+        "incident_count": 1
+      },
+      "ai_retrieval_degradation": {
+        "accuracy": 1.0,
+        "correct_count": 1,
+        "incident_count": 1
+      },
+      "cascading_failure": {
+        "accuracy": 0.3333333333333333,
+        "correct_count": 1,
+        "incident_count": 3
+      },
+      "config_drift": {
+        "accuracy": 0.25,
+        "correct_count": 1,
+        "incident_count": 4
+      },
+      "dependency_outage": {
+        "accuracy": 0.0,
+        "correct_count": 0,
+        "incident_count": 3
+      },
+      "deploy_regression": {
+        "accuracy": 0.25,
+        "correct_count": 1,
+        "incident_count": 4
+      },
+      "resource_exhaustion": {
+        "accuracy": 0.2,
+        "correct_count": 1,
+        "incident_count": 5
+      }
+    },
+    "category_hit_at_1": 0.5416666666666666,
+    "confidently_wrong_rate": 0.0,
+    "corpus_identifier": "static-chunks-v1-ba32e6b7294d925d",
+    "dataset_version": "argus_golden_incidents_v1-bb1713d089e94c0e",
+    "escalation_rate": 0.041666666666666664,
+    "evaluation_error_count": 1,
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_sufficiency_rate": 0.9583333333333334,
+    "expected_calibration_error": 0.2847222222222223,
+    "failure_category_counts": {
+      "confidently_wrong": 0,
+      "evaluation_failure": 1,
+      "expected_live_state_limitation": 1,
+      "insufficient_evidence": 1,
+      "prediction_unresolved": 16,
+      "provider_failure": 0,
+      "retrieval_miss": 2,
+      "tool_execution_failure": 0,
+      "unsupported_hypothesis": 1,
+      "wrong_root_cause": 18
+    },
+    "high_confidence_error_rate": null,
+    "high_confidence_threshold": 0.8,
+    "high_confidence_threshold_source": "evaluation_only_analysis_constant",
+    "incident_count": 25,
+    "is_baseline": true,
+    "maximum_evidence_rounds": 3,
+    "median_evidence_rounds": 1.0,
+    "metrics_detail": {
+      "brier_score": 0.2662962962962963,
+      "category_breakdown": {
+        "ai_cost_latency": {
+          "accuracy": 0.0,
+          "correct_count": 0,
+          "incident_count": 1
+        },
+        "ai_hallucination": {
+          "accuracy": 0.0,
+          "correct_count": 0,
+          "incident_count": 1
+        },
+        "ai_prompt_injection": {
+          "accuracy": 1.0,
+          "correct_count": 1,
+          "incident_count": 1
+        },
+        "ai_prompt_regression": {
+          "accuracy": 0.0,
+          "correct_count": 0,
+          "incident_count": 1
+        },
+        "ai_retrieval_degradation": {
+          "accuracy": 1.0,
+          "correct_count": 1,
+          "incident_count": 1
+        },
+        "cascading_failure": {
+          "accuracy": 0.3333333333333333,
+          "correct_count": 1,
+          "incident_count": 3
+        },
+        "config_drift": {
+          "accuracy": 0.25,
+          "correct_count": 1,
+          "incident_count": 4
+        },
+        "dependency_outage": {
+          "accuracy": 0.0,
+          "correct_count": 0,
+          "incident_count": 3
+        },
+        "deploy_regression": {
+          "accuracy": 0.25,
+          "correct_count": 1,
+          "incident_count": 4
+        },
+        "resource_exhaustion": {
+          "accuracy": 0.2,
+          "correct_count": 1,
+          "incident_count": 5
+        }
+      },
+      "category_hit_at_1": {
+        "denominator": 24,
+        "numerator": 13,
+        "rate": 0.5416666666666666
+      },
+      "confidence_bands": [
+        {
+          "accuracy": 0.0,
+          "confidence_gap": 0.18333333333333335,
+          "count": 1,
+          "lower_bound": 0.0,
+          "lower_inclusive": true,
+          "mean_confidence": 0.18333333333333335,
+          "name": "low",
+          "upper_bound": 0.5,
+          "upper_inclusive": false
+        },
+        {
+          "accuracy": 0.2608695652173913,
+          "confidence_gap": 0.28913043478260875,
+          "count": 23,
+          "lower_bound": 0.5,
+          "lower_inclusive": true,
+          "mean_confidence": 0.55,
+          "name": "medium",
+          "upper_bound": 0.8,
+          "upper_inclusive": false
+        },
+        {
+          "accuracy": null,
+          "confidence_gap": null,
+          "count": 0,
+          "lower_bound": 0.8,
+          "lower_inclusive": true,
+          "mean_confidence": null,
+          "name": "high",
+          "upper_bound": 1.0,
+          "upper_inclusive": true
+        }
+      ],
+      "confidence_contract_violations": [],
+      "confidently_wrong": {
+        "confidently_wrong_among_scored": {
+          "denominator": 24,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "threshold": 0.8,
+        "wrong_among_high_confidence": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        }
+      },
+      "escalation": {
+        "denominator": 24,
+        "numerator": 1,
+        "rate": 0.041666666666666664
+      },
+      "evidence_reference_validity_rule": "IncidentEvaluationRecord (frozen M7.1 schema) carries no stable claim-to-evidence-item identifier field -- supported_claims/contradicted_claims are free-text strings on the underlying IncidentState (see app.agent.investigation.schemas.EvidenceValidationResult), and the typed evaluation record only carries their counts. Per ARGUS_E2E_EVALUATION_V1.md Section 8, this is 'not_assessable' -- inferring a reference from prose would not be a deterministic structural check.",
+      "evidence_rounds": {
+        "average": 1.125,
+        "count": 24,
+        "maximum": 3,
+        "median": 1.0
+      },
+      "evidence_sufficiency": {
+        "denominator": 24,
+        "numerator": 23,
+        "rate": 0.9583333333333334
+      },
+      "expected_calibration_error": {
+        "bins": [
+          {
+            "calibration_gap": 0.18333333333333335,
+            "count": 1,
+            "empirical_accuracy": 0.0,
+            "lower_bound": 0.1,
+            "lower_inclusive": true,
+            "mean_confidence": 0.18333333333333335,
+            "upper_bound": 0.2,
+            "upper_inclusive": false,
+            "weighted_contribution": 0.0076388888888888895
+          },
+          {
+            "calibration_gap": 0.28913043478260875,
+            "count": 23,
+            "empirical_accuracy": 0.2608695652173913,
+            "lower_bound": 0.5,
+            "lower_inclusive": true,
+            "mean_confidence": 0.55,
+            "upper_bound": 0.6,
+            "upper_inclusive": false,
+            "weighted_contribution": 0.2770833333333334
+          }
+        ],
+        "ece": 0.2847222222222223
+      },
+      "failure_taxonomy": {
+        "by_incident": {
+          "INC-001": [
+            "prediction_unresolved",
+            "retrieval_miss",
+            "wrong_root_cause"
+          ],
+          "INC-002": [
+            "evaluation_failure"
+          ],
+          "INC-003": [],
+          "INC-004": [],
+          "INC-005": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-006": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-007": [
+            "expected_live_state_limitation",
+            "insufficient_evidence",
+            "prediction_unresolved",
+            "unsupported_hypothesis",
+            "wrong_root_cause"
+          ],
+          "INC-008": [],
+          "INC-009": [
+            "wrong_root_cause"
+          ],
+          "INC-010": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-011": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-012": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-013": [],
+          "INC-014": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-015": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-016": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-017": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-018": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-019": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-020": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-021": [
+            "retrieval_miss",
+            "wrong_root_cause"
+          ],
+          "INC-022": [],
+          "INC-023": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-024": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "INC-025": []
+        },
+        "counts": {
+          "confidently_wrong": 0,
+          "evaluation_failure": 1,
+          "expected_live_state_limitation": 1,
+          "insufficient_evidence": 1,
+          "prediction_unresolved": 16,
+          "provider_failure": 0,
+          "retrieval_miss": 2,
+          "tool_execution_failure": 0,
+          "unsupported_hypothesis": 1,
+          "wrong_root_cause": 18
+        },
+        "restricted": {
+          "correct_hypothesis_bad_action": "not_assessed",
+          "wrong_tool_selection": "not_assessed"
+        }
+      },
+      "latency": {
+        "count": 24,
+        "p50_ms": 31698.577300005127,
+        "p95_ms": 62878.88890001626,
+        "policy": "linear_interpolation_nearest_neighbors"
+      },
+      "missing_evidence_summary": {
+        "incidents_with_missing_evidence": [
+          "INC-007"
+        ],
+        "missing_evidence_descriptions": "not_available",
+        "total_missing_evidence_count": 2
+      },
+      "overconfident_failures": [
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "checkout_promo_code_null_pointer_deploy",
+          "failure_categories": [
+            "prediction_unresolved",
+            "retrieval_miss",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-001",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": false,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "catalog_cache_eviction_thundering_herd",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-005",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "checkout_db_connection_pool_exhaustion_peak_traffic",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-006",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "shipping_shipright_regional_outage_us_west",
+          "failure_categories": [
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-009",
+          "predicted_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "deterministic_keyword",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "catalog_schema_migration_missing_variant_group_id",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-010",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "payment_outbound_connection_leak_http_client_upgrade",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-011",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "checkout_payment_service_down_circuit_breaker_not_engaged",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-012",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "shipping_unbounded_rate_cache_memory_leak_oom",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-014",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "catalog_cdn_cache_ttl_metadata_staleness",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-015",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "payment_transactions_index_drop_full_table_scan_retry_storm",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-016",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "checkout_ab_test_variant_routes_to_deregistered_legacy",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-017",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "cart_catalog_fallback_cache_miss_unhandled_exception",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-018",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "shipping_address_validation_regex_international_format_bug",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-019",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "catalog_smart_search_inprocess_fuzzy_match_cpu_exhaustion",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-020",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "support_assistant_hallucinated_return_window_despite_correct_retrieval",
+          "failure_categories": [
+            "retrieval_miss",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-021",
+          "predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+          "retrieval_hit_at_2": false,
+          "root_cause_normalization_provenance": "deterministic_keyword",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "support_assistant_concise_prompt_change_empathy_regression",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-023",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.55,
+          "evidence_sufficient": true,
+          "expected_root_cause_label": "support_assistant_full_history_no_summarization_token_blowup",
+          "failure_categories": [
+            "prediction_unresolved",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-024",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        },
+        {
+          "deterministic_confidence": 0.18333333333333335,
+          "evidence_sufficient": false,
+          "expected_root_cause_label": "payment_fraud_check_v2_canary_misconfig_100pct",
+          "failure_categories": [
+            "expected_live_state_limitation",
+            "insufficient_evidence",
+            "prediction_unresolved",
+            "unsupported_hypothesis",
+            "wrong_root_cause"
+          ],
+          "incident_id": "INC-007",
+          "predicted_root_cause_label": "unresolved",
+          "retrieval_hit_at_2": true,
+          "root_cause_normalization_provenance": "unresolved",
+          "tool_failure_count": 0
+        }
+      ],
+      "retrieval_hit_at_2": {
+        "denominator": 24,
+        "numerator": 22,
+        "per_incident": {
+          "INC-001": false,
+          "INC-003": true,
+          "INC-004": true,
+          "INC-005": true,
+          "INC-006": true,
+          "INC-007": true,
+          "INC-008": true,
+          "INC-009": true,
+          "INC-010": true,
+          "INC-011": true,
+          "INC-012": true,
+          "INC-013": true,
+          "INC-014": true,
+          "INC-015": true,
+          "INC-016": true,
+          "INC-017": true,
+          "INC-018": true,
+          "INC-019": true,
+          "INC-020": true,
+          "INC-021": false,
+          "INC-022": true,
+          "INC-023": true,
+          "INC-024": true,
+          "INC-025": true
+        },
+        "rate": 0.9166666666666666
+      },
+      "root_cause_hit_at_1": {
+        "denominator": 24,
+        "numerator": 6,
+        "rate": 0.25,
+        "unresolved_count": 16
+      },
+      "selective_accuracy": [
+        {
+          "correct_count": 6,
+          "coverage": 0.9583333333333334,
+          "cutoff": 0.5,
+          "selected_accuracy": 0.2608695652173913,
+          "selected_count": 23
+        },
+        {
+          "correct_count": 0,
+          "coverage": 0.0,
+          "cutoff": 0.6,
+          "selected_accuracy": null,
+          "selected_count": 0
+        },
+        {
+          "correct_count": 0,
+          "coverage": 0.0,
+          "cutoff": 0.7,
+          "selected_accuracy": null,
+          "selected_count": 0
+        },
+        {
+          "correct_count": 0,
+          "coverage": 0.0,
+          "cutoff": 0.8,
+          "selected_accuracy": null,
+          "selected_count": 0
+        },
+        {
+          "correct_count": 0,
+          "coverage": 0.0,
+          "cutoff": 0.9,
+          "selected_accuracy": null,
+          "selected_count": 0
+        }
+      ],
+      "service_breakdown": {
+        "cart-service": {
+          "accuracy": 0.75,
+          "correct_count": 3,
+          "incident_count": 4
+        },
+        "checkout-service": {
+          "accuracy": 0.0,
+          "correct_count": 0,
+          "incident_count": 4
+        },
+        "payment-service": {
+          "accuracy": 0.0,
+          "correct_count": 0,
+          "incident_count": 3
+        },
+        "product-catalog-service": {
+          "accuracy": 0.0,
+          "correct_count": 0,
+          "incident_count": 4
+        },
+        "shipping-service": {
+          "accuracy": 0.25,
+          "correct_count": 1,
+          "incident_count": 4
+        },
+        "support-assistant-service": {
+          "accuracy": 0.4,
+          "correct_count": 2,
+          "incident_count": 5
+        }
+      },
+      "supported_contradicted_violations": [],
+      "tool_success": {
+        "denominator": 105,
+        "failure_count": 0,
+        "rate": 1.0,
+        "successful_count": 105
+      }
+    },
+    "numeric_provenance_completeness": "not_assessable",
+    "p50_latency_ms": 31698.577300005127,
+    "p95_latency_ms": 62878.88890001626,
+    "retrieval_hit_at_2": 0.9166666666666666,
+    "root_cause_hit_at_1": 0.25,
+    "scored_incident_count": 24,
+    "service_breakdown": {
+      "cart-service": {
+        "accuracy": 0.75,
+        "correct_count": 3,
+        "incident_count": 4
+      },
+      "checkout-service": {
+        "accuracy": 0.0,
+        "correct_count": 0,
+        "incident_count": 4
+      },
+      "payment-service": {
+        "accuracy": 0.0,
+        "correct_count": 0,
+        "incident_count": 3
+      },
+      "product-catalog-service": {
+        "accuracy": 0.0,
+        "correct_count": 0,
+        "incident_count": 4
+      },
+      "shipping-service": {
+        "accuracy": 0.25,
+        "correct_count": 1,
+        "incident_count": 4
+      },
+      "support-assistant-service": {
+        "accuracy": 0.4,
+        "correct_count": 2,
+        "incident_count": 5
+      }
+    },
+    "timestamp": "2026-07-06T12:48:50.601957+00:00",
+    "tool_success_rate": 1.0
+  }
+}

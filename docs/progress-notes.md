@@ -2095,3 +2095,226 @@ grew 38→52; `test_evaluation_contract.py` stayed at 33 tests, one body updated
 No live Atlas/Groq/OpenAI/Redis/ARQ call was made or is required by any test in
 this pass. **No `ARGUS_E2E_BASELINE_V1` exists; M7 is not complete.** M7.3 has
 not been started.
+
+## Update: M7.3 — live 25-incident benchmark executed, `ARGUS_E2E_BASELINE_V1` frozen
+
+**Ground-truth state: C** (PRIMARY exact root-cause label, human-reviewed map) /
+**B** (SECONDARY category label, deterministic derivation) — unchanged from
+M7.1. Evaluator version `ARGUS_E2E_BASELINE_V1`, manifest version `v1`
+(`dataset_version=argus_golden_incidents_v1-bb1713d089e94c0e`), git commit
+`7431db9dd18cfe3d682c20bfba8010fbd41e0061` (the M7.2 final correction pass
+commit — no production or evaluator code changed between that commit and this
+live run; only the new M7.3 runner files were added).
+
+**New files (M7.3 implementation), no `backend/app/` file touched:**
+`backend/evaluations/live_runner.py` (execution-boundary + retrieval-isolation
+runner, atomic per-incident resumable persistence) and
+`backend/scripts/run_live_benchmark.py` (CLI orchestrator: run → check
+completeness → compute M7.2 metrics → freeze via
+`evaluations.artifacts.finalize_and_write_evaluation_run`). Not added to the
+default test suite; makes real Groq/OpenAI/Atlas calls.
+
+**Execution boundary (as designed in M7.1, now actually exercised):** drives
+the real, unmodified compiled `app.agent.investigation.graph.graph` through its
+public `.stream(state, config, stream_mode="updates")` generator. Stops
+consuming — plain Python `break`, no graph change — at whichever the incident
+hits first: the existing `interrupt()` in `human_approval_gate_node` (scored,
+never approved), `propose_action` yielding `action_required=False` (no-action
+path), or `define_recovery_criteria` yielding
+`recovery_criteria.baseline_capture_failed=True`. `execute_report`,
+`verify_recovery`, `draft_postmortem`, and `update_knowledge_base` never ran on
+any of the 25 incidents. Every incident got a brand-new, never-reused LangGraph
+`thread_id` (`eval-<run_id>-<incident_id>-<random>`) so no incident's
+checkpoint state could leak into another's and a retried incident always starts
+clean.
+
+**Contamination-isolation strategy:** live mode
+(`evaluations.live_retrieval.build_live_static_knowledge_repository`), i.e. the
+real Atlas `$vectorSearch` + `$search` + Python RRF fusion, with
+`retrievable_source_types=("runbook", "architecture")` — `trusted_postmortem`
+documents are structurally excluded from candidacy regardless of what already
+exists in the live `knowledge_chunks` collection. Verified, before the first
+incident ran, that the live collection's static (`runbook`/`architecture`)
+`doc_id` set was byte-for-byte identical to the frozen corpus's computed
+records (26/26 match, zero missing, zero extra, zero untrusted) — the runner
+raises and refuses to start otherwise. **Benchmark corpus identifier:**
+`static-chunks-v1-ba32e6b7294d925d` (7 source documents, 26 static chunks),
+confirmed unchanged after the run completed.
+
+**Exact offline test result (before and after the live run — unchanged):**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+572 passed, 1 skipped, 1 warning in ~7s
+```
+
+**Live benchmark result.** Ran 2026-07-06T12:35:34Z–12:48:50Z (~13m16s, 25
+incidents, manifest/incident-ID order). All 25 manifest incidents reached a
+terminal record: 24 scored, 1 explicit provider failure (INC-002:
+`graph_execution_error: RuntimeError: Invalid LLM request for tool_calling;
+credential rotation will not fix this request.` — a Groq 4xx-class error
+during a `gather_evidence` tool-calling call, correctly classified as
+non-retriable by the existing `GroqFailoverClient` and *not* retried across
+keys/models; notably, INC-002 in isolation during this pass's own pre-run smoke
+test succeeded cleanly with a real hypothesis, so this reads as a transient
+Groq-side hiccup rather than a deterministic defect in this incident's request
+shape — preserved as an honest failure record rather than silently retried
+into the frozen baseline).
+
+Primary/secondary accuracy:
+
+```
+Root-cause Hit@1 (PRIMARY):   6 / 24 = 25.00%   (unresolved_count = 16)
+Category Hit@1 (SECONDARY):  13 / 24 = 54.17%
+Retrieval Hit@2:             22 / 24 = 91.67%   (vs. accepted pre-M7 baseline 23/25 -- no regression)
+```
+
+Evidence/decision/tooling:
+
+```
+Evidence sufficiency rate:  23/24 = 95.83%
+Escalation rate:             1/24 =  4.17%
+Tool success rate:                 100.00% (0 tool failures across all 24 scored incidents)
+Evidence rounds: average=1.12  median=1.00  maximum=3
+```
+
+Latency (evaluator-measured wall-clock around the bounded `.stream()` call
+only -- excludes benchmark orchestration overhead):
+
+```
+P50 = 31,698.6 ms   P95 = 62,878.9 ms
+```
+
+Calibration (over 24 scored incidents with a valid confidence -- no contract
+violations, all confidences within [0,1]):
+
+```
+Brier score = 0.2663
+Expected Calibration Error (10 equal-width bins) = 0.2847
+Confidence bands: low [0,0.5)=1 (acc 0%), medium [0.5,0.8)=23 (acc 26.1%), high [0.8,1.0]=0
+Selective accuracy: @0.50 coverage=95.8% acc=26.1%; @0.60/0.70/0.80/0.90 coverage=0% (no record ever reached these)
+Confidently-wrong rate: 0/24 = 0.00%   High-confidence error rate: 0/0 = n/a
+```
+
+The most notable calibration finding: the deterministic confidence formula
+(`app.domain.confidence.score_confidence`) essentially never exceeded ~0.55 on
+this run -- every one of the 23 "sufficient evidence" incidents landed at
+exactly `confidence=0.55`, because `citation_coverage` (citations resolving
+back to a retrieved section or called tool name) was `0.0` in every one of
+them, capping the weighted sum well below 1.0 regardless of how correct the
+underlying hypothesis was. **This is a real, measured finding, not a
+production-code change under M7.3's freeze** -- `citation_coverage` depends on
+`HypothesisResult.supporting_evidence` values exactly matching a retrieved
+`section` string or a called tool name, and the model's free-text citations
+apparently rarely take that exact form. Net effect: the model is never
+confidently wrong (good), but it is also never confidently *right* --
+selective accuracy at every cutoff above 0.50 has zero coverage, so confidence
+provides no useful signal for triaging which hypotheses to trust more.
+
+Structural provenance: `evidence_reference_validity` and
+`numeric_provenance_completeness` both `not_assessable` (unchanged, frozen
+schema limitation, see M7.1/M7.2). Zero supported/contradicted-count
+consistency violations. Total missing-evidence count across all 25 records = 2
+(both on INC-007, the one incident that hit the 3-round evidence cap while
+still insufficient -- a real, expected "live-state limitation" case, not a
+defect).
+
+**Failure taxonomy (counts, may overlap per incident):**
+`wrong_root_cause`=18, `prediction_unresolved`=16, `retrieval_miss`=2,
+`insufficient_evidence`=1, `unsupported_hypothesis`=1,
+`expected_live_state_limitation`=1, `evaluation_failure`=1,
+`confidently_wrong`=0, `tool_execution_failure`=0.
+
+**Manual inspection of 5 of the 16 `unresolved` incidents (INC-005, INC-006,
+INC-010, INC-011, INC-016)** against their frozen `required_groups` found the
+same pattern in every one: the model's free-text hypothesis correctly named
+the real mechanism (cache eviction/thundering herd, DB connection-pool
+exhaustion under high traffic, a schema migration missing a backfill, an SDK
+upgrade leaking outbound connections, a dropped index causing a full-table
+scan) but failed to match on exactly one required phrase group, most often
+because of a synonym or paraphrase the frozen substring matcher cannot see as
+equivalent (e.g. "high-traffic periods" vs. the required `"peak"`; "missing or
+changed indexes" vs. the required `"full table scan"`; "transaction history"
+[singular] vs. the required `"transactions"` [plural]; "cache layer failure"
+vs. the required `"evict"`). Two of the resolved-but-wrong incidents (INC-009,
+INC-021) are genuinely different, already-anticipated cases: INC-009 retrieved
+the correct chunks but the model chose a plausible alternative (config-typo)
+interpretation over the actual regional-carrier-outage cause; INC-021 is the
+AI-native hallucination incident already flagged since Milestone 1 as an
+expected miss for anything short of a Groundedness Replay tool, and here
+retrieval itself surfaced an adjacent-but-wrong support-assistant doc in the
+top 2, which is exactly why the model's hypothesis landed on the neighboring
+"stale/duplicate chunk" mechanism instead.
+
+**Two documented, non-scoring defects found during required validation
+(neither blocks M7.3, neither affects any metric, neither touched -- fixing
+either now would make the frozen `report.py`/`artifacts.py` disagree with the
+already-committed, immutable `ARGUS_E2E_BASELINE_V1` artifact):**
+
+1. `evaluations/report.py::_limitations_section()` unconditionally renders "This
+   report reflects the offline M7.2 evaluation engine... It is **not** a live
+   Argus benchmark run and does **not** establish `ARGUS_E2E_BASELINE_V1`... No
+   Groq, OpenAI, MongoDB Atlas, Redis, or ARQ call was made..." -- true for
+   every M7.2 fixture run, **false** for this live baseline run. The committed
+   `report.md`'s data (every number, every identity field) is correct; only
+   this static boilerplate paragraph is stale. Recommended fix for a future
+   pass: make this section conditional on `summary.is_baseline`/`run_mode`.
+2. Regenerating `report.md` from the persisted `summary.json` produces one
+   cosmetic line-order difference: `RunMetadata.retrieval_index_names` is a
+   plain `dict`, rendered via Python's `str(dict)`; the artifact writer
+   persists it through `json.dumps(..., sort_keys=True)`, so a round-trip
+   through the JSON file changes the two keys' printed order
+   (`vector_index`/`text_index` vs. `text_index`/`vector_index`). This is not
+   a data or scoring defect -- `validate_staged_run_directory()`'s actual
+   identity cross-check (the 9 explicit identity lines) does not depend on
+   this field and passed cleanly. Recommended fix for a future pass: sort or
+   otherwise pin the dict's iteration order before rendering.
+
+**Validation performed after the run:**
+
+```
+pytest backend/tests -q                         -> 572 passed, 1 skipped (unchanged)
+records.json (25) / summary.json deserialize     -> OK, is_baseline=True, baseline_locked=True
+report.md regenerated from persisted JSON        -> matches except the one cosmetic dict-order line above
+corpus identity recomputed after the run         -> static-chunks-v1-ba32e6b7294d925d, unchanged
+knowledge_chunks collection                      -> 26 docs before and after; 0 trusted_postmortem docs
+production `incidents` collection                -> untouched by this benchmark (it never uses IncidentRepository)
+forbidden-secret-substring / raw secret-value scan of all 3 artifacts -> none found
+```
+
+Redis was genuinely exercised (the compiled graph's real, already-configured
+`RedisSaver` checkpointer) under an isolated `eval-argus-e2e-baseline-v1-live-run-1-*`
+key namespace (2,397 checkpoint keys confirmed after the run) -- never
+overlapping with, or readable by, any production `incident-*` approval-resume
+flow.
+
+**Artifact path:** `backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/`
+(immutable: `records.json`, `summary.json`, `report.md`). Per-incident
+resumable working state (not part of the frozen artifact) at
+`backend/evaluations/runs/.argus-e2e-baseline-v1-live-run-1.progress/`.
+
+**Recommended next engineering target (measured, not tuned): prediction-normalization
+robustness.** Root-cause Hit@1 (25%) is roughly half of Category Hit@1 (54%),
+and retrieval (91.7%) and tool execution (100% success, 95.8% evidence
+sufficiency) are both healthy -- the investigation pipeline is largely doing
+its job. The dominant, measured bottleneck is that the frozen exact-label
+normalizer's mandatory-concept-group substring matching is brittle against
+ordinary LLM paraphrasing (synonyms, singular/plural, reordering, one omitted
+noun among several correct ones), which is consistent with 16/24 predictions
+landing on `unresolved` despite several inspected cases correctly naming the
+real mechanism. The highest-expected-impact next step is giving the hypothesis
+generator a way to emit a structured causal signal (the frozen contract's own
+Tier 1 `structured_cause_id` path, "kept live... for forward compatibility
+only" per `ARGUS_E2E_EVALUATION_V1.md` -- never populated today) rather than
+relying solely on free-text substring matching, which would let scoring
+(and, later, production) work from a discrete signal instead of parsing prose.
+This is **not** implemented in M7.3 -- no normalization rule, alias, keyword,
+or precedence changed as part of this pass; the frozen manifest, rules,
+thresholds, and calibration contract are byte-identical to the M7.1/M7.2
+commit this run was executed against.
+
+M7 (M7.1 + M7.2 + M7.3) is now complete: the frozen contract exists, the
+offline metric engine is tested, and a real live baseline
+(`ARGUS_E2E_BASELINE_V1`) has been measured and frozen. No production graph,
+prompt, retrieval ranking, confidence formula, or golden-incident data was
+changed at any point in M7.

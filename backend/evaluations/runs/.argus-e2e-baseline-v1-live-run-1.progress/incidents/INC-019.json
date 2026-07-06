@@ -1,0 +1,66 @@
+{
+  "category": "deploy_regression",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "shipping_deploy_regression"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "citation_coverage": 0.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "missing_evidence_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.55,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "shipping_deploy_regression",
+  "expected_root_cause_label": "shipping_address_validation_regex_international_format_bug",
+  "failure_categories": [],
+  "incident_id": "INC-019",
+  "investigation_latency_ms": 31384.792700002436,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "shipping_deploy_regression",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The recent deploy of shipping-service version v1.7.2 introduced a regression in the address validation logic, causing it to reject valid international address formats, and the lack of fallback rate-estimation for when ShipRight API is degraded is not the primary cause of the issue.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-d99b8804a633bb0c",
+    "chunk-c60609a3d4c519cd",
+    "chunk-ecc5dd641181703b"
+  ],
+  "retrieved_sections": [
+    "shipping-service: Address Validation Regressions",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "shipping-service: Carrier API Timeout Handling"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "shipping-service",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

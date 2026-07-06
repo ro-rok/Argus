@@ -1,0 +1,68 @@
+{
+  "category": "resource_exhaustion",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "cart_resource_exhaustion"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "citation_coverage": 0.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "missing_evidence_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.55,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "cart_resource_exhaustion",
+  "expected_root_cause_label": "cart_redis_connection_pool_exhaustion",
+  "failure_categories": [],
+  "incident_id": "INC-003",
+  "investigation_latency_ms": 12808.995999977924,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "cart_resource_exhaustion",
+  "predicted_root_cause_label": "cart_redis_connection_pool_exhaustion",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "Redis Connection Pool Exhaustion",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-d71892242c763f79",
+    "chunk-87c5f9ba4fe87b07",
+    "chunk-c60609a3d4c519cd"
+  ],
+  "retrieved_sections": [
+    "cart-service: Redis Connection Pool Exhaustion",
+    "cart-service: Product-Catalog Dependency Fallback",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "cart_redis_connection_pool_exhaustion"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "cart-service",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 5,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

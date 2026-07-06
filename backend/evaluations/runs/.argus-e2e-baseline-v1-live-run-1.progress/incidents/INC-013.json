@@ -1,0 +1,68 @@
+{
+  "category": "cascading_failure",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "cart_cascading_failure"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "citation_coverage": 0.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "missing_evidence_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.55,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 2,
+  "evidence_sufficient": true,
+  "expected_category_label": "cart_cascading_failure",
+  "expected_root_cause_label": "cart_bot_traffic_thread_pool_exhaustion",
+  "failure_categories": [],
+  "incident_id": "INC-013",
+  "investigation_latency_ms": 82061.7505000555,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "cart_cascading_failure",
+  "predicted_root_cause_label": "cart_bot_traffic_thread_pool_exhaustion",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "Bot Traffic / Thread Pool Exhaustion",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-2bb2b3931bc0c78d",
+    "chunk-d71892242c763f79",
+    "chunk-87c5f9ba4fe87b07"
+  ],
+  "retrieved_sections": [
+    "cart-service: Bot Traffic / Thread Pool Exhaustion",
+    "cart-service: Redis Connection Pool Exhaustion",
+    "cart-service: Product-Catalog Dependency Fallback"
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "cart_bot_traffic_thread_pool_exhaustion"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "cart-service",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 8,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

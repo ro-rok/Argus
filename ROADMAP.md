@@ -87,12 +87,36 @@ with an explicit, persisted reason instead of guessing. **Result: COMPLETE** —
 `docs/progress-notes.md`'s M6 entry for the live Atlas Hit@2 result (23/25, no
 regression from the pre-M6 baseline) and the recovery-provenance regression proof.
 
-### M7 — Next.js frontend
-> **Prompt:** "Scaffold a Next.js frontend at `frontend/` per §16 of the design
-> doc: a Dashboard listing incidents, and an Incident Detail page that connects to
-> `/ws/incidents/{id}` and renders the investigation timeline live as nodes
-> complete, with approve/reject buttons that call `/incidents/{id}/approve` when
-> the graph is paused at the human-approval interrupt."
+### M7 — End-to-end evaluation and confidence calibration (COMPLETE)
+**Actual sequence note:** the original plan for M7 was the Next.js frontend (see
+the superseded prompt in source history, now deferred rather than deleted — it
+will slot in once frontend work resumes, without forcing a renumbering of the
+already-complete M8/M9/M10 chaos-testbed/demo/deploy milestones below). In
+practice, once M6 landed persistent Atlas retrieval and trust-gated memory, the
+highest-value next step was proving the system's actual measured quality with a
+frozen benchmark and a real live run, rather than building a UI on top of
+unmeasured behavior.
+
+M7.1 froze the benchmark contract (dual-label ground truth, strict deterministic
+root-cause normalization, contamination-isolated retrieval modes, calibration
+denominator rules, execution boundary) without touching any accepted M1–M6
+behavior. M7.2 built and thoroughly tested the offline metric engine (Hit@1,
+Hit@2, Brier score, ECE, confidence bands, selective accuracy, failure taxonomy,
+immutable atomic artifacts) against synthetic fixtures only — no live provider
+call. M7.3 built a narrow live-benchmark runner around the real, unmodified
+compiled LangGraph object and ran the full 25-incident frozen manifest against
+real Groq, real OpenAI embeddings, and real MongoDB Atlas retrieval, persisting
+one immutable record per incident as it completed (safely resumable) and
+freezing the result as `ARGUS_E2E_BASELINE_V1`.
+
+**Result: COMPLETE** — 25/25 manifest incidents reached a terminal record (24
+scored, 1 explicit Groq provider failure, honestly preserved rather than
+retried into the baseline); Root-cause Hit@1 = 6/24 (25%), Retrieval Hit@2 =
+22/24 (91.7%, no regression from the accepted 23/25 pre-M7 baseline), Category
+Hit@1 = 13/24 (54.2%). See `docs/progress-notes.md`'s M7.3 entry for the full
+metric breakdown, calibration results, and the measured recommendation for the
+next engineering target (prediction-normalization brittleness against natural
+LLM paraphrasing, not retrieval or tool execution, is the dominant bottleneck).
 
 ### M8 — Phase B: real chaos-engineering testbed
 This is the one that turns the project from "RAG over documents" into "real

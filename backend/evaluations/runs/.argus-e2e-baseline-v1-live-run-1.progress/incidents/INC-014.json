@@ -1,0 +1,66 @@
+{
+  "category": "resource_exhaustion",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "shipping_resource_exhaustion"
+  ],
+  "category_normalization_provenance": "deterministic_keyword",
+  "confidence_components": {
+    "citation_coverage": 0.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "missing_evidence_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "no_action_reported",
+  "deterministic_confidence": 0.55,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "shipping_resource_exhaustion",
+  "expected_root_cause_label": "shipping_unbounded_rate_cache_memory_leak_oom",
+  "failure_categories": [],
+  "incident_id": "INC-014",
+  "investigation_latency_ms": 11762.63009995455,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "shipping_resource_exhaustion",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "Memory Leak / Unbounded Cache Growth due to missing explicit eviction policy and size limit in the new in-memory caching added to shipping-service",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-4b1abc68994fbce3",
+    "chunk-ecc5dd641181703b",
+    "chunk-c60609a3d4c519cd"
+  ],
+  "retrieved_sections": [
+    "shipping-service: Memory Leak / Unbounded Cache Growth",
+    "shipping-service: Carrier API Timeout Handling",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "shipping-service",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

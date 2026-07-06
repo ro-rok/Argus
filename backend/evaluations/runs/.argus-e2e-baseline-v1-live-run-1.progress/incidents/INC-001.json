@@ -1,0 +1,66 @@
+{
+  "category": "deploy_regression",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "checkout_deploy_regression"
+  ],
+  "category_normalization_provenance": "deterministic_keyword",
+  "confidence_components": {
+    "citation_coverage": 0.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "missing_evidence_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.55,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "checkout_deploy_regression",
+  "expected_root_cause_label": "checkout_promo_code_null_pointer_deploy",
+  "failure_categories": [],
+  "incident_id": "INC-001",
+  "investigation_latency_ms": 20348.423100018408,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "checkout_deploy_regression",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The recent deployment of checkout-service (v2.14.0) introduced a bug in the PromoCodeResolver.lookup() function, which is causing a NullPointerException and resulting in 5xx errors. The lack of a fallback path in the refactored cache layer is exacerbating the issue.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": false,
+  "retrieved_chunk_ids": [
+    "chunk-59e63d5d57a5b5ee",
+    "chunk-c60609a3d4c519cd",
+    "chunk-f9a6308bcaa26810"
+  ],
+  "retrieved_sections": [
+    "checkout-service: Payment Dependency Timeout Handling",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "checkout-service: DB Connection Pool Exhaustion"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "checkout-service",
+  "supported_evidence_count": 2,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 5,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

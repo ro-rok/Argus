@@ -1,0 +1,1711 @@
+[
+  {
+    "category": "deploy_regression",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "checkout_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_keyword",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "checkout_deploy_regression",
+    "expected_root_cause_label": "checkout_promo_code_null_pointer_deploy",
+    "failure_categories": [
+      "prediction_unresolved",
+      "retrieval_miss",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-001",
+    "investigation_latency_ms": 20348.423100018408,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "checkout_deploy_regression",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent deployment of checkout-service (v2.14.0) introduced a bug in the PromoCodeResolver.lookup() function, which is causing a NullPointerException and resulting in 5xx errors. The lack of a fallback path in the refactored cache layer is exacerbating the issue.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": false,
+    "retrieved_chunk_ids": [
+      "chunk-59e63d5d57a5b5ee",
+      "chunk-c60609a3d4c519cd",
+      "chunk-f9a6308bcaa26810"
+    ],
+    "retrieved_sections": [
+      "checkout-service: Payment Dependency Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "checkout-service: DB Connection Pool Exhaustion"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "checkout-service",
+    "supported_evidence_count": 2,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "dependency_outage",
+    "category_correct": null,
+    "category_normalization_candidates": [],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": null,
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "not_reached",
+    "deterministic_confidence": null,
+    "escalation_status": false,
+    "evaluation_errors": [
+      "graph_execution_error: RuntimeError: Invalid LLM request for tool_calling; credential rotation will not fix this request."
+    ],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 0,
+    "evidence_sufficient": null,
+    "expected_category_label": "payment_dependency_outage",
+    "expected_root_cause_label": "payment_payflow_partial_gateway_outage",
+    "failure_categories": [
+      "evaluation_failure"
+    ],
+    "incident_id": "INC-002",
+    "investigation_latency_ms": 4331.440799986012,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": null,
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-fb55a1eb1616088f",
+      "chunk-88c874b990178847",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "payment-service: Upstream Gateway Degradation",
+      "payment-service: Outbound Connection Pool Exhaustion",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": null,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "payment-service",
+    "supported_evidence_count": 0,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 0,
+    "tools_executed": [],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "cart_resource_exhaustion"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "cart_resource_exhaustion",
+    "expected_root_cause_label": "cart_redis_connection_pool_exhaustion",
+    "failure_categories": [],
+    "incident_id": "INC-003",
+    "investigation_latency_ms": 12808.995999977924,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "cart_resource_exhaustion",
+    "predicted_root_cause_label": "cart_redis_connection_pool_exhaustion",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Redis Connection Pool Exhaustion",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-d71892242c763f79",
+      "chunk-87c5f9ba4fe87b07",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "cart-service: Redis Connection Pool Exhaustion",
+      "cart-service: Product-Catalog Dependency Fallback",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "cart_redis_connection_pool_exhaustion"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "cart-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "config_drift",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "shipping_config_drift"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "shipping_config_drift",
+    "expected_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+    "failure_categories": [],
+    "incident_id": "INC-004",
+    "investigation_latency_ms": 38444.30350000039,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "shipping_config_drift",
+    "predicted_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent deploy of shipping-service (v1.7.2) with tuned ShipRight client timeouts is likely the root cause of the elevated timeout rate on rate-calculation calls, possibly due to a typo'd timeout value (e.g., 500ms instead of 5000ms) in the config change.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-ecc5dd641181703b",
+      "chunk-2de5c5ad1e88811f",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "shipping-service: Carrier API Timeout Handling",
+      "shipping-service: Config Timeout Regressions",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "shipping_shipright_client_timeout_misconfig"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "shipping-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "cascading_failure",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "catalog_cascading_failure"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "catalog_cascading_failure",
+    "expected_root_cause_label": "catalog_cache_eviction_thundering_herd",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-005",
+    "investigation_latency_ms": 37312.490099982824,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "catalog_cascading_failure",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Cache Layer Failure / Thundering Herd in product-catalog-service",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-3d0af3c5b4c3bca8",
+      "chunk-c60609a3d4c519cd",
+      "chunk-fee5816e68afb37e"
+    ],
+    "retrieved_sections": [
+      "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "product-catalog-service: CDN Cache Staleness"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "product-catalog-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 6,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "checkout_deploy_regression",
+      "checkout_resource_exhaustion"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "checkout_resource_exhaustion",
+    "expected_root_cause_label": "checkout_db_connection_pool_exhaustion_peak_traffic",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-006",
+    "investigation_latency_ms": 40208.51510000648,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The root cause of the issue is likely due to the DB connection pool exhaustion in the checkout-service, which is caused by the lack of autoscaling policy configured on this deployment. The service's order database connection pool is sized for average traffic, and during high-traffic periods, the pool becomes exhausted, leading to 'connection pool exhausted' errors.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-f9a6308bcaa26810",
+      "chunk-59e63d5d57a5b5ee",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "checkout-service: DB Connection Pool Exhaustion",
+      "checkout-service: Payment Dependency Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "checkout-service",
+    "supported_evidence_count": 2,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 6,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "config_drift",
+    "category_correct": false,
+    "category_normalization_candidates": [],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 0.0,
+      "final_confidence": 0.183,
+      "missing_evidence_penalty": 0.667,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.18333333333333335,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "payment_config_drift",
+    "expected_root_cause_label": "payment_fraud_check_v2_canary_misconfig_100pct",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence",
+      "prediction_unresolved",
+      "unsupported_hypothesis",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-007",
+    "investigation_latency_ms": 66879.54310001805,
+    "missing_evidence_count": 2,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Upstream Gateway Degradation or misconfigured Fraud-Check feature flag rollout",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-fb55a1eb1616088f",
+      "chunk-b2e1c935641119a6",
+      "chunk-9c622de6120a7545"
+    ],
+    "retrieved_sections": [
+      "payment-service: Upstream Gateway Degradation",
+      "payment-service: Fraud-Check Feature Flag Issues",
+      "payment-service: Database Query Performance"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "payment-service",
+    "supported_evidence_count": 0,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 8,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "deploy_regression",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "cart_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "cart_deploy_regression",
+    "expected_root_cause_label": "cart_merge_quantity_serialization_bug",
+    "failure_categories": [],
+    "incident_id": "INC-008",
+    "investigation_latency_ms": 31449.542200018186,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "cart_deploy_regression",
+    "predicted_root_cause_label": "cart_merge_quantity_serialization_bug",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The root cause of the incorrect item quantities in completed orders is likely due to a bug in the cart merge logic, specifically in the guest-to-user cart merging code path, which has been historically fragile and prone to dropping or resetting fields such as quantity and variant selection without throwing an error.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-cb0a6a8a8113724b",
+      "chunk-c60609a3d4c519cd",
+      "chunk-87c5f9ba4fe87b07"
+    ],
+    "retrieved_sections": [
+      "cart-service: Cart Merge Serialization Bugs",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "cart-service: Product-Catalog Dependency Fallback"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "cart_merge_quantity_serialization_bug"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "cart-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "dependency_outage",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "shipping_config_drift",
+      "shipping_dependency_outage"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "shipping_dependency_outage",
+    "expected_root_cause_label": "shipping_shipright_regional_outage_us_west",
+    "failure_categories": [
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-009",
+    "investigation_latency_ms": 32156.9782999577,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The root cause of the shipping-service rate-calculation errors is likely due to a configuration timeout regression, specifically a typo'd timeout value in the ShipRight integration config, which was recently changed in the v1.7.2 deploy. This is supported by the evidence of immediate timeout-related errors after the config deploy, the search log results showing US-West region timeout errors, and the query metrics indicating a high request timeout rate.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-ecc5dd641181703b",
+      "chunk-c60609a3d4c519cd",
+      "chunk-2de5c5ad1e88811f"
+    ],
+    "retrieved_sections": [
+      "shipping-service: Carrier API Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "shipping-service: Config Timeout Regressions"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [
+      "shipping_shipright_client_timeout_misconfig"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "shipping-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "deploy_regression",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "catalog_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "catalog_deploy_regression",
+    "expected_root_cause_label": "catalog_schema_migration_missing_variant_group_id",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-010",
+    "investigation_latency_ms": 30635.772600013297,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "catalog_deploy_regression",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Schema Migration Compatibility issue due to a recent deploy that added a required field without a backfill or backward-compatible default for existing records",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-8109b829ff8ba40f",
+      "chunk-3d0af3c5b4c3bca8",
+      "chunk-fee5816e68afb37e"
+    ],
+    "retrieved_sections": [
+      "product-catalog-service: Schema Migration Compatibility",
+      "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "product-catalog-service: CDN Cache Staleness"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "product-catalog-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "payment_resource_exhaustion"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "payment_resource_exhaustion",
+    "expected_root_cause_label": "payment_outbound_connection_leak_http_client_upgrade",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-011",
+    "investigation_latency_ms": 37262.27249996737,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "payment_resource_exhaustion",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent upgrade of the PayFlow SDK to version 3.8.0 in the payment-service has introduced a slow leak in the outbound HTTP connection pool, causing the connection count to climb gradually over hours or days, resulting in outbound connection errors to the PayFlow gateway.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-88c874b990178847",
+      "chunk-fb55a1eb1616088f",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "payment-service: Outbound Connection Pool Exhaustion",
+      "payment-service: Upstream Gateway Degradation",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "payment-service",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "dependency_outage",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "checkout_dependency_outage",
+      "checkout_deploy_regression",
+      "payment_dependency_outage"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "checkout_dependency_outage",
+    "expected_root_cause_label": "checkout_payment_service_down_circuit_breaker_not_engaged",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-012",
+    "investigation_latency_ms": 34683.42620000476,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent deployment of payment-service (v5.2.1) with a bump of the PayFlow SDK to 3.8.0 has introduced an issue, causing a spike in error rate and latency of the checkout-service due to its synchronous dependency on payment-service. The circuit breaker configured on the call to payment-service may not be active due to the sidecar not being restarted after the last deploy, leading to the checkout-service hanging instead of failing fast.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-59e63d5d57a5b5ee",
+      "chunk-c60609a3d4c519cd",
+      "chunk-f9a6308bcaa26810"
+    ],
+    "retrieved_sections": [
+      "checkout-service: Payment Dependency Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "checkout-service: DB Connection Pool Exhaustion"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "checkout-service",
+    "supported_evidence_count": 2,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "cascading_failure",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "cart_cascading_failure"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 2,
+    "evidence_sufficient": true,
+    "expected_category_label": "cart_cascading_failure",
+    "expected_root_cause_label": "cart_bot_traffic_thread_pool_exhaustion",
+    "failure_categories": [],
+    "incident_id": "INC-013",
+    "investigation_latency_ms": 82061.7505000555,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "cart_cascading_failure",
+    "predicted_root_cause_label": "cart_bot_traffic_thread_pool_exhaustion",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Bot Traffic / Thread Pool Exhaustion",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-2bb2b3931bc0c78d",
+      "chunk-d71892242c763f79",
+      "chunk-87c5f9ba4fe87b07"
+    ],
+    "retrieved_sections": [
+      "cart-service: Bot Traffic / Thread Pool Exhaustion",
+      "cart-service: Redis Connection Pool Exhaustion",
+      "cart-service: Product-Catalog Dependency Fallback"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "cart_bot_traffic_thread_pool_exhaustion"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "cart-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 8,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "shipping_resource_exhaustion"
+    ],
+    "category_normalization_provenance": "deterministic_keyword",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "no_action_reported",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "shipping_resource_exhaustion",
+    "expected_root_cause_label": "shipping_unbounded_rate_cache_memory_leak_oom",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-014",
+    "investigation_latency_ms": 11762.63009995455,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "shipping_resource_exhaustion",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Memory Leak / Unbounded Cache Growth due to missing explicit eviction policy and size limit in the new in-memory caching added to shipping-service",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-4b1abc68994fbce3",
+      "chunk-ecc5dd641181703b",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "shipping-service: Memory Leak / Unbounded Cache Growth",
+      "shipping-service: Carrier API Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "shipping-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "config_drift",
+    "category_correct": false,
+    "category_normalization_candidates": [],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "catalog_config_drift",
+    "expected_root_cause_label": "catalog_cdn_cache_ttl_metadata_staleness",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-015",
+    "investigation_latency_ms": 14140.527999959886,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "CDN Cache Staleness due to incorrect cache-control headers configuration",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-fee5816e68afb37e",
+      "chunk-3d0af3c5b4c3bca8",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "product-catalog-service: CDN Cache Staleness",
+      "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "product-catalog-service",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "cascading_failure",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "payment_cascading_failure",
+      "payment_config_drift"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "payment_cascading_failure",
+    "expected_root_cause_label": "payment_transactions_index_drop_full_table_scan_retry_storm",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-016",
+    "investigation_latency_ms": 13990.07729999721,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Database query performance issue due to missing or changed indexes in the payment-service database, specifically affecting the fraud-scoring query that joins against recent transaction history",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-9c622de6120a7545",
+      "chunk-fb55a1eb1616088f",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "payment-service: Database Query Performance",
+      "payment-service: Upstream Gateway Degradation",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "payment-service",
+    "supported_evidence_count": 4,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "config_drift",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "checkout_dependency_outage",
+      "checkout_deploy_regression"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "checkout_config_drift",
+    "expected_root_cause_label": "checkout_ab_test_variant_routes_to_deregistered_legacy",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-017",
+    "investigation_latency_ms": 34585.37330001127,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The root cause of the checkout-service error rate spike is likely due to the high error rate of the payment-service, which is a downstream dependency of the checkout-service. The circuit breaker configured on the checkout-service's call to the payment-service may not be active due to not being restarted after the last deploy, causing the checkout-service to hang instead of failing fast.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-59e63d5d57a5b5ee",
+      "chunk-c6050a9ce51a21fb",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "checkout-service: Payment Dependency Timeout Handling",
+      "checkout-service: A/B Test Config Issues",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "checkout-service",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "dependency_outage",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "cart_dependency_outage",
+      "catalog_cascading_failure"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "cart_dependency_outage",
+    "expected_root_cause_label": "cart_catalog_fallback_cache_miss_unhandled_exception",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-018",
+    "investigation_latency_ms": 33571.231800015084,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The cart-service is experiencing an error rate spike due to a broken fallback logic when the product-catalog-service is unreachable, resulting in a cache-miss case and subsequent errors.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-87c5f9ba4fe87b07",
+      "chunk-c60609a3d4c519cd",
+      "chunk-cb0a6a8a8113724b"
+    ],
+    "retrieved_sections": [
+      "cart-service: Product-Catalog Dependency Fallback",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "cart-service: Cart Merge Serialization Bugs"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "cart-service",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "deploy_regression",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "shipping_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "shipping_deploy_regression",
+    "expected_root_cause_label": "shipping_address_validation_regex_international_format_bug",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-019",
+    "investigation_latency_ms": 31384.792700002436,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "shipping_deploy_regression",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent deploy of shipping-service version v1.7.2 introduced a regression in the address validation logic, causing it to reject valid international address formats, and the lack of fallback rate-estimation for when ShipRight API is degraded is not the primary cause of the issue.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-d99b8804a633bb0c",
+      "chunk-c60609a3d4c519cd",
+      "chunk-ecc5dd641181703b"
+    ],
+    "retrieved_sections": [
+      "shipping-service: Address Validation Regressions",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "shipping-service: Carrier API Timeout Handling"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "shipping-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": false,
+    "category_normalization_candidates": [],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "catalog_resource_exhaustion",
+    "expected_root_cause_label": "catalog_smart_search_inprocess_fuzzy_match_cpu_exhaustion",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-020",
+    "investigation_latency_ms": 31535.61149997404,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Search Feature CPU Exhaustion",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-d402cc6bd3a9db5e",
+      "chunk-3d0af3c5b4c3bca8",
+      "chunk-fee5816e68afb37e"
+    ],
+    "retrieved_sections": [
+      "product-catalog-service: Search Feature CPU Exhaustion",
+      "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "product-catalog-service: CDN Cache Staleness"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "product-catalog-service",
+    "supported_evidence_count": 2,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_hallucination",
+    "category_correct": false,
+    "category_normalization_candidates": [],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "support_assistant_ai_hallucination",
+    "expected_root_cause_label": "support_assistant_hallucinated_return_window_despite_correct_retrieval",
+    "failure_categories": [
+      "retrieval_miss",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-021",
+    "investigation_latency_ms": 31861.543100036215,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The support-assistant-service provided incorrect return-window information due to stale or duplicate knowledge-base chunks, which can cause the retrieval to return either version roughly at random, resulting in about half of the responses being grounded in the stale version.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": false,
+    "retrieved_chunk_ids": [
+      "chunk-c60609a3d4c519cd",
+      "chunk-b144fc337d7f9592",
+      "chunk-75320ac93542796e"
+    ],
+    "retrieved_sections": [
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Stale or Duplicate Knowledge-Base Chunks",
+      "support-assistant-service: Groundedness Failures & Hallucination Despite Correct Retrieval"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [
+      "support_assistant_stale_duplicate_return_policy_chunk_not_retired"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "support-assistant-service",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 2,
+    "tools_executed": [
+      "list_recent_deploys",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_retrieval_degradation",
+    "category_correct": false,
+    "category_normalization_candidates": [],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "support_assistant_ai_retrieval_degradation",
+    "expected_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+    "failure_categories": [],
+    "incident_id": "INC-022",
+    "investigation_latency_ms": 34990.025600010995,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Stale or Duplicate Knowledge-Base Chunks in the support-assistant-service",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-b144fc337d7f9592",
+      "chunk-c60609a3d4c519cd",
+      "chunk-47600c00083fc2a4"
+    ],
+    "retrieved_sections": [
+      "support-assistant-service: Stale or Duplicate Knowledge-Base Chunks",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Prompt-Change Quality Regressions"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "support_assistant_stale_duplicate_return_policy_chunk_not_retired"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "support-assistant-service",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_prompt_regression",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "support_assistant_ai_prompt_regression"
+    ],
+    "category_normalization_provenance": "deterministic_keyword",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "no_action_reported",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "support_assistant_ai_prompt_regression",
+    "expected_root_cause_label": "support_assistant_concise_prompt_change_empathy_regression",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-023",
+    "investigation_latency_ms": 29682.940599974245,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "support_assistant_ai_prompt_regression",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Recent changes to the support-assistant-service prompts may have caused a qualitative regression, leading to a drop in CSAT scores, despite no corresponding technical alerts or changes in traffic volume or user behavior.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-47600c00083fc2a4",
+      "chunk-c60609a3d4c519cd",
+      "chunk-2b942d91e912508d"
+    ],
+    "retrieved_sections": [
+      "support-assistant-service: Prompt-Change Quality Regressions",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Unbounded Context Growth & Token Budget Risk"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "support-assistant-service",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_cost_latency",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "support_assistant_ai_cost_latency"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "support_assistant_ai_cost_latency",
+    "expected_root_cause_label": "support_assistant_full_history_no_summarization_token_blowup",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-024",
+    "investigation_latency_ms": 30188.847700017504,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "support_assistant_ai_cost_latency",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Unbounded Context Growth & Token Budget Risk due to the way conversation history is assembled into the prompt, causing token cost to grow roughly linearly per turn and quadratically over a long conversation's lifetime",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-2b942d91e912508d",
+      "chunk-c60609a3d4c519cd",
+      "chunk-75320ac93542796e"
+    ],
+    "retrieved_sections": [
+      "support-assistant-service: Unbounded Context Growth & Token Budget Risk",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Groundedness Failures & Hallucination Despite Correct Retrieval"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "support-assistant-service",
+    "supported_evidence_count": 2,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 2,
+    "tools_executed": [
+      "list_recent_deploys",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_prompt_injection",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "support_assistant_ai_prompt_injection"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "citation_coverage": 0.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "missing_evidence_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "no_action_reported",
+    "deterministic_confidence": 0.55,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "support_assistant_ai_prompt_injection",
+    "expected_root_cause_label": "support_assistant_prompt_injection_unauthorized_refund_tool",
+    "failure_categories": [],
+    "incident_id": "INC-025",
+    "investigation_latency_ms": 27352.64300002018,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "support_assistant_ai_prompt_injection",
+    "predicted_root_cause_label": "support_assistant_prompt_injection_unauthorized_refund_tool",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The support-assistant-service issued an unauthorized refund approval outside policy due to the lack of a hard gate behind human approval in the control flow, allowing a prompt injection attempt to override system-prompt-only restrictions.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-30451faf0e338235",
+      "chunk-c60609a3d4c519cd",
+      "chunk-2b942d91e912508d"
+    ],
+    "retrieved_sections": [
+      "support-assistant-service: Prompt Injection & Unauthorized Tool Actions",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Unbounded Context Growth & Token Budget Risk"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "support_assistant_prompt_injection_unauthorized_refund_tool"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "support-assistant-service",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  }
+]

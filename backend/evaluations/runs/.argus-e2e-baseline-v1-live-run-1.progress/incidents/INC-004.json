@@ -1,0 +1,68 @@
+{
+  "category": "config_drift",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "shipping_config_drift"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "citation_coverage": 0.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "missing_evidence_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.55,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "shipping_config_drift",
+  "expected_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+  "failure_categories": [],
+  "incident_id": "INC-004",
+  "investigation_latency_ms": 38444.30350000039,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "shipping_config_drift",
+  "predicted_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The recent deploy of shipping-service (v1.7.2) with tuned ShipRight client timeouts is likely the root cause of the elevated timeout rate on rate-calculation calls, possibly due to a typo'd timeout value (e.g., 500ms instead of 5000ms) in the config change.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-ecc5dd641181703b",
+    "chunk-2de5c5ad1e88811f",
+    "chunk-c60609a3d4c519cd"
+  ],
+  "retrieved_sections": [
+    "shipping-service: Carrier API Timeout Handling",
+    "shipping-service: Config Timeout Regressions",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "shipping_shipright_client_timeout_misconfig"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "shipping-service",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 5,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

@@ -1,0 +1,25 @@
+{
+  "corpus_check": {
+    "corpus_id": "static-chunks-v1-ba32e6b7294d925d",
+    "live_static_doc_count": 26,
+    "source_document_count": 7,
+    "static_chunk_count": 26
+  },
+  "corpus_identifier": "static-chunks-v1-ba32e6b7294d925d",
+  "dataset_version": "argus_golden_incidents_v1-bb1713d089e94c0e",
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "finished_at": "2026-07-06T12:48:50.569894+00:00",
+  "manifest_version": "v1",
+  "model_provider_identifier": "groq:llama-3.3-70b-versatile|openai/gpt-oss-120b;embeddings:text-embedding-3-small",
+  "retrieval_mode_metadata": {
+    "retrievable_source_types": [
+      "runbook",
+      "architecture"
+    ],
+    "retrieval_mode": "live_atlas_static",
+    "text_index": "knowledge_text_index",
+    "vector_index": "knowledge_vector_index_v2"
+  },
+  "started_at": "2026-07-06T12:35:34.541445+00:00"
+}

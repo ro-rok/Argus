@@ -1,0 +1,66 @@
+{
+  "category": "ai_retrieval_degradation",
+  "category_correct": false,
+  "category_normalization_candidates": [],
+  "category_normalization_provenance": "unresolved",
+  "confidence_components": {
+    "citation_coverage": 0.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "missing_evidence_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.55,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-baseline-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_BASELINE_V1",
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "support_assistant_ai_retrieval_degradation",
+  "expected_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+  "failure_categories": [],
+  "incident_id": "INC-022",
+  "investigation_latency_ms": 34990.025600010995,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "unresolved",
+  "predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "Stale or Duplicate Knowledge-Base Chunks in the support-assistant-service",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-b144fc337d7f9592",
+    "chunk-c60609a3d4c519cd",
+    "chunk-47600c00083fc2a4"
+  ],
+  "retrieved_sections": [
+    "support-assistant-service: Stale or Duplicate Knowledge-Base Chunks",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "support-assistant-service: Prompt-Change Quality Regressions"
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "support_assistant_stale_duplicate_return_policy_chunk_not_retired"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "support-assistant-service",
+  "supported_evidence_count": 3,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 5,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}
