@@ -144,28 +144,44 @@ def test_root_cause_label_map_reviewed_for_all_25_incidents():
 # ---------------------------------------------------------------------------
 
 
-def test_every_root_cause_labels_own_aliases_resolve_to_itself_unambiguously(root_cause_rules):
+def test_every_root_cause_labels_own_required_groups_resolve_to_itself(root_cause_rules):
+    """One phrase from every required group, joined together, must resolve to
+    that label -- proving the positive path was not lost while removing the
+    alias-first short-circuit."""
     for label, rule in root_cause_rules["labels"].items():
-        for alias in rule["aliases"]:
-            result = normalize_root_cause_prediction(f"Root cause: {alias}.", rules=root_cause_rules)
-            assert result.predicted_label == label, f"alias {alias!r} for {label!r} resolved to {result.predicted_label!r}"
-            assert result.provenance == DETERMINISTIC_ALIAS
-
-
-def test_every_root_cause_labels_own_all_of_keywords_resolve_to_itself(root_cause_rules):
-    for label, rule in root_cause_rules["labels"].items():
-        text = " and ".join(rule["all_of"])
+        text = " and ".join(group[0] for group in rule["required_groups"])
         result = normalize_root_cause_prediction(text, rules=root_cause_rules)
-        assert result.predicted_label == label, f"all_of combo for {label!r} resolved to {result.predicted_label!r} ({result.provenance})"
-        assert result.provenance in (DETERMINISTIC_ALIAS, DETERMINISTIC_KEYWORD)
+        assert result.predicted_label == label, f"required_groups combo for {label!r} resolved to {result.predicted_label!r} ({result.provenance}, candidates={result.candidate_labels})"
+        assert result.provenance == DETERMINISTIC_KEYWORD
 
 
-def test_root_cause_all_of_requires_every_token_not_just_one(root_cause_rules):
-    """A single token from an all_of set must not be enough on its own."""
+def test_root_cause_required_groups_needs_every_group_not_just_one(root_cause_rules):
+    """A single group's phrase must not be enough on its own -- every required
+    group must be satisfied simultaneously (AND across groups)."""
     rule = root_cause_rules["labels"]["checkout_promo_code_null_pointer_deploy"]
-    assert rule["all_of"] == ["promo", "null pointer"]
+    assert rule["required_groups"] == [
+        ["promo", "promo_code", "discount code", "discount-code"],
+        ["null pointer", "null-pointer"],
+    ]
     result = normalize_root_cause_prediction("promo code applied at checkout", rules=root_cause_rules)
     assert result.predicted_label != "checkout_promo_code_null_pointer_deploy"
+
+
+def test_root_cause_aliases_are_documentation_only_and_do_not_bypass_required_groups(root_cause_rules):
+    """A curated alias, presented alone with no other required concept present,
+    must never resolve the label by itself -- this is the defect this pass
+    fixes: aliases can no longer short-circuit the mandatory concept groups."""
+    for label, rule in root_cause_rules["labels"].items():
+        for alias in rule.get("aliases", []):
+            result = normalize_root_cause_prediction(alias, rules=root_cause_rules)
+            if result.predicted_label == label:
+                # Only acceptable if the bare alias text itself happens to satisfy
+                # every required group on its own (e.g. it is a compound phrase).
+                text = alias.lower()
+                assert all(
+                    any(phrase.lower() in text for phrase in group)
+                    for group in rule["required_groups"]
+                ), f"alias {alias!r} resolved to {label!r} without satisfying every required group"
 
 
 @pytest.mark.parametrize("generic_text", [
@@ -210,11 +226,13 @@ def test_generic_resource_exhaustion_wording_does_not_pass_any_service_exact_lab
     assert result.predicted_label == UNRESOLVED
 
 
-def test_root_cause_ambiguous_alias_match_fails_closed(root_cause_rules):
+def test_root_cause_ambiguous_required_groups_match_fails_closed(root_cause_rules):
     labels = list(root_cause_rules["labels"].items())
     label_a, rule_a = labels[0]
     label_b, rule_b = labels[1]
-    text = f"{rule_a['aliases'][0]} and also {rule_b['aliases'][0]}"
+    text_a = " and ".join(group[0] for group in rule_a["required_groups"])
+    text_b = " and ".join(group[0] for group in rule_b["required_groups"])
+    text = f"{text_a} and also {text_b}"
     result = normalize_root_cause_prediction(text, rules=root_cause_rules)
     assert result.predicted_label == UNRESOLVED
     assert result.provenance == UNRESOLVED

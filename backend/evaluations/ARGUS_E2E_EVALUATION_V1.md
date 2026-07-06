@@ -1,8 +1,9 @@
 # Argus E2E Evaluation — Frozen Contract v1 (`ARGUS_E2E_BASELINE_V1`)
 
-**Status: M7.1 (+ correction pass, + final exact-normalization correction) —
-contract frozen, NOT executed. This document does not establish a live baseline.
-No live benchmark run has occurred under this contract.**
+**Status: M7.1 (+ correction pass, + alias-tightening correction, + mandatory
+concept-group correction) — contract frozen, NOT executed. This document does
+not establish a live baseline. No live benchmark run has occurred under this
+contract.**
 
 Scope of these passes: inspect the repository, freeze the ground-truth manifest,
 the prediction-normalization contracts, the graph execution boundary, and the
@@ -89,10 +90,10 @@ strict normalizers, each with its own frozen rule file.**
 | | `normalize_root_cause_prediction()` | `normalize_category_prediction()` |
 |---|---|---|
 | Module | `backend/evaluations/normalization.py` | (same module) |
-| Rules file | `root_cause_normalization_rules_v1.json` | `category_normalization_rules_v1.json` |
-| Tier 3 | `deterministic_alias`: any curated, incident-specific alias phrase present | `deterministic_alias`: any curated alias phrase present |
-| Tier 4 | `deterministic_keyword`: **every** token in the label's `all_of` set present simultaneously (AND) | `deterministic_keyword`: at least one `service_tokens` entry **and** at least one `category_keywords` entry (OR within each set, AND across sets) |
-| Strictness | Deliberately strict — a single broad word (`deploy`, `outage`, `connection pool`, `config`, `hallucination`) can never by itself resolve an exact label | Deliberately coarser — this is a secondary signal only |
+| Rules file | `root_cause_normalization_rules_v1.json` (ruleset `v3`) | `category_normalization_rules_v1.json` (unchanged) |
+| Tier 3 (only tier below `structured`) | `deterministic_keyword`: **every** `required_groups` entry satisfied (AND across groups), each satisfied by any one of its OR'd phrases — no alias-first short-circuit exists | `deterministic_alias`: any curated alias phrase present |
+| Tier 4 | *(none — retired; see "Mandatory concept groups" below)* | `deterministic_keyword`: at least one `service_tokens` entry **and** at least one `category_keywords` entry (OR within each set, AND across sets) |
+| Strictness | Deliberately strict — a single broad word, a bare alias, or one half of a compound cause can never by itself resolve an exact label, because every required concept group must be satisfied simultaneously | Deliberately coarser — this is a secondary signal only |
 
 Tiers 1 (`structured`) and 2 (deterministic mapping from structured evidence)
 remain not reachable today for both normalizers, for the same reason as the
@@ -118,7 +119,7 @@ compatibility only.
 - No LLM judge, ever. Pure Python string matching against frozen, human-reviewed
   config files.
 
-### Exact alias sufficiency (final correction pass)
+### Exact alias sufficiency (correction pass, ruleset v2 — superseded below)
 
 **Defect found in review after the correction pass above:** several exact aliases
 in `root_cause_normalization_rules_v1.json` were themselves still too broad to
@@ -130,27 +131,78 @@ alone resolving to INC-012's compound payment-outage-plus-circuit-breaker-failur
 defect; `"smart search"` alone resolving to INC-020's in-process-fuzzy-matching
 defect).
 
-**Invariant now enforced:** an exact label may resolve only when the prediction
-identifies the specific distinguishing mechanism of that incident — not merely
-the service, category, a symptom, a feature/flag name, a dependency/upstream
-condition, or one component of a compound cause.
+This pass tightened the *content* of each label's aliases/`all_of` set but kept
+the underlying architecture — alias match evaluated before the `all_of` keyword
+check — unchanged. That architecture was itself the residual defect fixed by the
+next pass below.
 
-**Audit result (`root_cause_normalization_rules_v1.json`, ruleset `v2`):** all 25
-labels were re-reviewed against `root_cause_label_map_v1.json`'s `source_text`.
-Every alias/`all_of` set is classified in each label's `removed_or_changed` field
-as either retained (independently sufficient) or removed/strengthened (was
-partial/broad). Compound-cause incidents (INC-012, INC-018, INC-025 — each with
-two necessary, independently-insufficient components) now require both
-components, either via a compound alias naming both or an `all_of` set listing
-tokens from both halves; verified by tests proving neither half alone resolves,
-and the full compound phrasing does. `backend/evaluations/ROOT_CAUSE_LABEL_REVIEW.md`
-(v2) records, per incident: retained aliases, the `all_of` requirement, one
-rejected partial phrase, and why it is insufficient.
+### Mandatory concept groups: the alias-first architecture itself was the defect (final correction pass)
 
-The normalizer *architecture* is unchanged: case-insensitive substring matching,
-no fuzzy/semantic matching, full 25-label search space, multiple/zero matches →
-`unresolved`, no LLM judge. Only the rule *content* (which phrases qualify) was
-tightened.
+**Defect found in review after the alias-tightening pass above:** even with every
+alias content-audited, the *architecture* still let any single retained alias
+resolve a label immediately, without ever being required to also satisfy the
+label's `all_of` set. A single well-chosen alias could therefore still bypass a
+mandatory distinguishing concept — e.g. `"fraud_check_v2"` alone resolved the
+full 100%-rollout canary misconfiguration, `"redis client-side pool"` alone
+resolved the connection-pool exhaustion, `"omits empathetic acknowledgment"`
+alone resolved the prompt-change empathy regression — because each was still a
+registered alias, and aliases were checked, and short-circuited, before `all_of`
+ever ran.
+
+**Invariant now enforced:** every successful resolution path must satisfy **all**
+mandatory concept groups for that label. Aliases may help satisfy those groups by
+being folded in as phrase options, but can never bypass them.
+
+**Rule model replacement (`root_cause_normalization_rules_v1.json`, ruleset
+`v3`):** the `aliases` + `all_of` pair is retired as an active matching
+mechanism. Each of the 25 exact labels now defines only `required_groups`: a list
+of mandatory concept groups, combined with **AND**; each group is a list of
+interchangeable phrases, combined with **OR**. A label matches only when at least
+one phrase from *every* group is present (case-insensitive substring
+containment, still never fuzzy/semantic):
+
+```python
+label_matches = all(
+    any(phrase.lower() in text for phrase in group)
+    for group in required_groups
+)
+```
+
+`aliases` remains in the rules file per label, purely as human-review
+documentation of the incident-specific phrasings the required groups were
+derived from — it has zero effect on `normalize_root_cause_prediction()`'s
+matching logic.
+
+**Normalizer change:** `normalize_root_cause_prediction()`'s alias-first
+short-circuit tier is removed entirely. The function now has exactly three
+tiers: (1) `structured_cause_id` if supplied, (2) `required_groups` matching
+against the full 25-label space, (3) `unresolved`. Multiple matching labels and
+zero matching labels both still fail closed to `unresolved`, exactly as before.
+The success provenance value remains the existing frozen `deterministic_keyword`
+sentinel — no new provenance value or schema field was needed for this pass.
+
+**Ruleset validator (`normalization.validate_root_cause_rules()`):** deterministic,
+structural checks only (no NLP) — fails when a label has no `required_groups`, a
+group is empty, a phrase is empty, a label has only one overly broad one-word
+group, rule labels don't exactly match the manifest's 25 exact labels, or a
+duplicate phrase/group within a label creates accidental ambiguity. Verified
+passing against the frozen ruleset by
+`test_ruleset_validator_passes_on_the_frozen_ruleset`.
+
+**Audit result:** all 25 exact labels were converted from `aliases`/`all_of` to
+`required_groups`, re-deriving each label's mandatory concepts from
+`root_cause_label_map_v1.json`'s `source_text` (2–4 groups per label, depending on
+how many independently-necessary concepts distinguish that incident from its
+category, symptoms, neighboring incidents, and — for INC-012/INC-018/INC-025 —
+the other half of its own compound cause).
+`backend/evaluations/ROOT_CAUSE_LABEL_REVIEW.md` (v3) records, per incident: the
+required concept groups, one accepted complete example, one rejected partial
+example, and which specific required group the rejected example is missing.
+
+The normalizer's other architectural properties are unchanged: case-insensitive
+substring matching, no fuzzy/semantic matching, full 25-label search space,
+multiple/zero matches → `unresolved`, no LLM judge, category normalization
+untouched.
 
 ### Adversarial verification (see `test_evaluation_contract.py`,
 `test_evaluation_exact_normalization_strictness.py`)
@@ -175,6 +227,25 @@ tightened.
   removed from the alias list; `hallucinat` now only fires as half of the `all_of`
   pair (`["hallucinat", "retrieved context"]`), which requires the more specific
   companion phrase.
+- Mandatory concept-group pass: the ten regression phrases named in the
+  correction brief (`"fraud_check_v2"`, `"checkout-flow-legacy"`, `"redis
+  client-side pool"`, `"health checks share the same thread pool"`, `"omits
+  empathetic acknowledgment"`, `"payment-service is crash-looping"`,
+  `"product-catalog-service is down"`, `"prompt injection occurred"`, `"the
+  refund tool executed without approval"`, `"schema migration added
+  variant_group_id"`) are each proven to fail closed against their previously
+  vulnerable exact label — every one of them satisfies at least one required
+  group but not all of them.
+- The eight complete descriptions named in the correction brief (e.g. `"the
+  cart service exhausted its Redis client connection pool"`,
+  `"fraud_check_v2 canary was accidentally rolled out to 100 percent of
+  traffic"`, `"payment-service was crash-looping and checkout's circuit
+  breaker failed to engage"`) are each proven to resolve to their correct exact
+  label, since each satisfies every required group at once.
+- For all 25 labels, a per-required-group mutation test proves that omitting
+  any single required group's concept from an otherwise-complete phrase makes
+  that label stop matching (`test_removing_any_one_required_group_breaks_the_match`,
+  74 parametrized cases — one per required group across all 25 labels).
 
 ### Freeze rule (unchanged)
 
@@ -445,7 +516,7 @@ pass establishes a live baseline.**
 - `backend/evaluations/build_manifest.py` — deterministic manifest generator
 - `backend/evaluations/root_cause_label_map_v1.json` — reviewed exact-label map
 - `backend/evaluations/normalization.py` — both normalization contracts
-- `backend/evaluations/root_cause_normalization_rules_v1.json` — strict exact rules
+- `backend/evaluations/root_cause_normalization_rules_v1.json` — strict exact rules (ruleset `v3`, mandatory `required_groups`)
 - `backend/evaluations/category_normalization_rules_v1.json` — coarser category rules
 - `backend/evaluations/calibration.py` — calibration record-selection/target contract
 - `backend/evaluations/thresholds.py` — frozen high-confidence analysis threshold
@@ -478,11 +549,11 @@ No live prediction has been inspected under either version of this contract, so
 none of these corrections required a new evaluator version — `ARGUS_E2E_BASELINE_V1`
 remains reserved for the first real run.
 
-**M7.1 final correction pass** (this revision) fixed a sixth defect found in
-review of the correction pass above: several exact-normalization aliases were
-still broad enough to award a specific, incident-specific label for a prediction
-that only named a category, symptom, feature, dependency, or one half of a
-compound cause. All 25 exact labels' aliases/`all_of` sets were re-audited against
+**M7.1 alias-tightening correction pass** fixed a sixth defect found in review of
+the correction pass above: several exact-normalization aliases were still broad
+enough to award a specific, incident-specific label for a prediction that only
+named a category, symptom, feature, dependency, or one half of a compound cause.
+All 25 exact labels' aliases/`all_of` sets were re-audited against
 `root_cause_label_map_v1.json`'s source text; insufficient phrases were removed or
 replaced with precise or compound requirements, `root_cause_normalization_rules_v1.json`
 was bumped to ruleset `v2`, and 74 new tests were added proving both retained
@@ -491,3 +562,31 @@ exact/category expected labels, manifest mappings, calibration rules, the
 high-confidence threshold, corpus identity, retrieval isolation, or any production
 code changed in this pass. No live prediction has been inspected, so this again
 did not require a new evaluator version.
+
+**M7.1 mandatory concept-group correction pass** (this revision) fixed a seventh
+defect found in review of the alias-tightening pass above: tightening alias
+*content* had not fixed the underlying *architecture* — a single retained alias
+could still resolve a full exact label on its own, without ever being checked
+against the label's other required concepts, because alias matching ran and
+short-circuited before the `all_of` keyword check ever executed. The
+`aliases` + `all_of` matching model is retired; each of the 25 exact labels now
+defines `required_groups` (mandatory concept groups, AND across groups, OR within
+a group), and `normalize_root_cause_prediction()`'s alias-first tier is removed
+entirely — a curated alias is now, at most, one OR-option folded into whichever
+group it documents, never an independent success path.
+`root_cause_normalization_rules_v1.json` was bumped to ruleset `v3`. A
+deterministic, structural ruleset validator
+(`normalization.validate_root_cause_rules()`) was added. 195 tests in
+`test_evaluation_exact_normalization_strictness.py` now cover: the ruleset
+validator itself, a complete positive phrase and a partial negative phrase for
+all 25 labels, 74 per-required-group mutation tests (one per required group
+across all 25 labels, proving removing any single group's concept breaks the
+match), the ten explicit regression phrases and eight explicit complete
+descriptions named in the correction brief, and the unchanged separation from
+category normalization. `normalize_category_prediction()` and
+`category_normalization_rules_v1.json` were not touched. No exact/category
+expected labels, manifest mappings, calibration rules, the high-confidence
+threshold, corpus identity, retrieval isolation, or any production code changed
+in this pass. No live prediction has been inspected, so this again did not
+require a new evaluator version. Full offline suite: 305 passed, 1 skipped in
+5.71s (`.\.venv\Scripts\python.exe -m pytest backend/tests -q`).

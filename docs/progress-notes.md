@@ -1544,3 +1544,105 @@ prior baseline.)
 
 No live Atlas/Groq/OpenAI/Redis calls were made or are required by any test in
 this pass. M7 remains not complete; no live baseline exists.
+
+## Update: M7.1 mandatory concept-group correction — alias-first architecture retired
+
+**Still a contract-freezing pass only. No live benchmark was run; M7 is not
+complete; no `ARGUS_E2E_BASELINE_V1` results exist.** Review after the
+alias-tightening pass above found the residual defect was architectural, not
+content: `normalize_root_cause_prediction()` checked curated aliases *before*
+the `all_of` keyword requirement and returned as soon as exactly one alias
+matched, so a single retained alias could still resolve the full exact label on
+its own, without ever being required to also satisfy the label's other
+distinguishing concepts. Concretely: `"fraud_check_v2"` alone still resolved
+INC-007's full 100%-rollout canary misconfiguration; `"checkout-flow-legacy"`
+alone still resolved INC-017's A/B-test misrouting cause; `"redis client-side
+pool"` alone still resolved INC-003's connection-pool exhaustion; `"health
+checks share the same thread pool"` alone still resolved INC-013's bot-traffic
+thread-pool exhaustion; `"omits empathetic acknowledgment"` alone still
+resolved INC-023's prompt-change empathy regression — each of these was a
+legitimately-curated, incident-specific alias, and that was exactly the
+problem: being curated didn't make it independently sufficient, and the
+architecture let it resolve anyway.
+
+**Why alias-first was invalid.** Tightening alias *content* (the prior pass)
+cannot fix a defect in the matching *order*. As long as any single alias match
+short-circuits before the mandatory keyword set is even evaluated, every future
+alias addition reopens the same hole — the invariant needs to be structural,
+not curatorial.
+
+**New rule model: mandatory concept groups.** Each of the 25 exact labels now
+defines `required_groups` — a list of mandatory concepts combined with AND;
+each concept is itself a list of interchangeable phrases combined with OR. A
+label matches only when at least one phrase from *every* group is present
+(case-insensitive substring containment, unchanged from before):
+`all(any(phrase in text for phrase in group) for group in required_groups)`.
+The `aliases` field is retained per label as pure human-review documentation of
+the phrasings each group was derived from — it is no longer read by the
+matching logic at all. `root_cause_normalization_rules_v1.json` bumped
+`aliases`+`all_of` to `required_groups` for all 25 labels, ruleset `v1` → `v3`
+(the intermediate alias-tightening pass was `v2`).
+
+**Normalizer change.** `normalize_root_cause_prediction()`'s alias-first tier is
+deleted outright — the function now has exactly `structured_cause_id` →
+`required_groups` match → `unresolved`, with the existing fail-closed behavior
+for zero and multiple matches unchanged. Provenance for a successful match
+stays the existing frozen `deterministic_keyword` sentinel; no new provenance
+value or schema field was added, per the brief's preference to avoid a
+schema/provenance expansion when not necessary. `normalize_category_prediction()`
+and `category_normalization_rules_v1.json` were not touched — category scoring
+keeps its broader, alias-first behavior since it is a secondary metric only.
+
+**New ruleset validator.** `normalization.validate_root_cause_rules()` performs
+deterministic, structural checks with no NLP: a label must have at least one
+required group, no group may be empty, no phrase may be empty, a label may not
+consist of a single overly-broad one-word group, rule labels must exactly match
+the manifest's 25 exact labels, and no duplicate phrase/group within a label may
+create accidental ambiguity. Verified passing against the frozen ruleset.
+
+**Test coverage added/rewritten in
+`backend/tests/test_evaluation_exact_normalization_strictness.py`** (195 tests,
+up from 74): the validator itself (7 tests, including 6 synthetic
+deliberately-broken rulesets to prove each check actually fires); one complete
+positive phrase and one partial negative phrase per label (50 tests, 25/25 +
+25/25); 74 per-required-group mutation tests generated programmatically from
+the rules data (one per required group across all 25 labels — remove the phrase
+for any single group from an otherwise-complete phrase and confirm the label
+stops matching, the direct mechanical proof that no group can be silently
+bypassed); the ten explicit regression phrases and eight explicit complete
+descriptions named in the correction brief, verbatim; the three compound-cause
+neither-half-alone checks (INC-012/018/025); the shared broad-category-phrase
+and bare-feature-name checks; and the category-vs-exact separation/label-set
+checks. `backend/tests/test_evaluation_contract.py` was updated in parallel:
+the alias-resolution and `all_of` tests were replaced with `required_groups`
+equivalents, plus a new test proving every alias either fails to resolve its
+label alone or, if it does resolve, only because that alias phrase happens to
+independently satisfy every required group (i.e. no alias silently regains a
+short-circuit).
+
+**Files changed:** `backend/evaluations/root_cause_normalization_rules_v1.json`
+(ruleset `v2` → `v3`), `backend/evaluations/normalization.py`,
+`backend/tests/test_evaluation_contract.py`, `ARGUS_E2E_EVALUATION_V1.md`,
+`ROOT_CAUSE_LABEL_REVIEW.md` (regenerated with required concept groups /
+accepted example / rejected example / missing-group explanation per incident).
+**Files rewritten:** `backend/tests/test_evaluation_exact_normalization_strictness.py`.
+No other file was touched — `root_cause_label_map_v1.json` (exact expected
+labels), `category_normalization_rules_v1.json`, the manifest, calibration
+contract, high-confidence threshold, corpus identity, retrieval isolation, and
+all production code (`backend/app/**`) are unchanged.
+
+**Exact offline test result:**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+305 passed, 1 skipped, 1 warning in 5.71s
+```
+
+(up from 184 passed/1 skipped/1 warning — 121 net new tests, entirely from
+`test_evaluation_exact_normalization_strictness.py` growing from 74 to 195
+tests; `test_evaluation_contract.py` swapped 3 alias/`all_of`-specific tests for
+3 `required_groups`-equivalent tests, net unchanged at 33.)
+
+No live Atlas/Groq/OpenAI/Redis calls were made or are required by any test in
+this pass. M7 remains not complete; no live baseline exists. M7.2 (metric
+engine) and M7.3 (live benchmark run) have not been started.
