@@ -36,10 +36,11 @@ from evaluations.artifacts import (
     build_run_metadata,
     finalize_and_write_evaluation_run,
 )
-from evaluations.boundary import EvaluationBoundaryViolation
-from evaluations.corpus import compute_static_corpus_identity
+from evaluations.boundary import BoundaryValidationError, validate_boundary_audit_for_terminal_record
+from evaluations.corpus import CorpusSnapshotMismatchError, compute_static_corpus_identity
 from evaluations.engine import evaluate_records
 from evaluations.manifest import load_manifest
+from evaluations.source_manifest import DirtyTreeError, SourceManifestMismatchError, UntrackedFileError
 
 
 def main() -> int:
@@ -48,6 +49,11 @@ def main() -> int:
     parser.add_argument("--evaluator-version", default="ARGUS_E2E_BASELINE_V1")
     parser.add_argument("--run-mode", default="live_baseline", choices=["live_baseline", "live_nonbaseline"])
     parser.add_argument("--retry-failed", action="store_true", help="re-attempt only incidents with a persisted evaluation_errors entry")
+    parser.add_argument(
+        "--enforce-frozen-source", action="store_true",
+        help="M7 final integrity closure, Fix 1: require a clean, fully-tracked git tree for every load-bearing "
+        "file and freeze a source manifest before the first incident executes (never applied retroactively).",
+    )
     args = parser.parse_args()
 
     manifest = load_manifest()
@@ -55,17 +61,27 @@ def main() -> int:
     print(f"=== M7.3 live benchmark: evaluation_run_id={args.evaluation_run_id!r} evaluator_version={args.evaluator_version!r} run_mode={args.run_mode!r} ===")
     print(f"Manifest: version={manifest.manifest_version} dataset_version={manifest.dataset_version} incident_count={manifest.incident_count}")
 
-    progress_dir = live_runner.run_benchmark(
-        evaluation_run_id=args.evaluation_run_id,
-        evaluator_version=args.evaluator_version,
-        retry_failed=args.retry_failed,
-    )
+    try:
+        progress_dir = live_runner.run_benchmark(
+            evaluation_run_id=args.evaluation_run_id,
+            evaluator_version=args.evaluator_version,
+            retry_failed=args.retry_failed,
+            enforce_frozen_source=args.enforce_frozen_source,
+        )
+    except (DirtyTreeError, UntrackedFileError, SourceManifestMismatchError) as error:
+        print(f"\nBLOCKED (source manifest): {error}")
+        return 1
+    except CorpusSnapshotMismatchError as error:
+        print(f"\nBLOCKED (corpus drift): {error}")
+        return 1
     print(f"\nProgress directory: {progress_dir}")
 
     records = live_runner.load_terminal_records(args.evaluation_run_id, manifest)
     if records is None:
+        from evaluations import attempts as attempts_module
+
         incidents_dir = progress_dir / "incidents"
-        done = {p.stem for p in incidents_dir.glob("*.json")}
+        done = {i.incident_id for i in manifest.incidents if attempts_module.has_current_attempt(incidents_dir, i.incident_id)}
         missing = [i.incident_id for i in manifest.incidents if i.incident_id not in done]
         print(f"\nRun PARTIAL: {len(done)}/{manifest.incident_count} incidents have terminal records. Missing: {missing}")
         print("ARGUS_E2E_BASELINE_V1 NOT created -- rerun this same command to resume.")
@@ -79,17 +95,42 @@ def main() -> int:
         for r in errored:
             print(f"  - {r.incident_id}: {r.evaluation_errors[0]}")
 
-    # Part 6: a forbidden-node observation must block finalization outright,
-    # never be silently converted into an ordinary scored/failed record.
+    # Fix 3: the comprehensive per-incident gate -- a fatal stop reason
+    # (runner_safety_cap/unexpected_graph_end/forbidden_node_reached), a
+    # missing/malformed audit, an incident/thread-ID mismatch, or a
+    # "successful-looking" record paired with a non-success stop reason must
+    # all block finalization outright, never be silently converted into an
+    # ordinary scored/failed record.
     audits = live_runner.load_boundary_audits(args.evaluation_run_id, manifest)
     if audits is None:
         print("\nBLOCKED: boundary audit sidecars are missing for one or more incidents; refusing to finalize.")
         return 1
+    thread_ids = live_runner.load_attempt_thread_ids(args.evaluation_run_id, manifest)
+    audits_by_incident = {a.incident_id: a for a in audits}
     try:
-        live_runner.assert_no_boundary_violations(audits)
-    except EvaluationBoundaryViolation as error:
+        for record in records:
+            validate_boundary_audit_for_terminal_record(
+                record, audits_by_incident.get(record.incident_id),
+                expected_thread_id=thread_ids.get(record.incident_id),
+            )
+    except BoundaryValidationError as error:
         print(f"\nBLOCKED: {error}")
-        print("ARGUS_E2E_BASELINE_V1 NOT created -- a forbidden execution-boundary node was observed.")
+        print("ARGUS_E2E_BASELINE_V1 NOT created -- a boundary-outcome invariant was violated.")
+        return 1
+
+    # Fix 2: the run's canonical corpus snapshot must still hold at the very
+    # end, across every invocation/retry that happened in between.
+    from app.core.config import get_settings as _get_settings_for_corpus_check
+    from pymongo import MongoClient as _MongoClient
+
+    _settings_for_corpus_check = _get_settings_for_corpus_check()
+    _client_for_corpus_check = _MongoClient(_settings_for_corpus_check.mongodb_uri)
+    _database_for_corpus_check = _client_for_corpus_check[_settings_for_corpus_check.mongodb_database]
+    try:
+        live_runner.verify_final_corpus_against_canonical(args.evaluation_run_id, _database_for_corpus_check)
+    except CorpusSnapshotMismatchError as error:
+        print(f"\nBLOCKED (final corpus check): {error}")
+        print("ARGUS_E2E_BASELINE_V1 NOT created -- the corpus drifted since this run's canonical snapshot was established.")
         return 1
 
     identity = compute_static_corpus_identity()

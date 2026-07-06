@@ -4,6 +4,8 @@ import time
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import interrupt
 
+from app.agent.investigation.causal_grounding import collect_evidence_ids, validate_causal_grounding
+from app.agent.investigation.causal_schemas import StructuredCausalHypothesis
 from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.state import IncidentState
@@ -62,7 +64,14 @@ Classify this incident with severity, alert_type, and key_entities.
 
 def retrieve_context_node(state: IncidentState) -> dict:
     query = state["alert_text"] + "\n" + "\n".join(state["symptoms"])
-    return {"retrieved_chunks": retrieve_relevant_chunks_hybrid(query, service=state["service"], k=3)}
+    chunks = retrieve_relevant_chunks_hybrid(query, service=state["service"], k=3)
+    # M7.4B: a stable evidence ID for each retrieved chunk, derived from its
+    # already-stable `doc_id` -- survives graph-state serialization, Redis
+    # checkpointing, Mongo persistence, and evaluation-record construction,
+    # since `doc_id` already does.
+    for chunk in chunks:
+        chunk["evidence_id"] = f"retrieval:{chunk.get('doc_id', '')}"
+    return {"retrieved_chunks": chunks}
 
 
 def plan_investigation_node(state: IncidentState) -> dict:
@@ -100,6 +109,11 @@ def gather_evidence_node(state: IncidentState) -> dict:
     response = llm_client.invoke_with_tools(messages=state["messages"] + new_messages, tools=TOOLS)
     new_messages.append(response)
     new_evidence = []
+    # M7.4B: stable, monotonic evidence IDs -- derived from the running
+    # length of the accumulated evidence list, so they never collide across
+    # rounds or retries and are stored directly inside the already-persisted
+    # `evidence` list entries (no new top-level state field needed).
+    next_observation_index = len(state.get("evidence", []))
     for call in response.tool_calls:
         normalized_args = json.dumps(call["args"], sort_keys=True)
         duplicate = next(
@@ -109,16 +123,35 @@ def gather_evidence_node(state: IncidentState) -> dict:
         if duplicate is not None:
             new_messages.append(ToolMessage(content=f"Duplicate call skipped - prior result: {json.dumps(duplicate['result'])}", tool_call_id=call["id"]))
             continue
+        evidence_id = f"tool:{call['name']}:obs-{next_observation_index}"
+        next_observation_index += 1
         try:
             result = TOOLS_BY_NAME[call["name"]].invoke(call["args"])
-            new_evidence.append({"tool": call["name"], "args": call["args"], "result": result, "status": "ok"})
+            new_evidence.append({"tool": call["name"], "args": call["args"], "result": result, "status": "ok", "evidence_id": evidence_id})
             new_messages.append(ToolMessage(content=json.dumps(result), tool_call_id=call["id"]))
         except Exception as error:
             error_result = {"error": str(error)}
-            new_evidence.append({"tool": call["name"], "args": call["args"], "result": error_result, "status": "failed"})
+            new_evidence.append({"tool": call["name"], "args": call["args"], "result": error_result, "status": "failed", "evidence_id": evidence_id})
             new_messages.append(ToolMessage(content=json.dumps(error_result), tool_call_id=call["id"]))
 
     return {"messages": new_messages, "evidence": state.get("evidence", []) + new_evidence, "evidence_rounds": round_num + 1}
+
+
+def invoke_structured_causal_hypothesis(prompt: str) -> tuple[StructuredCausalHypothesis | None, str]:
+    """M7.4A bounded-retry structured causal-hypothesis generation. Unlike
+    `invoke_structured()`, this never fabricates a degraded default on
+    failure -- filling every field with a placeholder would violate the
+    fail-closed contract (`StructuredCausalHypothesis` must never contain
+    invented values). On failure after retries, returns `(None,
+    "generation_failed")` instead."""
+    last_error = None
+    for attempt in range(2):
+        message = prompt if attempt == 0 else f"{prompt}\n\nPrevious structured-output validation failed: {last_error}\nRespond again with the required schema."
+        try:
+            return llm_client.invoke_structured(schema=StructuredCausalHypothesis, messages=message), "ok"
+        except Exception as error:
+            last_error = error
+    return None, "generation_failed"
 
 
 def hypothesis_generator_node(state: IncidentState) -> dict:
@@ -134,11 +167,34 @@ Tool evidence:
     degrade = {"root_cause": "Investigation could not produce a structured hypothesis after retries; manual review required.", "supporting_evidence": []}
     result, degraded = invoke_structured(HypothesisResult, prompt, degrade, "hypothesis_generator")
     history_entry = {"round": state.get("evidence_rounds", 0), "hypothesis": result.root_cause}
+
+    available_evidence_ids = collect_evidence_ids(state)
+    causal_prompt = f"""{prompt}
+Available evidence IDs you may cite in evidence_references (use exactly these strings -- never invent new ones):
+{sorted(available_evidence_ids)}
+
+Populate a structured causal hypothesis. affected_component, failure_mechanism, and causal_consequence are
+required; triggering_change_or_condition and dependency_or_resource are optional (omit if not applicable).
+Every populated field must cite at least one of the evidence IDs above with relationship "supports" or
+"context" -- a "contradicts"-only reference does not count as support for that field.
+"""
+    structured_hypothesis, structured_status = invoke_structured_causal_hypothesis(causal_prompt)
+    grounding_errors: list[str] = []
+    if structured_hypothesis is not None:
+        grounding_errors = validate_causal_grounding(
+            structured_hypothesis, available_evidence_ids=available_evidence_ids, incident_id=state.get("incident_id", "")
+        )
+        if grounding_errors:
+            structured_status = "grounding_invalid"
+
     return {
         "hypothesis": result.root_cause,
         "citations": result.supporting_evidence,
         "hypothesis_history": state.get("hypothesis_history", []) + [history_entry],
         "hypothesis_degraded": degraded,
+        "structured_causal_hypothesis": structured_hypothesis.model_dump(mode="json") if structured_hypothesis is not None else None,
+        "structured_causal_status": structured_status,
+        "structured_causal_grounding_errors": grounding_errors,
     }
 
 

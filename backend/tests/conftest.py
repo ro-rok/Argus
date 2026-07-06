@@ -1,3 +1,4 @@
+import re
 import sys
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
 from app.agent.investigation import nodes
+from app.agent.investigation.causal_schemas import CausalAssertion, EvidenceReference, StructuredCausalHypothesis
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.tools import reset_simulated_infra_state
 from app.api.dependencies import get_investigation_queue
@@ -82,6 +84,29 @@ def reset_state(monkeypatch):
                 tool_args={"service": "checkout-service", "metric": "5xx_error_rate", "minutes_back": 15},
                 comparison="lte",
                 rationale="5xx error rate should return to a healthy level.",
+            )
+        if schema is StructuredCausalHypothesis:
+            # Parse whichever stable evidence IDs the node actually offered
+            # in the prompt (real retrieval/tool-call output, not mocked) so
+            # the fake's citations are always genuinely grounded -- this
+            # exercises the real M7.4B grounding-validation path end-to-end,
+            # not just in the dedicated unit tests.
+            evidence_ids = re.findall(r"(?:retrieval|tool):[^\s'\"\],]+", messages)
+            primary = evidence_ids[0] if evidence_ids else "retrieval:none"
+            secondary = evidence_ids[1] if len(evidence_ids) > 1 else primary
+            return StructuredCausalHypothesis(
+                affected_component=CausalAssertion(
+                    value="checkout-service",
+                    evidence_references=[EvidenceReference(evidence_id=primary, relationship="supports", rationale="fake test evidence")],
+                ),
+                failure_mechanism=CausalAssertion(
+                    value="promo-code null pointer regression introduced by the v2.14.0 deploy",
+                    evidence_references=[EvidenceReference(evidence_id=secondary, relationship="supports", rationale="fake test evidence")],
+                ),
+                causal_consequence=CausalAssertion(
+                    value="elevated checkout 5xx error rate",
+                    evidence_references=[EvidenceReference(evidence_id=primary, relationship="supports", rationale="fake test evidence")],
+                ),
             )
         raise AssertionError(f"Unexpected schema: {schema}")
 

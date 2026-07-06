@@ -29,6 +29,9 @@ class IncidentState(TypedDict):
     evidence_progress_possible: bool
     confidence: float
     confidence_components: dict
+    structured_causal_hypothesis: dict | None
+    structured_causal_status: str
+    structured_causal_grounding_errors: list[str]
     action_required: bool
     proposed_action: dict
     escalation_reason: str
@@ -69,6 +72,9 @@ def initial_state(alert_text: str, service: str, symptoms: list[str], incident_i
         "evidence_progress_possible": True,
         "confidence": 0.0,
         "confidence_components": {},
+        "structured_causal_hypothesis": None,
+        "structured_causal_status": "unavailable",
+        "structured_causal_grounding_errors": [],
         "action_required": False,
         "proposed_action": {},
         "escalation_reason": "",

@@ -28,12 +28,34 @@ failure), the raised exception has an `ExecutionBoundaryAudit` attached at
 `error.boundary_audit_partial`, built from whatever state was reached before
 the failure -- so a caller's per-incident provenance sidecar always has an
 audit to persist, on every path, not just the successful ones.
+
+M7 final integrity closure, Fix 3
+----------------------------------
+Only three stop reasons may ever produce a normal, successfully-scored
+terminal record: `human_approval_interrupt`, `no_action_after_propose_action`,
+`baseline_capture_failed` (`SUCCESSFUL_BOUNDARY_STOP_REASONS`). Previously,
+`runner_safety_cap` (the generator-step cap) and `unexpected_graph_end` (the
+stream ending without ever matching a defined stop condition) both returned an
+ordinary `BoundedStreamResult` -- silently letting a runaway or malformed
+graph execution be scored as if it had stopped normally. Both are now
+treated as a fail-closed structural guard: `consume_bounded_stream()` raises
+`FatalBoundaryOutcomeError` for either, exactly like it already did for
+`EvaluationBoundaryViolation`, with `.boundary_audit_partial` attached so the
+caller's generic exception handler still gets a full audit to persist. This is
+honestly a *structural* guard, not proof the next graph node never executed
+before the cap could be inspected -- a Python generator has already produced
+its next yielded chunk before `next()` returns control to the consumer;
+capping the *count* of chunks consumed cannot retroactively prevent a chunk
+that was already yielded from having done its (in this case, in-memory state
+mutation only) work. It still reliably prevents a capped-out incident from
+ever being scored as an ordinary successful record.
 """
 
 from dataclasses import dataclass
 from typing import Any, Iterable, Literal
 
 from evaluations.metric_schemas import StrictEvaluationModel
+from evaluations.schemas import IncidentEvaluationRecord
 
 FORBIDDEN_EVALUATION_NODES: frozenset[str] = frozenset({
     "execute_report",
@@ -52,6 +74,28 @@ BoundaryStopReason = Literal[
     "forbidden_node_reached",
 ]
 
+# M7 final integrity closure, Fix 3: the only stop reasons that may ever
+# produce a normal, successfully-scored terminal record (empty
+# `evaluation_errors`). Every other stop reason -- including
+# `runner_safety_cap`/`unexpected_graph_end`/`forbidden_node_reached`, which
+# are always fatal regardless of the record's own error state -- must either
+# never reach a terminal record at all (they raise) or must be paired with a
+# non-empty `evaluation_errors` list.
+SUCCESSFUL_BOUNDARY_STOP_REASONS: frozenset[str] = frozenset({
+    "human_approval_interrupt",
+    "no_action_after_propose_action",
+    "baseline_capture_failed",
+})
+
+# M7 final integrity closure, Fix 3: these three stop reasons must always
+# block finalization of the whole run, not merely mark one incident as an
+# error -- see `validate_boundary_audit_for_terminal_record()`.
+FATAL_BOUNDARY_STOP_REASONS: frozenset[str] = frozenset({
+    "runner_safety_cap",
+    "unexpected_graph_end",
+    "forbidden_node_reached",
+})
+
 
 class EvaluationBoundaryViolation(Exception):
     """Raised the instant a forbidden node (`FORBIDDEN_EVALUATION_NODES`) is
@@ -59,6 +103,23 @@ class EvaluationBoundaryViolation(Exception):
     ordinary scored record -- callers are required to classify the incident as
     a fatal evaluation error and must refuse to finalize any run containing
     one."""
+
+
+class FatalBoundaryOutcomeError(Exception):
+    """M7 final integrity closure, Fix 3: raised by `consume_bounded_stream()`
+    for `runner_safety_cap` or `unexpected_graph_end` -- both are fail-closed
+    structural guards, never an ordinary scored outcome. Carries
+    `.boundary_audit_partial`, exactly like `EvaluationBoundaryViolation`, so
+    callers' existing generic exception handling still gets a full audit."""
+
+
+class BoundaryValidationError(Exception):
+    """M7 final integrity closure, Fix 3: raised by
+    `validate_boundary_audit_for_terminal_record()` -- covers a missing/
+    malformed audit, a successful-looking record paired with a non-success
+    stop reason, any of the three always-fatal stop reasons, or an
+    incident/thread-ID mismatch between the record and its audit. Must block
+    finalization of the entire run, never just be logged."""
 
 
 class ExecutionBoundaryAudit(StrictEvaluationModel):
@@ -170,4 +231,70 @@ def consume_bounded_stream(
         error.boundary_audit_partial = _build_audit(reason)  # type: ignore[attr-defined]
         raise
 
+    if stop_reason in ("runner_safety_cap", "unexpected_graph_end"):
+        fatal = FatalBoundaryOutcomeError(
+            f"incident {incident_id!r} (thread {thread_id!r}): stream stopped for reason {stop_reason!r} at step "
+            f"{step_count} -- this can never produce an ordinary scored record (see FATAL_BOUNDARY_STOP_REASONS)."
+        )
+        fatal.boundary_audit_partial = _build_audit(stop_reason)  # type: ignore[attr-defined]
+        raise fatal
+
     return BoundedStreamResult(accumulated=accumulated, decision_status=decision_status, audit=_build_audit(stop_reason))
+
+
+def validate_boundary_audit_for_terminal_record(
+    record: IncidentEvaluationRecord,
+    audit: ExecutionBoundaryAudit | None,
+    *,
+    expected_thread_id: str | None = None,
+) -> None:
+    """M7 final integrity closure, Fix 3: the single comprehensive gate a
+    caller must run, per incident, before ever computing metrics or
+    finalizing a run. Supersedes the narrower
+    `live_runner.assert_no_boundary_violations()`, which only checked
+    forbidden-node names -- that alone is not sufficient (it says nothing
+    about a safety-cap/unexpected-end audit paired with a record that looks
+    successful, or about incident/thread-ID mismatches).
+
+    Raises `BoundaryValidationError` if:
+      * `audit` is `None` (missing boundary audit sidecar).
+      * `audit.stop_reason` is in `FATAL_BOUNDARY_STOP_REASONS` -- always
+        fatal, regardless of whether `record.evaluation_errors` happens to be
+        non-empty already.
+      * `record.evaluation_errors` is empty (i.e. the record looks like a
+        normal, successfully-scored terminal record) but `audit.stop_reason`
+        is not in `SUCCESSFUL_BOUNDARY_STOP_REASONS`.
+      * `audit.incident_id != record.incident_id`.
+      * `expected_thread_id` is supplied and `audit.thread_id != expected_thread_id`.
+      * `audit.forbidden_nodes_observed` is non-empty.
+    """
+    if audit is None:
+        raise BoundaryValidationError(f"incident {record.incident_id!r}: missing boundary audit sidecar -- refusing to finalize.")
+
+    if audit.incident_id != record.incident_id:
+        raise BoundaryValidationError(
+            f"incident {record.incident_id!r}: boundary audit incident_id {audit.incident_id!r} does not match the record."
+        )
+
+    if expected_thread_id is not None and audit.thread_id != expected_thread_id:
+        raise BoundaryValidationError(
+            f"incident {record.incident_id!r}: boundary audit thread_id {audit.thread_id!r} does not match the "
+            f"expected thread_id {expected_thread_id!r}."
+        )
+
+    if audit.forbidden_nodes_observed:
+        raise BoundaryValidationError(
+            f"incident {record.incident_id!r}: boundary audit observed forbidden node(s) {audit.forbidden_nodes_observed}."
+        )
+
+    if audit.stop_reason in FATAL_BOUNDARY_STOP_REASONS:
+        raise BoundaryValidationError(
+            f"incident {record.incident_id!r}: boundary audit stop_reason {audit.stop_reason!r} is always fatal and "
+            "must block finalization of the entire run."
+        )
+
+    if not record.evaluation_errors and audit.stop_reason not in SUCCESSFUL_BOUNDARY_STOP_REASONS:
+        raise BoundaryValidationError(
+            f"incident {record.incident_id!r}: record has no evaluation_errors (looks successful) but boundary audit "
+            f"stop_reason {audit.stop_reason!r} is not one of {sorted(SUCCESSFUL_BOUNDARY_STOP_REASONS)}."
+        )

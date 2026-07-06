@@ -161,6 +161,19 @@ class IncidentEvaluationRecord(StrictEvaluationModel):
     raw_hypothesis_text: str | None = None
     evaluation_errors: list[str] = Field(default_factory=list)
 
+    # M7.4C: additive, optional fields carrying the production-owned
+    # structured causal hypothesis (see
+    # app.agent.investigation.causal_schemas.StructuredCausalHypothesis) and
+    # its stable evidence-ID inventory, so `evaluations.causal_adapter` can
+    # map it to the frozen V1 label space and independently re-verify
+    # grounding. Both default to a value that parses on every already-frozen
+    # record (including ARGUS_E2E_BASELINE_V1's own records.json, which
+    # predates this field and simply has no such key) -- never retroactively
+    # rewritten, never required.
+    structured_causal_hypothesis: dict | None = None
+    structured_causal_status: str | None = None
+    evidence_ids: list[str] = Field(default_factory=list)
+
 
 def _values_equal(a, b) -> bool:
     """Equality used by `EvaluationRunSummary`'s summary/detail consistency
