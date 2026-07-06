@@ -1,0 +1,301 @@
+{
+  "manifest_version": "v1",
+  "dataset_version": "argus_golden_incidents_v1-bb1713d089e94c0e",
+  "source_dataset": "data/synthetic/incidents.json",
+  "source_dataset_sha256": "bb1713d089e94c0e48ef4f5b1b6b37d9ded8ba0fa95342cdb4dbbb1bed258e76",
+  "ground_truth_state": "B",
+  "derivation_policy": {
+    "policy_id": "service_slug_plus_root_cause_category_v1",
+    "description": "expected_root_cause_label = f'{SERVICE_SLUGS[service]}_{root_cause_category}'. Both source fields are pre-existing structured fields on each golden incident record, not derived from ground_truth_root_cause prose. Verified unique across all 25 incidents as a (service, root_cause_category) pair at generation time; build_manifest.py raises instead of silently overwriting if that ever stops holding for a future incident.",
+    "source_fields": [
+      "service",
+      "root_cause_category"
+    ],
+    "service_slug_table": {
+      "checkout-service": "checkout",
+      "payment-service": "payment",
+      "cart-service": "cart",
+      "shipping-service": "shipping",
+      "product-catalog-service": "catalog",
+      "support-assistant-service": "support_assistant"
+    }
+  },
+  "incident_count": 25,
+  "incidents": [
+    {
+      "incident_id": "INC-001",
+      "service": "checkout-service",
+      "category": "deploy_regression",
+      "expected_root_cause_label": "checkout_deploy_regression",
+      "relevant_runbook_section": "checkout-service: Deploy Rollback",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-002",
+      "service": "payment-service",
+      "category": "dependency_outage",
+      "expected_root_cause_label": "payment_dependency_outage",
+      "relevant_runbook_section": "payment-service: Upstream Gateway Degradation",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-003",
+      "service": "cart-service",
+      "category": "resource_exhaustion",
+      "expected_root_cause_label": "cart_resource_exhaustion",
+      "relevant_runbook_section": "cart-service: Redis Connection Pool Exhaustion",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-004",
+      "service": "shipping-service",
+      "category": "config_drift",
+      "expected_root_cause_label": "shipping_config_drift",
+      "relevant_runbook_section": "shipping-service: Config Timeout Regressions",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-005",
+      "service": "product-catalog-service",
+      "category": "cascading_failure",
+      "expected_root_cause_label": "catalog_cascading_failure",
+      "relevant_runbook_section": "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-006",
+      "service": "checkout-service",
+      "category": "resource_exhaustion",
+      "expected_root_cause_label": "checkout_resource_exhaustion",
+      "relevant_runbook_section": "checkout-service: DB Connection Pool Exhaustion",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-007",
+      "service": "payment-service",
+      "category": "config_drift",
+      "expected_root_cause_label": "payment_config_drift",
+      "relevant_runbook_section": "payment-service: Fraud-Check Feature Flag Issues",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-008",
+      "service": "cart-service",
+      "category": "deploy_regression",
+      "expected_root_cause_label": "cart_deploy_regression",
+      "relevant_runbook_section": "cart-service: Cart Merge Serialization Bugs",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-009",
+      "service": "shipping-service",
+      "category": "dependency_outage",
+      "expected_root_cause_label": "shipping_dependency_outage",
+      "relevant_runbook_section": "shipping-service: Carrier API Timeout Handling",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-010",
+      "service": "product-catalog-service",
+      "category": "deploy_regression",
+      "expected_root_cause_label": "catalog_deploy_regression",
+      "relevant_runbook_section": "product-catalog-service: Schema Migration Compatibility",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-011",
+      "service": "payment-service",
+      "category": "resource_exhaustion",
+      "expected_root_cause_label": "payment_resource_exhaustion",
+      "relevant_runbook_section": "payment-service: Outbound Connection Pool Exhaustion",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-012",
+      "service": "checkout-service",
+      "category": "dependency_outage",
+      "expected_root_cause_label": "checkout_dependency_outage",
+      "relevant_runbook_section": "checkout-service: Payment Dependency Timeout Handling",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-013",
+      "service": "cart-service",
+      "category": "cascading_failure",
+      "expected_root_cause_label": "cart_cascading_failure",
+      "relevant_runbook_section": "cart-service: Bot Traffic / Thread Pool Exhaustion",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-014",
+      "service": "shipping-service",
+      "category": "resource_exhaustion",
+      "expected_root_cause_label": "shipping_resource_exhaustion",
+      "relevant_runbook_section": "shipping-service: Memory Leak / Unbounded Cache Growth",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-015",
+      "service": "product-catalog-service",
+      "category": "config_drift",
+      "expected_root_cause_label": "catalog_config_drift",
+      "relevant_runbook_section": "product-catalog-service: CDN Cache Staleness",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-016",
+      "service": "payment-service",
+      "category": "cascading_failure",
+      "expected_root_cause_label": "payment_cascading_failure",
+      "relevant_runbook_section": "payment-service: Database Query Performance",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-017",
+      "service": "checkout-service",
+      "category": "config_drift",
+      "expected_root_cause_label": "checkout_config_drift",
+      "relevant_runbook_section": "checkout-service: A/B Test Config Issues",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-018",
+      "service": "cart-service",
+      "category": "dependency_outage",
+      "expected_root_cause_label": "cart_dependency_outage",
+      "relevant_runbook_section": "cart-service: Product-Catalog Dependency Fallback",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-019",
+      "service": "shipping-service",
+      "category": "deploy_regression",
+      "expected_root_cause_label": "shipping_deploy_regression",
+      "relevant_runbook_section": "shipping-service: Address Validation Regressions",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-020",
+      "service": "product-catalog-service",
+      "category": "resource_exhaustion",
+      "expected_root_cause_label": "catalog_resource_exhaustion",
+      "relevant_runbook_section": "product-catalog-service: Search Feature CPU Exhaustion",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-021",
+      "service": "support-assistant-service",
+      "category": "ai_hallucination",
+      "expected_root_cause_label": "support_assistant_ai_hallucination",
+      "relevant_runbook_section": "support-assistant-service: Groundedness Failures & Hallucination Despite Correct Retrieval",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-022",
+      "service": "support-assistant-service",
+      "category": "ai_retrieval_degradation",
+      "expected_root_cause_label": "support_assistant_ai_retrieval_degradation",
+      "relevant_runbook_section": "support-assistant-service: Stale or Duplicate Knowledge-Base Chunks",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-023",
+      "service": "support-assistant-service",
+      "category": "ai_prompt_regression",
+      "expected_root_cause_label": "support_assistant_ai_prompt_regression",
+      "relevant_runbook_section": "support-assistant-service: Prompt-Change Quality Regressions",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-024",
+      "service": "support-assistant-service",
+      "category": "ai_cost_latency",
+      "expected_root_cause_label": "support_assistant_ai_cost_latency",
+      "relevant_runbook_section": "support-assistant-service: Unbounded Context Growth & Token Budget Risk",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    },
+    {
+      "incident_id": "INC-025",
+      "service": "support-assistant-service",
+      "category": "ai_prompt_injection",
+      "expected_root_cause_label": "support_assistant_ai_prompt_injection",
+      "relevant_runbook_section": "support-assistant-service: Prompt Injection & Unauthorized Tool Actions",
+      "label_source_fields": [
+        "service",
+        "root_cause_category"
+      ]
+    }
+  ]
+}

@@ -1238,3 +1238,108 @@ orphaned `knowledge_vector_index` (pre-v2) still exists on the Atlas cluster, un
 dropping it is optional cleanup, not a correctness issue. Everything else carried
 forward from the prior M6 entry (index propagation lag, intentionally small canonical
 unit vocabulary, all pre-M6 debt) is unchanged.
+
+## Update: M7.1 — frozen evaluation contract and benchmark definition (no live run)
+
+**M7.1 is a contract-freezing pass only. No live benchmark was run, no
+`ARGUS_E2E_BASELINE_V1` results exist yet, and M7 is not complete.**
+
+**Ground-truth state: B.** `data/synthetic/incidents.json` already carries two
+structured fields per incident (`service`, `root_cause_category`) that are, verified
+programmatically, unique as a pair across all 25 incidents. Canonical labels are a
+pure function of those two fields (`{service_slug}_{root_cause_category}`, e.g.
+`checkout_deploy_regression`, `support_assistant_ai_hallucination`) — no parsing of
+`ground_truth_root_cause` prose, no per-incident hand authorship. `golden_incidents.json`
+and `runbooks.json` themselves are unchanged; nothing about the graph, prompts,
+retrieval, confidence weights, or routing was touched.
+
+**Manifest:** `backend/evaluations/manifests/argus_e2e_manifest_v1.json`, generated
+by `backend/evaluations/build_manifest.py` (the documented, re-runnable derivation
+policy — regenerating it against an unchanged dataset reproduces the committed file
+byte-for-byte, enforced by a test). Never imported by `app.*`; confirmed by a test
+that greps the entire `backend/app` package for any reference to `evaluations` or
+the manifest filename.
+
+**Normalization:** `backend/evaluations/normalization.py` +
+`normalization_rules_v1.json` implement a 5-tier precedence (`structured` →
+deterministic-mapping-from-evidence → `deterministic_alias` → `deterministic_keyword`
+→ `unresolved`). The first two tiers are frozen as documented-but-unreachable: no
+structured cause identifier or categorical evidence classification exists anywhere
+in `HypothesisResult`/`IncidentState` today. Alias and keyword rules are hand-authored
+per canonical label from each incident's `ground_truth_root_cause` text, reviewed
+for cross-label collisions (one real collision found and fixed during testing:
+`shipright` as a keyword was shared between `shipping_dependency_outage` and
+`shipping_config_drift`, correctly caught by the "ambiguous → unresolved" fail-closed
+test rather than silently mis-scoring). Matching is case-insensitive substring
+containment only — never fuzzy/semantic — and always evaluated against the full
+25-label space, not just the one label expected for the incident under test, so
+`root_cause_correct` is a genuine equality check, not circular.
+
+**Graph execution boundary:** no production code changes. The compiled graph's
+existing `.stream(state, config, stream_mode="updates")` generator already gives an
+evaluator everything needed to stop before `update_knowledge_base` on both paths —
+the action-required path already pauses at the existing `interrupt()` in
+`human_approval_gate_node` (score the persisted pre-approval state, never call
+`approve()`), and the no-action/baseline-capture-failed path is bounded by simply not
+calling `next()` again once the `propose_action` (or `define_recovery_criteria`)
+chunk shows the route will skip straight to `execute_report`. This is standard
+Python generator semantics on the existing public `graph` object, not a new
+LangGraph feature and not a forked/bypassed graph. Documented in
+`ARGUS_E2E_EVALUATION_V1.md` §4, not implemented as a runnable script in this pass.
+
+**Contamination isolation:** chosen strategy is a freshly constructed
+`InMemoryKnowledgeRepository()` (the same offline repository the existing test suite
+already runs against) seeded only from `data/synthetic/runbooks.json`, used in place
+of the live Atlas-backed singleton for the duration of a benchmark run. A fresh
+instance structurally cannot see trusted postmortems already written to the live
+Atlas `knowledge_chunks` collection by real dev/M5/M6 runs — not filtered out, never
+a candidate. Static corpus identity is a sha256-based `corpus_id`
+(`backend/evaluations/corpus.py`), currently `7` runbook/architecture documents.
+Wiring this repository into `app.agent.investigation.retrieval`'s module-level
+`knowledge_repository` name (not just `app.repositories.knowledge`'s, since the name
+is already bound by value at import time) via the same monkeypatch pattern
+`conftest.py` already uses is documented for M7.2, not implemented here.
+
+**Typed contracts:** `backend/evaluations/schemas.py` defines
+`IncidentEvaluationRecord` and `EvaluationRunSummary` (Pydantic, matching the
+existing `HypothesisResult`-style schema convention). Fields with no real production
+source are represented with explicit sentinels, never falsified:
+`not_available` (provider/model metadata, token usage — no incident-correlated
+capture exists), `not_assessable` (evidence-reference validity, numeric provenance
+within the M7 boundary), `not_assessed` (`wrong_tool_selection`,
+`correct_hypothesis_bad_action` — no objective expected-tool/action contract exists
+in the golden dataset), and `not_reached_within_evaluation_boundary`
+(`resolution_status`/`trust_level` — only ever decided by `verify_recovery_node`,
+which sits outside the M7 boundary on every scored path; deliberately distinct from
+the production value `"unresolved"` so the two are never conflated).
+
+**Files created:** `backend/evaluations/__init__.py`, `manifest.py`,
+`build_manifest.py`, `normalization.py`, `normalization_rules_v1.json`, `corpus.py`,
+`schemas.py`, `ARGUS_E2E_EVALUATION_V1.md`, `manifests/argus_e2e_manifest_v1.json`,
+`backend/tests/test_evaluation_contract.py`. No files under `backend/app/` were
+changed.
+
+**Exact offline test result:**
+
+```
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+67 passed, 1 skipped, 1 warning in 3.24s
+```
+
+(up from 44 passed/1 skipped/1 warning — 23 new tests, all in
+`test_evaluation_contract.py`; the pre-existing 44/1/1 baseline is otherwise
+untouched and unregressed.)
+
+**Concrete blockers for M7.2:** (1) no execution-boundary wrapper script exists yet
+— `.stream()`-based bounding is designed and documented but not implemented as
+runnable code; (2) no repository-injection seam exists for the frozen corpus beyond
+monkeypatching `app.agent.investigation.retrieval.knowledge_repository` — a tiny
+additive `set_knowledge_repository()`-style function would be cleaner but is not
+required; (3) the metric engine itself (Hit@1, calibration, Brier score, ECE,
+confidence bands, selective accuracy) is entirely unimplemented — only the typed
+container shapes exist. **Concrete blockers for M7.3:** live run orchestration
+(iterating all 25 incidents through the bounded execution, populating
+`EvaluationRunSummary`, persisting `evaluator_version=ARGUS_E2E_BASELINE_V1` as the
+first real baseline) has not started; no decision has been made yet on where run
+output should be persisted (new Mongo `evaluations` collection per the original
+design doc §14, vs. a local JSON artifact for CI).
