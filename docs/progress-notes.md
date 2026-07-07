@@ -2959,3 +2959,85 @@ ranking, or graph topology was changed. No frozen comparison artifact or
 integrity addendum file was rewritten (hash-verified before and after). No
 calibration was introduced. No new live comparison run occurred. Offline
 suite: 918 passed, 1 skipped.
+
+## Update: M7.4 historical-freeze + future-provenance closure
+
+**`ARGUS_E2E_BASELINE_V1`, the completed
+`argus-e2e-causal-comparison-v1-live-run-1` comparison bundle, and its
+`comparison_errata/` integrity addendum all remain frozen and untouched
+(hash-verified before/after, byte-for-byte identical).** This pass fixed one
+real correctness bug the previous closure pass had introduced, plus three
+provenance-hardening gaps, with no rerun and no live provider call.
+
+1. **Froze the actual historical `ARGUS_CAUSAL_ADAPTER_V1` grounding
+   contract.** The previous pass's `_reground()` had been updated to import
+   the *current, mutable* production `causal_schemas`/`causal_grounding`
+   (passing `EVIDENCE_ID_SCHEMA_V1` only preserved evidence-ID-format
+   compatibility, not grounding-rule compatibility) -- since production's
+   primary-assertion rule had since tightened to require an explicit
+   `supports` reference, re-running V1 today silently produced different
+   `grounding_valid` values than the ones actually persisted:
+   **15 of the 24 scored frozen records would have flipped from `True` to
+   `False`**, measured directly before the fix. New
+   `evaluations/causal_adapter_v1_contract.py` is a byte-for-byte-behavioral
+   port of the grounding code that actually ran at commit `da75072` (verified
+   via `git show`) -- a single rule applied uniformly to every assertion,
+   primary or alternative: any non-contradicting reference (`supports` *or*
+   `context`, either alone) grounds it; a `contradicts`-only or
+   zero-reference populated assertion fails; evidence-ID ownership is pure
+   set-membership, no incident namespace. `evaluations/causal_adapter.py`'s
+   `_reground()` now imports only this frozen historical module -- never
+   `app.agent.investigation.causal_schemas`/`causal_grounding`/
+   `evidence_identity` -- so production can keep evolving without ever
+   silently altering V1's already-computed results again.
+   `ADAPTER_RULES_VERSION`/`adapter_rules_sha256()` are untouched (they only
+   ever covered semantic extraction + normalization, never grounding); a
+   separate `causal_adapter_v1_contract.historical_v1_contract_sha256()`
+   pins the historical grounding contract itself. A full replay of all 24
+   scored frozen records now reproduces every persisted
+   `grounding_valid`/label/provenance value exactly, including **INC-020**
+   (still grounding-invalid, for the same reason as originally computed: its
+   sole alternative-hypothesis reference was `contradicts`-only).
+2. **Evidence-schema validation made fully fail-closed.** `EvidenceIdSchema`
+   was only a static `Literal` type hint -- a Python caller could still pass
+   an arbitrary runtime string, and `validate_evidence_id()` would parse and
+   potentially accept a well-formed ID before ever checking whether
+   `schema_version` itself was recognized. It now checks
+   `schema_version in {EVIDENCE_ID_SCHEMA_V1, EVIDENCE_ID_SCHEMA_V2}` first,
+   before parsing or accepting anything -- an unsupported `schema_version`
+   value now returns `unsupported_schema` even for an otherwise-perfectly-
+   formed retrieval/V2/V1 ID or an empty string. The validator also now
+   rejects noncanonical V2/V1 identifiers whose internal `incident_id`/
+   `tool_name`/retrieval-doc-id component carries leading/trailing
+   whitespace or a tab/newline/carriage-return -- only strings the canonical
+   `build_tool_evidence_id()` could actually have produced now validate.
+3. **Removed the unverified legacy-context escape hatch.** `evaluations
+   .causal_adapter_v2`'s `map_to_v2_label()`/`classify_contract_metadata()`
+   used to accept a metadata-less record whenever the caller passed *any*
+   non-`None` `legacy_run_context` string -- explicit, but not trustworthy;
+   any caller could invent an arbitrary run name and bypass the V2 metadata
+   requirement entirely. That parameter is now removed outright (passing it
+   is a hard `TypeError`). The separation is now structural, not a
+   caller-supplied flag: a historical, metadata-less record is always
+   `contract_compatible=False` here and must be routed through
+   `evaluations.causal_adapter`/`causal_adapter_v1_contract` instead; a
+   self-describing V2 record is the only thing this adapter ever accepts.
+4. **Expanded future source-manifest coverage + a pinned V2 adapter hash.**
+   `evaluations.live_runner.LOAD_BEARING_SOURCE_PATHS` was missing several
+   files that control V2 structured-evaluation behavior -- added
+   `evidence_identity.py`, the new `causal_adapter_v1_contract.py`/
+   `causal_adapter_v2.py`, `evaluations/schemas.py`/`metric_schemas.py`,
+   `artifacts.py`/`report.py`, the comparison-orchestration modules
+   (`comparison_engine.py`/`comparisons.py`/`comparison_report.py`), and the
+   root `requirements.txt` dependency lock. New
+   `causal_adapter_v2.adapter_v2_rules_sha256()` binds V2's semantic-
+   extraction policy, the accepted contract-version triple, and the reused
+   normalization-rules bytes into one deterministic, pinned hash (frozen-hash
+   test included) -- content-addressed before any live use, exactly like
+   V1's `adapter_rules_sha256()`.
+
+No V1 manifest, label, normalization rule, confidence weight, retrieval
+ranking, graph topology, structured prompt, or production grounding semantic
+was changed. No frozen artifact or addendum file was rewritten (hash-verified
+before and after). No calibration was introduced. No new live comparison run
+occurred. Offline suite: 982 passed, 1 skipped.

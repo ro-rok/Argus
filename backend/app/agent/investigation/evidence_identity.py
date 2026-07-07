@@ -78,12 +78,38 @@ class EvidenceIdValidationResult:
         return self.status in _VALID_STATUSES
 
 
+_SUPPORTED_SCHEMA_VERSIONS = frozenset({EVIDENCE_ID_SCHEMA_V1, EVIDENCE_ID_SCHEMA_V2})
+
+
+def _is_canonical_component(component: str) -> bool:
+    """`True` only for a component the canonical `build_tool_evidence_id()`
+    could actually have produced -- non-empty, no leading/trailing
+    whitespace, and no tab/newline/carriage-return anywhere. A regex
+    character class like `[^:]` matches those control characters too, so
+    this is checked explicitly rather than trusted to the pattern alone."""
+    if not component or not component.strip():
+        return False
+    if component != component.strip():
+        return False
+    return not any(ch in component for ch in ("\t", "\n", "\r"))
+
+
 def validate_evidence_id(evidence_id: str, *, current_incident_id: str, schema_version: EvidenceIdSchema) -> EvidenceIdValidationResult:
     """Fail-closed evidence-ID validation. Never returns a valid status for
     an empty, whitespace-only/padded, malformed, unknown-prefix, wrong-schema,
     negative-index, or foreign-incident identifier -- callers must treat
     anything but `result.valid is True` as rejected, regardless of whether
-    the raw string happens to already sit in an "available" set."""
+    the raw string happens to already sit in an "available" set.
+
+    `schema_version` itself is checked FIRST, before any parsing or
+    acceptance of a retrieval ID, a V2 tool ID, a V1 tool ID, or even an
+    empty/malformed string -- `EvidenceIdSchema` is only a static `Literal`
+    type hint, and a Python caller can still pass an arbitrary runtime
+    string. An unsupported `schema_version` value must never produce a
+    valid result for anything, including an otherwise-perfectly-formed ID."""
+    if schema_version not in _SUPPORTED_SCHEMA_VERSIONS:
+        return EvidenceIdValidationResult(status="unsupported_schema")
+
     if not evidence_id or not evidence_id.strip():
         return EvidenceIdValidationResult(status="empty_identifier")
     if evidence_id != evidence_id.strip():
@@ -91,15 +117,17 @@ def validate_evidence_id(evidence_id: str, *, current_incident_id: str, schema_v
 
     if evidence_id.startswith(RETRIEVAL_EVIDENCE_ID_PREFIX):
         doc_id = evidence_id[len(RETRIEVAL_EVIDENCE_ID_PREFIX):]
-        if not doc_id.strip():
+        if not _is_canonical_component(doc_id):
             return EvidenceIdValidationResult(status="malformed")
         return EvidenceIdValidationResult(status="valid_retrieval")
 
     v2_match = _V2_TOOL_EVIDENCE_ID_PATTERN.match(evidence_id)
     if v2_match:
-        obs_index = int(v2_match.group("obs_index"))
         tool_name = v2_match.group("tool_name")
         parsed_incident_id = v2_match.group("incident_id")
+        if not _is_canonical_component(parsed_incident_id) or not _is_canonical_component(tool_name):
+            return EvidenceIdValidationResult(status="malformed")
+        obs_index = int(v2_match.group("obs_index"))
         if obs_index < 0:
             return EvidenceIdValidationResult(status="invalid_observation_index", incident_id=parsed_incident_id, tool_name=tool_name)
         if parsed_incident_id != current_incident_id:
@@ -108,8 +136,10 @@ def validate_evidence_id(evidence_id: str, *, current_incident_id: str, schema_v
 
     v1_match = _V1_TOOL_EVIDENCE_ID_PATTERN.match(evidence_id)
     if v1_match:
-        obs_index = int(v1_match.group("obs_index"))
         tool_name = v1_match.group("tool_name")
+        if not _is_canonical_component(tool_name):
+            return EvidenceIdValidationResult(status="malformed")
+        obs_index = int(v1_match.group("obs_index"))
         if obs_index < 0:
             return EvidenceIdValidationResult(status="invalid_observation_index", tool_name=tool_name)
         if schema_version != EVIDENCE_ID_SCHEMA_V1:

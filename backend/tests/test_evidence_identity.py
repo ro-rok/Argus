@@ -252,3 +252,92 @@ def test_same_local_observation_number_produces_different_v2_ids_and_both_valida
     assert validate_evidence_id(a, current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2).valid is True
     assert validate_evidence_id(b, current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2).valid is False
     assert validate_evidence_id(b, current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2).status == "foreign_incident"
+
+
+# ---------------------------------------------------------------------------
+# HISTORICAL-FREEZE + FUTURE-PROVENANCE closure, Item 2: unsupported
+# schema_version values must fail closed BEFORE any ID is parsed/accepted --
+# `EvidenceIdSchema` is only a static Literal type hint, so a Python caller
+# can still pass an arbitrary runtime string.
+# ---------------------------------------------------------------------------
+
+_UNSUPPORTED_SCHEMA = "not_a_real_schema_version"
+
+
+def test_unsupported_schema_rejects_valid_retrieval_id():
+    result = validate_evidence_id("retrieval:chunk-1", current_incident_id="INC-003", schema_version=_UNSUPPORTED_SCHEMA)
+    assert result.status == "unsupported_schema"
+    assert result.valid is False
+
+
+def test_unsupported_schema_rejects_valid_v2_tool_id():
+    evidence_id = build_tool_evidence_id("INC-003", "query_metrics", 2)
+    result = validate_evidence_id(evidence_id, current_incident_id="INC-003", schema_version=_UNSUPPORTED_SCHEMA)
+    assert result.status == "unsupported_schema"
+
+
+def test_unsupported_schema_rejects_valid_v1_tool_id():
+    result = validate_evidence_id("tool:query_metrics:obs-2", current_incident_id="INC-003", schema_version=_UNSUPPORTED_SCHEMA)
+    assert result.status == "unsupported_schema"
+
+
+def test_unsupported_schema_rejects_malformed_tool_id():
+    result = validate_evidence_id("tool:query_metrics:obs-abc", current_incident_id="INC-003", schema_version=_UNSUPPORTED_SCHEMA)
+    assert result.status == "unsupported_schema"
+
+
+def test_unsupported_schema_rejects_unknown_prefix():
+    result = validate_evidence_id("carrier_pigeon:abc", current_incident_id="INC-003", schema_version=_UNSUPPORTED_SCHEMA)
+    assert result.status == "unsupported_schema"
+
+
+def test_unsupported_schema_rejects_empty_id():
+    result = validate_evidence_id("", current_incident_id="INC-003", schema_version=_UNSUPPORTED_SCHEMA)
+    assert result.status == "unsupported_schema"
+
+
+def test_unsupported_schema_check_runs_before_empty_check():
+    """Even an empty string must report `unsupported_schema`, not
+    `empty_identifier`, when `schema_version` itself is invalid -- proving
+    the schema-version gate runs first."""
+    result = validate_evidence_id("   ", current_incident_id="INC-003", schema_version=_UNSUPPORTED_SCHEMA)
+    assert result.status == "unsupported_schema"
+
+
+# ---------------------------------------------------------------------------
+# Canonical internal components: the validator accepts only strings the
+# canonical builder could actually have produced.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("evidence_id", [
+    "incident: INC-001:tool:query_metrics:obs-0",
+    "incident:INC-001:tool: query_metrics:obs-0",
+    "incident:INC-001 :tool:query_metrics:obs-0",
+    "incident:INC-001:tool:query_metrics :obs-0",
+    "incident:INC-001\t:tool:query_metrics:obs-0",
+    "incident:INC-001:tool:query\tmetrics:obs-0",
+])
+def test_noncanonical_v2_identifiers_rejected(evidence_id):
+    result = validate_evidence_id(evidence_id, current_incident_id="INC-001", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+
+
+def test_noncanonical_incident_component_rejected():
+    result = validate_evidence_id("incident:INC-001 :tool:query_metrics:obs-0", current_incident_id="INC-001", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "malformed"
+
+
+def test_noncanonical_tool_component_rejected():
+    result = validate_evidence_id("incident:INC-001:tool:query_metrics :obs-0", current_incident_id="INC-001", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "malformed"
+
+
+def test_canonical_builder_output_always_accepted_under_v2():
+    for incident_id, tool_name, obs_index in [("INC-003", "query_metrics", 2), ("INC-999", "search_logs", 0), ("inc-with-dashes", "list_recent_deploys", 12)]:
+        evidence_id = build_tool_evidence_id(incident_id, tool_name, obs_index)
+        result = validate_evidence_id(evidence_id, current_incident_id=incident_id, schema_version=EVIDENCE_ID_SCHEMA_V2)
+        assert result.valid is True, evidence_id
+        assert result.status == "valid_v2_tool"

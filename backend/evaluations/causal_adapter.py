@@ -116,31 +116,34 @@ def map_to_v1_label(record: IncidentEvaluationRecord, *, root_cause_rules: dict 
 def _reground(record: IncidentEvaluationRecord) -> bool:
     """Independent, defense-in-depth re-verification of grounding validity --
     never blindly trusts `record.structured_causal_status`. Re-runs the exact
-    same deterministic, production-owned structural check
-    (`causal_grounding.validate_causal_grounding()`) against
+    historical grounding contract that was actually in force when
+    `ARGUS_E2E_CAUSAL_COMPARISON_V1` produced this record
+    (`causal_adapter_v1_contract.validate_historical_v1_grounding()`), against
     `record.evidence_ids`, reconstructed from this record alone.
 
-    M7.4 final contract consistency closure, Item 2: `validate_causal_grounding()`
-    gained a mandatory `evidence_id_schema_version` parameter (no silent
-    default) so every caller states explicitly which evidence-ID format it
-    expects. This frozen `ARGUS_CAUSAL_ADAPTER_V1` adapter passes
-    `EVIDENCE_ID_SCHEMA_V1` (V1-compatibility mode, which also accepts V2-
-    format IDs) -- not a rules/behavior change, just the plumbing needed to
-    keep validating this comparison run's own historical V1-format evidence
-    IDs (`tool:<tool_name>:obs-<n>`) exactly as before. `ADAPTER_RULES_VERSION`
-    and `adapter_rules_sha256()` are untouched by this parameter."""
-    from app.agent.investigation.causal_grounding import validate_causal_grounding
-    from app.agent.investigation.causal_schemas import StructuredCausalHypothesis
-    from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V1
+    HISTORICAL-FREEZE closure: this frozen `ARGUS_CAUSAL_ADAPTER_V1` adapter
+    must never import the mutable, still-evolving production
+    `app.agent.investigation.causal_schemas`/`causal_grounding`/
+    `evidence_identity` -- those contracts have since been tightened (an
+    explicit `supports` reference is now required for a populated primary
+    field; evidence-ID validation gained incident namespacing and stricter
+    fail-closed rules) in ways that would silently change this frozen
+    comparison's re-verified `grounding_valid` values if re-imported here
+    (measured: 15 of 24 scored records would flip from `True` to `False`).
+    `evaluations.causal_adapter_v1_contract` is a frozen, evaluation-owned
+    byte-for-byte-behavioral port of the grounding code that actually ran at
+    the time (`git show da75072:.../causal_grounding.py`), never updated to
+    track future production changes. `ADAPTER_RULES_VERSION` and
+    `adapter_rules_sha256()` are unaffected -- see
+    `causal_adapter_v1_contract.historical_v1_contract_sha256()` for the
+    separate, additional hash binding this historical grounding contract."""
+    from evaluations.causal_adapter_v1_contract import HistoricalStructuredCausalHypothesisV1, validate_historical_v1_grounding
 
     if not record.structured_causal_hypothesis:
         return False
     try:
-        hypothesis = StructuredCausalHypothesis(**record.structured_causal_hypothesis)
+        hypothesis = HistoricalStructuredCausalHypothesisV1(**record.structured_causal_hypothesis)
     except Exception:
         return False
-    errors = validate_causal_grounding(
-        hypothesis, available_evidence_ids=set(record.evidence_ids), incident_id=record.incident_id,
-        evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V1,
-    )
+    errors = validate_historical_v1_grounding(hypothesis, available_evidence_ids=set(record.evidence_ids), incident_id=record.incident_id)
     return not errors

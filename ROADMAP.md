@@ -210,6 +210,34 @@ supplies historical run context — without touching the frozen
 `ARGUS_CAUSAL_ADAPTER_V1`. See `docs/progress-notes.md`'s "M7.4 final
 contract consistency closure" entry.
 
+**M7.4 historical-freeze + future-provenance closure (COMPLETE)** — the
+frozen baseline, comparison bundle, and its integrity addendum remain
+untouched (hash-verified). Fixed a real correctness bug the prior pass had
+introduced: `ARGUS_CAUSAL_ADAPTER_V1`'s `_reground()` was importing the
+*current*, still-evolving production grounding validator, so re-running V1
+today silently produced different `grounding_valid` results than the
+25-incident comparison's actually-persisted ones (15/24 scored records would
+have flipped). New `evaluations/causal_adapter_v1_contract.py` freezes a
+byte-for-byte-behavioral port of the grounding code that actually ran
+(`git show da75072:.../causal_grounding.py`) — `causal_adapter.py` now
+regrounds only through it, never through `app.agent.investigation.*`; a full
+replay of all 24 scored records now reproduces every persisted
+`grounding_valid`/label/provenance value exactly, INC-020 included. Also:
+(2) `validate_evidence_id()` now checks `schema_version` validity *before*
+parsing or accepting anything (an unsupported runtime string now rejects
+even an otherwise-valid ID) and rejects noncanonical internal whitespace/
+control characters inside V2/V1 ID components; (3) `causal_adapter_v2`'s
+unverified `legacy_run_context` bypass was removed outright — a
+metadata-less record is now unconditionally routed to the frozen V1
+contract instead, never accepted here under any caller-supplied flag; (4)
+`LOAD_BEARING_SOURCE_PATHS` now covers every file that controls V2
+structured-evaluation behavior (`evidence_identity.py`, both new adapter
+modules, `evaluations/schemas.py`/`metric_schemas.py`/`artifacts.py`/
+`report.py`, the comparison-orchestration modules, `requirements.txt`), and
+a new pinned `adapter_v2_rules_sha256()` content-addresses V2's
+implementation policy before any live use. See `docs/progress-notes.md`'s
+"M7.4 historical-freeze + future-provenance closure" entry.
+
 ### M8 — Phase B: real chaos-engineering testbed
 This is the one that turns the project from "RAG over documents" into "real
 observability + real faults" — see §6 of the design doc.

@@ -304,48 +304,61 @@ def test_primary_assertion_with_contradiction_only_reference_still_fails():
 
 # ---------------------------------------------------------------------------
 # Production vs. adapter agreement.
+#
+# HISTORICAL-FREEZE closure: `evaluations.causal_adapter` (V1) no longer
+# re-runs this production validator at all -- it re-runs the frozen
+# `evaluations.causal_adapter_v1_contract` historical rule instead, so V1's
+# own regrounding behavior is exercised in
+# `test_evaluation_causal_adapter_v1_contract.py`, not here. Only
+# `evaluations.causal_adapter_v2` (ARGUS_CAUSAL_ADAPTER_V2) still
+# re-imports and re-runs this exact function.
 # ---------------------------------------------------------------------------
 
 
-def test_production_and_adapter_validators_independently_reach_the_same_result():
-    """The evaluation adapter (evaluations.causal_adapter) re-imports and
-    re-runs this exact function -- it must reach byte-identical results to a
-    direct call, proving it never trusts a cached/production-reported status
-    instead of actually re-validating."""
-    from evaluations.causal_adapter import map_to_v1_label
+def _v2_record(hypothesis, **overrides):
     from evaluations.schemas import IncidentEvaluationRecord
 
-    grounded = _hyp()
-    record = IncidentEvaluationRecord(
-        evaluator_version="TEST_V1", evaluation_run_id="test-run", incident_id="INC-001", service="checkout-service",
+    base = dict(
+        evaluator_version="TEST_V2", evaluation_run_id="test-run", incident_id="INC-001", service="checkout-service",
         expected_root_cause_label="x", predicted_root_cause_label="unresolved", root_cause_normalization_provenance="unresolved",
         decision_status="no_action_reported", evaluation_errors=[],
-        structured_causal_hypothesis=grounded.model_dump(mode="json"), structured_causal_status="ok",
+        structured_causal_hypothesis=hypothesis.model_dump(mode="json"), structured_causal_status="ok",
         evidence_ids=sorted(AVAILABLE),
+        structured_causal_contract_metadata={
+            "structured_causal_schema_version": "ARGUS_STRUCTURED_CAUSAL_V2",
+            "grounding_contract_version": GROUNDING_CONTRACT_VERSION,
+            "evidence_id_schema_version": EVIDENCE_ID_SCHEMA_V2,
+        },
     )
-    direct_errors = _validate(grounded, evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V1)
-    adapter_result = map_to_v1_label(record)
+    base.update(overrides)
+    return IncidentEvaluationRecord(**base)
+
+
+def test_production_validator_and_v2_adapter_independently_reach_the_same_result():
+    """`evaluations.causal_adapter_v2` re-imports and re-runs this exact
+    function -- it must reach byte-identical results to a direct call,
+    proving it never trusts a cached/production-reported status instead of
+    actually re-validating."""
+    from evaluations.causal_adapter_v2 import map_to_v2_label
+
+    grounded = _hyp()
+    record = _v2_record(grounded)
+    direct_errors = _validate(grounded, evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V2)
+    adapter_result = map_to_v2_label(record)
     assert direct_errors == []
     assert adapter_result.grounding_valid is True
 
 
-def test_adapter_does_not_merely_trust_production_status():
+def test_v2_adapter_does_not_merely_trust_production_status():
     """A record whose production `structured_causal_status` claims "ok" but
-    whose actual hypothesis is not (context-only primary field) must be
-    re-flagged as ungrounded by the adapter, not passed through blindly."""
-    from evaluations.causal_adapter import map_to_v1_label
-    from evaluations.schemas import IncidentEvaluationRecord
+    whose actual hypothesis is not (context-only primary field, invalid
+    under strict V2) must be re-flagged as ungrounded by the adapter, not
+    passed through blindly."""
+    from evaluations.causal_adapter_v2 import map_to_v2_label
 
     context_only = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
         EvidenceReference(evidence_id="retrieval:chunk-1", relationship="context", rationale="x"),
     ]))
-    record = IncidentEvaluationRecord(
-        evaluator_version="TEST_V1", evaluation_run_id="test-run", incident_id="INC-001", service="checkout-service",
-        expected_root_cause_label="x", predicted_root_cause_label="unresolved", root_cause_normalization_provenance="unresolved",
-        decision_status="no_action_reported", evaluation_errors=[],
-        structured_causal_hypothesis=context_only.model_dump(mode="json"),
-        structured_causal_status="ok",  # deliberately claims "ok" -- production would never actually do this once wired correctly, but the adapter must not trust it blindly regardless
-        evidence_ids=sorted(AVAILABLE),
-    )
-    adapter_result = map_to_v1_label(record)
+    record = _v2_record(context_only, structured_causal_status="ok")
+    adapter_result = map_to_v2_label(record)
     assert adapter_result.grounding_valid is False
