@@ -1,0 +1,34 @@
+{
+  "comparison_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "generation_degraded_incident_ids": [],
+  "generation_failed_incident_ids": [],
+  "grounded_structured_denominator": 24,
+  "grounded_structured_numerator": 8,
+  "grounded_structured_rate": 0.3333333333333333,
+  "grounding_invalid_incident_ids": [
+    "INC-020"
+  ],
+  "historical_grounding_contract_description": "ARGUS_CAUSAL_GROUNDING_V1 (weak, superseded): a populated causal assertion was considered grounded by any single non-contradicting evidence reference -- a 'context'-only reference was sufficient on its own to mark the assertion (and, if every populated field passed, the whole structured hypothesis) grounding-valid. This comparison run's persisted grounding_valid values were computed under this contract. The current production contract (ARGUS_CAUSAL_GROUNDING_V2) requires an explicit 'supports' reference for each populated primary assertion and applies to future runs only -- it is never applied retroactively to these frozen records.",
+  "historical_records_modified": false,
+  "semantic_ambiguous_incident_ids": [
+    "INC-013"
+  ],
+  "semantic_structured_denominator": 24,
+  "semantic_structured_numerator": 9,
+  "semantic_structured_rate": 0.375,
+  "semantic_unresolved_incident_ids": [
+    "INC-001",
+    "INC-006",
+    "INC-007",
+    "INC-008",
+    "INC-010",
+    "INC-011",
+    "INC-012",
+    "INC-016",
+    "INC-017",
+    "INC-019",
+    "INC-023",
+    "INC-024"
+  ],
+  "strict_grounding_contract_version": "ARGUS_CAUSAL_GROUNDING_V2"
+}

@@ -2786,3 +2786,84 @@ Per explicit instruction, the comparison bundle
 and its resumability progress directory were left **uncommitted** for manual
 review rather than committed alongside this documentation update. Offline
 suite: 782 passed, 1 skipped (`.\.venv\Scripts\python.exe -m pytest backend/tests -q`).
+
+## Update: M7.4 final correctness closure
+
+**`ARGUS_E2E_BASELINE_V1` and the completed
+`argus-e2e-causal-comparison-v1-live-run-1` comparison bundle both remain
+frozen and untouched.** This narrowly-scoped pass fixed five specific
+correctness/semantics/evidence-identity/integrity gaps found after the live
+comparison run, with no rerun, no live provider call, and no adapter/V1 rule
+tuning.
+
+1. **Strict grounding (future runs only).** `causal_grounding.py`'s
+   `validate_causal_grounding()` now requires every populated *primary*
+   causal assertion (`affected_component`, `failure_mechanism`, a populated
+   `triggering_change_or_condition`/`dependency_or_resource`,
+   `causal_consequence`) to carry at least one `relationship="supports"`
+   reference -- a `context`-only reference can no longer ground it alone
+   (`ARGUS_CAUSAL_GROUNDING_V1` -> `ARGUS_CAUSAL_GROUNDING_V2`;
+   `causal_schemas.STRUCTURED_CAUSAL_SCHEMA_VERSION` bumped to
+   `ARGUS_STRUCTURED_CAUSAL_V2` alongside it, field shape unchanged).
+   `alternative_hypotheses` entries are explicitly not "primary" and keep the
+   original any-non-contradicting-reference rule, since an alternative
+   legitimately cites `contradicts`/`context` evidence to explain why it was
+   deprioritized. `evaluations.causal_adapter` re-imports and re-runs the
+   exact same function -- it never trusts a record's own
+   `structured_causal_status` blindly. This bump is never applied
+   retroactively; the already-frozen comparison run's `grounding_valid`
+   values were computed under V1 and are read, not recomputed.
+2. **Corrected structured metric semantics.** Verified directly against the
+   frozen bundle: **Semantic Structured Hit@1 remains 9/24 (37.50%)**
+   (structured causal semantics mapped to the correct label, regardless of
+   evidence-link validity) and a new, separately-derived **Grounded
+   Structured Hit@1 = 8/24 (33.33%)** (semantically correct *and*
+   grounding-valid). The one grounding-invalid record, **INC-020**, is
+   preserved exactly as `semantically_correct=true`,
+   `grounding_valid=false`, `grounded_correct=false` -- never moved into a
+   "wrong" bucket. The frozen `structured_summary.json`'s
+   `invalid_or_degraded_count=0` is not incorrect under its own definition
+   (it only counts records with no usable structured hypothesis at all), but
+   reading it alone could suggest zero invalid records exist anywhere;
+   `generation_failed_count`/`generation_degraded_count`/
+   `grounding_invalid_count`/`semantic_unresolved_count`/
+   `semantic_ambiguous_count` are now reported as distinct, unambiguous
+   names in the new addendum (0 / 0 / 1 / 12 / 1 respectively for this run).
+3. **Incident-namespaced tool evidence IDs (future runs only).** New
+   `app/agent/investigation/evidence_identity.py`: future tool evidence IDs
+   are `incident:<incident_id>:tool:<tool_name>:obs-<n>`
+   (`EVIDENCE_ID_SCHEMA_V2`), built only from the incident's own actual state
+   ID -- never an LLM response, a prompt field, or a reconstructed default --
+   and independently verifiable by parsing the string alone.
+   `causal_grounding.py` rejects a reference whose parsed incident ID
+   disagrees with the current incident. Historical (V1) IDs
+   (`tool:<tool_name>:obs-<n>`) are documented honestly as incident-local by
+   membership, not globally unique, and remain fully readable without
+   rewriting -- retrieval IDs (`retrieval:<doc_id>`) are unaffected.
+4. **Immutable comparison integrity addendum.** New
+   `backend/evaluations/comparison_errata/argus-e2e-causal-comparison-v1-live-run-1/`
+   (`INTEGRITY.md`, `integrity-manifest.json`, `grounded-metrics.json`), same
+   stage-validate-atomic-rename discipline as `evaluations.artifacts`/
+   `evaluations.errata`. Hash-binds all five comparison artifacts, the
+   preserved source manifest, canonical/final corpus snapshots (confirmed
+   equal), all 25 boundary audits (individually and as one deterministic
+   aggregate digest), and the adapter rules hash -- and explicitly
+   distinguishes what can be proven now (current byte-for-byte hash
+   agreement) from what cannot be proven retrospectively (continuous
+   integrity of progress-sidecar files between execution and this addendum,
+   since they had no contemporaneous immutable hash at execution time).
+5. **Latency disclosure.** Computed directly from both frozen record sets via
+   the project's own `evaluations.metrics.latency_percentiles()`/
+   `evidence_round_stats()`: historical V1 P50/P95 ≈ 31,698.6 ms / 62,878.9
+   ms vs. structured comparison P50/P95 ≈ 99,728.7 ms / 189,594.7 ms (≈3.15×
+   / ≈3.02×). Average evidence rounds rose from ≈1.12 to ≈2.08 over the same
+   comparison. The addendum states the observed ~3× regression plainly while
+   explicitly declining to attribute it to a single factor (structured
+   generation, evidence-loop depth, provider latency, and retry behavior all
+   changed together) -- decomposition is deferred to M8 or a later dedicated
+   performance milestone.
+
+No V1 manifest, label, normalization rule, scoring behavior, or adapter rule
+was changed. No frozen comparison artifact was rewritten. No calibration
+(Platt/isotonic/temperature) was applied. No new live comparison run
+occurred. Offline suite: 843 passed, 1 skipped.
