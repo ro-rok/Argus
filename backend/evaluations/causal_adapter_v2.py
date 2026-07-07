@@ -22,20 +22,37 @@ production-reported `grounding_valid`-shaped field, or the bare presence of
 
 1. Classifies contract-version compatibility (`classify_contract_metadata()`)
    -- a record missing `structured_causal_contract_metadata` entirely is
-   fail-closed (`contract_compatible=False`) unless the caller explicitly
-   supplies `legacy_run_context`, in which case it is accepted but tracked
-   as legacy/historical, never silently relabeled V2. A record whose
-   metadata names an unrecognized schema/grounding/evidence-ID version is
-   also fail-closed.
+   ALWAYS fail-closed (`contract_compatible=False`); a record whose metadata
+   names an unrecognized schema/grounding/evidence-ID version is also
+   fail-closed. There is no caller-supplied override of any kind -- see
+   "no legacy-context escape hatch" below.
 2. Reconstructs `StructuredCausalHypothesis(**record.structured_causal_hypothesis)`
    -- a malformed/empty value or rationale (see `causal_schemas.NonEmptyText`)
    fails Pydantic validation here, not a hand-rolled emptiness check.
 3. Re-runs the shared, production-owned `validate_causal_grounding()` under
-   strict `EVIDENCE_ID_SCHEMA_V2` (or `EVIDENCE_ID_SCHEMA_V1` only for a
-   record explicitly accepted as legacy) -- fail-closed evidence-ID identity,
+   strict `EVIDENCE_ID_SCHEMA_V2` -- fail-closed evidence-ID identity,
    incident ownership, inventory membership, and the frozen
    any-relationship alternative-hypothesis rule all apply here exactly as
    they do in production.
+
+No legacy-context escape hatch
+---------------------------------
+An earlier version of this module accepted a metadata-less record whenever
+the caller passed any non-`None` `legacy_run_context` string -- explicit, but
+not trustworthy: any caller could invent an arbitrary run name and bypass the
+V2 metadata requirement entirely. That parameter has been removed outright.
+The clean separation is structural, not a caller-supplied flag:
+
+    Historical, metadata-less record -> evaluations.causal_adapter
+                                         (ARGUS_CAUSAL_ADAPTER_V1), which
+                                         regrounds via the frozen
+                                         evaluations.causal_adapter_v1_contract
+                                         -- never this module.
+    Self-describing V2 record        -> this module (ARGUS_CAUSAL_ADAPTER_V2).
+
+`map_to_v2_label()` therefore always fails closed on missing metadata; there
+is no parameter, flag, or string that can turn a metadata-less record into
+V2-compatible output.
 
 Reuses the same pure semantic-field extraction and frozen root-cause
 normalization rules as V1 (`evaluations.causal_adapter._semantic_field_values`,
@@ -44,15 +61,43 @@ being re-tuned, only which evidence-ID schema and contract-version checks
 gate whether a record is trusted at all.
 """
 
+import hashlib
+
 from app.agent.investigation.causal_grounding import GROUNDING_CONTRACT_VERSION, validate_causal_grounding
 from app.agent.investigation.causal_schemas import STRUCTURED_CAUSAL_SCHEMA_VERSION, StructuredCausalHypothesis
-from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V1, EVIDENCE_ID_SCHEMA_V2
+from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V2
 from evaluations.causal_adapter import _ALL_SEMANTIC_FIELDS, _REQUIRED_SEMANTIC_FIELDS, _semantic_field_values
+from evaluations.normalization import DEFAULT_ROOT_CAUSE_RULES_PATH, UNRESOLVED, load_root_cause_rules, normalize_root_cause_prediction
 from evaluations.metric_schemas import StrictEvaluationModel
-from evaluations.normalization import UNRESOLVED, load_root_cause_rules, normalize_root_cause_prediction
 from evaluations.schemas import IncidentEvaluationRecord
 
 ADAPTER_V2_RULES_VERSION = "ARGUS_CAUSAL_ADAPTER_V2"
+
+# Bumping this changes `adapter_v2_rules_sha256()` -- deliberately: any change
+# to V2 semantic-extraction behavior, which contract-version triple this
+# adapter accepts, or the grounding/evidence-ID contract it enforces is a
+# rules change and must be reflected in the frozen hash, exactly like
+# `causal_adapter._EXTRACTION_LOGIC_VERSION` for V1.
+_ADAPTER_V2_IMPLEMENTATION_POLICY = b"|".join((
+    b"causal_adapter_v2_semantic_field_extraction_v1",
+    STRUCTURED_CAUSAL_SCHEMA_VERSION.encode("utf-8"),
+    GROUNDING_CONTRACT_VERSION.encode("utf-8"),
+    EVIDENCE_ID_SCHEMA_V2.encode("utf-8"),
+))
+
+
+def adapter_v2_rules_sha256() -> str:
+    """Deterministic content hash binding this adapter's implementation
+    policy before its first live use: the reused, frozen root-cause
+    normalization rules file bytes, the accepted contract-version triple
+    (structured-causal schema / grounding contract / evidence-ID schema
+    versions), and a stable implementation-policy marker string -- no
+    timestamp or absolute file path is included, so the hash is reproducible
+    across machines and checkouts. Pinned by a frozen-hash test; changing
+    what this adapter accepts or how it extracts semantic text must move
+    this hash."""
+    rules_bytes = DEFAULT_ROOT_CAUSE_RULES_PATH.read_bytes()
+    return hashlib.sha256(rules_bytes + _ADAPTER_V2_IMPLEMENTATION_POLICY).hexdigest()
 
 
 class CausalAdapterV2Result(StrictEvaluationModel):
@@ -66,17 +111,16 @@ class CausalAdapterV2Result(StrictEvaluationModel):
     contract_incompatibility_reason: str | None = None
 
 
-def classify_contract_metadata(metadata: dict | None, *, legacy_run_context: str | None = None) -> tuple[bool, str | None]:
+def classify_contract_metadata(metadata: dict | None) -> tuple[bool, str | None]:
     """Returns `(compatible, reason)`. Never silently treats a metadata-less
-    record as a genuine V2 record -- absence is accepted only when the
-    caller explicitly supplies a known historical run context (in which case
-    the record is treated as legacy/historical, not V2, by the caller). A
-    record naming any unrecognized schema/grounding/evidence-ID version
-    fails closed regardless of `legacy_run_context`."""
+    record as a genuine V2 record -- there is no caller-supplied override of
+    any kind (see the module docstring's "no legacy-context escape hatch");
+    a metadata-less record is unconditionally fail-closed here. Historical
+    records belong to `evaluations.causal_adapter`/`causal_adapter_v1_contract`
+    instead. A record naming any unrecognized schema/grounding/evidence-ID
+    version also fails closed."""
     if metadata is None:
-        if legacy_run_context is not None:
-            return True, f"legacy_run_context:{legacy_run_context}"
-        return False, "missing_contract_metadata_no_legacy_context"
+        return False, "missing_contract_metadata"
     if metadata.get("structured_causal_schema_version") != STRUCTURED_CAUSAL_SCHEMA_VERSION:
         return False, "unsupported_structured_causal_schema_version"
     if metadata.get("grounding_contract_version") != GROUNDING_CONTRACT_VERSION:
@@ -94,43 +138,39 @@ def _fail_closed_result(*, reason: str) -> CausalAdapterV2Result:
     )
 
 
-def _reground_v2(record: IncidentEvaluationRecord, *, treat_as_legacy: bool) -> bool:
+def _reground_v2(record: IncidentEvaluationRecord) -> bool:
     """Independent, defense-in-depth re-verification -- never trusts
     `record.structured_causal_status` or any cached grounding value. Always
     reconstructs the hypothesis through the real Pydantic schema (rejecting
     empty/malformed values) and re-runs the shared `validate_causal_grounding()`
-    under strict V2-only evidence-ID identity, unless this specific record
-    was explicitly accepted as legacy, in which case V1-compatibility mode
-    is used instead (its evidence IDs may legitimately be historical
-    V1-format)."""
+    under strict V2-only evidence-ID identity -- unconditionally; this
+    module never regrounds under V1-compatibility mode (that is
+    `evaluations.causal_adapter`'s job, for historical records only)."""
     try:
         hypothesis = StructuredCausalHypothesis(**record.structured_causal_hypothesis)
     except Exception:
         return False
-    schema_version = EVIDENCE_ID_SCHEMA_V1 if treat_as_legacy else EVIDENCE_ID_SCHEMA_V2
     errors = validate_causal_grounding(
         hypothesis, available_evidence_ids=set(record.evidence_ids), incident_id=record.incident_id,
-        evidence_id_schema_version=schema_version,
+        evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V2,
     )
     return not errors
 
 
-def map_to_v2_label(
-    record: IncidentEvaluationRecord, *, root_cause_rules: dict | None = None, legacy_run_context: str | None = None,
-) -> CausalAdapterV2Result:
+def map_to_v2_label(record: IncidentEvaluationRecord, *, root_cause_rules: dict | None = None) -> CausalAdapterV2Result:
     """Maps `record.structured_causal_hypothesis` to the frozen V1 exact
     root-cause label space (label space/normalization rules reused, not
     re-tuned) -- but, unlike `causal_adapter.map_to_v1_label`, fails closed
-    whenever the record's contract-version metadata is missing (with no
-    explicit `legacy_run_context`) or names an unsupported version. Never
-    reads `record.raw_hypothesis_text`."""
+    whenever the record's contract-version metadata is missing or names an
+    unsupported version. There is no override parameter of any kind for a
+    metadata-less record -- route it through `evaluations.causal_adapter`
+    instead. Never reads `record.raw_hypothesis_text`."""
     if not record.structured_causal_hypothesis:
         return _fail_closed_result(reason="no_structured_hypothesis")
 
-    compatible, reason = classify_contract_metadata(record.structured_causal_contract_metadata, legacy_run_context=legacy_run_context)
+    compatible, reason = classify_contract_metadata(record.structured_causal_contract_metadata)
     if not compatible:
         return _fail_closed_result(reason=reason)
-    treat_as_legacy = record.structured_causal_contract_metadata is None and legacy_run_context is not None
 
     hypothesis = record.structured_causal_hypothesis
     field_values = _semantic_field_values(hypothesis)
@@ -141,7 +181,7 @@ def map_to_v2_label(
     rules = root_cause_rules if root_cause_rules is not None else load_root_cause_rules()
     normalization_result = normalize_root_cause_prediction(semantic_text, rules=rules)
 
-    grounding_valid = _reground_v2(record, treat_as_legacy=treat_as_legacy)
+    grounding_valid = _reground_v2(record)
 
     if normalization_result.predicted_label == UNRESOLVED:
         provenance = "ambiguous" if len(normalization_result.candidate_labels) > 1 else "unresolved"
