@@ -12,11 +12,25 @@ Production must never import `backend.evaluations.*`; this module (and
 `causal_grounding.py`, its sibling) is read one-directionally by
 `evaluations.causal_adapter`, exactly like `evaluations.corpus` already reads
 `retrieval.chunk_by_section`/`stable_chunk_id`.
+
+Schema version
+--------------
+`STRUCTURED_CAUSAL_SCHEMA_VERSION = "ARGUS_STRUCTURED_CAUSAL_V2"` (M7.4 final
+correctness closure) -- the Pydantic field *shape* below is unchanged from
+the original M7.4A schema; the version bump tracks the paired grounding
+*interpretation* change in `causal_grounding.py`
+(`ARGUS_CAUSAL_GROUNDING_V1` -> `ARGUS_CAUSAL_GROUNDING_V2`: a populated
+primary assertion now requires an explicit `supports` reference, not merely
+any non-contradicting one), since the two are evaluated together in
+practice. This affects future runs only; no already-persisted structured
+hypothesis is reinterpreted under the new version.
 """
 
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+STRUCTURED_CAUSAL_SCHEMA_VERSION = "ARGUS_STRUCTURED_CAUSAL_V2"
 
 
 class EvidenceReference(BaseModel):

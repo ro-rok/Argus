@@ -74,7 +74,7 @@ def test_duplicate_tool_calls_are_skipped(monkeypatch):
 
 
 def test_tool_failures_are_recorded_without_crashing(monkeypatch):
-    state = initial_state("alert", "cart-service", ["symptom"])
+    state = initial_state("alert", "cart-service", ["symptom"], incident_id="INC-TEST-TOOL-FAILURE")
     state["messages"] = [SystemMessage(content="test")]
 
     class BrokenTool:

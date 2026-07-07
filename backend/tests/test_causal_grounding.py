@@ -1,7 +1,12 @@
-"""M7.4B: deterministic structural evidence-grounding checks. No LLM call
-anywhere in this file."""
+"""M7.4B (+ M7.4 final correctness closure, Item 1): deterministic structural
+evidence-grounding checks under the strict `ARGUS_CAUSAL_GROUNDING_V2`
+contract. No LLM call anywhere in this file."""
 
-from app.agent.investigation.causal_grounding import collect_evidence_ids, validate_causal_grounding
+from app.agent.investigation.causal_grounding import (
+    GROUNDING_CONTRACT_VERSION,
+    collect_evidence_ids,
+    validate_causal_grounding,
+)
 from app.agent.investigation.causal_schemas import CausalAssertion, EvidenceReference, StructuredCausalHypothesis
 
 
@@ -11,25 +16,29 @@ def _hyp(**overrides) -> StructuredCausalHypothesis:
             EvidenceReference(evidence_id="retrieval:chunk-1", relationship="supports", rationale="matches runbook"),
         ]),
         failure_mechanism=CausalAssertion(value="null pointer on missing promo code", evidence_references=[
-            EvidenceReference(evidence_id="tool:search_logs:obs-1", relationship="supports", rationale="log shows null deref"),
+            EvidenceReference(evidence_id="incident:INC-001:tool:search_logs:obs-1", relationship="supports", rationale="log shows null deref"),
         ]),
         causal_consequence=CausalAssertion(value="elevated 5xx error rate", evidence_references=[
-            EvidenceReference(evidence_id="tool:query_metrics:obs-2", relationship="supports", rationale="error rate spike"),
+            EvidenceReference(evidence_id="incident:INC-001:tool:query_metrics:obs-2", relationship="supports", rationale="error rate spike"),
         ]),
     )
     base.update(overrides)
     return StructuredCausalHypothesis(**base)
 
 
-AVAILABLE = {"retrieval:chunk-1", "tool:search_logs:obs-1", "tool:query_metrics:obs-2"}
+AVAILABLE = {"retrieval:chunk-1", "incident:INC-001:tool:search_logs:obs-1", "incident:INC-001:tool:query_metrics:obs-2"}
+
+
+def test_grounding_contract_version_is_v2():
+    assert GROUNDING_CONTRACT_VERSION == "ARGUS_CAUSAL_GROUNDING_V2"
 
 
 def test_collect_evidence_ids_gathers_from_retrieved_chunks_and_evidence():
     state = {
         "retrieved_chunks": [{"doc_id": "chunk-1", "evidence_id": "retrieval:chunk-1"}, {"doc_id": "chunk-2", "evidence_id": "retrieval:chunk-2"}],
-        "evidence": [{"tool": "search_logs", "evidence_id": "tool:search_logs:obs-1"}],
+        "evidence": [{"tool": "search_logs", "evidence_id": "incident:INC-001:tool:search_logs:obs-1"}],
     }
-    assert collect_evidence_ids(state) == {"retrieval:chunk-1", "retrieval:chunk-2", "tool:search_logs:obs-1"}
+    assert collect_evidence_ids(state) == {"retrieval:chunk-1", "retrieval:chunk-2", "incident:INC-001:tool:search_logs:obs-1"}
 
 
 def test_collect_evidence_ids_empty_state():
@@ -38,6 +47,78 @@ def test_collect_evidence_ids_empty_state():
 
 def test_fully_grounded_hypothesis_has_no_errors():
     assert validate_causal_grounding(_hyp(), available_evidence_ids=AVAILABLE, incident_id="INC-001") == []
+
+
+# ---------------------------------------------------------------------------
+# Strict grounding: primary fields require an actual "supports" reference.
+# ---------------------------------------------------------------------------
+
+
+def test_supports_reference_grounds_a_primary_assertion():
+    hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="supports", rationale="x"),
+    ]))
+    assert validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001") == []
+
+
+def test_context_only_primary_assertion_fails_grounding():
+    hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="context", rationale="x"),
+    ]))
+    errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
+    assert any("requires at least one 'supports'" in e for e in errors)
+
+
+def test_contradicts_only_primary_assertion_fails_grounding():
+    hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="contradicts", rationale="x"),
+    ]))
+    errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
+    assert any("requires at least one 'supports'" in e for e in errors)
+
+
+def test_context_plus_supports_passes():
+    hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="supports", rationale="x"),
+        EvidenceReference(evidence_id="incident:INC-001:tool:search_logs:obs-1", relationship="context", rationale="y"),
+    ]))
+    assert validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001") == []
+
+
+def test_populated_primary_assertion_with_zero_references_fails():
+    hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[]))
+    errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
+    assert any("requires at least one 'supports'" in e for e in errors)
+
+
+def test_each_primary_field_is_checked_independently():
+    """Breaking only the failure_mechanism field's grounding must not affect
+    the other two required fields' independent pass/fail status -- proven by
+    checking the error message names exactly the broken field."""
+    hyp = _hyp(failure_mechanism=CausalAssertion(value="null pointer on missing promo code", evidence_references=[
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="context", rationale="x"),
+    ]))
+    errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
+    assert len(errors) == 1
+    assert "failure_mechanism" in errors[0]
+
+
+def test_absent_optional_field_is_allowed():
+    hyp = _hyp(triggering_change_or_condition=None, dependency_or_resource=None)
+    assert validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001") == []
+
+
+def test_populated_optional_field_without_supports_fails():
+    hyp = _hyp(dependency_or_resource=CausalAssertion(value="shared Redis instance", evidence_references=[
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="context", rationale="x"),
+    ]))
+    errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
+    assert any("dependency_or_resource" in e and "requires at least one 'supports'" in e for e in errors)
+
+
+# ---------------------------------------------------------------------------
+# Structural checks unchanged by the strictness bump.
+# ---------------------------------------------------------------------------
 
 
 def test_unknown_evidence_id_is_rejected():
@@ -59,6 +140,26 @@ def test_cross_incident_evidence_id_rejected_via_membership():
     assert any("unknown evidence_id" in e for e in errors)
 
 
+def test_foreign_incident_namespaced_tool_id_rejected_even_if_present_in_available_ids():
+    """A V2 tool evidence ID whose parsed incident_id disagrees with the
+    current incident is rejected explicitly, even in the (should-never-
+    happen) case that it was somehow present in available_evidence_ids."""
+    available = AVAILABLE | {"incident:INC-999:tool:search_logs:obs-0"}
+    hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
+        EvidenceReference(evidence_id="incident:INC-999:tool:search_logs:obs-0", relationship="supports", rationale="x"),
+    ]))
+    errors = validate_causal_grounding(hyp, available_evidence_ids=available, incident_id="INC-001")
+    assert any("different incident" in e for e in errors)
+
+
+def test_empty_evidence_id_is_rejected():
+    hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
+        EvidenceReference(evidence_id="", relationship="supports", rationale="x"),
+    ]))
+    errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
+    assert any("empty or malformed evidence_id" in e for e in errors)
+
+
 def test_duplicate_reference_inside_one_assertion_is_rejected():
     hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
         EvidenceReference(evidence_id="retrieval:chunk-1", relationship="supports", rationale="x"),
@@ -68,34 +169,85 @@ def test_duplicate_reference_inside_one_assertion_is_rejected():
     assert any("duplicate evidence reference" in e for e in errors)
 
 
-def test_contradiction_only_reference_does_not_count_as_support():
+def test_duplicate_supports_reference_fails():
     hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
-        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="contradicts", rationale="x"),
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="supports", rationale="x"),
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="supports", rationale="y"),
     ]))
     errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
-    assert any("no supporting/context evidence reference" in e for e in errors)
+    assert any("duplicate evidence reference" in e for e in errors)
 
 
-def test_context_relationship_counts_as_support():
-    hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
+# ---------------------------------------------------------------------------
+# Alternative hypotheses: not "primary" -- weaker rule preserved unchanged.
+# ---------------------------------------------------------------------------
+
+
+def test_alternative_hypothesis_context_only_still_passes():
+    hyp = _hyp(alternative_hypotheses=[CausalAssertion(value="alternative cause", evidence_references=[
         EvidenceReference(evidence_id="retrieval:chunk-1", relationship="context", rationale="x"),
-    ]))
-    errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
-    assert errors == []
-
-
-def test_populated_assertion_with_zero_references_is_rejected():
-    hyp = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[]))
-    errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
-    assert any("no supporting/context evidence reference" in e for e in errors)
-
-
-def test_empty_optional_assertion_is_not_flagged():
-    hyp = _hyp(triggering_change_or_condition=None)
+    ])])
     assert validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001") == []
 
 
-def test_alternative_hypotheses_are_also_validated():
+def test_alternative_hypothesis_contradicts_only_fails():
+    hyp = _hyp(alternative_hypotheses=[CausalAssertion(value="alternative cause", evidence_references=[
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="contradicts", rationale="x"),
+    ])])
+    errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
+    assert any("alternative_hypotheses[0]" in e for e in errors)
+
+
+def test_alternative_hypotheses_with_zero_references_rejected():
     hyp = _hyp(alternative_hypotheses=[CausalAssertion(value="alternative cause", evidence_references=[])])
     errors = validate_causal_grounding(hyp, available_evidence_ids=AVAILABLE, incident_id="INC-001")
     assert any("alternative_hypotheses[0]" in e for e in errors)
+
+
+# ---------------------------------------------------------------------------
+# Production vs. adapter agreement.
+# ---------------------------------------------------------------------------
+
+
+def test_production_and_adapter_validators_independently_reach_the_same_result():
+    """The evaluation adapter (evaluations.causal_adapter) re-imports and
+    re-runs this exact function -- it must reach byte-identical results to a
+    direct call, proving it never trusts a cached/production-reported status
+    instead of actually re-validating."""
+    from evaluations.causal_adapter import map_to_v1_label
+    from evaluations.schemas import IncidentEvaluationRecord
+
+    grounded = _hyp()
+    record = IncidentEvaluationRecord(
+        evaluator_version="TEST_V1", evaluation_run_id="test-run", incident_id="INC-001", service="checkout-service",
+        expected_root_cause_label="x", predicted_root_cause_label="unresolved", root_cause_normalization_provenance="unresolved",
+        decision_status="no_action_reported", evaluation_errors=[],
+        structured_causal_hypothesis=grounded.model_dump(mode="json"), structured_causal_status="ok",
+        evidence_ids=sorted(AVAILABLE),
+    )
+    direct_errors = validate_causal_grounding(grounded, available_evidence_ids=AVAILABLE, incident_id="INC-001")
+    adapter_result = map_to_v1_label(record)
+    assert direct_errors == []
+    assert adapter_result.grounding_valid is True
+
+
+def test_adapter_does_not_merely_trust_production_status():
+    """A record whose production `structured_causal_status` claims "ok" but
+    whose actual hypothesis is not (context-only primary field) must be
+    re-flagged as ungrounded by the adapter, not passed through blindly."""
+    from evaluations.causal_adapter import map_to_v1_label
+    from evaluations.schemas import IncidentEvaluationRecord
+
+    context_only = _hyp(affected_component=CausalAssertion(value="checkout-service", evidence_references=[
+        EvidenceReference(evidence_id="retrieval:chunk-1", relationship="context", rationale="x"),
+    ]))
+    record = IncidentEvaluationRecord(
+        evaluator_version="TEST_V1", evaluation_run_id="test-run", incident_id="INC-001", service="checkout-service",
+        expected_root_cause_label="x", predicted_root_cause_label="unresolved", root_cause_normalization_provenance="unresolved",
+        decision_status="no_action_reported", evaluation_errors=[],
+        structured_causal_hypothesis=context_only.model_dump(mode="json"),
+        structured_causal_status="ok",  # deliberately claims "ok" -- production would never actually do this once wired correctly, but the adapter must not trust it blindly regardless
+        evidence_ids=sorted(AVAILABLE),
+    )
+    adapter_result = map_to_v1_label(record)
+    assert adapter_result.grounding_valid is False

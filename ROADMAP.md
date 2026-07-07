@@ -157,6 +157,28 @@ integrity closure + M7.4 structured causal comparison" entry for the full
 breakdown. **Explicitly not a replacement baseline and not an unbiased
 holdout — same 25 incidents, paired engineering comparison only.**
 
+**M7.4 final correctness closure (COMPLETE)** — the frozen baseline and the
+completed comparison bundle both remain untouched; no rerun, no live
+provider call. Five narrowly-scoped fixes: (1) strict grounding
+(`ARGUS_CAUSAL_GROUNDING_V2`) requiring an explicit `supports` reference for
+every populated primary causal assertion, future runs only, never applied
+retroactively; (2) corrected structured metrics — Semantic Structured Hit@1
+stays 9/24 (37.5%), a new Grounded Structured Hit@1 = 8/24 (33.3%) excludes
+the one grounding-invalid record (INC-020, preserved as semantically correct
+but grounding-invalid, never reclassified); (3) incident-namespaced tool
+evidence IDs (`incident:<incident_id>:tool:<tool_name>:obs-<n>`,
+`app/agent/investigation/evidence_identity.py`) for future runs, historical
+IDs documented honestly as incident-local-by-membership, not globally
+unique; (4) a new, separate, hash-bound immutable integrity addendum
+(`evaluations/comparison_errata/`) binding all five comparison artifacts,
+the source manifest, both corpus snapshots, every boundary audit plus an
+aggregate digest, and the adapter-rules hash, with explicit retrospective
+chain-of-custody limitations disclosed rather than overstated; (5) a latency
+disclosure showing an observed ≈3.15×/≈3.02× (P50/P95) end-to-end regression
+and a rise in average evidence rounds (≈1.12 → ≈2.08), explicitly not
+attributed to a single factor and deferred to M8+ for decomposition. See
+`docs/progress-notes.md`'s "M7.4 final correctness closure" entry.
+
 ### M8 — Phase B: real chaos-engineering testbed
 This is the one that turns the project from "RAG over documents" into "real
 observability + real faults" — see §6 of the design doc.

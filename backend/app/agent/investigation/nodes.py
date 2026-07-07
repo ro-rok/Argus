@@ -6,6 +6,7 @@ from langgraph.types import interrupt
 
 from app.agent.investigation.causal_grounding import collect_evidence_ids, validate_causal_grounding
 from app.agent.investigation.causal_schemas import StructuredCausalHypothesis
+from app.agent.investigation.evidence_identity import build_tool_evidence_id
 from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.state import IncidentState
@@ -109,10 +110,12 @@ def gather_evidence_node(state: IncidentState) -> dict:
     response = llm_client.invoke_with_tools(messages=state["messages"] + new_messages, tools=TOOLS)
     new_messages.append(response)
     new_evidence = []
-    # M7.4B: stable, monotonic evidence IDs -- derived from the running
-    # length of the accumulated evidence list, so they never collide across
-    # rounds or retries and are stored directly inside the already-persisted
-    # `evidence` list entries (no new top-level state field needed).
+    # M7.4B/M7.4 final closure Item 3: stable, monotonic, incident-namespaced
+    # evidence IDs -- derived from the running length of the accumulated
+    # evidence list (never collide across rounds or retries) plus the
+    # incident's own actual state ID (never an LLM response, a prompt field,
+    # or a reconstructed default), stored directly inside the
+    # already-persisted `evidence` list entries.
     next_observation_index = len(state.get("evidence", []))
     for call in response.tool_calls:
         normalized_args = json.dumps(call["args"], sort_keys=True)
@@ -123,7 +126,7 @@ def gather_evidence_node(state: IncidentState) -> dict:
         if duplicate is not None:
             new_messages.append(ToolMessage(content=f"Duplicate call skipped - prior result: {json.dumps(duplicate['result'])}", tool_call_id=call["id"]))
             continue
-        evidence_id = f"tool:{call['name']}:obs-{next_observation_index}"
+        evidence_id = build_tool_evidence_id(state["incident_id"], call["name"], next_observation_index)
         next_observation_index += 1
         try:
             result = TOOLS_BY_NAME[call["name"]].invoke(call["args"])
