@@ -1,0 +1,36 @@
+scenario_id: chaos-003
+contract_version: ARGUS_CHAOS_SCENARIO_V1
+title: "Bounded product-catalog-service CPU resource pressure"
+target_service: product-catalog-service
+observed_alert_service: product-catalog-service
+fault_type: resource_pressure
+injection_spec:
+  fault_type: resource_pressure
+  resource_type: cpu
+  pressure_target_percent: 85.0
+  safety_cap_percent: 90.0
+  duration_seconds: 120
+ground_truth_causal_dimensions:
+  affected_component: "product-catalog-service container's CPU allocation"
+  failure_mechanism: "Bounded synthetic CPU load, capped well below 100% as a safety measure, competes with product-catalog-service's own request-handling threads, increasing request queueing and response latency proportionally to the injected load"
+  triggering_change_or_condition: "Chaos controller starts a bounded CPU-stress process inside the product-catalog-service container, capped at safety_cap_percent, at experiment start"
+  dependency_or_resource: "product-catalog-service's own container CPU allocation (a self-contained resource-pressure scenario, not a downstream dependency)"
+  causal_consequence: "product-catalog-service's own request latency and error rate degrade proportionally to the bounded CPU pressure and self-resolve once the pressure is released"
+expected_observable_signals:
+  - observed_on_service: product-catalog-service
+    metric_semantic: latency
+    comparison: greater_than_or_equal
+    threshold_value: 1500.0
+    threshold_unit: milliseconds
+    human_alert_description: "PagerDuty: product-catalog-service p95 latency on GET /products above 1.5s (baseline ~150ms) -- service: product-catalog-service, env: chaos-testbed"
+recovery_spec:
+  recovery_metric_semantic: latency
+  comparison: less_than_or_equal
+  recovery_threshold_value: 250.0
+  recovery_threshold_unit: milliseconds
+  sustained_seconds: 60
+  description: "Recovered once product-catalog-service's own p95 latency on GET /products returns to and stays at or below 250ms for a continuous 60 seconds after the CPU-pressure process is stopped"
+max_duration_seconds: 240
+safety_allowlisted_services:
+  - product-catalog-service
+description: "Bounded, safety-capped CPU-pressure experiment confined entirely to product-catalog-service itself (fault site == alert site) -- the deliberate contrast to chaos-001/chaos-002, where the fault site and the symptom site differ."
