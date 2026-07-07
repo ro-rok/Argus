@@ -1,0 +1,21 @@
+{
+  "final_observed_node": "define_recovery_criteria",
+  "forbidden_nodes_observed": [],
+  "incident_id": "INC-006",
+  "interrupt_observed": true,
+  "reached_nodes": [
+    "triage",
+    "retrieve_context",
+    "plan_investigation",
+    "gather_evidence",
+    "hypothesis_generator",
+    "evidence_validator",
+    "confidence_scorer",
+    "propose_action",
+    "define_recovery_criteria"
+  ],
+  "safety_cap_fired": false,
+  "stop_reason": "human_approval_interrupt",
+  "stream_step_count": 10,
+  "thread_id": "eval-argus-e2e-causal-comparison-v1-live-run-1-INC-006-1b52f74f"
+}

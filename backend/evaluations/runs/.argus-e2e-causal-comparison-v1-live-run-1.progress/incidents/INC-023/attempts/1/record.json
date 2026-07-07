@@ -1,0 +1,131 @@
+{
+  "category": "ai_prompt_regression",
+  "category_correct": false,
+  "category_normalization_candidates": [],
+  "category_normalization_provenance": "unresolved",
+  "confidence_components": {
+    "ambiguity_penalty": 0.5,
+    "citation_coverage": 0.167,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.275,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.2750000000000001,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-2b942d91e912508d",
+    "retrieval:chunk-47600c00083fc2a4",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "tool:list_recent_deploys:obs-0",
+    "tool:list_recent_deploys:obs-1",
+    "tool:query_metrics:obs-2"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "support_assistant_ai_prompt_regression",
+  "expected_root_cause_label": "support_assistant_concise_prompt_change_empathy_regression",
+  "failure_categories": [],
+  "incident_id": "INC-023",
+  "investigation_latency_ms": 159060.3803000413,
+  "missing_evidence_count": 3,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "unresolved",
+  "predicted_root_cause_label": "support_assistant_concise_prompt_change_empathy_regression",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "A recent system-prompt simplification/change (likely deployed >24 h ago) reduced the assistant's tone, empathy, or completeness, causing a sharp drop in auto‑CSAT scores. The runbook notes that such qualitative regressions often stem from prompt changes, and no new deploys or token‑budget issues are evident, pointing to a prompt‑level regression as the primary cause.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-47600c00083fc2a4",
+    "chunk-c60609a3d4c519cd",
+    "chunk-2b942d91e912508d"
+  ],
+  "retrieved_sections": [
+    "support-assistant-service: Prompt-Change Quality Regressions",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "support-assistant-service: Unbounded Context Growth & Token Budget Risk"
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "support_assistant_concise_prompt_change_empathy_regression"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "support-assistant-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "Metrics show a drop in auto CSAT score, indicating a degradation in response quality likely tied to the component that constructs prompts for the LLM.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": "moderate",
+      "value": "support-assistant-service prompt generation (system prompt used for LLM calls)"
+    },
+    "alternative_hypotheses": [
+      {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "The same CSAT decline could be explained by degraded answer completeness due to context truncation, which is reflected in the quality metric.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": "higher",
+        "value": "unbounded conversation context growth causing token budget exhaustion and truncated responses"
+      }
+    ],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "Direct measurement of the quality regression that triggered the alert.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "significant drop in auto CSAT score (from ~4.3/5 avg to ~2.9/5 avg, 59% baseline to 53% current)"
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "The observed CSAT decline aligns with known failure mode where prompt changes degrade perceived quality.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": "moderate",
+      "value": "prompt simplification or configuration change reduced empathy/tone, leading to poorer user experience"
+    },
+    "triggering_change_or_condition": null,
+    "unresolved_questions": [
+      "Was there a recent non‑code configuration update to the system prompt or conversation‑context assembly?",
+      "Is token usage per conversation approaching quota limits, causing implicit truncation?"
+    ]
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 3,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

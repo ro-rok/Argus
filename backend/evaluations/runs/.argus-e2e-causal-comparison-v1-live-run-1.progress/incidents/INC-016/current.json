@@ -1,0 +1,138 @@
+{
+  "category": "cascading_failure",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "checkout_deploy_regression",
+    "payment_dependency_outage",
+    "payment_resource_exhaustion"
+  ],
+  "category_normalization_provenance": "unresolved",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.667,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.525,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 0.625,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.525,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-9c622de6120a7545",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-fb55a1eb1616088f",
+    "tool:list_recent_deploys:obs-0",
+    "tool:query_metrics:obs-1",
+    "tool:query_metrics:obs-2"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "payment_cascading_failure",
+  "expected_root_cause_label": "payment_transactions_index_drop_full_table_scan_retry_storm",
+  "failure_categories": [],
+  "incident_id": "INC-016",
+  "investigation_latency_ms": 167942.0020999969,
+  "missing_evidence_count": 4,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "unresolved",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The payment-service deployment 2 hours ago (v5.2.1) upgraded the PayFlow SDK to version 3.8.0, which introduced a regression in the outbound HTTP client – latency rose and error‑rate spiked (http_client_duration_seconds +2 pp, http_client_errors_total +7.6 pp). The degraded PayFlow calls cause payment‑service to time‑out, triggering checkout‑service’s circuit‑breaker retries and a cascade of elevated latency across both services.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-9c622de6120a7545",
+    "chunk-fb55a1eb1616088f",
+    "chunk-c60609a3d4c519cd"
+  ],
+  "retrieved_sections": [
+    "payment-service: Database Query Performance",
+    "payment-service: Upstream Gateway Degradation",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "payment-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "Recent SDK bump affecting integration",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment-service outbound call to PayFlow gateway"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "High error rate leads to retries in dependent services",
+          "relationship": "context"
+        },
+        {
+          "evidence_id": "retrieval:chunk-fb55a1eb1616088f",
+          "rationale": "Runbook notes that a slow payment-service query can cascade into broader slowdown via checkout-service retries",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Elevated latency in payment-service triggers checkout-service retry storm, causing system-wide latency degradation"
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "HTTP client error rate spiked from 0.4% to 7.98%",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "tool:query_metrics:obs-1",
+          "rationale": "HTTP client latency increased from 24% to 26% of baseline",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "New PayFlow SDK (v3.8.0) introduces increased request latency and error rate, likely due to incompatibility or misconfiguration"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "Identifies the recent change preceding the incident",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Deployment v5.2.1 bumping PayFlow SDK to 3.8.0"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 2,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

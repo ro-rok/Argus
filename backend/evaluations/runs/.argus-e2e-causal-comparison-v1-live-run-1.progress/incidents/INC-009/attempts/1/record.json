@@ -1,0 +1,145 @@
+{
+  "category": "dependency_outage",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "shipping_config_drift"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.714,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.707,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 0.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.7071428571428571,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-2de5c5ad1e88811f",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-ecc5dd641181703b",
+    "tool:list_recent_deploys:obs-1",
+    "tool:query_metrics:obs-2",
+    "tool:query_metrics:obs-3",
+    "tool:search_logs:obs-0"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "shipping_dependency_outage",
+  "expected_root_cause_label": "shipping_shipright_regional_outage_us_west",
+  "failure_categories": [],
+  "incident_id": "INC-009",
+  "investigation_latency_ms": 44701.47309999447,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "shipping_config_drift",
+  "predicted_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The recent config deploy with version v1.7.2, which tuned ShipRight client timeouts, likely introduced a typo'd timeout value, causing the rate-calculation errors for a subset of requests in the shipping-service.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-ecc5dd641181703b",
+    "chunk-c60609a3d4c519cd",
+    "chunk-2de5c5ad1e88811f"
+  ],
+  "retrieved_sections": [
+    "shipping-service: Carrier API Timeout Handling",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "shipping-service: Config Timeout Regressions"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [
+    "shipping_shipright_client_timeout_misconfig"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "shipping-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-2de5c5ad1e88811f",
+          "rationale": "shipping-service is the service experiencing rate-calculation errors",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "shipping-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-ecc5dd641181703b",
+          "rationale": "shipping-service has no fallback rate-estimation for when ShipRight is degraded, leading to request failures",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "rate-calculation errors for a subset of requests"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "shipping-service depends on the external ShipRight API for rate calculation",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "ShipRight API"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-0",
+          "rationale": "log lines indicate request failed with status 500 after 1 retry, suggesting a timeout issue",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "shipping-service depends on the external ShipRight API for rate calculation",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "ShipRight API timeout"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-1",
+          "rationale": "recent deploy with a commit message mentioning ShipRight client timeouts",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "recent config deploy"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 4,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

@@ -1,0 +1,134 @@
+{
+  "category": "config_drift",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "checkout_deploy_regression"
+  ],
+  "category_normalization_provenance": "deterministic_keyword",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.333,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.35,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 0.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.35,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-59e63d5d57a5b5ee",
+    "retrieval:chunk-c6050a9ce51a21fb",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "tool:list_recent_deploys:obs-0",
+    "tool:search_logs:obs-1",
+    "tool:search_logs:obs-2"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "checkout_config_drift",
+  "expected_root_cause_label": "checkout_ab_test_variant_routes_to_deregistered_legacy",
+  "failure_categories": [],
+  "incident_id": "INC-017",
+  "investigation_latency_ms": 202844.17260001646,
+  "missing_evidence_count": 4,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "checkout_deploy_regression",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "Recent checkout-service deploy (v2.14.0) introduced a broken promo-code cache integration; PromoCodeResolver now throws NullPointerException when a promo code is not present in the new cache, with no fallback, causing 5xx errors for sessions that include a promo code.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-59e63d5d57a5b5ee",
+    "chunk-c6050a9ce51a21fb",
+    "chunk-c60609a3d4c519cd"
+  ],
+  "retrieved_sections": [
+    "checkout-service: Payment Dependency Timeout Handling",
+    "checkout-service: A/B Test Config Issues",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "checkout-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "Recent deploy v2.14.0 introduced a refactor that migrated promo-code lookup to a new cache layer, directly affecting this component.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "Logs show NullPointerException in PromoCodeResolver.lookup(), indicating the component is failing.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service promo-code lookup module (PromoCodeResolver)"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "Errors are logged during checkout processing when a promo code is present, matching the observed error-rate spike for a subset of sessions.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Spike in checkout-service error rate, affecting only sessions that include a promo code, leading to checkout failures"
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "Error log explicitly reports NPE in PromoCodeResolver.lookup() due to cache miss.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "NullPointerException caused by missing promo code entry in the new cache layer, with no fallback path"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "Deploy record shows the refactor that introduced the new cache lookup.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Deployment of checkout-service version v2.14.0 which migrated promo-code lookup to a new cache layer"
+    },
+    "unresolved_questions": [
+      "Why did the new cache layer not have a fallback for missing promo codes?",
+      "Was the circuit breaker configuration affected by the deploy, potentially masking downstream timeouts?"
+    ]
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 6,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

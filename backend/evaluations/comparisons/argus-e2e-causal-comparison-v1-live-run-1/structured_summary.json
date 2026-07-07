@@ -1,0 +1,62 @@
+{
+  "adapter_rules_sha256": "3abdc3076ba9aa7315822b2e89d18f6b892dbac5c0f161bd83bb466002ace155",
+  "adapter_rules_version": "ARGUS_CAUSAL_ADAPTER_V1",
+  "ambiguous_count": 1,
+  "confidence_diagnostics": {
+    "confidence_variance": 0.013433729494776123,
+    "correct_vs_incorrect_separation": {
+      "false_count": 15,
+      "false_mean": 0.6127557720057719,
+      "gap": -0.00934154734154724,
+      "true_count": 9,
+      "true_mean": 0.6034142246642247
+    },
+    "grounded_vs_ungrounded_separation": {
+      "false_count": 1,
+      "false_mean": 0.40833333333333344,
+      "gap": 0.20965498269846083,
+      "true_count": 23,
+      "true_mean": 0.6179883160317943
+    },
+    "modal_confidence_percentage": [
+      0.707,
+      0.125
+    ],
+    "per_component_missing_rate": {
+      "ambiguity_penalty": 0.040000000000000036,
+      "citation_coverage": 0.040000000000000036,
+      "evidence_agreement": 0.040000000000000036,
+      "final_confidence": 0.040000000000000036,
+      "grounding_penalty": 0.040000000000000036,
+      "missing_evidence_penalty": 0.040000000000000036,
+      "missing_fields_penalty": 0.040000000000000036,
+      "retrieval_support": 0.040000000000000036,
+      "tool_success_rate": 0.040000000000000036
+    },
+    "per_component_variance": {
+      "ambiguity_penalty": 0.019097222222222224,
+      "citation_coverage": 0.049603722222222216,
+      "evidence_agreement": 0.0011136232638888895,
+      "final_confidence": 0.013438770833333334,
+      "grounding_penalty": 0.009982638888888888,
+      "missing_evidence_penalty": 0.2482638888888889,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.08011206770833333,
+      "tool_success_rate": 0.0
+    },
+    "unique_confidence_values": 20
+  },
+  "field_completeness_rate": 0.9166666666666666,
+  "grounding_valid_rate": 0.9583333333333334,
+  "invalid_or_degraded_count": 0,
+  "per_field_availability": {
+    "component": 1.0,
+    "consequence": 1.0,
+    "dependency": 0.6666666666666666,
+    "mechanism": 1.0,
+    "trigger": 0.9166666666666666
+  },
+  "root_cause_hit_at_1": 0.375,
+  "scored_incident_count": 24,
+  "unresolved_count": 12
+}

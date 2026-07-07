@@ -2726,3 +2726,63 @@ retrieval ranking, or graph topology changed -- the graph gained one additive
 node-level call (`hypothesis_generator_node`'s structured-causal generation)
 alongside its existing free-text call, and `score_confidence()`'s internal
 composition changed, not its call signature or downstream usage.
+
+### Live comparison run result
+
+`argus-e2e-causal-comparison-v1-live-run-1` (`ARGUS_E2E_CAUSAL_COMPARISON_V1`)
+was executed live against real Groq, real OpenAI embeddings, and real
+MongoDB Atlas retrieval, with `enforce_frozen_source=True` (a clean,
+fully-tracked git tree at every invocation).
+
+**A real bug was found and fixed by this run, before any incident was
+scored:** `score_confidence()` briefly returned a `structured_causal_status`
+string entry inside `confidence_components`, a field
+`IncidentEvaluationRecord` types as `dict[str, float]` -- this crashed record
+construction on the very first incident of the first attempt. Nothing had
+been committed yet (the crash happens before `evaluations.attempts.commit_attempt()`
+is ever called), so the stale, pre-fix progress directory (canonical corpus
+snapshot + source manifest only, zero incident records) was simply removed
+and the run restarted clean after the fix
+(`backend/tests/test_confidence_contract.py` now has a direct
+`score_confidence()` → `IncidentEvaluationRecord` integration regression test
+for exactly this path).
+
+**Result: COMPLETE.** 25/25 manifest incidents reached a terminal record (24
+scored, 1 evaluation error -- INC-002, the same recurring
+`graph_execution_error: RuntimeError: Invalid LLM request for tool_calling`
+failure mode as the historical baseline; its underlying cause remains
+unestablished).
+
+| Metric | V1 free-text (unchanged scorer) | Structured causal (new adapter) |
+|---|---|---|
+| Root-cause Hit@1 | 37.50% (9/24) | 37.50% (9/24) |
+| Unresolved / ambiguous | 14 unresolved | 12 unresolved + 1 ambiguous |
+
+Both headline numbers landing at 9/24 is coincidental, not a sign the two
+scorers agree incident-by-incident: paired analysis shows
+`v1_correct_structured_wrong=5`, `v1_wrong_structured_correct=0`,
+`v1_unresolved_structured_resolved=5` (all 5 of which the structured adapter
+resolved correctly), `both_correct=4`, `both_wrong=2`,
+`structured_unresolved=8`, `structured_invalid_or_degraded=0`,
+`evaluation_error_excluded=1` -- summing to 25. Evidence-reference
+structural validity (grounded rate) was 95.83%; field-completeness 91.67%;
+per-field availability ranged from 100% (component/mechanism/consequence) to
+66.67% (dependency/resource, the least-often-applicable optional field).
+
+**Confidence diagnostics genuinely changed shape**, not just in theory:
+unique confidence values across the 24 scored incidents went from
+essentially 2 (23 of 24 at exactly `0.55`, historically) to 20; the modal
+value now accounts for only 12.5% of incidents (down from 95.8%); confidence
+variance is `0.0134` (nonzero). Confidence separates grounded from ungrounded
+structured output meaningfully (`true_mean=0.618` vs. `false_mean=0.408`,
+gap `+0.21`) but **does not yet separate correct from incorrect predictions**
+(`gap≈-0.01`, effectively zero) -- an honest, expected limitation for a
+feature-wiring pass that explicitly deferred calibration; see this document's
+confidence-repair recommendation above, now partially addressed (features
+wired) but not yet calibrated.
+
+Per explicit instruction, the comparison bundle
+(`backend/evaluations/comparisons/argus-e2e-causal-comparison-v1-live-run-1/`)
+and its resumability progress directory were left **uncommitted** for manual
+review rather than committed alongside this documentation update. Offline
+suite: 782 passed, 1 skipped (`.\.venv\Scripts\python.exe -m pytest backend/tests -q`).

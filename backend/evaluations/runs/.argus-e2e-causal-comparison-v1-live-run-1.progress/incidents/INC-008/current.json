@@ -1,0 +1,146 @@
+{
+  "category": "deploy_regression",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "cart_deploy_regression"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.385,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.608,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 0.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 0.75,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.6076923076923078,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-87c5f9ba4fe87b07",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-cb0a6a8a8113724b",
+    "tool:list_recent_deploys:obs-1",
+    "tool:query_metrics:obs-2",
+    "tool:query_metrics:obs-3",
+    "tool:query_metrics:obs-4",
+    "tool:query_metrics:obs-6",
+    "tool:query_metrics:obs-7",
+    "tool:query_metrics:obs-9",
+    "tool:search_logs:obs-0",
+    "tool:search_logs:obs-5",
+    "tool:search_logs:obs-8"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": true,
+  "expected_category_label": "cart_deploy_regression",
+  "expected_root_cause_label": "cart_merge_quantity_serialization_bug",
+  "failure_categories": [],
+  "incident_id": "INC-008",
+  "investigation_latency_ms": 93716.89270000206,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "cart_deploy_regression",
+  "predicted_root_cause_label": "cart_merge_quantity_serialization_bug",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The root cause of the issue is likely related to the cart merge logic in the cart-service, specifically with the guest-to-user cart merging on login. The evidence suggests that the merge logic is fragile and has historically caused issues with quantity and variant selection. The recent deploy of v3.9.0 may have introduced a bug that is causing the incorrect item quantities in completed orders.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-cb0a6a8a8113724b",
+    "chunk-c60609a3d4c519cd",
+    "chunk-87c5f9ba4fe87b07"
+  ],
+  "retrieved_sections": [
+    "cart-service: Cart Merge Serialization Bugs",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "cart-service: Product-Catalog Dependency Fallback"
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "cart_merge_quantity_serialization_bug"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "cart-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-0",
+          "rationale": "The search logs for cart-service show errors related to cart merge logic.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "cart-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "The error rate for cart-service has increased significantly.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "incorrect item quantities in completed orders"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-4",
+          "rationale": "The product-catalog-service has a high error rate, which may be related to the issue.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "product-catalog-service"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-87c5f9ba4fe87b07",
+          "rationale": "The cart merge serialization bugs have been a historically fragile code path.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "cart merge serialization bugs"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "The guest-to-user cart merging is a historically fragile code path.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "recent login with an existing guest cart"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 10,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

@@ -1,0 +1,50 @@
+{
+  "corpus_check": {
+    "corpus_id": "static-chunks-v1-ba32e6b7294d925d",
+    "live_static_doc_count": 26,
+    "source_document_count": 7,
+    "static_chunk_count": 26
+  },
+  "corpus_identifier": "static-chunks-v1-ba32e6b7294d925d",
+  "dataset_version": "argus_golden_incidents_v1-bb1713d089e94c0e",
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "external_services_exercised": [
+    "groq",
+    "openai_embeddings",
+    "mongodb_atlas",
+    "redis_checkpointer"
+  ],
+  "finished_at": "2026-07-06T19:49:09.199276+00:00",
+  "invocations": [
+    {
+      "completed_after": 25,
+      "completed_before": 0,
+      "finished_at": "2026-07-06T19:49:09.199276+00:00",
+      "invocation_id": "da7bfbbd5015404b8e8738ad512190c3",
+      "process_id": 26596,
+      "retry_failed": false,
+      "started_at": "2026-07-06T19:08:55.670027+00:00"
+    }
+  ],
+  "manifest_version": "v1",
+  "model_provider_identifier": "groq:llama-3.3-70b-versatile|openai/gpt-oss-120b;embeddings:text-embedding-3-small",
+  "pre_run_corpus_snapshot": {
+    "embedding_sha256": "ecf175f3b8786f1757e50d99c9e00fa145985165b6bfee9da6da668c07e2a57d",
+    "embedding_validation_errors": {},
+    "static_content_sha256": "d176383106be66655244f4e3ea5e7806421920ae385997dcfa0802b502f60312",
+    "static_document_count": 26,
+    "total_document_count": 26,
+    "trusted_postmortem_count": 0
+  },
+  "retrieval_mode_metadata": {
+    "retrievable_source_types": [
+      "runbook",
+      "architecture"
+    ],
+    "retrieval_mode": "live_atlas_static",
+    "text_index": "knowledge_text_index",
+    "vector_index": "knowledge_vector_index_v2"
+  },
+  "started_at": "2026-07-06T19:08:55.664052+00:00"
+}
