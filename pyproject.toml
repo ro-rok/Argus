@@ -15,4 +15,5 @@ dependencies = [
     "langchain-openai",
     "numpy",
     "jupyterlab",
+    "pyyaml",
 ]

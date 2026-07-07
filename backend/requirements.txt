@@ -11,3 +11,4 @@ langgraph-checkpoint-redis
 langchain
 langchain-groq
 langchain-openai
+pyyaml
