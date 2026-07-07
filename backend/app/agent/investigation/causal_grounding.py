@@ -1,6 +1,7 @@
-"""M7.4B (+ M7.4 final correctness closure, Item 1): deterministic, structural
-evidence-grounding checks for a `StructuredCausalHypothesis` -- no LLM judge
-anywhere in this module.
+"""M7.4B (+ M7.4 final correctness closure, Item 1; M7.4 final contract
+consistency closure, Items 2-3): deterministic, structural evidence-grounding
+checks for a `StructuredCausalHypothesis` -- no LLM judge anywhere in this
+module.
 
 Stable evidence IDs are assigned at the source and stored directly inside the
 already-persisted `retrieved_chunks`/`evidence` list entries (see
@@ -29,11 +30,27 @@ causal assertion (`affected_component`, `failure_mechanism`, a populated
 `causal_consequence`) must contain at least one reference with
 `relationship="supports"` -- a `context`-only reference can supplement a
 `supports` reference but can never ground the assertion by itself, and a
-`contradicts` reference never counts as support. `alternative_hypotheses`
-entries are explicitly not "primary" assertions -- they legitimately cite
-`contradicts`/`context` references alone to explain why an alternative was
-deprioritized, so they keep the V1 (any-non-contradicting-reference) rule,
-unchanged.
+`contradicts` reference never counts as support.
+
+`alternative_hypotheses` frozen rule (final, this closure pass): a populated
+alternative hypothesis is structurally referenced by at least one valid
+known evidence reference of ANY relationship -- `supports`, `context`, or
+`contradicts`. An alternative may remain plausible on supporting evidence, be
+included as contextual background, or be listed specifically to explain that
+contradictory evidence caused it to be deprioritized; a contradiction-only
+alternative is therefore structurally valid (it is not thereby the chosen
+root cause, nor is the contradiction reinterpreted as support -- it is only
+traceably connected to the evidence explaining its disposition). This
+supersedes the previous "any-non-contradicting-reference" interpretation,
+under which a contradiction-only alternative incorrectly failed grounding
+despite being explicitly documented as legitimate.
+
+Evidence-ID validation (final contract consistency closure, Item 2): every
+reference is checked through the fail-closed `evidence_identity.
+validate_evidence_id()` before anything else -- inventory membership alone
+can never make a malformed/wrong-schema/foreign-incident ID valid. Callers
+must pass an explicit `evidence_id_schema_version`; there is no silent
+default.
 
 This version bump only affects *future* runs (`hypothesis_generator_node`
 calls this module fresh for every new incident); it is never applied
@@ -41,7 +58,7 @@ retroactively to any already-persisted record.
 """
 
 from app.agent.investigation.causal_schemas import CausalAssertion, StructuredCausalHypothesis
-from app.agent.investigation.evidence_identity import evidence_id_belongs_to_incident
+from app.agent.investigation.evidence_identity import EvidenceIdSchema, validate_evidence_id
 
 GROUNDING_CONTRACT_VERSION = "ARGUS_CAUSAL_GROUNDING_V2"
 HISTORICAL_GROUNDING_CONTRACT_VERSION = "ARGUS_CAUSAL_GROUNDING_V1"
@@ -72,51 +89,68 @@ def collect_evidence_ids(state: dict) -> set[str]:
 
 
 def _validate_references(
-    field_name: str, assertion: CausalAssertion, *, available_evidence_ids: set[str], incident_id: str
-) -> tuple[list[str], set[str], set[str]]:
-    """Shared structural checks (empty/malformed ID, duplicate ID, unknown
-    ID, foreign-incident ID) common to every assertion kind. Returns
-    `(errors, supports_ids, context_ids)` -- `supports_ids`/`context_ids`
-    contain only references that passed every structural check; a
-    `contradicts` reference is not accumulated into either set."""
+    field_name: str,
+    assertion: CausalAssertion,
+    *,
+    available_evidence_ids: set[str],
+    incident_id: str,
+    evidence_id_schema_version: EvidenceIdSchema,
+) -> tuple[list[str], set[str], set[str], set[str]]:
+    """Shared structural checks common to every assertion kind, in the
+    required order: (1) fail-closed shape/schema/ownership validation via
+    `validate_evidence_id()` -- a malformed or wrong-schema ID is rejected
+    here regardless of whether it happens to already sit in
+    `available_evidence_ids`; (2) membership in this incident's own evidence
+    inventory; (3) duplicate detection. Returns `(errors, supports_ids,
+    context_ids, contradicts_ids)` -- each relationship set contains only
+    references that passed every structural check."""
     errors: list[str] = []
     seen_ids: set[str] = set()
     supports_ids: set[str] = set()
     context_ids: set[str] = set()
+    contradicts_ids: set[str] = set()
 
     for ref in assertion.evidence_references:
-        if not ref.evidence_id or not ref.evidence_id.strip():
-            errors.append(f"{field_name}: empty or malformed evidence_id")
+        result = validate_evidence_id(ref.evidence_id, current_incident_id=incident_id, schema_version=evidence_id_schema_version)
+        if result.status == "foreign_incident":
+            errors.append(f"{field_name}: evidence_id {ref.evidence_id!r} belongs to a different incident than {incident_id!r}")
+            continue
+        if not result.valid:
+            errors.append(f"{field_name}: empty or malformed evidence_id {ref.evidence_id!r} ({result.status})")
+            continue
+        if ref.evidence_id not in available_evidence_ids:
+            errors.append(f"{field_name}: unknown evidence_id {ref.evidence_id!r} (not present in this incident's own evidence)")
             continue
         if ref.evidence_id in seen_ids:
             errors.append(f"{field_name}: duplicate evidence reference {ref.evidence_id!r}")
             continue
         seen_ids.add(ref.evidence_id)
-        if ref.evidence_id not in available_evidence_ids:
-            errors.append(f"{field_name}: unknown evidence_id {ref.evidence_id!r} (not present in this incident's own evidence)")
-            continue
-        if not evidence_id_belongs_to_incident(ref.evidence_id, incident_id=incident_id):
-            errors.append(f"{field_name}: evidence_id {ref.evidence_id!r} belongs to a different incident than {incident_id!r}")
-            continue
         if ref.relationship == "supports":
             supports_ids.add(ref.evidence_id)
         elif ref.relationship == "context":
             context_ids.add(ref.evidence_id)
-        # "contradicts" contributes to neither set -- it never counts as support.
+        else:
+            contradicts_ids.add(ref.evidence_id)
 
-    return errors, supports_ids, context_ids
+    return errors, supports_ids, context_ids, contradicts_ids
 
 
 def _validate_primary_assertion(
-    field_name: str, assertion: CausalAssertion | None, *, available_evidence_ids: set[str], incident_id: str
+    field_name: str,
+    assertion: CausalAssertion | None,
+    *,
+    available_evidence_ids: set[str],
+    incident_id: str,
+    evidence_id_schema_version: EvidenceIdSchema,
 ) -> list[str]:
     """ARGUS_CAUSAL_GROUNDING_V2: a populated primary assertion requires at
     least one `supports` reference -- `context` references may accompany it
     but can never ground the assertion on their own."""
     if assertion is None:
         return []
-    errors, supports_ids, _context_ids = _validate_references(
-        field_name, assertion, available_evidence_ids=available_evidence_ids, incident_id=incident_id
+    errors, supports_ids, _context_ids, _contradicts_ids = _validate_references(
+        field_name, assertion, available_evidence_ids=available_evidence_ids, incident_id=incident_id,
+        evidence_id_schema_version=evidence_id_schema_version,
     )
     if assertion.value.strip() and not supports_ids:
         errors.append(
@@ -127,38 +161,60 @@ def _validate_primary_assertion(
 
 
 def _validate_alternative_assertion(
-    field_name: str, assertion: CausalAssertion | None, *, available_evidence_ids: set[str], incident_id: str
+    field_name: str,
+    assertion: CausalAssertion | None,
+    *,
+    available_evidence_ids: set[str],
+    incident_id: str,
+    evidence_id_schema_version: EvidenceIdSchema,
 ) -> list[str]:
-    """Alternative hypotheses are not primary causal assertions -- they
-    legitimately reference `contradicts`/`context` evidence alone to explain
-    why an alternative was deprioritized, so the weaker V1
-    any-non-contradicting-reference rule still applies here, unchanged."""
+    """Frozen alternative-hypothesis rule: a populated alternative is
+    structurally referenced by at least one valid evidence reference of ANY
+    relationship (`supports`, `context`, or `contradicts`) -- a
+    contradiction-only reference legitimately explains why the alternative
+    was deprioritized and is not thereby reinterpreted as support for it."""
     if assertion is None:
         return []
-    errors, supports_ids, context_ids = _validate_references(
-        field_name, assertion, available_evidence_ids=available_evidence_ids, incident_id=incident_id
+    errors, supports_ids, context_ids, contradicts_ids = _validate_references(
+        field_name, assertion, available_evidence_ids=available_evidence_ids, incident_id=incident_id,
+        evidence_id_schema_version=evidence_id_schema_version,
     )
-    if assertion.value.strip() and not (supports_ids or context_ids):
-        errors.append(f"{field_name}: populated assertion has no supporting/context evidence reference (a contradiction alone never counts as support)")
+    if assertion.value.strip() and not (supports_ids or context_ids or contradicts_ids):
+        errors.append(f"{field_name}: populated assertion has no valid evidence reference of any known relationship")
     return errors
 
 
 def validate_causal_grounding(
-    hypothesis: StructuredCausalHypothesis, *, available_evidence_ids: set[str], incident_id: str
+    hypothesis: StructuredCausalHypothesis,
+    *,
+    available_evidence_ids: set[str],
+    incident_id: str,
+    evidence_id_schema_version: EvidenceIdSchema,
 ) -> list[str]:
     """Deterministic structural grounding check (`GROUNDING_CONTRACT_VERSION`).
     Returns a list of human-readable errors; an empty list means every
     populated primary assertion has at least one valid `supports` reference,
-    every populated alternative hypothesis has at least one valid
-    non-contradicting reference, no duplicate/unknown/empty/foreign-incident
-    evidence ID was referenced anywhere. Never a semantic/quality judgment."""
+    every populated alternative hypothesis has at least one valid reference
+    of any relationship, and no duplicate/unknown/empty/malformed/foreign-
+    incident/wrong-schema evidence ID was referenced anywhere. Never a
+    semantic/quality judgment.
+
+    `evidence_id_schema_version` is mandatory and has no default -- callers
+    must state explicitly whether they expect strict V2-only IDs
+    (`EVIDENCE_ID_SCHEMA_V2`, used by `nodes.hypothesis_generator_node` for
+    every future run) or V1-compatibility (`EVIDENCE_ID_SCHEMA_V1`, used only
+    by the frozen `ARGUS_CAUSAL_ADAPTER_V1` to keep re-validating the
+    historical comparison bundle's own V1-format evidence IDs identically to
+    before)."""
     errors: list[str] = []
     for field_name in _PRIMARY_ASSERTION_FIELDS:
         errors.extend(_validate_primary_assertion(
-            field_name, getattr(hypothesis, field_name), available_evidence_ids=available_evidence_ids, incident_id=incident_id
+            field_name, getattr(hypothesis, field_name), available_evidence_ids=available_evidence_ids, incident_id=incident_id,
+            evidence_id_schema_version=evidence_id_schema_version,
         ))
     for index, alt in enumerate(hypothesis.alternative_hypotheses):
         errors.extend(_validate_alternative_assertion(
-            f"alternative_hypotheses[{index}]", alt, available_evidence_ids=available_evidence_ids, incident_id=incident_id
+            f"alternative_hypotheses[{index}]", alt, available_evidence_ids=available_evidence_ids, incident_id=incident_id,
+            evidence_id_schema_version=evidence_id_schema_version,
         ))
     return errors

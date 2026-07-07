@@ -118,9 +118,20 @@ def _reground(record: IncidentEvaluationRecord) -> bool:
     never blindly trusts `record.structured_causal_status`. Re-runs the exact
     same deterministic, production-owned structural check
     (`causal_grounding.validate_causal_grounding()`) against
-    `record.evidence_ids`, reconstructed from this record alone."""
+    `record.evidence_ids`, reconstructed from this record alone.
+
+    M7.4 final contract consistency closure, Item 2: `validate_causal_grounding()`
+    gained a mandatory `evidence_id_schema_version` parameter (no silent
+    default) so every caller states explicitly which evidence-ID format it
+    expects. This frozen `ARGUS_CAUSAL_ADAPTER_V1` adapter passes
+    `EVIDENCE_ID_SCHEMA_V1` (V1-compatibility mode, which also accepts V2-
+    format IDs) -- not a rules/behavior change, just the plumbing needed to
+    keep validating this comparison run's own historical V1-format evidence
+    IDs (`tool:<tool_name>:obs-<n>`) exactly as before. `ADAPTER_RULES_VERSION`
+    and `adapter_rules_sha256()` are untouched by this parameter."""
     from app.agent.investigation.causal_grounding import validate_causal_grounding
     from app.agent.investigation.causal_schemas import StructuredCausalHypothesis
+    from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V1
 
     if not record.structured_causal_hypothesis:
         return False
@@ -128,5 +139,8 @@ def _reground(record: IncidentEvaluationRecord) -> bool:
         hypothesis = StructuredCausalHypothesis(**record.structured_causal_hypothesis)
     except Exception:
         return False
-    errors = validate_causal_grounding(hypothesis, available_evidence_ids=set(record.evidence_ids), incident_id=record.incident_id)
+    errors = validate_causal_grounding(
+        hypothesis, available_evidence_ids=set(record.evidence_ids), incident_id=record.incident_id,
+        evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V1,
+    )
     return not errors

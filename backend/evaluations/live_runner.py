@@ -533,6 +533,7 @@ def _run_and_score_one_incident(
         structured_causal_hypothesis=(accumulated.get("structured_causal_hypothesis") if hypothesis_reached else None),
         structured_causal_status=(accumulated.get("structured_causal_status") if hypothesis_reached else None),
         evidence_ids=evidence_ids,
+        structured_causal_contract_metadata=(accumulated.get("structured_causal_contract_metadata") if hypothesis_reached else None),
     )
     record = IncidentEvaluationRecord(**fields)
     return IncidentRunOutcome(record=record, audit=audit, execution_error=execution_error)

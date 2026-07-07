@@ -2867,3 +2867,95 @@ No V1 manifest, label, normalization rule, scoring behavior, or adapter rule
 was changed. No frozen comparison artifact was rewritten. No calibration
 (Platt/isotonic/temperature) was applied. No new live comparison run
 occurred. Offline suite: 843 passed, 1 skipped.
+
+## Update: M7.4 final contract consistency closure
+
+**`ARGUS_E2E_BASELINE_V1` and the completed
+`argus-e2e-causal-comparison-v1-live-run-1` comparison bundle (plus its
+`comparison_errata/` integrity addendum) all remain frozen and untouched --
+hashed before and after this pass, byte-for-byte identical.** This
+narrowly-scoped pass closed four remaining production-contract
+inconsistencies left after the M7.4 final correctness closure, with no
+rerun, no live provider call, no adapter/V1 rule tuning, and no confidence,
+retrieval, or graph-topology change.
+
+1. **Prompt aligned with strict V2 grounding.** The structured-causal
+   portion of the hypothesis-generation prompt still told the model a
+   populated field could cite either `"supports"` or `"context"` -- the
+   `ARGUS_CAUSAL_GROUNDING_V2` validator had already required an explicit
+   `supports` reference, so the model was being taught the superseded V1
+   rule and regularly produced objects the validator correctly rejected.
+   Extracted into a pure, directly-testable
+   `nodes.build_causal_hypothesis_prompt()`: every populated primary field
+   now requires a `supports` reference (`context` may supplement, never
+   ground alone; `contradicts` never grounds); optional fields must be
+   omitted, not populated empty; alternative hypotheses keep their own
+   (see below) rule; evidence IDs must be selected verbatim from the
+   supplied inventory, never invented.
+2. **Evidence-ID validation made fail-closed.** The ownership helper used to
+   return `True` (belongs) for anything that failed to parse, so a
+   malformed ID already sitting in an incident's own evidence inventory
+   could pass ownership. Replaced with a typed
+   `evidence_identity.validate_evidence_id(evidence_id, *,
+   current_incident_id, schema_version)` returning an
+   `EvidenceIdValidationResult` that distinguishes `valid_v2_tool` /
+   `valid_v1_tool` / `valid_retrieval` from `empty_identifier` /
+   `malformed` / `unsupported_schema` / `foreign_incident` /
+   `invalid_observation_index` / `unknown_prefix` -- there is no silent
+   default schema mode; every caller (production, both adapters) states one
+   explicitly. `causal_grounding._validate_references()` now runs shape/
+   schema/ownership validation *before* inventory-membership and duplicate
+   checks, so a malformed or unknown-prefix ID present in
+   `available_evidence_ids` still fails. `build_tool_evidence_id()` now
+   rejects a `bool` observation index (despite `bool` being an `int`
+   subclass in Python), a negative index, a non-`int` index, and
+   whitespace-padded incident IDs/tool names.
+3. **Alternative-hypothesis grounding rule frozen.** Documentation always
+   said an alternative hypothesis may legitimately cite supporting,
+   contextual, *or contradictory* evidence (the last explaining why it was
+   deprioritized), but the implementation required `supports`/`context` and
+   rejected a contradiction-only alternative. Frozen the documented rule
+   into code: a populated alternative now needs at least one valid
+   reference of *any* relationship, including `contradicts` alone -- it is
+   still not reinterpreted as support for that alternative, only as a
+   traceable link to the evidence explaining its disposition. Primary
+   assertions are unaffected -- `contradicts`-only still fails them.
+4. **Non-empty schema values + persisted contract-version metadata.**
+   `causal_schemas.NonEmptyText` (trimmed, `min_length=1`) now gates
+   `CausalAssertion.value`, `EvidenceReference.evidence_id`/`rationale`, and
+   every `unresolved_questions` entry -- an empty or whitespace-only value
+   (including a populated-but-empty optional field) fails Pydantic
+   validation rather than being silently coerced to `None` or preserved
+   with padding. New `StructuredCausalContractMetadata` (`
+   structured_causal_schema_version`, `grounding_contract_version`,
+   `evidence_id_schema_version`) is attached by `hypothesis_generator_node`
+   alongside every freshly-produced structured hypothesis (new
+   `IncidentState`/`IncidentEvaluationRecord` field
+   `structured_causal_contract_metadata`, additive and optional, absent on
+   every already-frozen record) -- so a reader can tell a genuine future V2
+   record from a historical one that predates the field entirely, without
+   trusting whatever constants happen to be imported.
+
+A new evaluation-only `evaluations.causal_adapter_v2`
+(`ARGUS_CAUSAL_ADAPTER_V2`) independently re-validates future records under
+this tightened contract -- strict V2-only evidence-ID identity, the frozen
+any-relationship alternative rule, non-empty schema values (via real
+Pydantic reconstruction), and contract-version compatibility -- failing
+closed whenever contract-version metadata is missing (unless the caller
+explicitly supplies `legacy_run_context`, which is tracked, never silently
+relabeled V2) or names an unsupported version. It reuses the frozen V1
+adapter's pure semantic-field extraction and the unmodified root-cause
+normalization rules rather than re-deriving them; it is not run against any
+live incident in this pass. The frozen `ARGUS_CAUSAL_ADAPTER_V1`
+(`evaluations.causal_adapter`) is untouched except for one added keyword
+argument in its own `_reground()` call to `validate_causal_grounding()`
+(`evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V1`, the new function's now-
+mandatory parameter) -- required plumbing to keep re-validating this
+comparison run's own historical V1-format evidence IDs identically to
+before; `ADAPTER_RULES_VERSION`/`adapter_rules_sha256()` are unaffected.
+
+No V1 manifest, label, normalization rule, confidence weight, retrieval
+ranking, or graph topology was changed. No frozen comparison artifact or
+integrity addendum file was rewritten (hash-verified before and after). No
+calibration was introduced. No new live comparison run occurred. Offline
+suite: 918 passed, 1 skipped.
