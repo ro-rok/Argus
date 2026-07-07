@@ -174,6 +174,17 @@ class IncidentEvaluationRecord(StrictEvaluationModel):
     structured_causal_status: str | None = None
     evidence_ids: list[str] = Field(default_factory=list)
 
+    # M7.4 final contract consistency closure, Item 4B: the self-describing
+    # contract-version triple attached alongside a freshly-produced
+    # structured hypothesis (see
+    # app.agent.investigation.causal_schemas.StructuredCausalContractMetadata).
+    # Additive and optional, exactly like the two fields above -- absent on
+    # every already-frozen record (including this evaluator version's own
+    # historical runs, which predate this field), never retroactively
+    # populated. `evaluations.causal_adapter_v2` fails closed when it is
+    # missing rather than assuming any particular contract version.
+    structured_causal_contract_metadata: dict | None = None
+
 
 def _values_equal(a, b) -> bool:
     """Equality used by `EvaluationRunSummary`'s summary/detail consistency

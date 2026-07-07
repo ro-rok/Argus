@@ -1,6 +1,7 @@
-"""M7.4 final correctness closure, Item 3: incident-namespaced evidence-ID
-contract (`app.agent.investigation.evidence_identity`). No LLM/graph/live
-call anywhere in this file."""
+"""M7.4 final correctness closure, Item 3 (+ M7.4 final contract consistency
+closure, Item 2): incident-namespaced, fail-closed evidence-ID contract
+(`app.agent.investigation.evidence_identity`). No LLM/graph/live call
+anywhere in this file."""
 
 import json
 
@@ -11,9 +12,13 @@ from app.agent.investigation.evidence_identity import (
     EVIDENCE_ID_SCHEMA_V2,
     RETRIEVAL_EVIDENCE_ID_PREFIX,
     build_tool_evidence_id,
-    evidence_id_belongs_to_incident,
     parse_tool_evidence_id,
+    validate_evidence_id,
 )
+
+# ---------------------------------------------------------------------------
+# build_tool_evidence_id
+# ---------------------------------------------------------------------------
 
 
 def test_v2_id_contains_the_incident_id():
@@ -52,18 +57,6 @@ def test_same_local_observation_number_differs_across_incidents():
     assert a != b
 
 
-def test_foreign_incident_tool_evidence_id_rejected():
-    evidence_id = build_tool_evidence_id("INC-004", "query_metrics", 2)
-    assert evidence_id_belongs_to_incident(evidence_id, incident_id="INC-003") is False
-    assert evidence_id_belongs_to_incident(evidence_id, incident_id="INC-004") is True
-
-
-def test_malformed_incident_namespace_is_rejected():
-    assert parse_tool_evidence_id("incident:INC-003tool:query_metrics:obs-2") is None
-    assert parse_tool_evidence_id("incident::tool:query_metrics:obs-2") is None
-    assert parse_tool_evidence_id("incident:INC-003:tool:query_metrics:obs-abc") is None
-
-
 def test_empty_incident_id_is_rejected_when_building():
     with pytest.raises(ValueError):
         build_tool_evidence_id("", "query_metrics", 0)
@@ -74,6 +67,21 @@ def test_empty_tool_name_is_rejected_when_building():
         build_tool_evidence_id("INC-003", "", 0)
 
 
+def test_whitespace_only_incident_id_is_rejected_when_building():
+    with pytest.raises(ValueError):
+        build_tool_evidence_id("   ", "query_metrics", 0)
+
+
+def test_leading_trailing_whitespace_incident_id_is_rejected_when_building():
+    with pytest.raises(ValueError):
+        build_tool_evidence_id(" INC-003 ", "query_metrics", 0)
+
+
+def test_leading_trailing_whitespace_tool_name_is_rejected_when_building():
+    with pytest.raises(ValueError):
+        build_tool_evidence_id("INC-003", " query_metrics ", 0)
+
+
 def test_incident_id_or_tool_name_containing_colon_is_rejected():
     with pytest.raises(ValueError):
         build_tool_evidence_id("INC:003", "query_metrics", 0)
@@ -81,23 +89,35 @@ def test_incident_id_or_tool_name_containing_colon_is_rejected():
         build_tool_evidence_id("INC-003", "query:metrics", 0)
 
 
-def test_retrieval_ids_are_unaffected_by_the_v2_tool_contract():
-    retrieval_id = f"{RETRIEVAL_EVIDENCE_ID_PREFIX}chunk-abc123"
-    assert parse_tool_evidence_id(retrieval_id) is None  # not a tool ID at all
-    assert evidence_id_belongs_to_incident(retrieval_id, incident_id="INC-003") is True  # always considered to belong
+def test_negative_observation_index_is_rejected_when_building():
+    with pytest.raises(ValueError):
+        build_tool_evidence_id("INC-003", "query_metrics", -1)
 
 
-def test_historical_v1_tool_ids_remain_readable_without_rewriting():
-    """Historical records use the plain `tool:<name>:obs-<n>` form -- must
-    still parse and must always be considered to "belong" (membership-based
-    trust only, never claimed to be globally unique)."""
-    v1_id = "tool:query_metrics:obs-2"
-    parsed = parse_tool_evidence_id(v1_id)
-    assert parsed is not None
-    assert parsed["schema"] == EVIDENCE_ID_SCHEMA_V1
-    assert parsed["incident_id"] is None
-    assert evidence_id_belongs_to_incident(v1_id, incident_id="INC-003") is True
-    assert evidence_id_belongs_to_incident(v1_id, incident_id="INC-999") is True  # V1 IDs carry no incident namespace to check
+def test_boolean_observation_index_is_rejected_when_building():
+    """`bool` is a Python subclass of `int` -- must still be explicitly
+    rejected rather than silently accepted as 0/1."""
+    with pytest.raises(ValueError):
+        build_tool_evidence_id("INC-003", "query_metrics", True)
+    with pytest.raises(ValueError):
+        build_tool_evidence_id("INC-003", "query_metrics", False)
+
+
+def test_float_observation_index_is_rejected_when_building():
+    with pytest.raises(ValueError):
+        build_tool_evidence_id("INC-003", "query_metrics", 1.5)
+
+
+def test_v2_id_parses_back_to_its_components():
+    evidence_id = build_tool_evidence_id("INC-025", "list_recent_deploys", 1)
+    parsed = parse_tool_evidence_id(evidence_id)
+    assert parsed == {"schema": EVIDENCE_ID_SCHEMA_V2, "incident_id": "INC-025", "tool_name": "list_recent_deploys", "obs_index": 1}
+
+
+def test_malformed_incident_namespace_is_rejected():
+    assert parse_tool_evidence_id("incident:INC-003tool:query_metrics:obs-2") is None
+    assert parse_tool_evidence_id("incident::tool:query_metrics:obs-2") is None
+    assert parse_tool_evidence_id("incident:INC-003:tool:query_metrics:obs-abc") is None
 
 
 def test_v1_documented_as_incident_local_not_globally_unique():
@@ -105,7 +125,130 @@ def test_v1_documented_as_incident_local_not_globally_unique():
     assert EVIDENCE_ID_SCHEMA_V2 == "explicit_incident_namespace"
 
 
-def test_v2_id_parses_back_to_its_components():
-    evidence_id = build_tool_evidence_id("INC-025", "list_recent_deploys", 1)
-    parsed = parse_tool_evidence_id(evidence_id)
-    assert parsed == {"schema": EVIDENCE_ID_SCHEMA_V2, "incident_id": "INC-025", "tool_name": "list_recent_deploys", "obs_index": 1}
+def test_historical_v1_tool_ids_remain_parseable_without_rewriting():
+    v1_id = "tool:query_metrics:obs-2"
+    parsed = parse_tool_evidence_id(v1_id)
+    assert parsed is not None
+    assert parsed["schema"] == EVIDENCE_ID_SCHEMA_V1
+    assert parsed["incident_id"] is None
+
+
+# ---------------------------------------------------------------------------
+# validate_evidence_id -- fail-closed, typed schema mode.
+# ---------------------------------------------------------------------------
+
+
+def test_valid_v2_tool_id_under_v2_schema():
+    evidence_id = build_tool_evidence_id("INC-003", "query_metrics", 2)
+    result = validate_evidence_id(evidence_id, current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is True
+    assert result.status == "valid_v2_tool"
+
+
+def test_valid_v2_tool_id_also_accepted_under_v1_compatibility_mode():
+    """V1-compatibility mode is a superset -- it accepts genuine V2-format
+    IDs too (with the same ownership check), it just additionally tolerates
+    the historical V1 shape."""
+    evidence_id = build_tool_evidence_id("INC-003", "query_metrics", 2)
+    result = validate_evidence_id(evidence_id, current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V1)
+    assert result.valid is True
+    assert result.status == "valid_v2_tool"
+
+
+def test_valid_v1_tool_id_in_explicit_v1_compatibility_mode():
+    result = validate_evidence_id("tool:query_metrics:obs-2", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V1)
+    assert result.valid is True
+    assert result.status == "valid_v1_tool"
+
+
+def test_v1_tool_id_rejected_in_v2_only_mode():
+    result = validate_evidence_id("tool:query_metrics:obs-2", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "unsupported_schema"
+
+
+def test_valid_retrieval_id():
+    result = validate_evidence_id(f"{RETRIEVAL_EVIDENCE_ID_PREFIX}chunk-abc123", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is True
+    assert result.status == "valid_retrieval"
+
+
+def test_empty_retrieval_id_rejected():
+    result = validate_evidence_id("retrieval:", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+
+
+def test_whitespace_only_retrieval_doc_id_rejected():
+    result = validate_evidence_id("retrieval:   ", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+
+
+def test_malformed_prefix_rejected():
+    result = validate_evidence_id("incident:INC-003tool:query_metrics:obs-2", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "malformed"
+
+
+def test_malformed_v2_id_rejected():
+    result = validate_evidence_id("incident:INC-003:tool:query_metrics:obs-abc", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "malformed"
+
+
+def test_unknown_prefix_rejected():
+    result = validate_evidence_id("carrier_pigeon:abc", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "unknown_prefix"
+
+
+def test_foreign_incident_rejected():
+    evidence_id = build_tool_evidence_id("INC-004", "query_metrics", 2)
+    result = validate_evidence_id(evidence_id, current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "foreign_incident"
+
+    same_incident_result = validate_evidence_id(evidence_id, current_incident_id="INC-004", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert same_incident_result.valid is True
+
+
+def test_negative_observation_index_rejected_by_validator():
+    result = validate_evidence_id("incident:INC-003:tool:query_metrics:obs--1", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "invalid_observation_index"
+
+
+def test_negative_observation_index_rejected_for_v1_shape_too():
+    result = validate_evidence_id("tool:query_metrics:obs--1", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V1)
+    assert result.valid is False
+    assert result.status == "invalid_observation_index"
+
+
+def test_empty_identifier_rejected():
+    result = validate_evidence_id("", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "empty_identifier"
+
+
+def test_whitespace_only_identifier_rejected():
+    result = validate_evidence_id("   ", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "empty_identifier"
+
+
+def test_leading_trailing_whitespace_identifier_rejected():
+    result = validate_evidence_id(" retrieval:chunk-1", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result.valid is False
+    assert result.status == "malformed"
+
+    result2 = validate_evidence_id("retrieval:chunk-1 ", current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2)
+    assert result2.valid is False
+    assert result2.status == "malformed"
+
+
+def test_same_local_observation_number_produces_different_v2_ids_and_both_validate_independently():
+    a = build_tool_evidence_id("INC-003", "query_metrics", 2)
+    b = build_tool_evidence_id("INC-025", "query_metrics", 2)
+    assert a != b
+    assert validate_evidence_id(a, current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2).valid is True
+    assert validate_evidence_id(b, current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2).valid is False
+    assert validate_evidence_id(b, current_incident_id="INC-003", schema_version=EVIDENCE_ID_SCHEMA_V2).status == "foreign_incident"

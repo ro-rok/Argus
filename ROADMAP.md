@@ -179,6 +179,37 @@ and a rise in average evidence rounds (≈1.12 → ≈2.08), explicitly not
 attributed to a single factor and deferred to M8+ for decomposition. See
 `docs/progress-notes.md`'s "M7.4 final correctness closure" entry.
 
+**M7.4 final contract consistency closure (COMPLETE)** — the frozen
+baseline, the completed comparison bundle, and its integrity addendum all
+remain untouched (hash-verified before/after); no rerun, no live provider
+call, no adapter/V1 rule tuning. Four remaining production-contract
+inconsistencies: (1) the structured-generation prompt now matches strict
+`ARGUS_CAUSAL_GROUNDING_V2` — every populated primary field requires an
+explicit `supports` reference, `context` alone no longer instructed as
+sufficient, optional fields instructed to be omitted rather than populated
+empty; (2) `evidence_identity.validate_evidence_id()` replaces the old
+fail-open ownership helper with a typed, explicit-schema-mode result
+(`valid_v2_tool`/`valid_v1_tool`/`valid_retrieval` vs. `empty_identifier`/
+`malformed`/`unsupported_schema`/`foreign_incident`/
+`invalid_observation_index`/`unknown_prefix`) — a malformed or wrong-schema
+ID can never pass merely by sitting in the evidence inventory, and
+`build_tool_evidence_id()` now rejects `bool`/negative/non-`int` observation
+indexes and whitespace-padded IDs; (3) the alternative-hypothesis grounding
+rule is frozen to match its own documentation — a populated alternative
+needs at least one valid reference of *any* relationship, including a
+contradiction alone (primary assertions are unaffected); (4)
+`causal_schemas.NonEmptyText` enforces trimmed, non-empty values for every
+causal value/evidence ID/rationale/unresolved question, and a new
+`StructuredCausalContractMetadata` triple is attached to every freshly-
+produced structured hypothesis and threaded through `IncidentState`/
+`IncidentEvaluationRecord` so future records are self-describing. A new,
+independent `ARGUS_CAUSAL_ADAPTER_V2` (`evaluations/causal_adapter_v2.py`)
+enforces this tightened contract for future records — fail-closed on
+missing/unsupported contract-version metadata unless the caller explicitly
+supplies historical run context — without touching the frozen
+`ARGUS_CAUSAL_ADAPTER_V1`. See `docs/progress-notes.md`'s "M7.4 final
+contract consistency closure" entry.
+
 ### M8 — Phase B: real chaos-engineering testbed
 This is the one that turns the project from "RAG over documents" into "real
 observability + real faults" — see §6 of the design doc.

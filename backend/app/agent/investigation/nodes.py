@@ -4,9 +4,13 @@ import time
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import interrupt
 
-from app.agent.investigation.causal_grounding import collect_evidence_ids, validate_causal_grounding
-from app.agent.investigation.causal_schemas import StructuredCausalHypothesis
-from app.agent.investigation.evidence_identity import build_tool_evidence_id
+from app.agent.investigation.causal_grounding import GROUNDING_CONTRACT_VERSION, collect_evidence_ids, validate_causal_grounding
+from app.agent.investigation.causal_schemas import (
+    STRUCTURED_CAUSAL_SCHEMA_VERSION,
+    StructuredCausalContractMetadata,
+    StructuredCausalHypothesis,
+)
+from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V2, build_tool_evidence_id
 from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.state import IncidentState
@@ -157,6 +161,36 @@ def invoke_structured_causal_hypothesis(prompt: str) -> tuple[StructuredCausalHy
     return None, "generation_failed"
 
 
+def build_causal_hypothesis_prompt(prompt: str, available_evidence_ids: set[str]) -> str:
+    """M7.4 final contract consistency closure, Item 1: the structured-causal
+    portion of the hypothesis-generation prompt, aligned with the strict
+    `ARGUS_CAUSAL_GROUNDING_V2` validator (`causal_grounding.py`) -- a
+    populated primary assertion requires an explicit "supports" reference;
+    "context" alone (the old, now-incorrect instruction) can never ground one.
+    Extracted as a pure function so its exact contract wording can be tested
+    directly, without invoking any LLM."""
+    return f"""{prompt}
+Available evidence IDs you may cite in evidence_references (use exactly these strings -- never invent new ones):
+{sorted(available_evidence_ids)}
+
+Populate a structured causal hypothesis. affected_component, failure_mechanism, and causal_consequence are
+required; triggering_change_or_condition and dependency_or_resource are optional -- omit a field entirely
+(do not include it with an empty value) when no supporting evidence exists for it.
+
+For every populated primary causal field (affected_component, failure_mechanism, a populated
+triggering_change_or_condition, a populated dependency_or_resource, causal_consequence), include at least
+one evidence reference from the list above whose relationship is "supports". A "context" reference may
+supplement support but cannot ground the field by itself, and a "contradicts" reference never counts as
+support for a primary field.
+
+Each alternative hypothesis must cite at least one known evidence reference. A "contradicts" reference is
+allowed there when it explains why that alternative was deprioritized -- it does not mean the contradicted
+alternative is the chosen root cause.
+
+Use only the exact evidence IDs listed above. Never invent an evidence ID.
+"""
+
+
 def hypothesis_generator_node(state: IncidentState) -> dict:
     prompt = f"""Propose the root-cause explanation that best fits the context and evidence.
 
@@ -172,20 +206,18 @@ Tool evidence:
     history_entry = {"round": state.get("evidence_rounds", 0), "hypothesis": result.root_cause}
 
     available_evidence_ids = collect_evidence_ids(state)
-    causal_prompt = f"""{prompt}
-Available evidence IDs you may cite in evidence_references (use exactly these strings -- never invent new ones):
-{sorted(available_evidence_ids)}
-
-Populate a structured causal hypothesis. affected_component, failure_mechanism, and causal_consequence are
-required; triggering_change_or_condition and dependency_or_resource are optional (omit if not applicable).
-Every populated field must cite at least one of the evidence IDs above with relationship "supports" or
-"context" -- a "contradicts"-only reference does not count as support for that field.
-"""
+    causal_prompt = build_causal_hypothesis_prompt(prompt, available_evidence_ids)
     structured_hypothesis, structured_status = invoke_structured_causal_hypothesis(causal_prompt)
     grounding_errors: list[str] = []
+    contract_metadata = StructuredCausalContractMetadata(
+        structured_causal_schema_version=STRUCTURED_CAUSAL_SCHEMA_VERSION,
+        grounding_contract_version=GROUNDING_CONTRACT_VERSION,
+        evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V2,
+    )
     if structured_hypothesis is not None:
         grounding_errors = validate_causal_grounding(
-            structured_hypothesis, available_evidence_ids=available_evidence_ids, incident_id=state.get("incident_id", "")
+            structured_hypothesis, available_evidence_ids=available_evidence_ids, incident_id=state.get("incident_id", ""),
+            evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V2,
         )
         if grounding_errors:
             structured_status = "grounding_invalid"
@@ -198,6 +230,7 @@ Every populated field must cite at least one of the evidence IDs above with rela
         "structured_causal_hypothesis": structured_hypothesis.model_dump(mode="json") if structured_hypothesis is not None else None,
         "structured_causal_status": structured_status,
         "structured_causal_grounding_errors": grounding_errors,
+        "structured_causal_contract_metadata": contract_metadata.model_dump(mode="json"),
     }
 
 
