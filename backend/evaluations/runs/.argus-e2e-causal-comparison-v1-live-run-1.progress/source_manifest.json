@@ -1,0 +1,166 @@
+{
+  "all_tracked": true,
+  "file_hashes": [
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\graph.py",
+      "sha256": "fe8b778bd6393ec068cc2df51b0c85c4fe89826a326cc7c22eec5f4f7a694156",
+      "size_bytes": 4675
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\nodes.py",
+      "sha256": "833f1a7d7c2b6c50d4157296c8c5c887331159498b13ef307a1cf00ae6e6977e",
+      "size_bytes": 19905
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\state.py",
+      "sha256": "4ef2039219370201e9436cb8497f50e8503d55d1cc6b46df181e8f80e7740a42",
+      "size_bytes": 2707
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\schemas.py",
+      "sha256": "c68c6a7ee83be3929452ffc12c6de7b12295354a203e18ea052639fd7493a31d",
+      "size_bytes": 1050
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\routing.py",
+      "sha256": "dc0c8435cddf51bebd9804abdb3adc0f8c1583ed7fc5b16df650026a35c20c5f",
+      "size_bytes": 706
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\retrieval.py",
+      "sha256": "908e04ee834c50f2f386c704d15dba33a566c5488286a485e753b07505b5ce67",
+      "size_bytes": 3470
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\tools.py",
+      "sha256": "4397ac2bcb22da46a490b6fb23274b415bd0a0faede65a1dfdd3d4f0570d1b31",
+      "size_bytes": 5074
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\causal_schemas.py",
+      "sha256": "87e25dd4aafdbd6a1ce29a973af1377f4569ab15215965e88e4415ffdcc20601",
+      "size_bytes": 1991
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\agent\\investigation\\causal_grounding.py",
+      "sha256": "28ae2a5cacc276c6912167eafb8de1ad41a51f2d83e330eb2f1f8400bb9d64e3",
+      "size_bytes": 3820
+    },
+    {
+      "path": "C:\\Argus\\backend\\app\\domain\\confidence.py",
+      "sha256": "73a39664a898d5a087ad1935bd6cb922008bc7113308f7fe5ecac5231affa712",
+      "size_bytes": 8038
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\live_runner.py",
+      "sha256": "cd29be99df970049644ce550b200dd66f3e016ea3f465957a93d479f242bbbd2",
+      "size_bytes": 36388
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\boundary.py",
+      "sha256": "a7b93af43fdea99482ddf9b0170ceaa3b692c17ae56b154cb348b1edac8e1a16",
+      "size_bytes": 14267
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\corpus.py",
+      "sha256": "c0282d0e705be5ea9272dc82fa367302a6b56397e637063dc241eac81aea7e05",
+      "size_bytes": 15877
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\attempts.py",
+      "sha256": "b99e48d197b285f48fbb9cf416e7fbc366a2ee312bf3430c46bd8bf83ad6266c",
+      "size_bytes": 9360
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\error_classification.py",
+      "sha256": "31966868a3dade3d6dc61ec3e309745c56b0a03b78d5294801d930ef4e6ce819",
+      "size_bytes": 7746
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\manifest.py",
+      "sha256": "7ef687b26bc7a105d8718f80d1fd54e04c792059365d4042687033ae9a414da6",
+      "size_bytes": 4803
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\normalization.py",
+      "sha256": "dfe7a9f0530e580fd1ec33611f3e1f2413132be417299ef376fd923504afea1b",
+      "size_bytes": 9677
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\scoring.py",
+      "sha256": "9c4ed1504a4620f86e24525d928d7fcd8b5999a4323c195e35cde72a9652d7a0",
+      "size_bytes": 4077
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\engine.py",
+      "sha256": "db529d9fa972d0cdc2f68dc039d09f6bc6abb27674998533798df75997a4d257",
+      "size_bytes": 11375
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\metrics.py",
+      "sha256": "153e3b00d6370b77d423205231e9ab67d42adf8e84f946909ea2becb1a06074a",
+      "size_bytes": 11545
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\calibration.py",
+      "sha256": "20d4d21f395bf43f8f51dff0d1df5f7419a144ba8b543a589321b55f16d6b7a2",
+      "size_bytes": 2833
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\calibration_metrics.py",
+      "sha256": "78016e366fcecde6426942d6daea075e69ec9cc4c736025a3f867c3d0533965d",
+      "size_bytes": 13138
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\provenance.py",
+      "sha256": "c3e1f5f7a4263e126027a0419911ab49a5c049e37d9f29fb3351d1b75fbf5ddf",
+      "size_bytes": 7209
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\failure_taxonomy.py",
+      "sha256": "a7ce3f4e5e5f577566485fb33d50d6f8d42a48a6f371157fe933ac3e0ee5a43a",
+      "size_bytes": 10601
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\thresholds.py",
+      "sha256": "431901954d05a1f690af52573bde2771a9f5866b1155ef98f7115a5181a3c364",
+      "size_bytes": 2253
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\causal_adapter.py",
+      "sha256": "63523d59113d817c55ec82b444ee6c7a5f79893caa5655eecdfd858a0a638ebd",
+      "size_bytes": 6441
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\manifests\\argus_e2e_manifest_v1.json",
+      "sha256": "1255d7719f8c47924c078f799c49409f3fe13b738a5023ca3f53d65f0a77e17c",
+      "size_bytes": 27741
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\root_cause_normalization_rules_v1.json",
+      "sha256": "730e75966db292c90e933cf4130709967e612693daa7c11ad05218ccf33f08ad",
+      "size_bytes": 10934
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\category_normalization_rules_v1.json",
+      "sha256": "a30dffedaa1843aebc6547ed914956bcdaf58fc82f8409cc500c778ebd8efcfc",
+      "size_bytes": 9423
+    },
+    {
+      "path": "C:\\Argus\\backend\\evaluations\\root_cause_label_map_v1.json",
+      "sha256": "3a83cc1be354d7f1c03911f5d7f13d41aed4d55eb87a2702b6ef5dc647b20131",
+      "size_bytes": 16392
+    },
+    {
+      "path": "C:\\Argus\\data\\synthetic\\incidents.json",
+      "sha256": "bb1713d089e94c0e48ef4f5b1b6b37d9ded8ba0fa95342cdb4dbbb1bed258e76",
+      "size_bytes": 28129
+    },
+    {
+      "path": "C:\\Argus\\data\\synthetic\\runbooks.json",
+      "sha256": "d0c1f7f9251d64778fc9280f8cba8c956093d53035462b00205422ab10ca56eb",
+      "size_bytes": 14824
+    }
+  ],
+  "git_sha": "7ce15fd5531a9df252faf16a01d83eeaa4fa475a"
+}

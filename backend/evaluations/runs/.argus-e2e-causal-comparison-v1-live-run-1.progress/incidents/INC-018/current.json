@@ -1,0 +1,149 @@
+{
+  "category": "dependency_outage",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "catalog_deploy_regression"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.667,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.55,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 0.75,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.55,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-87c5f9ba4fe87b07",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-cb0a6a8a8113724b",
+    "tool:list_recent_deploys:obs-0",
+    "tool:list_recent_deploys:obs-2",
+    "tool:search_logs:obs-1"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "cart_dependency_outage",
+  "expected_root_cause_label": "cart_catalog_fallback_cache_miss_unhandled_exception",
+  "failure_categories": [],
+  "incident_id": "INC-018",
+  "investigation_latency_ms": 148023.76130002085,
+  "missing_evidence_count": 5,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "catalog_deploy_regression",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "A schema migration in product-catalog-service (v4.1.0) introduced a breaking change to the price‑validation payload. The new variant‑pricing fields cause cart-service's price‑validation call to throw a 500 PriceValidationError instead of returning a cache‑miss response, preventing the cart-service fallback to its last‑known cached price. Consequently, cart-service errors spike during the catalog outage.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-87c5f9ba4fe87b07",
+    "chunk-c60609a3d4c519cd",
+    "chunk-cb0a6a8a8113724b"
+  ],
+  "retrieved_sections": [
+    "cart-service: Product-Catalog Dependency Fallback",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "cart-service: Cart Merge Serialization Bugs"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "cart-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "Recent logs show PriceValidationError and 500 Internal Server Error in cart-service, indicating the fallback path is failing.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-cb0a6a8a8113724b",
+          "rationale": "Documentation describes the fallback to last‑known cached price when product‑catalog‑service is unavailable.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "cart-service price validation fallback logic (cache lookup and error handling)"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "Log entries show multiple 500 Internal Server Errors with PriceValidationError in the last two hours.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Increased 500 error rate in cart-service, causing price validation failures for checkout attempts"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-2",
+          "rationale": "Identifies the dependent service that introduced the breaking schema change.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "product-catalog-service"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-2",
+          "rationale": "Product-catalog-service deployed a schema migration for variant pricing, which can change the shape of price data returned to cart-service.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "Internal notes indicate the fallback code assumes a specific price field format; schema changes can cause a cache‑miss path to raise.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": "Medium – depends on whether the new schema propagates to cached entries.",
+      "value": "Fallback cache miss handling throws unhandled exception due to unexpected price schema from product-catalog-service after recent migration"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-2",
+          "rationale": "Deployment record of the schema change that likely altered price payloads.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Schema migration in product-catalog-service (variant pricing) deployed on 2026-06-30"
+    },
+    "unresolved_questions": [
+      "Are there any cached price entries that were populated after the schema migration?",
+      "Has the fallback code been updated to handle the new variant pricing fields?"
+    ]
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 3,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

@@ -1,0 +1,141 @@
+{
+  "category": "ai_retrieval_degradation",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "support_assistant_ai_retrieval_degradation"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 1.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.65,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.65,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-47600c00083fc2a4",
+    "retrieval:chunk-b144fc337d7f9592",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "tool:query_metrics:obs-0",
+    "tool:search_logs:obs-1",
+    "tool:search_logs:obs-2"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "support_assistant_ai_retrieval_degradation",
+  "expected_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+  "failure_categories": [],
+  "incident_id": "INC-022",
+  "investigation_latency_ms": 155946.1412000237,
+  "missing_evidence_count": 4,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "support_assistant_ai_retrieval_degradation",
+  "predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "A recent update to the refund_policy knowledge‑base was published without deactivating the previous version of the policy chunk. The kb‑publishing pipeline inserted the new chunk but did not emit a 'chunk_mark_inactive' event for the superseded chunk, leaving two near‑duplicate chunks in the support‑assistant‑service vector index. Retrieval randomly returns the stale chunk, causing the LLM to generate answers that cannot be verified against the current policy, which triggers the groundedness‑check failures observed (groundedness_failure_rate spiking well above baseline).",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-b144fc337d7f9592",
+    "chunk-c60609a3d4c519cd",
+    "chunk-47600c00083fc2a4"
+  ],
+  "retrieved_sections": [
+    "support-assistant-service: Stale or Duplicate Knowledge-Base Chunks",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "support-assistant-service: Prompt-Change Quality Regressions"
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "support_assistant_stale_duplicate_return_policy_chunk_not_retired"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "support-assistant-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-47600c00083fc2a4",
+          "rationale": "Chunk ID present in the index indicates the component responsible for retrieving KB chunks.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-b144fc337d7f9592",
+          "rationale": "Another chunk ID shows multiple versions of the same policy exist in the index.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "support-assistant-service knowledge-base vector index retrieval"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-0",
+          "rationale": "Metric observation shows the elevated groundedness failure rate.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Groundedness failure rate spiked to ~22% (observed 6.43% vs baseline 0.29%)"
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-2",
+          "rationale": "Search for 'chunk_mark_inactive refund_policy' returned no matches, indicating the old chunk was not retired.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "Presence of multiple near‑duplicate chunks for the same policy confirms duplication.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Stale duplicate KB chunk not marked inactive, causing retrieval of outdated policy content"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "No kb_publish event for refund_policy suggests the update was attempted but not fully processed, leading to stale data.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Recent refund_policy content update without proper deactivation of the previous chunk"
+    },
+    "unresolved_questions": [
+      "Was there a manual step missed in the publishing pipeline for marking old chunks inactive?",
+      "Are there other policies with similar duplication that could cause further grounding issues?"
+    ]
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 4,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

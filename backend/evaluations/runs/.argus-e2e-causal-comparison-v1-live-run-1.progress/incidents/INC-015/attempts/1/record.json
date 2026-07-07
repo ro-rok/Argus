@@ -1,0 +1,155 @@
+{
+  "category": "config_drift",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "catalog_cascading_failure",
+    "catalog_config_drift"
+  ],
+  "category_normalization_provenance": "unresolved",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.875,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.631,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.63125,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-3d0af3c5b4c3bca8",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-fee5816e68afb37e",
+    "tool:list_recent_deploys:obs-1",
+    "tool:query_metrics:obs-2",
+    "tool:search_logs:obs-0",
+    "tool:search_logs:obs-3",
+    "tool:search_logs:obs-4"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "catalog_config_drift",
+  "expected_root_cause_label": "catalog_cdn_cache_ttl_metadata_staleness",
+  "failure_categories": [],
+  "incident_id": "INC-015",
+  "investigation_latency_ms": 133254.35060000746,
+  "missing_evidence_count": 4,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "unresolved",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "A recent change to the CDN cache configuration (or an overly broad Cache‑Control header change) increased the TTL for the product‑metadata JSON endpoints. As a result, the CDN continues to serve stale product‑metadata (prices and image URLs) even after catalog updates are written to the database. Because the CDN cache hit rate remains high (35‑36%) and no errors are logged, the symptom manifests as support tickets about prices and images not updating rather than alerts from the service itself.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-fee5816e68afb37e",
+    "chunk-3d0af3c5b4c3bca8",
+    "chunk-c60609a3d4c519cd"
+  ],
+  "retrieved_sections": [
+    "product-catalog-service: CDN Cache Staleness",
+    "product-catalog-service: Cache Layer Failure / Thundering Herd",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "product-catalog-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-3",
+          "rationale": "Logs show no direct errors but indicate recent CDN-related issues, providing context for cache layer involvement.",
+          "relationship": "context"
+        },
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "Documentation excerpt describing CDN cache staleness as a known failure mode for this service.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": "Low – the symptom aligns with known CDN caching behavior.",
+      "value": "CDN cache layer serving product-metadata JSON for product-catalog-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-0",
+          "rationale": "Support escalations manifest as errors in downstream services (checkout-service) when processing orders, consistent with receiving outdated catalog data.",
+          "relationship": "context"
+        },
+        {
+          "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+          "rationale": "Incident description explicitly mentions \"product prices and images not updating after catalog changes\".",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": "Low – the observed symptom directly matches the consequence of serving stale CDN data.",
+      "value": "Stale product prices and images are returned to checkout-service and cart-service, leading to customer‑facing catalog update failures and support escalations."
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "Metrics show cache hit rate remains near baseline, indicating the in‑memory cache is not the primary failure point.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": "Low",
+      "value": "In‑memory cache layer of product-catalog-service (cleared periodically) – not directly implicated but remains healthy (cache hit rate ~35% vs baseline 36%)."
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-1",
+          "rationale": "Recent deploy (v4.1.0) introduced a schema migration for variant pricing, a likely point where header configuration was altered.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-fee5816e68afb37e",
+          "rationale": "Runbook excerpt on CDN Cache Staleness explains that overly broad header changes increase TTL for product-metadata.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": "Medium – exact header change not directly logged, but timing matches the deploy.",
+      "value": "Cache-Control headers were broadened in the latest deployment, unintentionally increasing the TTL for product-metadata JSON, causing stale data to be served from the CDN."
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-1",
+          "rationale": "Provides timestamp and nature of the change that coincides with the onset of the issue.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": "Medium – exact config diff not captured in logs.",
+      "value": "Schema migration for variant pricing deployed at 2026-06-30T13:45:00Z (v4.1.0) likely included a change to cache‑control configuration."
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 4,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 5,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

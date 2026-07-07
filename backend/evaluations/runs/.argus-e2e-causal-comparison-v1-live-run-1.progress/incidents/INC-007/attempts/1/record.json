@@ -1,0 +1,141 @@
+{
+  "category": "config_drift",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "payment_config_drift",
+    "payment_dependency_outage"
+  ],
+  "category_normalization_provenance": "unresolved",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.556,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.655,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 0.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 0.857,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "no_action_reported",
+  "deterministic_confidence": 0.6547619047619048,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-9c622de6120a7545",
+    "retrieval:chunk-b2e1c935641119a6",
+    "retrieval:chunk-fb55a1eb1616088f",
+    "tool:list_recent_deploys:obs-1",
+    "tool:query_metrics:obs-2",
+    "tool:query_metrics:obs-3",
+    "tool:query_metrics:obs-4",
+    "tool:query_metrics:obs-5",
+    "tool:search_logs:obs-0"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "payment_config_drift",
+  "expected_root_cause_label": "payment_fraud_check_v2_canary_misconfig_100pct",
+  "failure_categories": [],
+  "incident_id": "INC-007",
+  "investigation_latency_ms": 38204.94630001485,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "unresolved",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The recent deployment of the PayFlow SDK to version 3.8.0 may have introduced a compatibility issue or bug that is causing the decline rate spike in the payment-service.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-fb55a1eb1616088f",
+    "chunk-b2e1c935641119a6",
+    "chunk-9c622de6120a7545"
+  ],
+  "retrieved_sections": [
+    "payment-service: Upstream Gateway Degradation",
+    "payment-service: Fraud-Check Feature Flag Issues",
+    "payment-service: Database Query Performance"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "payment-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-9c622de6120a7545",
+          "rationale": "The alert mentions a decline rate spike in the payment-service.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "The query metrics show a current decline rate of 34%.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "elevated decline rate"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-fb55a1eb1616088f",
+          "rationale": "The payment-service depends on the PayFlow gateway for charge processing.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "PayFlow gateway"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-b2e1c935641119a6",
+          "rationale": "The runbook context mentions a known failure mode of a misconfigured rollout percentage in the fraud-scoring system.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "fraud-scoring system misconfiguration"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-1",
+          "rationale": "There was a recent deploy of the payment-service.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "recent deploy"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 2,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 6,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

@@ -1,0 +1,239 @@
+{
+  "category_counts": {
+    "both_correct": 4,
+    "both_wrong": 2,
+    "evaluation_error_excluded": 1,
+    "structured_invalid_or_degraded": 0,
+    "structured_unresolved": 8,
+    "v1_correct_structured_wrong": 5,
+    "v1_unresolved_structured_resolved": 5,
+    "v1_wrong_structured_correct": 0
+  },
+  "per_incident": [
+    {
+      "category": "structured_unresolved",
+      "grounding_valid": true,
+      "incident_id": "INC-001",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "evaluation_error_excluded",
+      "grounding_valid": false,
+      "incident_id": "INC-002",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "invalid_or_degraded",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "both_correct",
+      "grounding_valid": true,
+      "incident_id": "INC-003",
+      "structured_predicted_root_cause_label": "cart_redis_connection_pool_exhaustion",
+      "structured_provenance": "structured_exact",
+      "structured_state": "correct",
+      "v1_state": "correct"
+    },
+    {
+      "category": "both_correct",
+      "grounding_valid": true,
+      "incident_id": "INC-004",
+      "structured_predicted_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+      "structured_provenance": "structured_exact",
+      "structured_state": "correct",
+      "v1_state": "correct"
+    },
+    {
+      "category": "v1_unresolved_structured_resolved",
+      "grounding_valid": true,
+      "incident_id": "INC-005",
+      "structured_predicted_root_cause_label": "catalog_cache_eviction_thundering_herd",
+      "structured_provenance": "structured_exact",
+      "structured_state": "correct",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "structured_unresolved",
+      "grounding_valid": true,
+      "incident_id": "INC-006",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "structured_unresolved",
+      "grounding_valid": true,
+      "incident_id": "INC-007",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "v1_correct_structured_wrong",
+      "grounding_valid": true,
+      "incident_id": "INC-008",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "correct"
+    },
+    {
+      "category": "both_wrong",
+      "grounding_valid": true,
+      "incident_id": "INC-009",
+      "structured_predicted_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+      "structured_provenance": "structured_exact",
+      "structured_state": "wrong_resolved",
+      "v1_state": "wrong_resolved"
+    },
+    {
+      "category": "v1_correct_structured_wrong",
+      "grounding_valid": true,
+      "incident_id": "INC-010",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "correct"
+    },
+    {
+      "category": "structured_unresolved",
+      "grounding_valid": true,
+      "incident_id": "INC-011",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "structured_unresolved",
+      "grounding_valid": true,
+      "incident_id": "INC-012",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "v1_correct_structured_wrong",
+      "grounding_valid": true,
+      "incident_id": "INC-013",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "ambiguous",
+      "structured_state": "unresolved",
+      "v1_state": "correct"
+    },
+    {
+      "category": "v1_unresolved_structured_resolved",
+      "grounding_valid": true,
+      "incident_id": "INC-014",
+      "structured_predicted_root_cause_label": "shipping_unbounded_rate_cache_memory_leak_oom",
+      "structured_provenance": "structured_exact",
+      "structured_state": "correct",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "v1_unresolved_structured_resolved",
+      "grounding_valid": true,
+      "incident_id": "INC-015",
+      "structured_predicted_root_cause_label": "catalog_cdn_cache_ttl_metadata_staleness",
+      "structured_provenance": "structured_exact",
+      "structured_state": "correct",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "structured_unresolved",
+      "grounding_valid": true,
+      "incident_id": "INC-016",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "structured_unresolved",
+      "grounding_valid": true,
+      "incident_id": "INC-017",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "v1_unresolved_structured_resolved",
+      "grounding_valid": true,
+      "incident_id": "INC-018",
+      "structured_predicted_root_cause_label": "cart_catalog_fallback_cache_miss_unhandled_exception",
+      "structured_provenance": "structured_exact",
+      "structured_state": "correct",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "structured_unresolved",
+      "grounding_valid": true,
+      "incident_id": "INC-019",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "v1_unresolved_structured_resolved",
+      "grounding_valid": false,
+      "incident_id": "INC-020",
+      "structured_predicted_root_cause_label": "catalog_smart_search_inprocess_fuzzy_match_cpu_exhaustion",
+      "structured_provenance": "structured_exact",
+      "structured_state": "correct",
+      "v1_state": "unresolved"
+    },
+    {
+      "category": "both_wrong",
+      "grounding_valid": true,
+      "incident_id": "INC-021",
+      "structured_predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+      "structured_provenance": "structured_exact",
+      "structured_state": "wrong_resolved",
+      "v1_state": "wrong_resolved"
+    },
+    {
+      "category": "both_correct",
+      "grounding_valid": true,
+      "incident_id": "INC-022",
+      "structured_predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+      "structured_provenance": "structured_exact",
+      "structured_state": "correct",
+      "v1_state": "correct"
+    },
+    {
+      "category": "v1_correct_structured_wrong",
+      "grounding_valid": true,
+      "incident_id": "INC-023",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "correct"
+    },
+    {
+      "category": "v1_correct_structured_wrong",
+      "grounding_valid": true,
+      "incident_id": "INC-024",
+      "structured_predicted_root_cause_label": "unresolved",
+      "structured_provenance": "unresolved",
+      "structured_state": "unresolved",
+      "v1_state": "correct"
+    },
+    {
+      "category": "both_correct",
+      "grounding_valid": true,
+      "incident_id": "INC-025",
+      "structured_predicted_root_cause_label": "support_assistant_prompt_injection_unauthorized_refund_tool",
+      "structured_provenance": "structured_exact",
+      "structured_state": "correct",
+      "v1_state": "correct"
+    }
+  ]
+}

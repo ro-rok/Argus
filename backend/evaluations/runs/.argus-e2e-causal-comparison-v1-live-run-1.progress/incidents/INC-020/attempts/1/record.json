@@ -1,0 +1,145 @@
+{
+  "category": "resource_exhaustion",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "catalog_deploy_regression"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "ambiguity_penalty": 0.5,
+    "citation_coverage": 0.833,
+    "evidence_agreement": 0.833,
+    "final_confidence": 0.408,
+    "grounding_penalty": 0.5,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 0.75,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.40833333333333344,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-3d0af3c5b4c3bca8",
+    "retrieval:chunk-d402cc6bd3a9db5e",
+    "retrieval:chunk-fee5816e68afb37e",
+    "tool:list_recent_deploys:obs-0",
+    "tool:query_metrics:obs-1",
+    "tool:query_metrics:obs-2"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "catalog_resource_exhaustion",
+  "expected_root_cause_label": "catalog_smart_search_inprocess_fuzzy_match_cpu_exhaustion",
+  "failure_categories": [],
+  "incident_id": "INC-020",
+  "investigation_latency_ms": 190960.100300028,
+  "missing_evidence_count": 6,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "catalog_deploy_regression",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The latency spike is caused by CPU exhaustion on the product-catalog-service pods due to the recent v4.1.0 deployment that added a schema migration for variant pricing. The migration increased the amount of data each request must process, causing the in‑process fuzzy‑matching search logic to run longer and consume more CPU during peak traffic. Because CPU is shared across all request handling on a pod, the extra load degrades latency for every endpoint.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-d402cc6bd3a9db5e",
+    "chunk-3d0af3c5b4c3bca8",
+    "chunk-fee5816e68afb37e"
+  ],
+  "retrieved_sections": [
+    "product-catalog-service: Search Feature CPU Exhaustion",
+    "product-catalog-service: Cache Layer Failure / Thundering Herd",
+    "product-catalog-service: CDN Cache Staleness"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "product-catalog-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+          "rationale": "Runbook describes that in-process fuzzy matching is CPU intensive and can exhaust CPU under peak traffic",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Search feature performing in-process fuzzy matching against the full product catalog"
+    },
+    "alternative_hypotheses": [
+      {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "Cache hit rate remained stable (35% vs 36% baseline), making this hypothesis less likely",
+            "relationship": "contradicts"
+          }
+        ],
+        "uncertainty": "Low",
+        "value": "Cache layer failure leading to thundering herd DB queries"
+      }
+    ],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-fee5816e68afb37e",
+          "rationale": "Alert indicates latency elevation; runbook ties CPU exhaustion to latency spikes",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Elevated request latency across all product-catalog-service endpoints during peak traffic"
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-1",
+          "rationale": "CPU usage rose to 60% (baseline 58%) coinciding with the latency incident",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+          "rationale": "Runbook links CPU exhaustion directly to latency degradation across the service",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "CPU exhaustion caused by the search feature's expensive fuzzy matching workload"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "Recent deploy timestamp matches the onset of the incident",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Deployment v4.1.0 introduced a schema migration for variant pricing, increasing the data volume processed by the search feature"
+    },
+    "unresolved_questions": [
+      "Why did the recent schema migration increase the computational load of the search feature?"
+    ]
+  },
+  "structured_causal_status": "grounding_invalid",
+  "supported_evidence_count": 4,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

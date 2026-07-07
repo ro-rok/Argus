@@ -1,0 +1,8 @@
+{
+  "domain": "provider",
+  "error_code": "http_400",
+  "exception_type": "RuntimeError",
+  "provider": "groq",
+  "retryable": false,
+  "sanitized_message": "RuntimeError: Invalid LLM request for tool_calling; credential rotation will not fix this request."
+}

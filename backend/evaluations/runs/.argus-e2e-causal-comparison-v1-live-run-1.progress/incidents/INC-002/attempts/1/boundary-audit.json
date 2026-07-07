@@ -1,0 +1,15 @@
+{
+  "final_observed_node": "plan_investigation",
+  "forbidden_nodes_observed": [],
+  "incident_id": "INC-002",
+  "interrupt_observed": false,
+  "reached_nodes": [
+    "triage",
+    "retrieve_context",
+    "plan_investigation"
+  ],
+  "safety_cap_fired": false,
+  "stop_reason": "graph_execution_error",
+  "stream_step_count": 3,
+  "thread_id": "eval-argus-e2e-causal-comparison-v1-live-run-1-INC-002-36b18448"
+}

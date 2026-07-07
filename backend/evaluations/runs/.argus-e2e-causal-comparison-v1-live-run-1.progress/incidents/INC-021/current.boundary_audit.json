@@ -1,0 +1,28 @@
+{
+  "final_observed_node": "propose_action",
+  "forbidden_nodes_observed": [],
+  "incident_id": "INC-021",
+  "interrupt_observed": false,
+  "reached_nodes": [
+    "triage",
+    "retrieve_context",
+    "plan_investigation",
+    "gather_evidence",
+    "hypothesis_generator",
+    "evidence_validator",
+    "confidence_scorer",
+    "gather_evidence",
+    "hypothesis_generator",
+    "evidence_validator",
+    "confidence_scorer",
+    "gather_evidence",
+    "hypothesis_generator",
+    "evidence_validator",
+    "confidence_scorer",
+    "propose_action"
+  ],
+  "safety_cap_fired": false,
+  "stop_reason": "no_action_after_propose_action",
+  "stream_step_count": 16,
+  "thread_id": "eval-argus-e2e-causal-comparison-v1-live-run-1-INC-021-b8108f32"
+}

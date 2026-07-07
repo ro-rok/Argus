@@ -1,0 +1,128 @@
+{
+  "category": "ai_cost_latency",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "support_assistant_ai_cost_latency"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.833,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.625,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.625,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-2b942d91e912508d",
+    "retrieval:chunk-75320ac93542796e",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "tool:list_recent_deploys:obs-0",
+    "tool:list_recent_deploys:obs-1",
+    "tool:search_logs:obs-2"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "support_assistant_ai_cost_latency",
+  "expected_root_cause_label": "support_assistant_full_history_no_summarization_token_blowup",
+  "failure_categories": [],
+  "incident_id": "INC-024",
+  "investigation_latency_ms": 105740.47160003101,
+  "missing_evidence_count": 4,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "support_assistant_ai_cost_latency",
+  "predicted_root_cause_label": "support_assistant_full_history_no_summarization_token_blowup",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The support‑assistant‑service is now sending the entire raw conversation history in every LLM request instead of summarizing or truncating it. This unbounded context growth makes prompt token usage increase roughly linearly per turn and quadratically over the life of a conversation, driving the daily token spend to ~8× normal. The issue is not a traffic spike (no recent surge in request volume) and no new deploy was recorded in the last 6 hours, so the most likely trigger is a recent change to the prompt‑assembly code or a configuration/feature‑flag that disabled the summarization step.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-2b942d91e912508d",
+    "chunk-c60609a3d4c519cd",
+    "chunk-75320ac93542796e"
+  ],
+  "retrieved_sections": [
+    "support-assistant-service: Unbounded Context Growth & Token Budget Risk",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "support-assistant-service: Groundedness Failures & Hallucination Despite Correct Retrieval"
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "support_assistant_full_history_no_summarization_token_blowup"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "support-assistant-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-2b942d91e912508d",
+          "rationale": "Runbook describes that passing full raw history causes token cost to grow linearly per turn",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "No recent deploys observed, indicating the issue stems from existing code rather than a new change",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "support-assistant-service prompt assembly logic that incorporates full conversation history without truncation or summarization"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "Alert text directly reports 8× token spend and quota risk",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Daily Groq token spend for support-assistant-service rose to ~8× normal run‑rate, approaching the daily quota and risking service throttling or failure"
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-75320ac93542796e",
+          "rationale": "Runbook explains that token usage climbs slowly but quadratically over a long conversation due to full history inclusion",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "tool:search_logs:obs-2",
+          "rationale": "Search returned no explicit token‑count logs, suggesting the increase is not captured by logs but matches the described silent growth pattern",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Unbounded growth of prompt length leads to excessive token consumption per conversation turn, exhausting the daily Groq token quota"
+    },
+    "triggering_change_or_condition": null,
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 3,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

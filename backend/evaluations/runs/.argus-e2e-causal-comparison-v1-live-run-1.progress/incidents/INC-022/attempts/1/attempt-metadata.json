@@ -1,0 +1,13 @@
+{
+  "attempt_number": 1,
+  "invocation_id": "da7bfbbd5015404b8e8738ad512190c3",
+  "prior_audit_hash": null,
+  "prior_error_detail_hash": null,
+  "prior_record_hash": null,
+  "resulting_audit_hash": "4e17364ba1d76e7c77f9b04e76a3029ea991f1e7be4cfb038445cbb00873add0",
+  "resulting_error_detail_hash": null,
+  "resulting_record_hash": "645e64c5dfccd7e706d6b6bf66d45e2869d15cd8e45ccdd1e33d8758fc75a76a",
+  "retry_reason": "initial attempt",
+  "thread_id": "eval-argus-e2e-causal-comparison-v1-live-run-1-INC-022-65a93d99",
+  "timestamp": "2026-07-06T19:41:56.006448+00:00"
+}

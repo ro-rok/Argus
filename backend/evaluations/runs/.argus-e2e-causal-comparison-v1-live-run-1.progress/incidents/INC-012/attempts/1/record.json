@@ -1,0 +1,149 @@
+{
+  "category": "dependency_outage",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "checkout_dependency_outage",
+    "checkout_deploy_regression"
+  ],
+  "category_normalization_provenance": "unresolved",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 1.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.75,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 0.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.75,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-59e63d5d57a5b5ee",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-f9a6308bcaa26810",
+    "tool:list_recent_deploys:obs-1",
+    "tool:query_metrics:obs-2",
+    "tool:query_metrics:obs-3",
+    "tool:search_logs:obs-0"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "checkout_dependency_outage",
+  "expected_root_cause_label": "checkout_payment_service_down_circuit_breaker_not_engaged",
+  "failure_categories": [],
+  "incident_id": "INC-012",
+  "investigation_latency_ms": 32125.10799994925,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "unresolved",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The root cause of the checkout-service latency and error rate spike is likely due to the payment-service being degraded or down, causing the checkout-service to hang and resulting in increased latency and error rates. This is supported by the evidence of payment-service errors and exceptions in the logs, recent deployment of a new version of the payment-service, and increased request latency in the payment-service metrics. Additionally, the circuit breaker config on the checkout-service call to payment-service may not be active due to not being restarted after the last deploy, which could also contribute to the issue.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-59e63d5d57a5b5ee",
+    "chunk-c60609a3d4c519cd",
+    "chunk-f9a6308bcaa26810"
+  ],
+  "retrieved_sections": [
+    "checkout-service: Payment Dependency Timeout Handling",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "checkout-service: DB Connection Pool Exhaustion"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "checkout-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+          "rationale": "The alert is for checkout-service latency and error rate spiking.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "The alert indicates checkout-service latency and error rate are spiking.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "tool:query_metrics:obs-3",
+          "rationale": "Checkout-service error rate is higher than baseline.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service latency and error rate spike"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-f9a6308bcaa26810",
+          "rationale": "Checkout-service calls payment-service synchronously on the critical path.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment-service"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-0",
+          "rationale": "Payment-service logs show errors and failed requests.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "Payment-service request latency is higher than baseline.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "downstream dependency issue with payment-service"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-1",
+          "rationale": "There was a recent deploy of payment-service.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "recent deploy of payment-service"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 3,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 4,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

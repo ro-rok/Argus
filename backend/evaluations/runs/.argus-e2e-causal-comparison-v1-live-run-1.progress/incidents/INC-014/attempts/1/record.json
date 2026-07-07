@@ -1,0 +1,142 @@
+{
+  "category": "resource_exhaustion",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "shipping_resource_exhaustion"
+  ],
+  "category_normalization_provenance": "deterministic_keyword",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.455,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.668,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 0.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "no_action_reported",
+  "deterministic_confidence": 0.6681818181818182,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-4b1abc68994fbce3",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-ecc5dd641181703b",
+    "tool:list_recent_deploys:obs-2",
+    "tool:list_recent_deploys:obs-5",
+    "tool:query_metrics:obs-0",
+    "tool:query_metrics:obs-3",
+    "tool:query_metrics:obs-7",
+    "tool:search_logs:obs-1",
+    "tool:search_logs:obs-4",
+    "tool:search_logs:obs-6"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": true,
+  "expected_category_label": "shipping_resource_exhaustion",
+  "expected_root_cause_label": "shipping_unbounded_rate_cache_memory_leak_oom",
+  "failure_categories": [],
+  "incident_id": "INC-014",
+  "investigation_latency_ms": 107856.83260002406,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "shipping_resource_exhaustion",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "Memory Leak / Unbounded Cache Growth in shipping-service due to missing explicit eviction policy and size limit for new in-memory caching",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-4b1abc68994fbce3",
+    "chunk-ecc5dd641181703b",
+    "chunk-c60609a3d4c519cd"
+  ],
+  "retrieved_sections": [
+    "shipping-service: Memory Leak / Unbounded Cache Growth",
+    "shipping-service: Carrier API Timeout Handling",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "shipping-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-4b1abc68994fbce3",
+          "rationale": "shipping-service is the service being alerted on",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "shipping-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "OOM-kill is the consequence of the memory leak",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "OOM-kill"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-ecc5dd641181703b",
+          "rationale": "ShipRight API is a dependency of shipping-service",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "ShipRight API"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "Memory Leak / Unbounded Cache Growth is a known issue in shipping-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Memory Leak / Unbounded Cache Growth"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-2",
+          "rationale": "Recent deploy of shipping-service may have introduced the memory leak",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Recent deploy of shipping-service"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 8,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

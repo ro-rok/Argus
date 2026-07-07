@@ -1,0 +1,140 @@
+{
+  "category": "cascading_failure",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "catalog_cascading_failure"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.444,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.667,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 0.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.6666666666666666,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-3d0af3c5b4c3bca8",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-fee5816e68afb37e",
+    "tool:list_recent_deploys:obs-3",
+    "tool:list_recent_deploys:obs-4",
+    "tool:list_recent_deploys:obs-5",
+    "tool:query_metrics:obs-1",
+    "tool:query_metrics:obs-2",
+    "tool:search_logs:obs-0"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "catalog_cascading_failure",
+  "expected_root_cause_label": "catalog_cache_eviction_thundering_herd",
+  "failure_categories": [],
+  "incident_id": "INC-005",
+  "investigation_latency_ms": 33891.482100007124,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "catalog_cascading_failure",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "Cache Layer Failure / Thundering Herd in product-catalog-service",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-3d0af3c5b4c3bca8",
+    "chunk-c60609a3d4c519cd",
+    "chunk-fee5816e68afb37e"
+  ],
+  "retrieved_sections": [
+    "product-catalog-service: Cache Layer Failure / Thundering Herd",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "product-catalog-service: CDN Cache Staleness"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "product-catalog-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-0",
+          "rationale": "The search logs show errors related to the product-catalog-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "product-catalog-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-1",
+          "rationale": "The query metrics show a high DB connection pool saturation, indicating a latency spike",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "multi-service latency spike"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "The retrieval chunk describes the synchronous dependency graph, including checkout-service and cart-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service and cart-service"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+          "rationale": "The retrieval chunk describes the cache layer failure and thundering herd issue",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Cache Layer Failure / Thundering Herd"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-0",
+          "rationale": "The search logs show errors related to the cache-eviction job",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "cache-eviction job"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 4,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 6,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

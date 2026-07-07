@@ -1,0 +1,158 @@
+{
+  "category": "deploy_regression",
+  "category_correct": false,
+  "category_normalization_candidates": [
+    "checkout_deploy_regression",
+    "shipping_config_drift",
+    "shipping_dependency_outage",
+    "shipping_deploy_regression"
+  ],
+  "category_normalization_provenance": "unresolved",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 1.0,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.65,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.65,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-d99b8804a633bb0c",
+    "retrieval:chunk-ecc5dd641181703b",
+    "tool:list_recent_deploys:obs-0",
+    "tool:query_metrics:obs-2",
+    "tool:search_logs:obs-1"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "shipping_deploy_regression",
+  "expected_root_cause_label": "shipping_address_validation_regex_international_format_bug",
+  "failure_categories": [],
+  "incident_id": "INC-019",
+  "investigation_latency_ms": 181857.30720002903,
+  "missing_evidence_count": 4,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "unresolved",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "A recent deployment (v1.7.2) tightened the ShipRight carrier‑rate client timeouts in shipping‑service. International destinations often experience higher latency or partial regional outages on the ShipRight API. The new, lower timeout caused shipping‑service to treat these delayed responses as failures and return an \"address rejected\" error to checkout‑service, surfacing as checkout failures for non‑US customers. Because shipping‑service has no fallback rate‑estimation for ShipRight outages, the failure propagates directly to the checkout flow, matching the observed escalation.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-d99b8804a633bb0c",
+    "chunk-c60609a3d4c519cd",
+    "chunk-ecc5dd641181703b"
+  ],
+  "retrieved_sections": [
+    "shipping-service: Address Validation Regressions",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "shipping-service: Carrier API Timeout Handling"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "shipping-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "Runbook notes that address‑validation logic is regex‑based and prone to regressions affecting international formats.",
+          "relationship": "context"
+        },
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "Search over recent logs shows no regex‑related failures, indicating the issue is not a classic regex regression.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "shipping-service address validation and rate calculation logic"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "Slight rise in shipping‑service request volume (36% → 39%) coincides with the timing of the deploy and the surge in support escalations.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-ecc5dd641181703b",
+          "rationale": "Customer‑support escalation description matches the observed symptom of international address rejections.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Checkout‑service returns address‑rejected errors for international customers, escalating to support tickets and preventing order completion."
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-d99b8804a633bb0c",
+          "rationale": "Runbook outlines shipping‑service's reliance on ShipRight and its timeout handling.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "External ShipRight carrier‑rate API"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "Deploy log explicitly mentions tuning ShipRight client timeouts.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-d99b8804a633bb0c",
+          "rationale": "Runbook describes how shipping‑service lacks a fallback when ShipRight is degraded, leading to request failures.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Recent deploy (v1.7.2) tightened ShipRight client timeout settings, causing carrier‑rate API calls for international destinations to time‑out and be treated as address validation failures."
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "Provides timestamp and commit message for the change.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Deployment v1.7.2 (2026‑07‑03) that adjusted ShipRight client timeout parameters."
+    },
+    "unresolved_questions": [
+      "Are there region‑specific ShipRight latency spikes affecting international destinations?",
+      "Would adding a fallback rate‑estimation mitigate the checkout failure?"
+    ]
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 3,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

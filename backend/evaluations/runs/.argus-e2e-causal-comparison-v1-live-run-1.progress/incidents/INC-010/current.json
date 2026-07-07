@@ -1,0 +1,142 @@
+{
+  "category": "deploy_regression",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "catalog_deploy_regression"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.6,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.64,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 0.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 0.75,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.64,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-3d0af3c5b4c3bca8",
+    "retrieval:chunk-8109b829ff8ba40f",
+    "retrieval:chunk-fee5816e68afb37e",
+    "tool:list_recent_deploys:obs-0",
+    "tool:search_logs:obs-1"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "catalog_deploy_regression",
+  "expected_root_cause_label": "catalog_schema_migration_missing_variant_group_id",
+  "failure_categories": [],
+  "incident_id": "INC-010",
+  "investigation_latency_ms": 37955.45030001085,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "catalog_deploy_regression",
+  "predicted_root_cause_label": "catalog_schema_migration_missing_variant_group_id",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "Schema Migration Compatibility issue due to missing required field 'variant_group_id' in legacy records",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-8109b829ff8ba40f",
+    "chunk-3d0af3c5b4c3bca8",
+    "chunk-fee5816e68afb37e"
+  ],
+  "retrieved_sections": [
+    "product-catalog-service: Schema Migration Compatibility",
+    "product-catalog-service: Cache Layer Failure / Thundering Herd",
+    "product-catalog-service: CDN Cache Staleness"
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "catalog_schema_migration_missing_variant_group_id"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "product-catalog-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "The recent deploy of version v4.1.0 is related to the product-catalog-service.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "product-catalog-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "The search logs show a deserialization error rate elevated due to the missing field variant_group_id.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "deserialization error rate elevated"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+          "rationale": "The schema migration compatibility issue is related to legacy records missing the field.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "legacy records missing the field"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+          "rationale": "The schema migration compatibility issue is a known recurring failure mode.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "tool:search_logs:obs-1",
+          "rationale": "The deserialization error logs indicate a missing field variant_group_id, which is related to the schema migration.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "schema migration compatibility issue"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-0",
+          "rationale": "The recent deploy of version v4.1.0 includes a schema migration for variant pricing.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "recent schema migration"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 2,
+  "tools_executed": [
+    "list_recent_deploys",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

@@ -1,0 +1,134 @@
+{
+  "category": "ai_hallucination",
+  "category_correct": false,
+  "category_normalization_candidates": [],
+  "category_normalization_provenance": "unresolved",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.333,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.53,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 0.9,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.5300000000000001,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-75320ac93542796e",
+    "retrieval:chunk-b144fc337d7f9592",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "tool:list_recent_deploys:obs-0",
+    "tool:list_recent_deploys:obs-1",
+    "tool:search_logs:obs-2"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "support_assistant_ai_hallucination",
+  "expected_root_cause_label": "support_assistant_hallucinated_return_window_despite_correct_retrieval",
+  "failure_categories": [],
+  "incident_id": "INC-021",
+  "investigation_latency_ms": 134953.03309999872,
+  "missing_evidence_count": 4,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "unresolved",
+  "predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "A stale duplicate knowledge‑base chunk for the return‑policy is still active in the support‑assistant‑service index. The publishing pipeline added a new chunk reflecting the updated 30‑day window but failed to deactivate the older chunk that still says 90 days. Because retrieval can return either chunk at random, the LLM sometimes grounds its answer in the outdated 90‑day policy, resulting in the incorrect response to the customer.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": false,
+  "retrieved_chunk_ids": [
+    "chunk-c60609a3d4c519cd",
+    "chunk-b144fc337d7f9592",
+    "chunk-75320ac93542796e"
+  ],
+  "retrieved_sections": [
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "support-assistant-service: Stale or Duplicate Knowledge-Base Chunks",
+    "support-assistant-service: Groundedness Failures & Hallucination Despite Correct Retrieval"
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [
+    "support_assistant_stale_duplicate_return_policy_chunk_not_retired"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "support-assistant-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-75320ac93542796e",
+          "rationale": "Chunk contains the stale 90‑day return window policy.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-b144fc337d7f9592",
+          "rationale": "Another chunk holds the current 30‑day policy, indicating both versions coexist.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "support-assistant-service knowledge-base index contains duplicate policy chunks, one of which reflects an outdated return-window (90 days) that was not retired after a policy update."
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-75320ac93542796e",
+          "rationale": "The retrieved stale content directly informed the incorrect response.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "The assistant responded to the customer with a 90‑day return window, contradicting the actual 30‑day policy, leading to a support escalation."
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-75320ac93542796e",
+          "rationale": "Demonstrates that retrieval can return the obsolete chunk.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "When the LLM queries the vector index, it randomly retrieves the stale chunk, causing the model to ground its answer in outdated policy text."
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-b144fc337d7f9592",
+          "rationale": "Shows the presence of the new 30‑day policy chunk alongside the old one.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Policy content was updated to 30 days, but the previous 90‑day chunk was not marked inactive in the index."
+    },
+    "unresolved_questions": [
+      "Why was the old chunk not retired automatically after the policy update?",
+      "Is there a monitoring gap that failed to detect duplicate policy chunks?"
+    ]
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 4,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

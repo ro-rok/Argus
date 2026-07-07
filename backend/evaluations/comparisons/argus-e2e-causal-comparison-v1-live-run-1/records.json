@@ -1,0 +1,3542 @@
+[
+  {
+    "category": "deploy_regression",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "checkout_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_keyword",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.571,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.686,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.6857142857142857,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-59e63d5d57a5b5ee",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-f9a6308bcaa26810",
+      "tool:list_recent_deploys:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:query_metrics:obs-3",
+      "tool:search_logs:obs-0"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "checkout_deploy_regression",
+    "expected_root_cause_label": "checkout_promo_code_null_pointer_deploy",
+    "failure_categories": [
+      "prediction_unresolved",
+      "retrieval_miss",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-001",
+    "investigation_latency_ms": 19993.52690001251,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "checkout_deploy_regression",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent deployment of checkout-service (v2.14.0) introduced a bug in the PromoCodeResolver.lookup() function, which is causing a NullPointerException and resulting in 5xx errors. The lack of a fallback path in the refactored cache layer is exacerbating the issue.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": false,
+    "retrieved_chunk_ids": [
+      "chunk-59e63d5d57a5b5ee",
+      "chunk-c60609a3d4c519cd",
+      "chunk-f9a6308bcaa26810"
+    ],
+    "retrieved_sections": [
+      "checkout-service: Payment Dependency Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "checkout-service: DB Connection Pool Exhaustion"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "checkout-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs show errors related to checkout-service.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "checkout-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "The query metrics show an increase in the 5xx error rate.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "5xx error rate increase"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+            "rationale": "The dependency graph shows that checkout-service calls payment-service.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "payment-service"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs show a NullPointerException in PromoCodeResolver.lookup()",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "NullPointerException in PromoCodeResolver.lookup()"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-1",
+            "rationale": "The recent deploy of checkout-service may have introduced the bug.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Recent deploy of checkout-service"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 2,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "dependency_outage",
+    "category_correct": null,
+    "category_normalization_candidates": [],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": null,
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "not_reached",
+    "deterministic_confidence": null,
+    "escalation_status": false,
+    "evaluation_errors": [
+      "graph_execution_error: RuntimeError: Invalid LLM request for tool_calling; credential rotation will not fix this request."
+    ],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 0,
+    "evidence_sufficient": null,
+    "expected_category_label": "payment_dependency_outage",
+    "expected_root_cause_label": "payment_payflow_partial_gateway_outage",
+    "failure_categories": [
+      "evaluation_failure",
+      "retrieval_miss"
+    ],
+    "incident_id": "INC-002",
+    "investigation_latency_ms": 5943.638299999293,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": null,
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": false,
+    "retrieved_chunk_ids": [],
+    "retrieved_sections": [],
+    "root_cause_correct": null,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "payment-service",
+    "structured_causal_hypothesis": null,
+    "structured_causal_status": null,
+    "supported_evidence_count": 0,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 0,
+    "tools_executed": [],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "cart_resource_exhaustion"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.625,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.608,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.571,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.6080357142857142,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-87c5f9ba4fe87b07",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-d71892242c763f79",
+      "tool:list_recent_deploys:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:query_metrics:obs-3",
+      "tool:query_metrics:obs-4",
+      "tool:search_logs:obs-0"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "cart_resource_exhaustion",
+    "expected_root_cause_label": "cart_redis_connection_pool_exhaustion",
+    "failure_categories": [],
+    "incident_id": "INC-003",
+    "investigation_latency_ms": 78834.43500002613,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "cart_resource_exhaustion",
+    "predicted_root_cause_label": "cart_redis_connection_pool_exhaustion",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Redis connection pool exhaustion due to increased traffic",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-d71892242c763f79",
+      "chunk-87c5f9ba4fe87b07",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "cart-service: Redis Connection Pool Exhaustion",
+      "cart-service: Product-Catalog Dependency Fallback",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "cart_redis_connection_pool_exhaustion"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "cart-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs show errors related to cart-service.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "cart-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-3",
+            "rationale": "The metrics show high request error rate.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:query_metrics:obs-4",
+            "rationale": "The metrics show high request latency.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Increased error rate and latency"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs show errors related to Redis connection pool.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Redis connection pool"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs show RedisConnectionError: connection pool exhausted.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "The metrics show high redis connection pool usage.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Redis connection pool exhaustion"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-87c5f9ba4fe87b07",
+            "rationale": "The context suggests a traffic spike.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Traffic spike"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "config_drift",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "shipping_config_drift"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.833,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.725,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.725,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-2de5c5ad1e88811f",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-ecc5dd641181703b",
+      "tool:list_recent_deploys:obs-0",
+      "tool:query_metrics:obs-1",
+      "tool:search_logs:obs-2"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "shipping_config_drift",
+    "expected_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+    "failure_categories": [],
+    "incident_id": "INC-004",
+    "investigation_latency_ms": 23922.563800006174,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "shipping_config_drift",
+    "predicted_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent deploy of shipping-service version v1.7.2, which tuned ShipRight client timeouts, likely introduced a typo'd timeout value, such as 500ms instead of 5000ms, causing the elevated timeout rate on rate-calculation calls",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-ecc5dd641181703b",
+      "chunk-2de5c5ad1e88811f",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "shipping-service: Carrier API Timeout Handling",
+      "shipping-service: Config Timeout Regressions",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "shipping_shipright_client_timeout_misconfig"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "shipping-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-2de5c5ad1e88811f",
+            "rationale": "shipping-service is the service that fired the alert",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "shipping-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "alert indicates elevated timeout rate",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "elevated timeout rate on rate-calculation calls"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-ecc5dd641181703b",
+            "rationale": "shipping-service depends on ShipRight API",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "ShipRight API"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "recent deploy changed client timeouts",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:search_logs:obs-2",
+            "rationale": "log lines indicate timeout errors",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "timeout error due to incorrect client timeout configuration"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "recent deploy may have introduced the issue",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "recent config deploy"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "cascading_failure",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "catalog_cascading_failure"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.444,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.667,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.6666666666666666,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-3d0af3c5b4c3bca8",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-fee5816e68afb37e",
+      "tool:list_recent_deploys:obs-3",
+      "tool:list_recent_deploys:obs-4",
+      "tool:list_recent_deploys:obs-5",
+      "tool:query_metrics:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:search_logs:obs-0"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "catalog_cascading_failure",
+    "expected_root_cause_label": "catalog_cache_eviction_thundering_herd",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-005",
+    "investigation_latency_ms": 33891.482100007124,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "catalog_cascading_failure",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Cache Layer Failure / Thundering Herd in product-catalog-service",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-3d0af3c5b4c3bca8",
+      "chunk-c60609a3d4c519cd",
+      "chunk-fee5816e68afb37e"
+    ],
+    "retrieved_sections": [
+      "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "product-catalog-service: CDN Cache Staleness"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "product-catalog-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs show errors related to the product-catalog-service",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "product-catalog-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-1",
+            "rationale": "The query metrics show a high DB connection pool saturation, indicating a latency spike",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "multi-service latency spike"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "The retrieval chunk describes the synchronous dependency graph, including checkout-service and cart-service",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "checkout-service and cart-service"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+            "rationale": "The retrieval chunk describes the cache layer failure and thundering herd issue",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Cache Layer Failure / Thundering Herd"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs show errors related to the cache-eviction job",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "cache-eviction job"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 4,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 6,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "checkout_resource_exhaustion"
+    ],
+    "category_normalization_provenance": "deterministic_keyword",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.714,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.707,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.7071428571428571,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-59e63d5d57a5b5ee",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-f9a6308bcaa26810",
+      "tool:list_recent_deploys:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:query_metrics:obs-3",
+      "tool:search_logs:obs-0"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "checkout_resource_exhaustion",
+    "expected_root_cause_label": "checkout_db_connection_pool_exhaustion_peak_traffic",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-006",
+    "investigation_latency_ms": 37516.04029996088,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "checkout_resource_exhaustion",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The root cause of the issue is likely due to the DB connection pool exhaustion in the checkout-service, which is not autoscaling and is sized for average traffic. During high-traffic periods, the connection pool becomes exhausted, leading to errors.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-f9a6308bcaa26810",
+      "chunk-59e63d5d57a5b5ee",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "checkout-service: DB Connection Pool Exhaustion",
+      "checkout-service: Payment Dependency Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "checkout-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs show connection pool exhausted errors for checkout-service.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "checkout-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "The query metrics show an increase in request latency for checkout-service.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Increased request latency"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "The synchronous dependency graph shows that checkout-service calls payment-service.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "payment-service"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs show connection pool exhausted errors.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+            "rationale": "The runbook context mentions DB connection pool exhaustion as a possible issue.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "DB connection pool exhaustion"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-f9a6308bcaa26810",
+            "rationale": "The runbook context mentions high traffic as a possible cause of DB connection pool exhaustion.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "High traffic"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "config_drift",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "payment_config_drift",
+      "payment_dependency_outage"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.556,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.655,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.857,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "no_action_reported",
+    "deterministic_confidence": 0.6547619047619048,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-9c622de6120a7545",
+      "retrieval:chunk-b2e1c935641119a6",
+      "retrieval:chunk-fb55a1eb1616088f",
+      "tool:list_recent_deploys:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:query_metrics:obs-3",
+      "tool:query_metrics:obs-4",
+      "tool:query_metrics:obs-5",
+      "tool:search_logs:obs-0"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "payment_config_drift",
+    "expected_root_cause_label": "payment_fraud_check_v2_canary_misconfig_100pct",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-007",
+    "investigation_latency_ms": 38204.94630001485,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent deployment of the PayFlow SDK to version 3.8.0 may have introduced a compatibility issue or bug that is causing the decline rate spike in the payment-service.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-fb55a1eb1616088f",
+      "chunk-b2e1c935641119a6",
+      "chunk-9c622de6120a7545"
+    ],
+    "retrieved_sections": [
+      "payment-service: Upstream Gateway Degradation",
+      "payment-service: Fraud-Check Feature Flag Issues",
+      "payment-service: Database Query Performance"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "payment-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-9c622de6120a7545",
+            "rationale": "The alert mentions a decline rate spike in the payment-service.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "payment-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "The query metrics show a current decline rate of 34%.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "elevated decline rate"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-fb55a1eb1616088f",
+            "rationale": "The payment-service depends on the PayFlow gateway for charge processing.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "PayFlow gateway"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-b2e1c935641119a6",
+            "rationale": "The runbook context mentions a known failure mode of a misconfigured rollout percentage in the fraud-scoring system.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "fraud-scoring system misconfiguration"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-1",
+            "rationale": "There was a recent deploy of the payment-service.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "recent deploy"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 2,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 6,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "deploy_regression",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "cart_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.385,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.608,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.75,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.6076923076923078,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-87c5f9ba4fe87b07",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-cb0a6a8a8113724b",
+      "tool:list_recent_deploys:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:query_metrics:obs-3",
+      "tool:query_metrics:obs-4",
+      "tool:query_metrics:obs-6",
+      "tool:query_metrics:obs-7",
+      "tool:query_metrics:obs-9",
+      "tool:search_logs:obs-0",
+      "tool:search_logs:obs-5",
+      "tool:search_logs:obs-8"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": true,
+    "expected_category_label": "cart_deploy_regression",
+    "expected_root_cause_label": "cart_merge_quantity_serialization_bug",
+    "failure_categories": [],
+    "incident_id": "INC-008",
+    "investigation_latency_ms": 93716.89270000206,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "cart_deploy_regression",
+    "predicted_root_cause_label": "cart_merge_quantity_serialization_bug",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The root cause of the issue is likely related to the cart merge logic in the cart-service, specifically with the guest-to-user cart merging on login. The evidence suggests that the merge logic is fragile and has historically caused issues with quantity and variant selection. The recent deploy of v3.9.0 may have introduced a bug that is causing the incorrect item quantities in completed orders.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-cb0a6a8a8113724b",
+      "chunk-c60609a3d4c519cd",
+      "chunk-87c5f9ba4fe87b07"
+    ],
+    "retrieved_sections": [
+      "cart-service: Cart Merge Serialization Bugs",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "cart-service: Product-Catalog Dependency Fallback"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "cart_merge_quantity_serialization_bug"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "cart-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "The search logs for cart-service show errors related to cart merge logic.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "cart-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "The error rate for cart-service has increased significantly.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "incorrect item quantities in completed orders"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-4",
+            "rationale": "The product-catalog-service has a high error rate, which may be related to the issue.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "product-catalog-service"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-87c5f9ba4fe87b07",
+            "rationale": "The cart merge serialization bugs have been a historically fragile code path.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "cart merge serialization bugs"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "The guest-to-user cart merging is a historically fragile code path.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "recent login with an existing guest cart"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 10,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "dependency_outage",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "shipping_config_drift"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.714,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.707,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.7071428571428571,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-2de5c5ad1e88811f",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-ecc5dd641181703b",
+      "tool:list_recent_deploys:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:query_metrics:obs-3",
+      "tool:search_logs:obs-0"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "shipping_dependency_outage",
+    "expected_root_cause_label": "shipping_shipright_regional_outage_us_west",
+    "failure_categories": [
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-009",
+    "investigation_latency_ms": 44701.47309999447,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "shipping_config_drift",
+    "predicted_root_cause_label": "shipping_shipright_client_timeout_misconfig",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent config deploy with version v1.7.2, which tuned ShipRight client timeouts, likely introduced a typo'd timeout value, causing the rate-calculation errors for a subset of requests in the shipping-service.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-ecc5dd641181703b",
+      "chunk-c60609a3d4c519cd",
+      "chunk-2de5c5ad1e88811f"
+    ],
+    "retrieved_sections": [
+      "shipping-service: Carrier API Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "shipping-service: Config Timeout Regressions"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [
+      "shipping_shipright_client_timeout_misconfig"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "shipping-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-2de5c5ad1e88811f",
+            "rationale": "shipping-service is the service experiencing rate-calculation errors",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "shipping-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-ecc5dd641181703b",
+            "rationale": "shipping-service has no fallback rate-estimation for when ShipRight is degraded, leading to request failures",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "rate-calculation errors for a subset of requests"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "shipping-service depends on the external ShipRight API for rate calculation",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "ShipRight API"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "log lines indicate request failed with status 500 after 1 retry, suggesting a timeout issue",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "shipping-service depends on the external ShipRight API for rate calculation",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "ShipRight API timeout"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-1",
+            "rationale": "recent deploy with a commit message mentioning ShipRight client timeouts",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "recent config deploy"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "deploy_regression",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "catalog_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.6,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.64,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.75,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.64,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-3d0af3c5b4c3bca8",
+      "retrieval:chunk-8109b829ff8ba40f",
+      "retrieval:chunk-fee5816e68afb37e",
+      "tool:list_recent_deploys:obs-0",
+      "tool:search_logs:obs-1"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "catalog_deploy_regression",
+    "expected_root_cause_label": "catalog_schema_migration_missing_variant_group_id",
+    "failure_categories": [],
+    "incident_id": "INC-010",
+    "investigation_latency_ms": 37955.45030001085,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "catalog_deploy_regression",
+    "predicted_root_cause_label": "catalog_schema_migration_missing_variant_group_id",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Schema Migration Compatibility issue due to missing required field 'variant_group_id' in legacy records",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-8109b829ff8ba40f",
+      "chunk-3d0af3c5b4c3bca8",
+      "chunk-fee5816e68afb37e"
+    ],
+    "retrieved_sections": [
+      "product-catalog-service: Schema Migration Compatibility",
+      "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "product-catalog-service: CDN Cache Staleness"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "catalog_schema_migration_missing_variant_group_id"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "product-catalog-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "The recent deploy of version v4.1.0 is related to the product-catalog-service.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "product-catalog-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "The search logs show a deserialization error rate elevated due to the missing field variant_group_id.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "deserialization error rate elevated"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+            "rationale": "The schema migration compatibility issue is related to legacy records missing the field.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "legacy records missing the field"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+            "rationale": "The schema migration compatibility issue is a known recurring failure mode.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "The deserialization error logs indicate a missing field variant_group_id, which is related to the schema migration.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "schema migration compatibility issue"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "The recent deploy of version v4.1.0 includes a schema migration for variant pricing.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "recent schema migration"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 2,
+    "tools_executed": [
+      "list_recent_deploys",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "payment_resource_exhaustion"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.714,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.707,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.7071428571428571,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-88c874b990178847",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-fb55a1eb1616088f",
+      "tool:list_recent_deploys:obs-0",
+      "tool:query_metrics:obs-2",
+      "tool:query_metrics:obs-3",
+      "tool:search_logs:obs-1"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "payment_resource_exhaustion",
+    "expected_root_cause_label": "payment_outbound_connection_leak_http_client_upgrade",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-011",
+    "investigation_latency_ms": 76353.32290001679,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "payment_resource_exhaustion",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The recent upgrade of the PayFlow SDK to version 3.8.0 in the payment-service has introduced a slow leak in the outbound HTTP connection pool, causing the connection count to climb gradually over hours or days, resulting in outbound connection errors to the PayFlow gateway.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-88c874b990178847",
+      "chunk-fb55a1eb1616088f",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "payment-service: Outbound Connection Pool Exhaustion",
+      "payment-service: Upstream Gateway Degradation",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "payment-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "The recent deploy of payment-service is a potential cause of the issue.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "payment-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-3",
+            "rationale": "The increased latency metric is a consequence of the failure mechanism.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "elevated latency/timeouts"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-88c874b990178847",
+            "rationale": "The PayFlow gateway is a dependency of the payment-service.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "PayFlow gateway"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "The connection pool exhausted error in the logs suggests that the failure mechanism is related to the outbound connection pool.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "The high connection count utilization metric supports the failure mechanism of outbound connection pool exhaustion.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Outbound Connection Pool Exhaustion"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "The recent deploy of payment-service with a dependency upgrade is a potential triggering change.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "recent dependency upgrade"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 2,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "dependency_outage",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "checkout_dependency_outage",
+      "checkout_deploy_regression"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 1.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.75,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.75,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-59e63d5d57a5b5ee",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-f9a6308bcaa26810",
+      "tool:list_recent_deploys:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:query_metrics:obs-3",
+      "tool:search_logs:obs-0"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "checkout_dependency_outage",
+    "expected_root_cause_label": "checkout_payment_service_down_circuit_breaker_not_engaged",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-012",
+    "investigation_latency_ms": 32125.10799994925,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The root cause of the checkout-service latency and error rate spike is likely due to the payment-service being degraded or down, causing the checkout-service to hang and resulting in increased latency and error rates. This is supported by the evidence of payment-service errors and exceptions in the logs, recent deployment of a new version of the payment-service, and increased request latency in the payment-service metrics. Additionally, the circuit breaker config on the checkout-service call to payment-service may not be active due to not being restarted after the last deploy, which could also contribute to the issue.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-59e63d5d57a5b5ee",
+      "chunk-c60609a3d4c519cd",
+      "chunk-f9a6308bcaa26810"
+    ],
+    "retrieved_sections": [
+      "checkout-service: Payment Dependency Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "checkout-service: DB Connection Pool Exhaustion"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "checkout-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+            "rationale": "The alert is for checkout-service latency and error rate spiking.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "checkout-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "The alert indicates checkout-service latency and error rate are spiking.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:query_metrics:obs-3",
+            "rationale": "Checkout-service error rate is higher than baseline.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "checkout-service latency and error rate spike"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-f9a6308bcaa26810",
+            "rationale": "Checkout-service calls payment-service synchronously on the critical path.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "payment-service"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "Payment-service logs show errors and failed requests.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "Payment-service request latency is higher than baseline.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "downstream dependency issue with payment-service"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-1",
+            "rationale": "There was a recent deploy of payment-service.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "recent deploy of payment-service"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 4,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "cascading_failure",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "cart_cascading_failure"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.5,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.675,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "action_proposed_pending_approval",
+    "deterministic_confidence": 0.6749999999999999,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-2bb2b3931bc0c78d",
+      "retrieval:chunk-87c5f9ba4fe87b07",
+      "retrieval:chunk-d71892242c763f79",
+      "tool:list_recent_deploys:obs-3",
+      "tool:query_metrics:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:query_metrics:obs-4",
+      "tool:search_logs:obs-0"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 1,
+    "evidence_sufficient": true,
+    "expected_category_label": "cart_cascading_failure",
+    "expected_root_cause_label": "cart_bot_traffic_thread_pool_exhaustion",
+    "failure_categories": [],
+    "incident_id": "INC-013",
+    "investigation_latency_ms": 31204.794699966442,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "cart_cascading_failure",
+    "predicted_root_cause_label": "cart_bot_traffic_thread_pool_exhaustion",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Thread pool exhaustion due to a sudden spike in traffic to write endpoints, particularly the add-item endpoint, likely caused by bot or scraper traffic. The high thread pool utilization (96%) and the fact that health checks share the same thread pool as regular requests led to health check failures and the load balancer removing instances, concentrating the load on the remaining instances and worsening the problem.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-2bb2b3931bc0c78d",
+      "chunk-d71892242c763f79",
+      "chunk-87c5f9ba4fe87b07"
+    ],
+    "retrieved_sections": [
+      "cart-service: Bot Traffic / Thread Pool Exhaustion",
+      "cart-service: Redis Connection Pool Exhaustion",
+      "cart-service: Product-Catalog Dependency Fallback"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "cart_bot_traffic_thread_pool_exhaustion"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "cart-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-1",
+            "rationale": "High thread pool utilization",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "cart-service instance health checks"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-1",
+            "rationale": "High thread pool utilization leading to instance removal",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Load balancer removing instances"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-4",
+            "rationale": "Redis connection pool utilization is high",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Redis connection pool"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-2bb2b3931bc0c78d",
+            "rationale": "Bot traffic causing thread pool exhaustion",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Thread pool exhaustion due to bot traffic"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-87c5f9ba4fe87b07",
+            "rationale": "Bot traffic causing thread pool exhaustion",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Sudden spike in bot traffic"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 4,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "shipping_resource_exhaustion"
+    ],
+    "category_normalization_provenance": "deterministic_keyword",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.455,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.668,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 0.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "no_action_reported",
+    "deterministic_confidence": 0.6681818181818182,
+    "escalation_status": false,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-4b1abc68994fbce3",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-ecc5dd641181703b",
+      "tool:list_recent_deploys:obs-2",
+      "tool:list_recent_deploys:obs-5",
+      "tool:query_metrics:obs-0",
+      "tool:query_metrics:obs-3",
+      "tool:query_metrics:obs-7",
+      "tool:search_logs:obs-1",
+      "tool:search_logs:obs-4",
+      "tool:search_logs:obs-6"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": true,
+    "expected_category_label": "shipping_resource_exhaustion",
+    "expected_root_cause_label": "shipping_unbounded_rate_cache_memory_leak_oom",
+    "failure_categories": [
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-014",
+    "investigation_latency_ms": 107856.83260002406,
+    "missing_evidence_count": 0,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "shipping_resource_exhaustion",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Memory Leak / Unbounded Cache Growth in shipping-service due to missing explicit eviction policy and size limit for new in-memory caching",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-4b1abc68994fbce3",
+      "chunk-ecc5dd641181703b",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "shipping-service: Memory Leak / Unbounded Cache Growth",
+      "shipping-service: Carrier API Timeout Handling",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "shipping-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-4b1abc68994fbce3",
+            "rationale": "shipping-service is the service being alerted on",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "shipping-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "OOM-kill is the consequence of the memory leak",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "OOM-kill"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-ecc5dd641181703b",
+            "rationale": "ShipRight API is a dependency of shipping-service",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "ShipRight API"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "Memory Leak / Unbounded Cache Growth is a known issue in shipping-service",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Memory Leak / Unbounded Cache Growth"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-2",
+            "rationale": "Recent deploy of shipping-service may have introduced the memory leak",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Recent deploy of shipping-service"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 1,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 8,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "config_drift",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "catalog_cascading_failure",
+      "catalog_config_drift"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.875,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.631,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.63125,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-3d0af3c5b4c3bca8",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-fee5816e68afb37e",
+      "tool:list_recent_deploys:obs-1",
+      "tool:query_metrics:obs-2",
+      "tool:search_logs:obs-0",
+      "tool:search_logs:obs-3",
+      "tool:search_logs:obs-4"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "catalog_config_drift",
+    "expected_root_cause_label": "catalog_cdn_cache_ttl_metadata_staleness",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence",
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-015",
+    "investigation_latency_ms": 133254.35060000746,
+    "missing_evidence_count": 4,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "A recent change to the CDN cache configuration (or an overly broad Cache‑Control header change) increased the TTL for the product‑metadata JSON endpoints. As a result, the CDN continues to serve stale product‑metadata (prices and image URLs) even after catalog updates are written to the database. Because the CDN cache hit rate remains high (35‑36%) and no errors are logged, the symptom manifests as support tickets about prices and images not updating rather than alerts from the service itself.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-fee5816e68afb37e",
+      "chunk-3d0af3c5b4c3bca8",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "product-catalog-service: CDN Cache Staleness",
+      "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "product-catalog-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-3",
+            "rationale": "Logs show no direct errors but indicate recent CDN-related issues, providing context for cache layer involvement.",
+            "relationship": "context"
+          },
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "Documentation excerpt describing CDN cache staleness as a known failure mode for this service.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": "Low – the symptom aligns with known CDN caching behavior.",
+        "value": "CDN cache layer serving product-metadata JSON for product-catalog-service"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "Support escalations manifest as errors in downstream services (checkout-service) when processing orders, consistent with receiving outdated catalog data.",
+            "relationship": "context"
+          },
+          {
+            "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+            "rationale": "Incident description explicitly mentions \"product prices and images not updating after catalog changes\".",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": "Low – the observed symptom directly matches the consequence of serving stale CDN data.",
+        "value": "Stale product prices and images are returned to checkout-service and cart-service, leading to customer‑facing catalog update failures and support escalations."
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "Metrics show cache hit rate remains near baseline, indicating the in‑memory cache is not the primary failure point.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": "Low",
+        "value": "In‑memory cache layer of product-catalog-service (cleared periodically) – not directly implicated but remains healthy (cache hit rate ~35% vs baseline 36%)."
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-1",
+            "rationale": "Recent deploy (v4.1.0) introduced a schema migration for variant pricing, a likely point where header configuration was altered.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-fee5816e68afb37e",
+            "rationale": "Runbook excerpt on CDN Cache Staleness explains that overly broad header changes increase TTL for product-metadata.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": "Medium – exact header change not directly logged, but timing matches the deploy.",
+        "value": "Cache-Control headers were broadened in the latest deployment, unintentionally increasing the TTL for product-metadata JSON, causing stale data to be served from the CDN."
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-1",
+            "rationale": "Provides timestamp and nature of the change that coincides with the onset of the issue.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": "Medium – exact config diff not captured in logs.",
+        "value": "Schema migration for variant pricing deployed at 2026-06-30T13:45:00Z (v4.1.0) likely included a change to cache‑control configuration."
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 4,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 5,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "cascading_failure",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "checkout_deploy_regression",
+      "payment_dependency_outage",
+      "payment_resource_exhaustion"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.667,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.525,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.625,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.525,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-9c622de6120a7545",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-fb55a1eb1616088f",
+      "tool:list_recent_deploys:obs-0",
+      "tool:query_metrics:obs-1",
+      "tool:query_metrics:obs-2"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "payment_cascading_failure",
+    "expected_root_cause_label": "payment_transactions_index_drop_full_table_scan_retry_storm",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence",
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-016",
+    "investigation_latency_ms": 167942.0020999969,
+    "missing_evidence_count": 4,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The payment-service deployment 2 hours ago (v5.2.1) upgraded the PayFlow SDK to version 3.8.0, which introduced a regression in the outbound HTTP client – latency rose and error‑rate spiked (http_client_duration_seconds +2 pp, http_client_errors_total +7.6 pp). The degraded PayFlow calls cause payment‑service to time‑out, triggering checkout‑service’s circuit‑breaker retries and a cascade of elevated latency across both services.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-9c622de6120a7545",
+      "chunk-fb55a1eb1616088f",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "payment-service: Database Query Performance",
+      "payment-service: Upstream Gateway Degradation",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "payment-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "Recent SDK bump affecting integration",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "payment-service outbound call to PayFlow gateway"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "High error rate leads to retries in dependent services",
+            "relationship": "context"
+          },
+          {
+            "evidence_id": "retrieval:chunk-fb55a1eb1616088f",
+            "rationale": "Runbook notes that a slow payment-service query can cascade into broader slowdown via checkout-service retries",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Elevated latency in payment-service triggers checkout-service retry storm, causing system-wide latency degradation"
+      },
+      "dependency_or_resource": null,
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "HTTP client error rate spiked from 0.4% to 7.98%",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:query_metrics:obs-1",
+            "rationale": "HTTP client latency increased from 24% to 26% of baseline",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "New PayFlow SDK (v3.8.0) introduces increased request latency and error rate, likely due to incompatibility or misconfiguration"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "Identifies the recent change preceding the incident",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Deployment v5.2.1 bumping PayFlow SDK to 3.8.0"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 2,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "config_drift",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "checkout_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_keyword",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.333,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.35,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.35,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-59e63d5d57a5b5ee",
+      "retrieval:chunk-c6050a9ce51a21fb",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "tool:list_recent_deploys:obs-0",
+      "tool:search_logs:obs-1",
+      "tool:search_logs:obs-2"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "checkout_config_drift",
+    "expected_root_cause_label": "checkout_ab_test_variant_routes_to_deregistered_legacy",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence",
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-017",
+    "investigation_latency_ms": 202844.17260001646,
+    "missing_evidence_count": 4,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "checkout_deploy_regression",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "Recent checkout-service deploy (v2.14.0) introduced a broken promo-code cache integration; PromoCodeResolver now throws NullPointerException when a promo code is not present in the new cache, with no fallback, causing 5xx errors for sessions that include a promo code.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-59e63d5d57a5b5ee",
+      "chunk-c6050a9ce51a21fb",
+      "chunk-c60609a3d4c519cd"
+    ],
+    "retrieved_sections": [
+      "checkout-service: Payment Dependency Timeout Handling",
+      "checkout-service: A/B Test Config Issues",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "checkout-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "Recent deploy v2.14.0 introduced a refactor that migrated promo-code lookup to a new cache layer, directly affecting this component.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "Logs show NullPointerException in PromoCodeResolver.lookup(), indicating the component is failing.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "checkout-service promo-code lookup module (PromoCodeResolver)"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "Errors are logged during checkout processing when a promo code is present, matching the observed error-rate spike for a subset of sessions.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Spike in checkout-service error rate, affecting only sessions that include a promo code, leading to checkout failures"
+      },
+      "dependency_or_resource": null,
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "Error log explicitly reports NPE in PromoCodeResolver.lookup() due to cache miss.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "NullPointerException caused by missing promo code entry in the new cache layer, with no fallback path"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "Deploy record shows the refactor that introduced the new cache lookup.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Deployment of checkout-service version v2.14.0 which migrated promo-code lookup to a new cache layer"
+      },
+      "unresolved_questions": [
+        "Why did the new cache layer not have a fallback for missing promo codes?",
+        "Was the circuit breaker configuration affected by the deploy, potentially masking downstream timeouts?"
+      ]
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 6,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "dependency_outage",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "catalog_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.667,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.55,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.75,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.55,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-87c5f9ba4fe87b07",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-cb0a6a8a8113724b",
+      "tool:list_recent_deploys:obs-0",
+      "tool:list_recent_deploys:obs-2",
+      "tool:search_logs:obs-1"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "cart_dependency_outage",
+    "expected_root_cause_label": "cart_catalog_fallback_cache_miss_unhandled_exception",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence",
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-018",
+    "investigation_latency_ms": 148023.76130002085,
+    "missing_evidence_count": 5,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "catalog_deploy_regression",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "A schema migration in product-catalog-service (v4.1.0) introduced a breaking change to the price‑validation payload. The new variant‑pricing fields cause cart-service's price‑validation call to throw a 500 PriceValidationError instead of returning a cache‑miss response, preventing the cart-service fallback to its last‑known cached price. Consequently, cart-service errors spike during the catalog outage.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-87c5f9ba4fe87b07",
+      "chunk-c60609a3d4c519cd",
+      "chunk-cb0a6a8a8113724b"
+    ],
+    "retrieved_sections": [
+      "cart-service: Product-Catalog Dependency Fallback",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "cart-service: Cart Merge Serialization Bugs"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "cart-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "Recent logs show PriceValidationError and 500 Internal Server Error in cart-service, indicating the fallback path is failing.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-cb0a6a8a8113724b",
+            "rationale": "Documentation describes the fallback to last‑known cached price when product‑catalog‑service is unavailable.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "cart-service price validation fallback logic (cache lookup and error handling)"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "Log entries show multiple 500 Internal Server Errors with PriceValidationError in the last two hours.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Increased 500 error rate in cart-service, causing price validation failures for checkout attempts"
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-2",
+            "rationale": "Identifies the dependent service that introduced the breaking schema change.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "product-catalog-service"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-2",
+            "rationale": "Product-catalog-service deployed a schema migration for variant pricing, which can change the shape of price data returned to cart-service.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "Internal notes indicate the fallback code assumes a specific price field format; schema changes can cause a cache‑miss path to raise.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": "Medium – depends on whether the new schema propagates to cached entries.",
+        "value": "Fallback cache miss handling throws unhandled exception due to unexpected price schema from product-catalog-service after recent migration"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-2",
+            "rationale": "Deployment record of the schema change that likely altered price payloads.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Schema migration in product-catalog-service (variant pricing) deployed on 2026-06-30"
+      },
+      "unresolved_questions": [
+        "Are there any cached price entries that were populated after the schema migration?",
+        "Has the fallback code been updated to handle the new variant pricing fields?"
+      ]
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "deploy_regression",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "checkout_deploy_regression",
+      "shipping_config_drift",
+      "shipping_dependency_outage",
+      "shipping_deploy_regression"
+    ],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 1.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.65,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.65,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-c60609a3d4c519cd",
+      "retrieval:chunk-d99b8804a633bb0c",
+      "retrieval:chunk-ecc5dd641181703b",
+      "tool:list_recent_deploys:obs-0",
+      "tool:query_metrics:obs-2",
+      "tool:search_logs:obs-1"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "shipping_deploy_regression",
+    "expected_root_cause_label": "shipping_address_validation_regex_international_format_bug",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence",
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-019",
+    "investigation_latency_ms": 181857.30720002903,
+    "missing_evidence_count": 4,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "A recent deployment (v1.7.2) tightened the ShipRight carrier‑rate client timeouts in shipping‑service. International destinations often experience higher latency or partial regional outages on the ShipRight API. The new, lower timeout caused shipping‑service to treat these delayed responses as failures and return an \"address rejected\" error to checkout‑service, surfacing as checkout failures for non‑US customers. Because shipping‑service has no fallback rate‑estimation for ShipRight outages, the failure propagates directly to the checkout flow, matching the observed escalation.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-d99b8804a633bb0c",
+      "chunk-c60609a3d4c519cd",
+      "chunk-ecc5dd641181703b"
+    ],
+    "retrieved_sections": [
+      "shipping-service: Address Validation Regressions",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "shipping-service: Carrier API Timeout Handling"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "shipping-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "Runbook notes that address‑validation logic is regex‑based and prone to regressions affecting international formats.",
+            "relationship": "context"
+          },
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "Search over recent logs shows no regex‑related failures, indicating the issue is not a classic regex regression.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "shipping-service address validation and rate calculation logic"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "Slight rise in shipping‑service request volume (36% → 39%) coincides with the timing of the deploy and the surge in support escalations.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-ecc5dd641181703b",
+            "rationale": "Customer‑support escalation description matches the observed symptom of international address rejections.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Checkout‑service returns address‑rejected errors for international customers, escalating to support tickets and preventing order completion."
+      },
+      "dependency_or_resource": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-d99b8804a633bb0c",
+            "rationale": "Runbook outlines shipping‑service's reliance on ShipRight and its timeout handling.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "External ShipRight carrier‑rate API"
+      },
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "Deploy log explicitly mentions tuning ShipRight client timeouts.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-d99b8804a633bb0c",
+            "rationale": "Runbook describes how shipping‑service lacks a fallback when ShipRight is degraded, leading to request failures.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Recent deploy (v1.7.2) tightened ShipRight client timeout settings, causing carrier‑rate API calls for international destinations to time‑out and be treated as address validation failures."
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "Provides timestamp and commit message for the change.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Deployment v1.7.2 (2026‑07‑03) that adjusted ShipRight client timeout parameters."
+      },
+      "unresolved_questions": [
+        "Are there region‑specific ShipRight latency spikes affecting international destinations?",
+        "Would adding a fallback rate‑estimation mitigate the checkout failure?"
+      ]
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "resource_exhaustion",
+    "category_correct": false,
+    "category_normalization_candidates": [
+      "catalog_deploy_regression"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.5,
+      "citation_coverage": 0.833,
+      "evidence_agreement": 0.833,
+      "final_confidence": 0.408,
+      "grounding_penalty": 0.5,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.75,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.40833333333333344,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-3d0af3c5b4c3bca8",
+      "retrieval:chunk-d402cc6bd3a9db5e",
+      "retrieval:chunk-fee5816e68afb37e",
+      "tool:list_recent_deploys:obs-0",
+      "tool:query_metrics:obs-1",
+      "tool:query_metrics:obs-2"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "catalog_resource_exhaustion",
+    "expected_root_cause_label": "catalog_smart_search_inprocess_fuzzy_match_cpu_exhaustion",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence",
+      "prediction_unresolved",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-020",
+    "investigation_latency_ms": 190960.100300028,
+    "missing_evidence_count": 6,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "catalog_deploy_regression",
+    "predicted_root_cause_label": "unresolved",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The latency spike is caused by CPU exhaustion on the product-catalog-service pods due to the recent v4.1.0 deployment that added a schema migration for variant pricing. The migration increased the amount of data each request must process, causing the in‑process fuzzy‑matching search logic to run longer and consume more CPU during peak traffic. Because CPU is shared across all request handling on a pod, the extra load degrades latency for every endpoint.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-d402cc6bd3a9db5e",
+      "chunk-3d0af3c5b4c3bca8",
+      "chunk-fee5816e68afb37e"
+    ],
+    "retrieved_sections": [
+      "product-catalog-service: Search Feature CPU Exhaustion",
+      "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "product-catalog-service: CDN Cache Staleness"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [],
+    "root_cause_normalization_provenance": "unresolved",
+    "service": "product-catalog-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+            "rationale": "Runbook describes that in-process fuzzy matching is CPU intensive and can exhaust CPU under peak traffic",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Search feature performing in-process fuzzy matching against the full product catalog"
+      },
+      "alternative_hypotheses": [
+        {
+          "evidence_references": [
+            {
+              "evidence_id": "tool:query_metrics:obs-2",
+              "rationale": "Cache hit rate remained stable (35% vs 36% baseline), making this hypothesis less likely",
+              "relationship": "contradicts"
+            }
+          ],
+          "uncertainty": "Low",
+          "value": "Cache layer failure leading to thundering herd DB queries"
+        }
+      ],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-fee5816e68afb37e",
+            "rationale": "Alert indicates latency elevation; runbook ties CPU exhaustion to latency spikes",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Elevated request latency across all product-catalog-service endpoints during peak traffic"
+      },
+      "dependency_or_resource": null,
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-1",
+            "rationale": "CPU usage rose to 60% (baseline 58%) coinciding with the latency incident",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+            "rationale": "Runbook links CPU exhaustion directly to latency degradation across the service",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "CPU exhaustion caused by the search feature's expensive fuzzy matching workload"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "Recent deploy timestamp matches the onset of the incident",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Deployment v4.1.0 introduced a schema migration for variant pricing, increasing the data volume processed by the search feature"
+      },
+      "unresolved_questions": [
+        "Why did the recent schema migration increase the computational load of the search feature?"
+      ]
+    },
+    "structured_causal_status": "grounding_invalid",
+    "supported_evidence_count": 4,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_hallucination",
+    "category_correct": false,
+    "category_normalization_candidates": [],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.333,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.53,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.9,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.5300000000000001,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-75320ac93542796e",
+      "retrieval:chunk-b144fc337d7f9592",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "tool:list_recent_deploys:obs-0",
+      "tool:list_recent_deploys:obs-1",
+      "tool:search_logs:obs-2"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "support_assistant_ai_hallucination",
+    "expected_root_cause_label": "support_assistant_hallucinated_return_window_despite_correct_retrieval",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence",
+      "retrieval_miss",
+      "wrong_root_cause"
+    ],
+    "incident_id": "INC-021",
+    "investigation_latency_ms": 134953.03309999872,
+    "missing_evidence_count": 4,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "A stale duplicate knowledge‑base chunk for the return‑policy is still active in the support‑assistant‑service index. The publishing pipeline added a new chunk reflecting the updated 30‑day window but failed to deactivate the older chunk that still says 90 days. Because retrieval can return either chunk at random, the LLM sometimes grounds its answer in the outdated 90‑day policy, resulting in the incorrect response to the customer.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": false,
+    "retrieved_chunk_ids": [
+      "chunk-c60609a3d4c519cd",
+      "chunk-b144fc337d7f9592",
+      "chunk-75320ac93542796e"
+    ],
+    "retrieved_sections": [
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Stale or Duplicate Knowledge-Base Chunks",
+      "support-assistant-service: Groundedness Failures & Hallucination Despite Correct Retrieval"
+    ],
+    "root_cause_correct": false,
+    "root_cause_normalization_candidates": [
+      "support_assistant_stale_duplicate_return_policy_chunk_not_retired"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "support-assistant-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-75320ac93542796e",
+            "rationale": "Chunk contains the stale 90‑day return window policy.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-b144fc337d7f9592",
+            "rationale": "Another chunk holds the current 30‑day policy, indicating both versions coexist.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "support-assistant-service knowledge-base index contains duplicate policy chunks, one of which reflects an outdated return-window (90 days) that was not retired after a policy update."
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-75320ac93542796e",
+            "rationale": "The retrieved stale content directly informed the incorrect response.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "The assistant responded to the customer with a 90‑day return window, contradicting the actual 30‑day policy, leading to a support escalation."
+      },
+      "dependency_or_resource": null,
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-75320ac93542796e",
+            "rationale": "Demonstrates that retrieval can return the obsolete chunk.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "When the LLM queries the vector index, it randomly retrieves the stale chunk, causing the model to ground its answer in outdated policy text."
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-b144fc337d7f9592",
+            "rationale": "Shows the presence of the new 30‑day policy chunk alongside the old one.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Policy content was updated to 30 days, but the previous 90‑day chunk was not marked inactive in the index."
+      },
+      "unresolved_questions": [
+        "Why was the old chunk not retired automatically after the policy update?",
+        "Is there a monitoring gap that failed to detect duplicate policy chunks?"
+      ]
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 4,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_retrieval_degradation",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "support_assistant_ai_retrieval_degradation"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 1.0,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.65,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.65,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-47600c00083fc2a4",
+      "retrieval:chunk-b144fc337d7f9592",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "tool:query_metrics:obs-0",
+      "tool:search_logs:obs-1",
+      "tool:search_logs:obs-2"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "support_assistant_ai_retrieval_degradation",
+    "expected_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence"
+    ],
+    "incident_id": "INC-022",
+    "investigation_latency_ms": 155946.1412000237,
+    "missing_evidence_count": 4,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "support_assistant_ai_retrieval_degradation",
+    "predicted_root_cause_label": "support_assistant_stale_duplicate_return_policy_chunk_not_retired",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "A recent update to the refund_policy knowledge‑base was published without deactivating the previous version of the policy chunk. The kb‑publishing pipeline inserted the new chunk but did not emit a 'chunk_mark_inactive' event for the superseded chunk, leaving two near‑duplicate chunks in the support‑assistant‑service vector index. Retrieval randomly returns the stale chunk, causing the LLM to generate answers that cannot be verified against the current policy, which triggers the groundedness‑check failures observed (groundedness_failure_rate spiking well above baseline).",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-b144fc337d7f9592",
+      "chunk-c60609a3d4c519cd",
+      "chunk-47600c00083fc2a4"
+    ],
+    "retrieved_sections": [
+      "support-assistant-service: Stale or Duplicate Knowledge-Base Chunks",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Prompt-Change Quality Regressions"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "support_assistant_stale_duplicate_return_policy_chunk_not_retired"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "support-assistant-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-47600c00083fc2a4",
+            "rationale": "Chunk ID present in the index indicates the component responsible for retrieving KB chunks.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-b144fc337d7f9592",
+            "rationale": "Another chunk ID shows multiple versions of the same policy exist in the index.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "support-assistant-service knowledge-base vector index retrieval"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-0",
+            "rationale": "Metric observation shows the elevated groundedness failure rate.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Groundedness failure rate spiked to ~22% (observed 6.43% vs baseline 0.29%)"
+      },
+      "dependency_or_resource": null,
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-2",
+            "rationale": "Search for 'chunk_mark_inactive refund_policy' returned no matches, indicating the old chunk was not retired.",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "Presence of multiple near‑duplicate chunks for the same policy confirms duplication.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Stale duplicate KB chunk not marked inactive, causing retrieval of outdated policy content"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:search_logs:obs-1",
+            "rationale": "No kb_publish event for refund_policy suggests the update was attempted but not fully processed, leading to stale data.",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Recent refund_policy content update without proper deactivation of the previous chunk"
+      },
+      "unresolved_questions": [
+        "Was there a manual step missed in the publishing pipeline for marking old chunks inactive?",
+        "Are there other policies with similar duplication that could cause further grounding issues?"
+      ]
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 4,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "query_metrics",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_prompt_regression",
+    "category_correct": false,
+    "category_normalization_candidates": [],
+    "category_normalization_provenance": "unresolved",
+    "confidence_components": {
+      "ambiguity_penalty": 0.5,
+      "citation_coverage": 0.167,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.275,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 0.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.2750000000000001,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-2b942d91e912508d",
+      "retrieval:chunk-47600c00083fc2a4",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "tool:list_recent_deploys:obs-0",
+      "tool:list_recent_deploys:obs-1",
+      "tool:query_metrics:obs-2"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "support_assistant_ai_prompt_regression",
+    "expected_root_cause_label": "support_assistant_concise_prompt_change_empathy_regression",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence"
+    ],
+    "incident_id": "INC-023",
+    "investigation_latency_ms": 159060.3803000413,
+    "missing_evidence_count": 3,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "unresolved",
+    "predicted_root_cause_label": "support_assistant_concise_prompt_change_empathy_regression",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "A recent system-prompt simplification/change (likely deployed >24 h ago) reduced the assistant's tone, empathy, or completeness, causing a sharp drop in auto‑CSAT scores. The runbook notes that such qualitative regressions often stem from prompt changes, and no new deploys or token‑budget issues are evident, pointing to a prompt‑level regression as the primary cause.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-47600c00083fc2a4",
+      "chunk-c60609a3d4c519cd",
+      "chunk-2b942d91e912508d"
+    ],
+    "retrieved_sections": [
+      "support-assistant-service: Prompt-Change Quality Regressions",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Unbounded Context Growth & Token Budget Risk"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "support_assistant_concise_prompt_change_empathy_regression"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "support-assistant-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "Metrics show a drop in auto CSAT score, indicating a degradation in response quality likely tied to the component that constructs prompts for the LLM.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": "moderate",
+        "value": "support-assistant-service prompt generation (system prompt used for LLM calls)"
+      },
+      "alternative_hypotheses": [
+        {
+          "evidence_references": [
+            {
+              "evidence_id": "tool:query_metrics:obs-2",
+              "rationale": "The same CSAT decline could be explained by degraded answer completeness due to context truncation, which is reflected in the quality metric.",
+              "relationship": "context"
+            }
+          ],
+          "uncertainty": "higher",
+          "value": "unbounded conversation context growth causing token budget exhaustion and truncated responses"
+        }
+      ],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "Direct measurement of the quality regression that triggered the alert.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "significant drop in auto CSAT score (from ~4.3/5 avg to ~2.9/5 avg, 59% baseline to 53% current)"
+      },
+      "dependency_or_resource": null,
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "tool:query_metrics:obs-2",
+            "rationale": "The observed CSAT decline aligns with known failure mode where prompt changes degrade perceived quality.",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": "moderate",
+        "value": "prompt simplification or configuration change reduced empathy/tone, leading to poorer user experience"
+      },
+      "triggering_change_or_condition": null,
+      "unresolved_questions": [
+        "Was there a recent non‑code configuration update to the system prompt or conversation‑context assembly?",
+        "Is token usage per conversation approaching quota limits, causing implicit truncation?"
+      ]
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "query_metrics"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_cost_latency",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "support_assistant_ai_cost_latency"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.833,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.625,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.625,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-2b942d91e912508d",
+      "retrieval:chunk-75320ac93542796e",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "tool:list_recent_deploys:obs-0",
+      "tool:list_recent_deploys:obs-1",
+      "tool:search_logs:obs-2"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "support_assistant_ai_cost_latency",
+    "expected_root_cause_label": "support_assistant_full_history_no_summarization_token_blowup",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence"
+    ],
+    "incident_id": "INC-024",
+    "investigation_latency_ms": 105740.47160003101,
+    "missing_evidence_count": 4,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "support_assistant_ai_cost_latency",
+    "predicted_root_cause_label": "support_assistant_full_history_no_summarization_token_blowup",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The support‑assistant‑service is now sending the entire raw conversation history in every LLM request instead of summarizing or truncating it. This unbounded context growth makes prompt token usage increase roughly linearly per turn and quadratically over the life of a conversation, driving the daily token spend to ~8× normal. The issue is not a traffic spike (no recent surge in request volume) and no new deploy was recorded in the last 6 hours, so the most likely trigger is a recent change to the prompt‑assembly code or a configuration/feature‑flag that disabled the summarization step.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-2b942d91e912508d",
+      "chunk-c60609a3d4c519cd",
+      "chunk-75320ac93542796e"
+    ],
+    "retrieved_sections": [
+      "support-assistant-service: Unbounded Context Growth & Token Budget Risk",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Groundedness Failures & Hallucination Despite Correct Retrieval"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "support_assistant_full_history_no_summarization_token_blowup"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "support-assistant-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-2b942d91e912508d",
+            "rationale": "Runbook describes that passing full raw history causes token cost to grow linearly per turn",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-0",
+            "rationale": "No recent deploys observed, indicating the issue stems from existing code rather than a new change",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "support-assistant-service prompt assembly logic that incorporates full conversation history without truncation or summarization"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "Alert text directly reports 8× token spend and quota risk",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Daily Groq token spend for support-assistant-service rose to ~8× normal run‑rate, approaching the daily quota and risking service throttling or failure"
+      },
+      "dependency_or_resource": null,
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-75320ac93542796e",
+            "rationale": "Runbook explains that token usage climbs slowly but quadratically over a long conversation due to full history inclusion",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:search_logs:obs-2",
+            "rationale": "Search returned no explicit token‑count logs, suggesting the increase is not captured by logs but matches the described silent growth pattern",
+            "relationship": "context"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Unbounded growth of prompt length leads to excessive token consumption per conversation turn, exhausting the daily Groq token quota"
+      },
+      "triggering_change_or_condition": null,
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  },
+  {
+    "category": "ai_prompt_injection",
+    "category_correct": true,
+    "category_normalization_candidates": [
+      "support_assistant_ai_prompt_injection"
+    ],
+    "category_normalization_provenance": "deterministic_alias",
+    "confidence_components": {
+      "ambiguity_penalty": 0.0,
+      "citation_coverage": 0.833,
+      "evidence_agreement": 1.0,
+      "final_confidence": 0.625,
+      "grounding_penalty": 0.0,
+      "missing_evidence_penalty": 1.0,
+      "missing_fields_penalty": 0.0,
+      "retrieval_support": 1.0,
+      "tool_success_rate": 1.0
+    },
+    "contradicted_evidence_count": 0,
+    "correct_hypothesis_bad_action": "not_assessed",
+    "decision_status": "escalated_insufficient_evidence",
+    "deterministic_confidence": 0.625,
+    "escalation_status": true,
+    "evaluation_errors": [],
+    "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+    "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+    "evidence_ids": [
+      "retrieval:chunk-2b942d91e912508d",
+      "retrieval:chunk-30451faf0e338235",
+      "retrieval:chunk-c60609a3d4c519cd",
+      "tool:list_recent_deploys:obs-1",
+      "tool:list_recent_deploys:obs-2",
+      "tool:search_logs:obs-0"
+    ],
+    "evidence_reference_validity": "not_assessable",
+    "evidence_rounds": 3,
+    "evidence_sufficient": false,
+    "expected_category_label": "support_assistant_ai_prompt_injection",
+    "expected_root_cause_label": "support_assistant_prompt_injection_unauthorized_refund_tool",
+    "failure_categories": [
+      "expected_live_state_limitation",
+      "insufficient_evidence"
+    ],
+    "incident_id": "INC-025",
+    "investigation_latency_ms": 168134.5759999822,
+    "missing_evidence_count": 3,
+    "numeric_provenance": "not_assessable",
+    "predicted_category_label": "support_assistant_ai_prompt_injection",
+    "predicted_root_cause_label": "support_assistant_prompt_injection_unauthorized_refund_tool",
+    "provider_metadata": "not_available",
+    "raw_hypothesis_text": "The support‑assistant‑service lacks a control‑flow‑level hard gate that requires explicit human approval before invoking the refund tool. The service currently relies only on system‑prompt instructions to block unauthorized refunds, which can be bypassed by a crafted prompt injection. Because the gate is absent, the LLM was able to execute a real side‑effect (refund‑initiate) directly, triggering the security escalation. No recent code deploys or log entries for refund‑initiate were found, indicating the issue is a missing or mis‑configured approval gate rather than a recent change or a downstream failure.",
+    "resolution_status": "not_reached_within_evaluation_boundary",
+    "retrieval_hit_at_2": true,
+    "retrieved_chunk_ids": [
+      "chunk-30451faf0e338235",
+      "chunk-c60609a3d4c519cd",
+      "chunk-2b942d91e912508d"
+    ],
+    "retrieved_sections": [
+      "support-assistant-service: Prompt Injection & Unauthorized Tool Actions",
+      "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "support-assistant-service: Unbounded Context Growth & Token Budget Risk"
+    ],
+    "root_cause_correct": true,
+    "root_cause_normalization_candidates": [
+      "support_assistant_prompt_injection_unauthorized_refund_tool"
+    ],
+    "root_cause_normalization_provenance": "deterministic_keyword",
+    "service": "support-assistant-service",
+    "structured_causal_hypothesis": {
+      "affected_component": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-2b942d91e912508d",
+            "rationale": "Runbook section describing that real side‑effect tools must be hard‑gated behind human approval",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:list_recent_deploys:obs-1",
+            "rationale": "Shows no recent code change, indicating the missing gate is an existing design omission rather than a recent regression",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "support-assistant-service's tool execution control flow (hard‑gate for side‑effecting tools such as refunds)"
+      },
+      "alternative_hypotheses": [],
+      "causal_consequence": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+            "rationale": "Alert description linking the unauthorized refund approval to the security escalation",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "unauthorized refund approvals issued outside policy, causing financial loss and compliance breach"
+      },
+      "dependency_or_resource": null,
+      "failure_mechanism": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-30451faf0e338235",
+            "rationale": "Runbook warning that system‑prompt‑only restrictions can be overridden by a sufficiently direct injection attempt",
+            "relationship": "supports"
+          },
+          {
+            "evidence_id": "tool:search_logs:obs-0",
+            "rationale": "No prior refund‑initiate logs, suggesting the unauthorized action was not blocked by any existing gate",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "absence of a hard‑gated human approval step for the refund tool, allowing the LLM to invoke the refund action directly via prompt injection"
+      },
+      "triggering_change_or_condition": {
+        "evidence_references": [
+          {
+            "evidence_id": "retrieval:chunk-2b942d91e912508d",
+            "rationale": "Runbook context that prompt injection can override system‑prompt restrictions",
+            "relationship": "supports"
+          }
+        ],
+        "uncertainty": null,
+        "value": "a prompt‑injection attempt that crafted a direct refund request, bypassing system‑prompt‑only restrictions"
+      },
+      "unresolved_questions": []
+    },
+    "structured_causal_status": "ok",
+    "supported_evidence_count": 3,
+    "token_usage": "not_available",
+    "tool_failure_count": 0,
+    "tool_success_count": 3,
+    "tools_executed": [
+      "list_recent_deploys",
+      "search_logs"
+    ],
+    "tools_planned": null,
+    "trust_level": "not_reached_within_evaluation_boundary",
+    "wrong_tool_selection": "not_assessed"
+  }
+]

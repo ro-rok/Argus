@@ -1,0 +1,143 @@
+{
+  "category": "resource_exhaustion",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "checkout_resource_exhaustion"
+  ],
+  "category_normalization_provenance": "deterministic_keyword",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.714,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.707,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 0.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "action_proposed_pending_approval",
+  "deterministic_confidence": 0.7071428571428571,
+  "escalation_status": false,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-59e63d5d57a5b5ee",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "retrieval:chunk-f9a6308bcaa26810",
+    "tool:list_recent_deploys:obs-1",
+    "tool:query_metrics:obs-2",
+    "tool:query_metrics:obs-3",
+    "tool:search_logs:obs-0"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 1,
+  "evidence_sufficient": true,
+  "expected_category_label": "checkout_resource_exhaustion",
+  "expected_root_cause_label": "checkout_db_connection_pool_exhaustion_peak_traffic",
+  "failure_categories": [],
+  "incident_id": "INC-006",
+  "investigation_latency_ms": 37516.04029996088,
+  "missing_evidence_count": 0,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "checkout_resource_exhaustion",
+  "predicted_root_cause_label": "unresolved",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The root cause of the issue is likely due to the DB connection pool exhaustion in the checkout-service, which is not autoscaling and is sized for average traffic. During high-traffic periods, the connection pool becomes exhausted, leading to errors.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-f9a6308bcaa26810",
+    "chunk-59e63d5d57a5b5ee",
+    "chunk-c60609a3d4c519cd"
+  ],
+  "retrieved_sections": [
+    "checkout-service: DB Connection Pool Exhaustion",
+    "checkout-service: Payment Dependency Timeout Handling",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service."
+  ],
+  "root_cause_correct": false,
+  "root_cause_normalization_candidates": [],
+  "root_cause_normalization_provenance": "unresolved",
+  "service": "checkout-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-0",
+          "rationale": "The search logs show connection pool exhausted errors for checkout-service.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:query_metrics:obs-2",
+          "rationale": "The query metrics show an increase in request latency for checkout-service.",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Increased request latency"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "The synchronous dependency graph shows that checkout-service calls payment-service.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment-service"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "tool:search_logs:obs-0",
+          "rationale": "The search logs show connection pool exhausted errors.",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+          "rationale": "The runbook context mentions DB connection pool exhaustion as a possible issue.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "DB connection pool exhaustion"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-f9a6308bcaa26810",
+          "rationale": "The runbook context mentions high traffic as a possible cause of DB connection pool exhaustion.",
+          "relationship": "context"
+        }
+      ],
+      "uncertainty": null,
+      "value": "High traffic"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 1,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 4,
+  "tools_executed": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}

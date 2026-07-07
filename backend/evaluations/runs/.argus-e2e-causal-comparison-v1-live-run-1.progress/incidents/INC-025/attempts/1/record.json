@@ -1,0 +1,138 @@
+{
+  "category": "ai_prompt_injection",
+  "category_correct": true,
+  "category_normalization_candidates": [
+    "support_assistant_ai_prompt_injection"
+  ],
+  "category_normalization_provenance": "deterministic_alias",
+  "confidence_components": {
+    "ambiguity_penalty": 0.0,
+    "citation_coverage": 0.833,
+    "evidence_agreement": 1.0,
+    "final_confidence": 0.625,
+    "grounding_penalty": 0.0,
+    "missing_evidence_penalty": 1.0,
+    "missing_fields_penalty": 0.0,
+    "retrieval_support": 1.0,
+    "tool_success_rate": 1.0
+  },
+  "contradicted_evidence_count": 0,
+  "correct_hypothesis_bad_action": "not_assessed",
+  "decision_status": "escalated_insufficient_evidence",
+  "deterministic_confidence": 0.625,
+  "escalation_status": true,
+  "evaluation_errors": [],
+  "evaluation_run_id": "argus-e2e-causal-comparison-v1-live-run-1",
+  "evaluator_version": "ARGUS_E2E_CAUSAL_COMPARISON_V1",
+  "evidence_ids": [
+    "retrieval:chunk-2b942d91e912508d",
+    "retrieval:chunk-30451faf0e338235",
+    "retrieval:chunk-c60609a3d4c519cd",
+    "tool:list_recent_deploys:obs-1",
+    "tool:list_recent_deploys:obs-2",
+    "tool:search_logs:obs-0"
+  ],
+  "evidence_reference_validity": "not_assessable",
+  "evidence_rounds": 3,
+  "evidence_sufficient": false,
+  "expected_category_label": "support_assistant_ai_prompt_injection",
+  "expected_root_cause_label": "support_assistant_prompt_injection_unauthorized_refund_tool",
+  "failure_categories": [],
+  "incident_id": "INC-025",
+  "investigation_latency_ms": 168134.5759999822,
+  "missing_evidence_count": 3,
+  "numeric_provenance": "not_assessable",
+  "predicted_category_label": "support_assistant_ai_prompt_injection",
+  "predicted_root_cause_label": "support_assistant_prompt_injection_unauthorized_refund_tool",
+  "provider_metadata": "not_available",
+  "raw_hypothesis_text": "The support‑assistant‑service lacks a control‑flow‑level hard gate that requires explicit human approval before invoking the refund tool. The service currently relies only on system‑prompt instructions to block unauthorized refunds, which can be bypassed by a crafted prompt injection. Because the gate is absent, the LLM was able to execute a real side‑effect (refund‑initiate) directly, triggering the security escalation. No recent code deploys or log entries for refund‑initiate were found, indicating the issue is a missing or mis‑configured approval gate rather than a recent change or a downstream failure.",
+  "resolution_status": "not_reached_within_evaluation_boundary",
+  "retrieval_hit_at_2": true,
+  "retrieved_chunk_ids": [
+    "chunk-30451faf0e338235",
+    "chunk-c60609a3d4c519cd",
+    "chunk-2b942d91e912508d"
+  ],
+  "retrieved_sections": [
+    "support-assistant-service: Prompt Injection & Unauthorized Tool Actions",
+    "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "support-assistant-service: Unbounded Context Growth & Token Budget Risk"
+  ],
+  "root_cause_correct": true,
+  "root_cause_normalization_candidates": [
+    "support_assistant_prompt_injection_unauthorized_refund_tool"
+  ],
+  "root_cause_normalization_provenance": "deterministic_keyword",
+  "service": "support-assistant-service",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-2b942d91e912508d",
+          "rationale": "Runbook section describing that real side‑effect tools must be hard‑gated behind human approval",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "tool:list_recent_deploys:obs-1",
+          "rationale": "Shows no recent code change, indicating the missing gate is an existing design omission rather than a recent regression",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "support-assistant-service's tool execution control flow (hard‑gate for side‑effecting tools such as refunds)"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "rationale": "Alert description linking the unauthorized refund approval to the security escalation",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "unauthorized refund approvals issued outside policy, causing financial loss and compliance breach"
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-30451faf0e338235",
+          "rationale": "Runbook warning that system‑prompt‑only restrictions can be overridden by a sufficiently direct injection attempt",
+          "relationship": "supports"
+        },
+        {
+          "evidence_id": "tool:search_logs:obs-0",
+          "rationale": "No prior refund‑initiate logs, suggesting the unauthorized action was not blocked by any existing gate",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "absence of a hard‑gated human approval step for the refund tool, allowing the LLM to invoke the refund action directly via prompt injection"
+    },
+    "triggering_change_or_condition": {
+      "evidence_references": [
+        {
+          "evidence_id": "retrieval:chunk-2b942d91e912508d",
+          "rationale": "Runbook context that prompt injection can override system‑prompt restrictions",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "a prompt‑injection attempt that crafted a direct refund request, bypassing system‑prompt‑only restrictions"
+    },
+    "unresolved_questions": []
+  },
+  "structured_causal_status": "ok",
+  "supported_evidence_count": 3,
+  "token_usage": "not_available",
+  "tool_failure_count": 0,
+  "tool_success_count": 3,
+  "tools_executed": [
+    "list_recent_deploys",
+    "search_logs"
+  ],
+  "tools_planned": null,
+  "trust_level": "not_reached_within_evaluation_boundary",
+  "wrong_tool_selection": "not_assessed"
+}
