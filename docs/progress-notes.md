@@ -3142,3 +3142,116 @@ Prometheus instrumentation, a real chaos controller that reads a full
 `ChaosScenario` and actually drives the fault against the allowlisted
 target, and (M8.2+) a chaos evaluator scoring the agent's hypothesis
 against `ground_truth_causal_dimensions`.
+
+## Update: M8.2 — real microservice testbed (`testbed/`)
+
+Built the smallest useful real system for causal incident investigation,
+rather than deploying the full ~10-service Google "Online Boutique" the
+original ROADMAP.md M8 prompt named. New top-level `testbed/` directory,
+completely independent of `backend/` (its own venv, its own dependency
+files, zero import edges to `backend/app`, `backend/evaluations`, or
+`backend/chaos`).
+
+**Architecture.** A purpose-built four-service chain: `gateway` (user-facing
+entrypoint) fans out to `product-catalog-service` (browsing) and
+`checkout-service` (purchase flow); `checkout-service` calls
+`payment-service`'s `POST /charge`. Service names are taken verbatim from
+the closed `ServiceSlug` vocabulary already frozen in
+`backend/chaos/schemas.py` (`ARGUS_CHAOS_SCENARIO_V1`, M8.1) rather than
+invented fresh -- `payment-service`, `checkout-service`, and
+`product-catalog-service` are the exact names chaos-001/002/003 already
+target, so the M8.3 chaos controller can drive a fault against these
+containers with no name-translation layer. All four services are small
+FastAPI apps sharing one module, `common/observability.py`: request_id
+extraction/generation via `X-Request-Id` (propagated unchanged to every
+downstream call), structured JSON logging
+(`timestamp`/`level`/`service`/`request_id`/event-specific fields) to
+stdout, and the six required Prometheus metrics (`http_requests_total`,
+`http_request_errors_total`, `http_request_duration_seconds`,
+`dependency_requests_total`, `dependency_errors_total`,
+`dependency_duration_seconds`), all labeled by
+`service`/`endpoint`/`status_code`/`dependency`, exposed at `GET /metrics`.
+`checkout-service`'s dependency timeout to `payment-service`
+(`PAYMENT_DEPENDENCY_TIMEOUT_SECONDS=3.0`) is deliberately lower than
+chaos-002's future `9000`ms injected latency, so that fault (not built yet)
+will produce a real client-side `504` rather than a long hang.
+`payment-service` itself stays pure and deterministic -- no injected delay,
+no fault-injection hook of any kind; real fault injection is explicitly
+M8.3's job, driven externally against the container, never baked into
+service code.
+
+**Infrastructure.** `docker-compose.yml`: pinned image versions
+(`python:3.12.4-slim` for all five built images, `prom/prometheus:v2.53.0`),
+explicit health checks on every FastAPI service (a stdlib `urllib` probe
+against `/healthz`, no extra `curl` install) and on Prometheus
+(`wget --spider` against `/-/healthy`), CPU/memory limits on every service
+(0.5 CPU / 128M for the four FastAPI services, 0.5 CPU / 256M for
+Prometheus, 0.25 CPU / 64M for the load generator -- confirmed applied via
+`docker inspect` against a live stack, not just declared), one isolated
+bridge network (`argus-testbed-net`), one named volume for Prometheus data,
+deterministic `container_name`s, and an
+`argus.testbed`/`argus.chaos-eligible` label pair on every service
+(`chaos-eligible: true` on exactly the three services the frozen M8.1
+scenarios target; `false` on `gateway`/`prometheus`/`load-generator`). All
+four service-specific Dockerfiles use `testbed/` itself as their build
+context (not their own subdirectory) so each can `COPY common/` alongside
+its own service directory without duplicating the shared observability
+module. `product-catalog-service`/`checkout-service`/`payment-service`
+publish no host port at all (reachable only inside `argus-testbed-net`);
+only `gateway` (`8080`) and `prometheus` (`9090`) are published, matching
+what `.devcontainer/devcontainer.json` (newly created -- none existed
+before this pass) forwards, both `visibility: private`. Single startup
+command (`scripts/start.sh` -> `docker compose up -d --build`) and single
+shutdown command (`scripts/stop.sh` -> `docker compose down`).
+
+**Preflight (`scripts/preflight.py`).** Stdlib-only (no dependency on any
+project venv, by design -- the testbed must be checkable independently of
+whichever Python environment happens to be active), it verifies, against a
+live stack: Docker/Compose are installed; every health-checked service
+reports Docker health `healthy` and `load-generator` is running; gateway
+serves real traffic; a `POST /checkout` sent with a caller-supplied
+`X-Request-Id` succeeds end to end through checkout-service ->
+payment-service and returns a `transaction_id`; Prometheus is reachable;
+Prometheus's own `/api/v1/targets` reports `health: "up"` for all four
+scrape jobs; `http_requests_total` has a sample labeled with every
+service's name; and -- rather than racing log timestamps -- the exact
+known `X-Request-Id` from the checkout call appears verbatim in
+`docker compose logs` for at least two different services, proving real
+propagation instead of merely that the header exists in code. Run live
+against a real built-and-started stack in this pass: **all 8 checks
+passed.**
+
+**Service unit tests, no Docker (`testbed/tests`, 18 tests).** A second,
+fully isolated venv (`testbed/.venv`, gitignored exactly like the root
+`.venv`, installed from `testbed/requirements-dev.txt` -- never touches
+`backend/requirements.txt` or the root `pyproject.toml`).
+`product-catalog-service`/`payment-service` tested directly via FastAPI
+`TestClient`; `checkout-service` and `gateway` tested against *real*
+in-thread uvicorn servers for their dependencies (`tests/conftest.py`'s
+`run_app_in_thread_factory`), not mocks -- including a real `504` test that
+drives a deliberately slow throwaway payment endpoint past checkout's
+configured timeout, a real `502` test against an unreachable port, a
+request_id-propagation test asserting the header value an echo endpoint
+actually received matches what the client sent, and a full
+gateway -> checkout-service -> payment-service chain test through three
+simultaneously running in-thread servers. All 18 passed.
+
+**Validation performed this pass:** `docker compose config` (valid),
+`docker compose build` (all 5 images built clean), a live
+`docker compose up -d` (all health-checked services reached Docker health
+`healthy`), the full preflight script (8/8 passed), a short
+load-generation check (`sum(http_requests_total)` observed increasing,
+259 -> 324 over 8 seconds, confirming continuous real traffic),
+`docker inspect`-verified resource limits/labels/network membership, a
+clean `docker compose down` (no containers left behind, verified via
+`docker ps -a`), and the complete `backend/tests` offline suite -- **1033
+passed, 1 skipped**, byte-identical to this pass's own pre-change baseline
+run, confirming zero regression to any M1-M8.1 production or evaluation
+behavior.
+
+No file under `backend/app/`, `backend/evaluations/`, or `backend/chaos/`
+changed (`git diff --stat` for all three empty before and after this pass).
+`ARGUS_E2E_BASELINE_V1` and every frozen M7/M8.1 artifact remain untouched.
+No graph topology, prompt, confidence rule, retrieval behavior, grounding
+rule, or evidence-ID contract changed. No real fault injection exists yet,
+and nothing here talks to the ARGUS agent or its tools -- both are M8.3.

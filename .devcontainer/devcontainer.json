@@ -1,0 +1,20 @@
+{
+  "name": "argus",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [8080, 9090],
+  "portsAttributes": {
+    "8080": {
+      "label": "ARGUS M8.2 testbed: gateway",
+      "visibility": "private",
+      "onAutoForward": "silent"
+    },
+    "9090": {
+      "label": "ARGUS M8.2 testbed: Prometheus",
+      "visibility": "private",
+      "onAutoForward": "silent"
+    }
+  }
+}

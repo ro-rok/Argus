@@ -1,0 +1,172 @@
+name: argus-m8-testbed
+
+# ARGUS M8.2 real microservice testbed. Purpose-built four-service chain
+# (gateway -> product-catalog-service / checkout-service -> payment-service)
+# plus Prometheus and a lightweight load generator. No Kubernetes, no
+# OpenTelemetry, no Loki/Elasticsearch, no Chaos Mesh, no fault injection --
+# see testbed/README.md for the full M8.2 scope boundary.
+
+networks:
+  testbed-net:
+    name: argus-testbed-net
+    driver: bridge
+
+volumes:
+  prometheus-data:
+    name: argus-testbed-prometheus-data
+
+x-service-defaults: &service-defaults
+  networks:
+    - testbed-net
+  restart: unless-stopped
+
+x-python-healthcheck: &python-healthcheck
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz', timeout=2)"]
+  interval: 5s
+  timeout: 3s
+  retries: 5
+  start_period: 5s
+
+services:
+  gateway:
+    <<: *service-defaults
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    image: argus-testbed/gateway:m8.2
+    container_name: gateway
+    labels:
+      argus.testbed: "true"
+      argus.chaos-eligible: "false"
+    environment:
+      CATALOG_SERVICE_URL: http://product-catalog-service:8080
+      CHECKOUT_SERVICE_URL: http://checkout-service:8080
+      GATEWAY_DEPENDENCY_TIMEOUT_SECONDS: "5.0"
+    ports:
+      - "8080:8080"
+    depends_on:
+      product-catalog-service:
+        condition: service_healthy
+      checkout-service:
+        condition: service_healthy
+    healthcheck: *python-healthcheck
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+
+  product-catalog-service:
+    <<: *service-defaults
+    build:
+      context: .
+      dockerfile: catalog_service/Dockerfile
+    image: argus-testbed/product-catalog-service:m8.2
+    container_name: product-catalog-service
+    labels:
+      argus.testbed: "true"
+      argus.chaos-eligible: "true"
+    healthcheck: *python-healthcheck
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+
+  checkout-service:
+    <<: *service-defaults
+    build:
+      context: .
+      dockerfile: checkout_service/Dockerfile
+    image: argus-testbed/checkout-service:m8.2
+    container_name: checkout-service
+    labels:
+      argus.testbed: "true"
+      argus.chaos-eligible: "true"
+    environment:
+      PAYMENT_SERVICE_URL: http://payment-service:8080
+      # Deliberately below chaos-002's 9000ms injected payment-service
+      # latency (backend/chaos/scenarios/chaos-002.yaml) -- see
+      # checkout_service/main.py module docstring.
+      PAYMENT_DEPENDENCY_TIMEOUT_SECONDS: "3.0"
+    depends_on:
+      payment-service:
+        condition: service_healthy
+    healthcheck: *python-healthcheck
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+
+  payment-service:
+    <<: *service-defaults
+    build:
+      context: .
+      dockerfile: payment_service/Dockerfile
+    image: argus-testbed/payment-service:m8.2
+    container_name: payment-service
+    labels:
+      argus.testbed: "true"
+      argus.chaos-eligible: "true"
+    healthcheck: *python-healthcheck
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+
+  prometheus:
+    <<: *service-defaults
+    image: prom/prometheus:v2.53.0
+    container_name: prometheus
+    labels:
+      argus.testbed: "true"
+      argus.chaos-eligible: "false"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      gateway:
+        condition: service_healthy
+      product-catalog-service:
+        condition: service_healthy
+      checkout-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/-/healthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+  load-generator:
+    <<: *service-defaults
+    build:
+      context: .
+      dockerfile: load_generator/Dockerfile
+    image: argus-testbed/load-generator:m8.2
+    container_name: load-generator
+    labels:
+      argus.testbed: "true"
+      argus.chaos-eligible: "false"
+    environment:
+      GATEWAY_URL: http://gateway:8080
+      LOAD_INTERVAL_SECONDS: "1.0"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M

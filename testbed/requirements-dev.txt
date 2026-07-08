@@ -1,0 +1,11 @@
+# Dev/test dependencies for testbed/tests (service unit tests run without
+# Docker). Deliberately separate from backend/requirements.txt and root
+# pyproject.toml -- the testbed is an isolated, purpose-built system with its
+# own venv (testbed/.venv, gitignored like the root .venv).
+fastapi==0.111.0
+uvicorn==0.30.1
+httpx==0.27.0
+pydantic==2.7.4
+prometheus-client==0.20.0
+requests==2.32.3
+pytest==8.2.2
