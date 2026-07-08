@@ -369,6 +369,35 @@ one-off M8.5 comparison. 64 new offline tests; full suite 1250 passed, 1
 skipped, zero regressions. See `docs/progress-notes.md`'s M8.6 entry for the
 full dimension/taxonomy breakdown and report artifact paths.
 
+**M8.7 — forensic decomposition of the REAL-INC-001 diagnostic miss
+(COMPLETE).** Pure forensic investigation, no production change. New leaf
+submodule `backend/evaluations/chaos/forensics/` with deterministic trace-
+analysis helpers and a one-off read-only report generator, producing
+`backend/evaluations/chaos/forensics/REAL-INC-001/{report.md,findings.json,
+evidence_trace.json}`. Discovered the on-disk M8.5 artifact never persisted
+raw tool-evidence content, so answering the forensic questions required
+reading the still-live MongoDB Atlas incident document from the original
+run -- flagged as out of the task's originally-scoped inputs and put to the
+user explicitly rather than worked around; one read-only, user-authorized
+`find_one()` followed, never a write or a rerun. Findings: (1) both
+`search_logs` calls returned zero matching log lines, largely because the
+LLM's own query phrasing (`"X OR Y"`) can never match the log provider's
+plain-substring-only semantics; (2) the empty evidence was faithfully (not
+truncated/filtered) forwarded to the hypothesis generator; (3)
+`affected_component` is genuinely ambiguous in the production schema/prompt
+-- proven directly by the same node's free-text hypothesis correctly naming
+payment-service while only the structured field said checkout-service; (4)
+"timeout" originates in a misleadingly-retrieved runbook chunk (`retrieve_
+context_node`), not the logs, metrics, or config; (5) grounding passed
+because `ARGUS_CAUSAL_GROUNDING_V2` checks reference structure, never
+content relevance. Concluded `likely_failure_mode=schema_ambiguity`
+(primary) with `failure_mechanism` separately attributed to `llm_reasoning_
+error`+`missing_evidence`; explicitly not `evaluator_rule_mismatch` -- the
+M8.6 evaluator rule is correct against the M8.1 ground truth and was not
+loosened. 25 new offline tests; full suite 1275 passed, 1 skipped, zero
+regressions. See `docs/progress-notes.md`'s M8.7 entry for the full
+breakdown and the exact live-database-access provenance statement.
+
 ### M9 — Demo & Showcase mode
 > **Prompt:** "Implement the Demo & Showcase architecture from §17: capture 3-5
 > real investigation runs from the Phase B chaos experiments as JSON transcripts,
