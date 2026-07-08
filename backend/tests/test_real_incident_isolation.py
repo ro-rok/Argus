@@ -27,6 +27,8 @@ REAL_INCIDENT_DIR = REPO_ROOT / "backend" / "chaos" / "real_incident"
 RUNNER_SCRIPT = REPO_ROOT / "backend" / "scripts" / "m8_5_real_incident_smoke.py"
 # M8.9: the standalone REAL-INC-002 sibling runner, same isolation guarantee.
 RUNNER_SCRIPT_M8_9 = REPO_ROOT / "backend" / "scripts" / "m8_9_real_incident_002_smoke.py"
+# M8.10: the standalone REAL-INC-003 sibling runner, same isolation guarantee.
+RUNNER_SCRIPT_M8_10 = REPO_ROOT / "backend" / "scripts" / "m8_10_real_incident_003_smoke.py"
 
 FORBIDDEN_MODULES = (
     "app.agent.investigation.graph",
@@ -53,7 +55,7 @@ ALLOWED_APP_IMPORTS = (
 
 
 def _files() -> list[Path]:
-    return [*REAL_INCIDENT_DIR.rglob("*.py"), RUNNER_SCRIPT, RUNNER_SCRIPT_M8_9]
+    return [*REAL_INCIDENT_DIR.rglob("*.py"), RUNNER_SCRIPT, RUNNER_SCRIPT_M8_9, RUNNER_SCRIPT_M8_10]
 
 
 def _imported_modules(path: Path) -> list[str]:
@@ -93,3 +95,4 @@ def test_real_incident_files_are_not_empty_the_check_itself_is_meaningful():
     assert list(REAL_INCIDENT_DIR.rglob("*.py")), "no chaos/real_incident files found -- isolation check would be vacuous"
     assert RUNNER_SCRIPT.exists(), "M8.5 runner script not found -- isolation check would be vacuous"
     assert RUNNER_SCRIPT_M8_9.exists(), "M8.9 runner script not found -- isolation check would be vacuous"
+    assert RUNNER_SCRIPT_M8_10.exists(), "M8.10 runner script not found -- isolation check would be vacuous"

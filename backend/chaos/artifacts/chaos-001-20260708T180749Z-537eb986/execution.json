@@ -1,0 +1,592 @@
+{
+  "agent_visible_alert": {
+    "alerting_service": "checkout-service",
+    "human_alert_description": "PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
+    "scenario_id": "chaos-001"
+  },
+  "alert_ready_at": "2026-07-08T18:08:00.014233+00:00",
+  "baseline_signal_summary": {
+    "observations": [
+      {
+        "comparison": "greater_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:07:49.666282+00:00",
+        "observed_unit": null,
+        "observed_value": null,
+        "provider_source": null,
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 20.0
+      }
+    ],
+    "satisfied": false,
+    "timed_out": true,
+    "waited_seconds": 0.12585598599980585
+  },
+  "cleanup_succeeded": true,
+  "completed_at": "2026-07-08T18:13:29.336559+00:00",
+  "contract_version": "ARGUS_CHAOS_EXECUTION_RECORD_V1",
+  "dry_run": false,
+  "execution_id": "chaos-001-20260708T180749Z-537eb986",
+  "fault_action_status": {
+    "action": "inject",
+    "attempted": true,
+    "error_classification": null,
+    "fault_type": "process_termination",
+    "succeeded": true
+  },
+  "fault_injected_at": "2026-07-08T18:07:49.926323+00:00",
+  "fault_removed_at": "2026-07-08T18:10:58.247066+00:00",
+  "fault_signal_summary": {
+    "observations": [
+      {
+        "comparison": "greater_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:08:00.014092+00:00",
+        "observed_unit": "percent",
+        "observed_value": 32.71290184669608,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 20.0
+      }
+    ],
+    "satisfied": true,
+    "timed_out": false,
+    "waited_seconds": 10.087776710999606
+  },
+  "fault_type": "process_termination",
+  "final_status": "failed",
+  "ground_truth_causal_dimensions": {
+    "affected_component": "payment-service process (container killed via SIGKILL)",
+    "causal_consequence": "checkout-service's checkout flow fails for requests reaching the payment step, surfacing as a checkout-service 5xx spike even though checkout-service's own code and infrastructure are healthy",
+    "dependency_or_resource": "checkout-service's synchronous HTTP dependency on payment-service's /charge endpoint",
+    "failure_mechanism": "Hard process termination causes all in-flight and new connections from checkout-service to payment-service to fail immediately with connection-refused/reset errors",
+    "triggering_change_or_condition": "Chaos controller sends SIGKILL to the payment-service container at experiment start"
+  },
+  "injection_spec_summary": {
+    "duration_seconds": 120,
+    "fault_type": "process_termination",
+    "target_container_name": "payment-service",
+    "termination_signal": "SIGKILL"
+  },
+  "log_excerpts": [
+    {
+      "lines": [
+        "INFO payment-service: http_request {\"duration_ms\": 1.05, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 1.1, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.82, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.38, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.98, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.97, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.75, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 1.6, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.98, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.69, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.45, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 1.0, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 1.01, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 2.42, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.68, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.72, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.4, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.74, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.76, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.74, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}"
+      ],
+      "service": "payment-service"
+    },
+    {
+      "lines": [
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 33.25, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 34.15, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 22.07, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 22.95, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 22.36, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 25.03, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 22.92, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 23.84, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+        "INFO checkout-service: http_request {\"duration_ms\": 2.06, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO checkout-service: http_request {\"duration_ms\": 0.36, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 23.3, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 24.06, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 23.52, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 24.4, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 23.46, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 24.34, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 31.22, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 32.15, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+        "INFO checkout-service: http_request {\"duration_ms\": 1.72, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 23.07, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}"
+      ],
+      "service": "checkout-service"
+    }
+  ],
+  "max_duration_seconds": 300,
+  "observed_alert_service": "checkout-service",
+  "phases": [
+    {
+      "detail": "preexisting_fault_cleaned=False",
+      "ended_at": "2026-07-08T18:07:49.509027+00:00",
+      "phase": "prepare",
+      "started_at": "2026-07-08T18:07:49.430873+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-08T18:07:49.540417+00:00",
+      "phase": "verify_healthy_baseline",
+      "started_at": "2026-07-08T18:07:49.509075+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "load-generator runs continuously as part of the M8.2 compose stack; not managed by this controller",
+      "ended_at": "2026-07-08T18:07:49.540458+00:00",
+      "phase": "start_load",
+      "started_at": "2026-07-08T18:07:49.540448+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-08T18:07:49.666377+00:00",
+      "phase": "capture_baseline_signals",
+      "started_at": "2026-07-08T18:07:49.540467+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-08T18:07:49.926358+00:00",
+      "phase": "inject_fault",
+      "started_at": "2026-07-08T18:07:49.666387+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-08T18:08:00.014212+00:00",
+      "phase": "wait_for_expected_signal",
+      "started_at": "2026-07-08T18:07:49.926369+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "on_alert_ready hook invoked",
+      "ended_at": "2026-07-08T18:08:00.014251+00:00",
+      "phase": "mark_alert_ready",
+      "started_at": "2026-07-08T18:08:00.014226+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-08T18:10:58.247171+00:00",
+      "phase": "restore",
+      "started_at": "2026-07-08T18:10:57.943489+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "recovery not observed before timeout",
+      "ended_at": "2026-07-08T18:13:29.011766+00:00",
+      "phase": "verify_recovery",
+      "started_at": "2026-07-08T18:10:58.247212+00:00",
+      "status": "failed"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-08T18:13:29.336577+00:00",
+      "phase": "complete",
+      "started_at": "2026-07-08T18:13:29.336545+00:00",
+      "status": "failed"
+    }
+  ],
+  "recovery_signal_summary": {
+    "observations": [
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:10:58.285196+00:00",
+        "observed_unit": "percent",
+        "observed_value": 69.23076923076924,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:03.305541+00:00",
+        "observed_unit": "percent",
+        "observed_value": 69.71830985915494,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:08.325236+00:00",
+        "observed_unit": "percent",
+        "observed_value": 67.60563380281691,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:13.346830+00:00",
+        "observed_unit": "percent",
+        "observed_value": 64.7887323943662,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:18.372275+00:00",
+        "observed_unit": "percent",
+        "observed_value": 61.267605633802816,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:23.393755+00:00",
+        "observed_unit": "percent",
+        "observed_value": 58.04195804195804,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:28.413920+00:00",
+        "observed_unit": "percent",
+        "observed_value": 55.244755244755254,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:33.434263+00:00",
+        "observed_unit": "percent",
+        "observed_value": 52.08333333333333,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:38.458293+00:00",
+        "observed_unit": "percent",
+        "observed_value": 48.95104895104896,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:43.491885+00:00",
+        "observed_unit": "percent",
+        "observed_value": 45.83333333333333,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:48.519962+00:00",
+        "observed_unit": "percent",
+        "observed_value": 43.05555555555556,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:53.542031+00:00",
+        "observed_unit": "percent",
+        "observed_value": 39.86013986013987,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:11:58.576249+00:00",
+        "observed_unit": "percent",
+        "observed_value": 37.06293706293707,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:03.602501+00:00",
+        "observed_unit": "percent",
+        "observed_value": 34.26573426573427,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:08.621939+00:00",
+        "observed_unit": "percent",
+        "observed_value": 31.250000000000007,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:13.641542+00:00",
+        "observed_unit": "percent",
+        "observed_value": 27.77777777777778,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:18.669868+00:00",
+        "observed_unit": "percent",
+        "observed_value": 25.000000000000007,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:23.689684+00:00",
+        "observed_unit": "percent",
+        "observed_value": 22.222222222222225,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:28.717875+00:00",
+        "observed_unit": "percent",
+        "observed_value": 18.750000000000004,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:33.747828+00:00",
+        "observed_unit": "percent",
+        "observed_value": 15.972222222222223,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:38.775449+00:00",
+        "observed_unit": "percent",
+        "observed_value": 13.194444444444445,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:43.795881+00:00",
+        "observed_unit": "percent",
+        "observed_value": 10.416666666666668,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:48.832353+00:00",
+        "observed_unit": "percent",
+        "observed_value": 6.993006993006993,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:53.854604+00:00",
+        "observed_unit": "percent",
+        "observed_value": 4.195804195804197,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:12:58.874462+00:00",
+        "observed_unit": "percent",
+        "observed_value": 0.6993006993006994,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:13:03.894312+00:00",
+        "observed_unit": "percent",
+        "observed_value": 0.0,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:13:08.913910+00:00",
+        "observed_unit": "percent",
+        "observed_value": 0.0,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:13:13.939651+00:00",
+        "observed_unit": "percent",
+        "observed_value": 0.0,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:13:18.971433+00:00",
+        "observed_unit": "percent",
+        "observed_value": 0.0,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:13:23.991908+00:00",
+        "observed_unit": "percent",
+        "observed_value": 0.0,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-08T18:13:29.011660+00:00",
+        "observed_unit": "percent",
+        "observed_value": 0.0,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 1.0
+      }
+    ],
+    "satisfied": false,
+    "timed_out": true,
+    "waited_seconds": 150.76448185000027
+  },
+  "restoration_status": {
+    "attempted": true,
+    "error_classification": null,
+    "succeeded": true
+  },
+  "safe_error_classifications": [
+    "timeout_waiting_for_recovery"
+  ],
+  "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "scenario_id": "chaos-001",
+  "started_at": "2026-07-08T18:07:49.430777+00:00",
+  "target_service": "payment-service"
+}

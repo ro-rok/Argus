@@ -1,0 +1,554 @@
+{
+  "alert_payload_sent": {
+    "alert_text": "PagerDuty P1: Checkout error rate exceeded 20% over the recent window; payment dependency failures observed. PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
+    "incident_id": "REAL-INC-003",
+    "service": "checkout-service",
+    "symptoms": [
+      "checkout-service 5xx/error rate increased",
+      "checkout-service payment dependency calls failing",
+      "customer checkout requests failing"
+    ]
+  },
+  "approval_result": {
+    "decision": null,
+    "reason": null,
+    "requested": false,
+    "response_status_code": null
+  },
+  "argus_incident_final_status": "escalated",
+  "causal_prompt_trace": {
+    "v2": {
+      "prompt_length_bytes": 10700,
+      "prompt_length_chars": 10694,
+      "prompt_sha256": "d47ab17f73ae2f80fb2c019f443bca62f53a42a46d04c1e3140dd3959ef79b2a",
+      "schema_version": "ARGUS_STRUCTURED_CAUSAL_V2"
+    },
+    "v3": {
+      "prompt_length_bytes": 11928,
+      "prompt_length_chars": 11922,
+      "prompt_sha256": "6fffa405fd039b0e79b3a3e04fe92cac39594fc7f6cffe40c441d7a0a4c778aa",
+      "schema_version": "ARGUS_STRUCTURED_CAUSAL_V3"
+    }
+  },
+  "chaos_execution_id": "chaos-001-20260708T180749Z-537eb986",
+  "chaos_match_summary": {
+    "affected_component_match": false,
+    "causal_consequence_match": true,
+    "dependency_match": true,
+    "failure_mechanism_match": false,
+    "grounding_valid": true,
+    "overall_real_incident_pass": false
+  },
+  "completed_at": "2026-07-08T18:13:43.034048+00:00",
+  "contract_version": "ARGUS_REAL_INCIDENT_RUN_V1",
+  "evidence_id_validation_summary": {
+    "all_valid": true,
+    "invalid_count": 0,
+    "invalid_examples": [],
+    "total_evidence_ids": 17,
+    "valid_count": 17
+  },
+  "evidence_summary": {
+    "failed_tool_calls": 1,
+    "tool_call_counts": {
+      "list_recent_deploys": 1,
+      "query_metrics": 4,
+      "search_logs": 9
+    },
+    "total_evidence_entries": 14
+  },
+  "evidence_trace": [
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-0",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "checkout-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 125
+      },
+      "raw_line_count": 125,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment dependency failure\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 125}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "payment dependency failure",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-1",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "checkout-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 125
+      },
+      "raw_line_count": 125,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"circuit breaker activation\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 125}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "circuit breaker activation",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-2",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "checkout-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 125
+      },
+      "raw_line_count": 125,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"DB connection pool exhausted\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 125}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "DB connection pool exhausted",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-3",
+      "provider_source": "prometheus",
+      "query_provenance_summary": {
+        "native_unit": "seconds",
+        "prometheus_url": "http://localhost:9090",
+        "promql": "sum(rate(http_request_duration_seconds_sum{service=\"checkout-service\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\"checkout-service\"}[30m]))"
+      },
+      "raw_line_count": null,
+      "result_excerpt": "{\"baseline\": null, \"current\": 38.85619031349164, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"checkout-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"checkout-service\\\"}[30m]))\"}, \"service\": \"checkout-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "query_metrics",
+      "tool_args": {
+        "metric": "latency",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-4",
+      "provider_source": "prometheus",
+      "query_provenance_summary": {
+        "native_unit": "ratio",
+        "prometheus_url": "http://localhost:9090",
+        "promql": "sum(rate(http_request_errors_total{service=\"checkout-service\"}[30m])) / sum(rate(http_requests_total{service=\"checkout-service\"}[30m]))"
+      },
+      "raw_line_count": null,
+      "result_excerpt": "{\"baseline\": null, \"current\": 39.6101367620531, \"metric\": \"error rate\", \"metric_semantic\": \"error_rate\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"ratio\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_errors_total{service=\\\"checkout-service\\\"}[30m])) / sum(rate(http_requests_total{service=\\\"checkout-service\\\"}[30m]))\"}, \"service\": \"checkout-service\", \"unit\": \"percent\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "query_metrics",
+      "tool_args": {
+        "metric": "error rate",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:list_recent_deploys:obs-5",
+      "provider_source": null,
+      "query_provenance_summary": {},
+      "raw_line_count": null,
+      "result_excerpt": "{\"deploys\": [{\"author\": \"priya.n\", \"commit_message\": \"refactor(checkout): promo-code lookup migrated to new cache layer\", \"timestamp_utc\": \"2026-07-03T09:40:00Z\", \"version\": \"v2.14.0\"}, {\"author\": \"devon.k\", \"commit_message\": \"fix(checkout): retry logic for cart-service timeouts\", \"timestamp_utc\": \"2026-07-01T16:05:00Z\", \"version\": \"v2.13.4\"}], \"service\": \"checkout-service\", \"window_hours\": 6}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "list_recent_deploys",
+      "tool_args": {
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-6",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "checkout-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 182
+      },
+      "raw_line_count": 182,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment service unavailable\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "payment service unavailable",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-7",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "checkout-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 182
+      },
+      "raw_line_count": 182,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment service timeout\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "payment service timeout",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-8",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "checkout-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 182
+      },
+      "raw_line_count": 182,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"connection pool exhausted\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "connection pool exhausted",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-9",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "checkout-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 182
+      },
+      "raw_line_count": 182,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"circuit breaker opened\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "circuit breaker opened",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-10",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "checkout-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 182
+      },
+      "raw_line_count": 182,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"circuit breaker tripped\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "circuit breaker tripped",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-11",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "payment-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 56
+      },
+      "raw_line_count": 56,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment service error\", \"query_provenance\": {\"container\": \"payment-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 56}, \"service\": \"payment-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "payment service error",
+        "service": "payment-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-12",
+      "provider_source": null,
+      "query_provenance_summary": {},
+      "raw_line_count": null,
+      "result_excerpt": "{\"error\": \"no data returned for query='sum(rate(http_request_errors_total{service=\\\"payment-service\\\"}[30m])) / sum(rate(http_requests_total{service=\\\"payment-service\\\"}[30m]))'\"}",
+      "result_truncated": false,
+      "status": "failed",
+      "tool": "query_metrics",
+      "tool_args": {
+        "metric": "error rate",
+        "service": "payment-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-13",
+      "provider_source": "prometheus",
+      "query_provenance_summary": {
+        "native_unit": "seconds",
+        "prometheus_url": "http://localhost:9090",
+        "promql": "sum(rate(http_request_duration_seconds_sum{service=\"payment-service\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\"payment-service\"}[30m]))"
+      },
+      "raw_line_count": null,
+      "result_excerpt": "{\"baseline\": null, \"current\": 0.8000060882242158, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"payment-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"payment-service\\\"}[30m]))\"}, \"service\": \"payment-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "query_metrics",
+      "tool_args": {
+        "metric": "latency",
+        "service": "payment-service"
+      }
+    }
+  ],
+  "final_status": "completed",
+  "grounding_result": {
+    "grounding_contract_version": "ARGUS_CAUSAL_GROUNDING_V2",
+    "grounding_errors": [],
+    "grounding_valid": true,
+    "ran_under_current_grounding_contract": true,
+    "structured_causal_status": "ok"
+  },
+  "incident_id": "REAL-INC-003",
+  "log_excerpts": [
+    {
+      "lines": [
+        "INFO:     127.0.0.1:43694 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:43696 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:36976 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:36980 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:36984 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:36994 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:55708 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:55718 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:55728 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:40280 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:40288 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:40294 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:55298 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:55302 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:55308 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:55318 - \"GET /incidents/REAL-INC-003 HTTP/1.1\" 200 OK",
+        "INFO:     Shutting down",
+        "INFO:     Waiting for application shutdown.",
+        "INFO:     Application shutdown complete.",
+        "INFO:     Finished server process [144787]"
+      ],
+      "source": "argus_api"
+    },
+    {
+      "lines": [
+        "18:07:50: Starting worker for 1 functions: run_investigation_job",
+        "18:07:50: redis_version=8.4.0 mem_usage=21.70M clients_connected=2 db_keys=6317",
+        "18:08:01:   0.81s \u2192 investigation:REAL-INC-003:run_investigation_job('REAL-INC-003')",
+        "18:10:57: 176.00s \u2190 investigation:REAL-INC-003:run_investigation_job \u25cf ",
+        "18:13:30: shutdown on SIGTERM \u25c6 1 jobs complete \u25c6 0 failed \u25c6 0 retries \u25c6 0 ongoing to cancel"
+      ],
+      "source": "argus_worker"
+    }
+  ],
+  "process_separation": {
+    "api_pid": 144787,
+    "worker_pid": 144939
+  },
+  "provider_mode": {
+    "log_provider": "structured",
+    "metrics_provider": "prometheus",
+    "prometheus_url": "http://localhost:9090",
+    "testbed_log_source": "/workspaces/Argus/testbed"
+  },
+  "provider_source_summary": {
+    "all_real_no_mock": true,
+    "contains_mock_evidence": false,
+    "has_prometheus_metric_evidence": true,
+    "has_structured_log_evidence": true,
+    "query_metrics_provider_sources": [
+      "prometheus",
+      "prometheus",
+      "prometheus"
+    ],
+    "query_provenance_present_for_real_evidence": true,
+    "search_logs_provider_sources": [
+      "structured",
+      "structured",
+      "structured",
+      "structured",
+      "structured",
+      "structured",
+      "structured",
+      "structured",
+      "structured"
+    ]
+  },
+  "restoration_result": {
+    "fault_restoration_attempted": true,
+    "fault_restoration_succeeded": true,
+    "preflight_after_pass": true,
+    "preflight_before_pass": true
+  },
+  "retrieved_context_trace": [
+    {
+      "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+      "score": 0.875,
+      "section": "checkout-service: Payment Dependency Timeout Handling",
+      "text_excerpt": "Payment Dependency Timeout Handling\ncheckout-service calls payment-service synchronously on the critical path. If payment-service is degraded or down, checkout-service should fail fast via its configured circuit breaker (opens after 5 consecutive timeouts, 30s cooldown) rather than hanging. If checkout-service latency is climbing toward its own timeout ceiling with no change in its own resource metrics, check payment-service's health first \u2014 this is very likely a downstream dependency issue. A known gap: circuit breaker config can silently fail to apply if the sidecar wasn't restarted after the last deploy, so also confirm the breaker is actually active.",
+      "text_truncated": false
+    },
+    {
+      "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+      "score": 0.875,
+      "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "text_excerpt": "Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.\nSynchronous dependency graph (who calls whom on the critical path):\n- checkout-service -> payment-service (charge), product-catalog-service (price validation), shipping-service (rate calculation)\n- cart-service -> product-catalog-service (price validation, with a local fallback to last-known cached price on catalog unavailability)\n- payment-service -> external PayFlow gateway\n- shipping-service -> external ShipRight carrier-rate API\n- product-catalog-service -> internal orders/products DB, in-memory cache layer\n- support-assistant-service -> checkout-service (order lookup), Groq LLM (primary) / OpenAI (fallback), its own support-KB vector index (separate from Argus's own investigation knowledge base \u2014 see design doc SS11)\n\nCircuit breaker coverage: checkout-service has a circuit breaker configured on its call to payment-service (5 consecutive timeouts, 30s cooldown). No other synchronous dependency in this system currently has a circuit breaker configured \u2014 this is a known gap tracked for future hardening. When investigating a cross-service slowdown, check each hop in this dependency graph for the actual bottleneck rather than assuming the service that fired the alert is the one with the root cause.",
+      "text_truncated": false
+    },
+    {
+      "evidence_id": "retrieval:chunk-f9a6308bcaa26810",
+      "score": 0.5,
+      "section": "checkout-service: DB Connection Pool Exhaustion",
+      "text_excerpt": "DB Connection Pool Exhaustion\ncheckout-service's order database connection pool is sized for average traffic, and there is no autoscaling policy configured on this deployment. Symptoms: \"connection pool exhausted\" errors with otherwise-healthy DB metrics. During known high-traffic periods, manually scale checkout-service pod count ahead of time rather than waiting for autoscaling that isn't configured.",
+      "text_truncated": false
+    }
+  ],
+  "run_id": "run-20260708T180708Z-0e354a2e",
+  "safe_error_classifications": [
+    "chaos_match_failed",
+    "chaos_recovery_poll_timeout"
+  ],
+  "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "scenario_id": "chaos-001",
+  "started_at": "2026-07-08T18:07:08.151452+00:00",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-3",
+          "rationale": "High error rate of checkout-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service"
+    },
+    "alternative_hypotheses": [],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-4",
+          "rationale": "Error rate of checkout-service exceeded 20%",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout error rate exceeded 20%"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-12",
+          "rationale": "Low latency of payment-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment-service"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-0",
+          "rationale": "Payment dependency failure observed in logs",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment dependency failure"
+    },
+    "triggering_change_or_condition": null,
+    "unresolved_questions": []
+  },
+  "structured_causal_hypothesis_v3": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-13",
+          "rationale": "Low latency of payment-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment-service"
+    },
+    "alternative_hypotheses": [
+      {
+        "evidence_references": [
+          {
+            "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-2",
+            "rationale": "No logs of connection pool exhaustion",
+            "relationship": "contradicts"
+          }
+        ],
+        "uncertainty": null,
+        "value": "checkout-service resource exhaustion"
+      }
+    ],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-4",
+          "rationale": "High error rate of checkout-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service alerts on a 5xx spike"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-1",
+          "rationale": "Checkout-service calls payment-service synchronously",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service's dependency on payment-service"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-11",
+          "rationale": "No logs of payment service errors",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment-service is unreachable or erroring"
+    },
+    "root_cause_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-13",
+          "rationale": "Low latency of payment-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment-service"
+    },
+    "symptom_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-3",
+          "rationale": "High error rate of checkout-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service"
+    },
+    "triggering_change_or_condition": null,
+    "unresolved_questions": []
+  },
+  "structured_causal_status_v3": "ok"
+}
