@@ -1,0 +1,46 @@
+{
+  "alert_payload_sent": null,
+  "approval_result": null,
+  "argus_incident_final_status": null,
+  "chaos_execution_id": null,
+  "chaos_match_summary": null,
+  "completed_at": "2026-07-08T09:52:23.590363+00:00",
+  "contract_version": "ARGUS_REAL_INCIDENT_RUN_V1",
+  "evidence_id_validation_summary": null,
+  "evidence_summary": null,
+  "final_status": "failed",
+  "grounding_result": null,
+  "incident_id": "REAL-INC-001",
+  "log_excerpts": [
+    {
+      "lines": [],
+      "source": "argus_api"
+    },
+    {
+      "lines": [],
+      "source": "argus_worker"
+    }
+  ],
+  "process_separation": null,
+  "provider_mode": {
+    "log_provider": "structured",
+    "metrics_provider": "prometheus",
+    "prometheus_url": "http://localhost:9090",
+    "testbed_log_source": "/workspaces/Argus/testbed"
+  },
+  "provider_source_summary": null,
+  "restoration_result": {
+    "fault_restoration_attempted": false,
+    "fault_restoration_succeeded": false,
+    "preflight_after_pass": false,
+    "preflight_before_pass": false
+  },
+  "run_id": "run-20260708T095138Z-9ef12b8f",
+  "safe_error_classifications": [
+    "testbed_preflight_failed"
+  ],
+  "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "scenario_id": "chaos-001",
+  "started_at": "2026-07-08T09:51:38.049403+00:00",
+  "structured_causal_hypothesis": null
+}

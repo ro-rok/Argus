@@ -307,6 +307,45 @@ endpoints -- reported as a real, undecided blocker rather than silently
 tuned. No ARGUS invocation, no `/alerts/ingest` call, no M8.5 live-incident
 artifacts. See `docs/progress-notes.md`'s M8.4 entry for the full write-up.
 
+**M8.5 — first real live-incident acceptance run (COMPLETE).** Ran one real
+ARGUS investigation (`REAL-INC-001`) end to end against the real chaos-001
+fault, with the API and ARQ worker as genuinely separate OS processes, real
+Prometheus metrics, real structured testbed logs, and a real Groq/OpenAI
+tool-calling path -- the M8 equivalent of M5's live distributed validation.
+Deliberately used chaos-001 only, per M8.4's own finding: chaos-002/003's
+literal latency thresholds are still an unresolved blocker
+(`backend/chaos/real_incident/guard.py` refuses them as a first-acceptance
+scenario). A small, additive `on_alert_ready` hook was added to
+`ChaosController.run()` (`backend/chaos/controller/runner.py`) -- the only
+way to run ARGUS against a chaos fault that is still genuinely live, since
+restoration always fires from the controller's own `finally` block
+immediately after the fault's expected signal is reached. A new leaf
+package, `backend/chaos/real_incident/`, builds the agent-visible alert
+from the M8.1 safe projection only (never chaos-001/SIGKILL/injection
+vocabulary -- structurally and substring-enforced), and validates the
+completed incident's real evidence (`provider_source`, V2 evidence IDs,
+`ARGUS_CAUSAL_GROUNDING_V2`) plus a narrow, pre-registered chaos-001-only
+keyword match against its frozen ground truth (explicitly not the general
+M8.6 evaluator). 56 new offline tests plus the existing 1149-test suite all
+pass (1205 total, zero regressions). Live result: the investigation
+completed with zero mock evidence, valid V2 evidence IDs, and valid
+`ARGUS_CAUSAL_GROUNDING_V2` grounding, but the agent's structured hypothesis
+only matched chaos-001's ground truth on 2 of 4 causal dimensions
+(correctly named `payment-service` as the dependency and the
+checkout-service error-rate consequence, but called the affected component
+"checkout-service" rather than "payment-service" and described the failure
+mechanism as a "timeout" rather than an immediate connection failure) -- a
+real, honestly reported diagnostic-accuracy finding, not an infrastructure
+failure. A second real finding: the chaos controller's own post-restore
+recovery-verification polling window (150s) expired about 30 seconds before
+the sustained-recovery threshold would have been met, because the new
+`on_alert_ready` hook itself consumes part of that budget; an independent
+post-run testbed preflight confirmed the system had in fact recovered, so
+this is a polling-window edge case rather than a genuine recovery failure,
+and the timeout was reported rather than silently widened. See
+`docs/progress-notes.md`'s M8.5 entry for the full write-up, including the
+persisted run artifact path and the exact structured hypothesis produced.
+
 ### M9 — Demo & Showcase mode
 > **Prompt:** "Implement the Demo & Showcase architecture from §17: capture 3-5
 > real investigation runs from the Phase B chaos experiments as JSON transcripts,

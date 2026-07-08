@@ -3607,3 +3607,199 @@ contract changed; no ARGUS investigation was run at any point in this pass.
 M8.5 (a real live incident run through the actual agent, tuning/measuring
 its investigation against these real faults) is explicitly the next step
 and was not started.
+
+## Update: M8.5 — first real live-incident acceptance run
+
+Ran one real ARGUS investigation (`REAL-INC-001`) end to end against the
+real chaos-001 fault on the real M8.2 testbed -- the M8 equivalent of M5's
+live distributed-integration validation, but now every piece of evidence
+comes from real Prometheus metrics and real structured testbed logs
+instead of mocks, through a genuinely separate ARGUS API process and ARQ
+worker process, real MongoDB/Redis persistence, and the real Groq/OpenAI
+tool-calling path.
+
+**Scenario choice, deliberately narrow.** Per M8.4's own finding,
+chaos-002 was not used: its literal `expected_observable_signals` endpoint
+latency threshold (>=8000ms) is structurally unreachable given
+checkout-service's own 3.0s dependency timeout, and chaos-003's threshold
+has the same class of problem -- both are real, undecided blockers, not
+silently tuned in this pass. A new `backend/chaos/real_incident/guard.py`
+hardcodes `FIRST_ACCEPTANCE_SCENARIO_ID = "chaos-001"` and a
+`BLOCKED_SCENARIO_IDS` map (chaos-002/003, each with its own documented
+reason) that `assert_scenario_allowed_for_m8_5_first_acceptance()` checks
+before any chaos controller or ARGUS process is started -- enforced by
+`test_real_incident_guard.py`, not just a runtime default.
+
+**A necessary, additive controller change.** M8.4's `ChaosController.run()`
+always restores the fault from its own `finally` block immediately after
+`MARK_ALERT_READY` succeeds -- there was previously no way for a caller to
+run anything against the fault while it was still genuinely live. Added one
+new optional parameter, `on_alert_ready: Callable[[ChaosScenario,
+ExecutionRecord], None] | None = None`
+(`backend/chaos/controller/runner.py`), invoked exactly once, inside the
+same inner `try` block the `finally`-guaranteed `RESTORE` phase wraps, so a
+raising hook still gets a real restoration attempt and is classified like
+any other run exception (`unknown_error`), never bypassing the M8.4 safety
+model. Nothing else in `runner.py` changed; the hook defaults to `None` so
+every M8.4 behavior is unchanged when it isn't supplied, confirmed by the
+existing 1149-test suite passing byte-identical alongside 4 new tests in
+`test_chaos_controller_on_alert_ready.py` (hook fires while
+`docker.containers["payment-service"]["running"] is False`, i.e. while the
+fault is still actually injected; hook is never invoked during `dry_run`;
+restoration still succeeds when the hook raises; behavior with no hook
+supplied is unchanged from M8.4).
+
+**New leaf package: `backend/chaos/real_incident/`.** Mirrors
+`backend/evaluations/`'s one-directional-read pattern (reads
+`app.agent.investigation.{evidence_identity,causal_grounding}` and
+`chaos.schemas`, never imported back by `app/` -- already covered by the
+existing `test_production_app_package_never_imports_the_chaos_package`,
+plus a new AST isolation test, see below):
+
+- `guard.py` -- the first-acceptance scenario allowlist described above.
+- `alert_builder.py` -- builds the real `/alerts/ingest` payload
+  (`AlertIngestRequest` has exactly four fields: `incident_id`, `service`,
+  `alert_text`, `symptoms` -- no `scenario_id`/`severity`/fault field of any
+  kind) from the M8.1 `AgentVisibleAlert` safe projection only.
+  `assert_alert_payload_is_clean()` is a belt-and-suspenders check on top of
+  that structural fact: rejects any key outside the four allowed, and
+  rejects a fixed list of forbidden case-insensitive substrings
+  (`chaos-001`/`chaos-002`/`chaos-003`, `sigkill`, `process_termination`,
+  `injection_spec`, `ground_truth_causal_dimensions`, `fault injection`,
+  etc.) -- deliberately does **not** forbid naming which dependency is
+  failing (e.g. "payment dependency calls failing"), since that is
+  realistic operational telemetry, not a leak of *how*/*why* the fault
+  happened.
+- `evidence_validation.py` -- re-validates every evidence ID a completed
+  incident actually produced through the existing fail-closed
+  `evidence_identity.validate_evidence_id()` (V2-only, scoped to the real
+  incident ID) -- never re-derives or loosens that contract.
+- `provider_source.py` -- proves the incident's tool evidence actually came
+  from `provider_source="prometheus"`/`"structured"`, not `"mock"`, and that
+  `query_provenance` is present on every real-provider result.
+- `grounding_check.py` -- reads (never recomputes) the production
+  `structured_causal_status`/`structured_causal_grounding_errors`/
+  `structured_causal_contract_metadata` already attached by
+  `hypothesis_generator_node`, and checks the run happened under the
+  current `ARGUS_CAUSAL_GROUNDING_V2` contract with zero errors.
+- `chaos_match.py` -- a narrow, chaos-001-only, keyword-level comparison of
+  the structured hypothesis against chaos-001's frozen ground truth
+  (`affected_component`/`failure_mechanism`/`dependency_or_resource`/
+  `causal_consequence`), pre-registered before the live run so it could not
+  be tuned to its result. Explicitly not the general M8.6 evaluator.
+- `schemas.py` -- the typed, `extra="forbid"` `RealIncidentRunArtifact`
+  (`ARGUS_REAL_INCIDENT_RUN_V1`), including a `ProcessSeparation` model
+  whose validator rejects equal `api_pid`/`worker_pid`, mirroring
+  `chaos/controller/execution_record.py`'s persistence pattern
+  (`backend/chaos/artifacts/real-incidents/<incident_id>/<run_id>/run.json`).
+
+**New orchestration script: `backend/scripts/m8_5_real_incident_smoke.py`.**
+Starts the M8.2 testbed and runs its preflight (with a bounded 3-attempt
+retry specifically for the pre-run check only, added after a confirmed
+transient race: immediately after a fresh `docker compose up`, the
+load-generator can occasionally not yet have completed its first request
+cycle through `gateway` by the time `http_requests_total` is queried --
+reproduced by hand, fixed by the orchestrator's own retry rather than by
+touching the frozen M8.2 `preflight.py`); starts the ARGUS API and ARQ
+worker as separate `subprocess.Popen` processes with
+`METRICS_PROVIDER=prometheus`/`LOG_PROVIDER=structured`/
+`PROMETHEUS_URL`/`TESTBED_LOG_SOURCE` set only in their environment; drives
+chaos-001 through the real `ChaosController` with an `on_alert_ready` hook
+that builds the alert, POSTs it to the real `/alerts/ingest`, polls to
+`pending_approval`/terminal, auto-approves if requested (safe: ARGUS action
+execution always mutates only `SIMULATED_INFRA_STATE`, never real
+infrastructure, regardless of provider mode -- see
+`execute_report_node`), and polls to a terminal state -- all while the
+fault is still genuinely injected; re-runs testbed preflight after
+restoration; evaluates the completed incident through the five
+`chaos.real_incident` modules above; persists the typed run artifact; and
+shuts everything down. Never imports `app.agent.investigation.graph`,
+`app.agent.investigation.nodes`, `app.services.investigation`, or
+`app.worker` -- enforced by a new AST isolation test
+(`test_real_incident_isolation.py`, mirroring
+`test_chaos_controller_isolation.py`), which is also the concrete, testable
+proxy for "no ARGUS production graph/prompt/confidence/retrieval/grounding/
+evidence-ID behavior changed by the runner": the runner cannot change what
+it never imports, and it drives ARGUS only over the real HTTP API, never an
+in-process graph call.
+
+**Tests added (56, all offline):** `test_real_incident_guard.py` (6),
+`test_real_incident_alert_builder.py` (8), `test_real_incident_evidence_
+validation.py` (7), `test_real_incident_provider_source.py` (7),
+`test_real_incident_grounding_check.py` (6), `test_real_incident_chaos_
+match.py` (5), `test_real_incident_schemas.py` (8), `test_real_incident_
+isolation.py` (3), `test_chaos_controller_on_alert_ready.py` (4) plus
+2 more across the above. Full suite from repo root: **1205 passed, 1
+skipped** (1149 M8.4 baseline + 56 new), byte-identical carry-forward,
+confirming zero regression to any M1-M8.4 behavior.
+
+**Live validation.** `testbed/scripts/preflight.py` passed 8/8 before and
+after; `docker compose config --quiet` clean. `python backend/scripts/
+m8_5_real_incident_smoke.py` ran REAL-INC-001 for real: API pid `322207`
+and worker pid `322452` (confirmed genuinely separate OS processes);
+chaos execution `chaos-001-20260708T095509Z-2d83d865` (real `SIGKILL`,
+expected signal -- checkout-service `error_rate` -- reached in 20.1s via
+real Prometheus data, values observed 22-47%, fault fully restored);
+ARGUS incident `REAL-INC-001` reached `status="completed"` (the agent
+proposed `restart_pod` on payment-service at confidence 0.375, was
+routed to human approval, auto-approved as safe, executed against
+`SIMULATED_INFRA_STATE` only). Evidence: 2x `query_metrics` ->
+`provider_source="prometheus"`, 2x `search_logs` ->
+`provider_source="structured"`, **zero** `"mock"` evidence,
+`query_provenance` present on every real result, all 9 evidence IDs valid
+V2 (`incident:REAL-INC-001:tool:<name>:obs-<n>`). Grounding:
+`structured_causal_status="ok"`, `grounding_contract_version=
+"ARGUS_CAUSAL_GROUNDING_V2"`, zero grounding errors -- every populated
+primary causal field carries at least one `supports` reference. The
+structured hypothesis was fully operational, never naming chaos-001,
+SIGKILL, or fault injection: `affected_component="checkout-service"`,
+`failure_mechanism="Payment dependency timeout"`,
+`dependency_or_resource="payment-service"`,
+`causal_consequence="Checkout error rate exceeded 20%"`.
+
+**Two real, honestly reported findings, neither papered over:**
+
+1. **Chaos-match: 2 of 4 dimensions, `overall_real_incident_pass=false`.**
+   The agent correctly named `payment-service` as the dependency (from a
+   real `list_recent_deploys` call surfacing its recent PayFlow SDK bump)
+   and correctly described checkout-service's elevated error rate as the
+   consequence, but named `affected_component` as "checkout-service"
+   rather than "payment-service", and described the `failure_mechanism` as
+   a "timeout" rather than chaos-001's actual mechanism (an immediate
+   connection-refused/reset from a killed process, not a slow response).
+   This is a genuine diagnostic-accuracy finding from the pre-registered,
+   not-tuned-to-this-result `chaos_match.py` evaluator -- worth
+   investigating in a future pass, not a bug in this one.
+2. **Chaos controller's own post-restore recovery-verification timed
+   out.** `checkout-service`'s real `error_rate` took roughly two minutes
+   to decay from ~47% back to 0% after restoration (a real Prometheus rate
+   window effect, not a bug), and `wait_for_sustained_recovery`'s default
+   150s budget -- now additionally including the ~15-20s the new
+   `on_alert_ready` hook itself consumes before `RESTORE` even runs --
+   expired about 30 seconds before the required continuous 60s of
+   satisfied readings would have completed (readings were, in fact, `0.0%`
+   and satisfied from 09:57:46 onward; the polling deadline hit at
+   09:58:15). The chaos execution record's own `final_status` is therefore
+   `"failed"` (`timeout_waiting_for_recovery`), even though the fault was
+   fully restored and the *independent* post-run
+   `testbed/scripts/preflight.py` run afterward passed 8/8 -- proving this
+   is a polling-window edge case introduced by the new hook's added
+   latency, not an actual unhealthy testbed. Not silently fixed by widening
+   `DEFAULT_RECOVERY_TIMEOUT_SECONDS`; reported for a human to decide
+   whether to budget for it in a future pass.
+
+**Artifacts:** `backend/chaos/artifacts/real-incidents/REAL-INC-001/
+run-20260708T095425Z-21c390ec/run.json` (the M8.5
+`RealIncidentRunArtifact`, `final_status="completed"`) and
+`backend/chaos/artifacts/chaos-001-20260708T095509Z-2d83d865/
+execution.json` (the M8.4 `ExecutionRecord` for the same run).
+
+No file under `backend/app/agent/investigation/{graph,nodes,causal_
+grounding,causal_schemas,evidence_identity,retrieval,tools,schemas}.py`,
+`backend/app/domain/`, `backend/evaluations/`, or `backend/chaos/
+{schemas,registry,scenarios}.py` changed. `ARGUS_E2E_BASELINE_V1` and
+every frozen M7/M8.1 artifact remain untouched. No graph topology, prompt,
+confidence weight, retrieval behavior, grounding rule, or evidence-ID
+contract changed. chaos-002/003 thresholds were not tuned. M8.6 (the
+general, reusable chaos ground-truth evaluator, and a deeper look at the
+two findings above) is explicitly the next step and was not started.

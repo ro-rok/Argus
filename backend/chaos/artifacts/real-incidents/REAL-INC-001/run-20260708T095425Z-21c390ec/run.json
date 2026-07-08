@@ -1,0 +1,196 @@
+{
+  "alert_payload_sent": {
+    "alert_text": "PagerDuty P1: Checkout error rate exceeded 20% over the recent window; payment dependency failures observed. PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
+    "incident_id": "REAL-INC-001",
+    "service": "checkout-service",
+    "symptoms": [
+      "checkout-service 5xx/error rate increased",
+      "checkout-service payment dependency calls failing",
+      "customer checkout requests failing"
+    ]
+  },
+  "approval_result": {
+    "decision": "approved",
+    "reason": "safe_simulated_execution_only",
+    "requested": true,
+    "response_status_code": 200
+  },
+  "argus_incident_final_status": "completed",
+  "chaos_execution_id": "chaos-001-20260708T095509Z-2d83d865",
+  "chaos_match_summary": {
+    "affected_component_match": false,
+    "causal_consequence_match": true,
+    "dependency_match": true,
+    "failure_mechanism_match": false,
+    "grounding_valid": true,
+    "overall_real_incident_pass": false
+  },
+  "completed_at": "2026-07-08T09:58:30.475543+00:00",
+  "contract_version": "ARGUS_REAL_INCIDENT_RUN_V1",
+  "evidence_id_validation_summary": {
+    "all_valid": true,
+    "invalid_count": 0,
+    "invalid_examples": [],
+    "total_evidence_ids": 9,
+    "valid_count": 9
+  },
+  "evidence_summary": {
+    "failed_tool_calls": 0,
+    "tool_call_counts": {
+      "list_recent_deploys": 2,
+      "query_metrics": 2,
+      "search_logs": 2
+    },
+    "total_evidence_entries": 6
+  },
+  "final_status": "completed",
+  "grounding_result": {
+    "grounding_contract_version": "ARGUS_CAUSAL_GROUNDING_V2",
+    "grounding_errors": [],
+    "grounding_valid": true,
+    "ran_under_current_grounding_contract": true,
+    "structured_causal_status": "ok"
+  },
+  "incident_id": "REAL-INC-001",
+  "log_excerpts": [
+    {
+      "lines": [
+        "INFO:     Started server process [322207]",
+        "INFO:     Waiting for application startup.",
+        "INFO:     Application startup complete.",
+        "INFO:     Uvicorn running on http://127.0.0.1:8156 (Press CTRL+C to quit)",
+        "INFO:     127.0.0.1:58032 - \"GET /incidents HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:58616 - \"POST /alerts/ingest HTTP/1.1\" 202 Accepted",
+        "INFO:     127.0.0.1:58624 - \"GET /incidents/REAL-INC-001 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:58626 - \"GET /incidents/REAL-INC-001 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:58638 - \"GET /incidents/REAL-INC-001 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:43500 - \"GET /incidents/REAL-INC-001 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:43502 - \"GET /incidents/REAL-INC-001 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:43510 - \"POST /incidents/REAL-INC-001/approve HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:43514 - \"GET /incidents/REAL-INC-001 HTTP/1.1\" 200 OK",
+        "INFO:     Shutting down",
+        "INFO:     Waiting for application shutdown.",
+        "INFO:     Application shutdown complete.",
+        "INFO:     Finished server process [322207]"
+      ],
+      "source": "argus_api"
+    },
+    {
+      "lines": [
+        "09:55:10: Starting worker for 1 functions: run_investigation_job",
+        "09:55:10: redis_version=8.4.0 mem_usage=20.67M clients_connected=2 db_keys=6055",
+        "09:55:31:   0.54s \u2192 investigation:REAL-INC-001:run_investigation_job('REAL-INC-001')",
+        "09:55:40:   9.21s \u2190 investigation:REAL-INC-001:run_investigation_job \u25cf ",
+        "09:58:17: shutdown on SIGTERM \u25c6 1 jobs complete \u25c6 0 failed \u25c6 0 retries \u25c6 0 ongoing to cancel"
+      ],
+      "source": "argus_worker"
+    }
+  ],
+  "process_separation": {
+    "api_pid": 322207,
+    "worker_pid": 322452
+  },
+  "provider_mode": {
+    "log_provider": "structured",
+    "metrics_provider": "prometheus",
+    "prometheus_url": "http://localhost:9090",
+    "testbed_log_source": "/workspaces/Argus/testbed"
+  },
+  "provider_source_summary": {
+    "all_real_no_mock": true,
+    "contains_mock_evidence": false,
+    "has_prometheus_metric_evidence": true,
+    "has_structured_log_evidence": true,
+    "query_metrics_provider_sources": [
+      "prometheus",
+      "prometheus"
+    ],
+    "query_provenance_present_for_real_evidence": true,
+    "search_logs_provider_sources": [
+      "structured",
+      "structured"
+    ]
+  },
+  "restoration_result": {
+    "fault_restoration_attempted": true,
+    "fault_restoration_succeeded": true,
+    "preflight_after_pass": true,
+    "preflight_before_pass": true
+  },
+  "run_id": "run-20260708T095425Z-21c390ec",
+  "safe_error_classifications": [
+    "chaos_execution_failed",
+    "chaos_match_failed"
+  ],
+  "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "scenario_id": "chaos-001",
+  "started_at": "2026-07-08T09:54:25.144521+00:00",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+          "rationale": "High error rate of checkout-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "checkout-service"
+    },
+    "alternative_hypotheses": [
+      {
+        "evidence_references": [
+          {
+            "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+            "rationale": "No connection pool exhausted errors found in logs",
+            "relationship": "contradicts"
+          }
+        ],
+        "uncertainty": null,
+        "value": "DB Connection Pool Exhaustion"
+      }
+    ],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+          "rationale": "High error rate of checkout-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Checkout error rate exceeded 20%"
+    },
+    "dependency_or_resource": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+          "rationale": "Recent deploy of payment-service with bump of PayFlow SDK",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "payment-service"
+    },
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+          "rationale": "No connection pool exhausted errors or payment dependency timeouts found in logs",
+          "relationship": "context"
+        },
+        {
+          "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+          "rationale": "Recent deploy of checkout-service with changes to promo-code lookup",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Payment dependency timeout"
+    },
+    "triggering_change_or_condition": null,
+    "unresolved_questions": [
+      "Is the circuit breaker configured on the call to payment-service actually active?"
+    ]
+  }
+}
