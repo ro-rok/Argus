@@ -9,6 +9,17 @@ match_count/log_lines for search_logs) are unchanged; provider_source and
 query_provenance are the only additive keys, present under every provider
 so the LLM-visible shape never depends on which one is active.
 
+M8.3.1: build_metrics_provider()/build_log_provider() select a provider
+class via an explicit registry (METRICS_PROVIDER_REGISTRY/
+LOG_PROVIDER_REGISTRY) instead of an if/elif chain, so adding a future
+provider (M8.4+) is a registry entry, not a new branch. Constructor
+kwargs that are specific to one provider (PrometheusMetricsProvider's
+base_url, StructuredLogProvider's log_source) are looked up from a small
+companion kwargs-builder mapping, keyed the same way -- mock providers
+need no special config and simply aren't listed there. Behavior (default
+"mock", unsupported-name error message) is unchanged from the prior
+if/elif implementation.
+
 SIMULATED_INFRA_STATE/reset_simulated_infra_state() now live in
 app.providers.observability.metrics.mock (the mock's own simulated
 rollback state) and are re-exported here unchanged so existing importers
@@ -37,6 +48,8 @@ from app.providers.observability.metrics.mock import (
 from app.providers.observability.metrics.prometheus import PrometheusMetricsProvider
 
 __all__ = [
+    "LOG_PROVIDER_REGISTRY",
+    "METRICS_PROVIDER_REGISTRY",
     "SIMULATED_INFRA_STATE",
     "TOOLS",
     "TOOLS_BY_NAME",
@@ -48,23 +61,45 @@ __all__ = [
     "search_logs",
 ]
 
+# Provider name -> class. Adding a future provider (M8.4+) is a new entry
+# here (plus a kwargs-builder entry below if it needs provider-specific
+# construction args), never a new if/elif branch.
+METRICS_PROVIDER_REGISTRY: dict[str, type] = {
+    "mock": MockMetricsProvider,
+    "prometheus": PrometheusMetricsProvider,
+}
+LOG_PROVIDER_REGISTRY: dict[str, type] = {
+    "mock": MockLogProvider,
+    "structured": StructuredLogProvider,
+}
+
+# Provider name -> (settings) -> constructor kwargs, for the providers that
+# need one. Mock providers take no special external config and are simply
+# absent here -- constructed with no arguments.
+_METRICS_PROVIDER_KWARGS = {
+    "prometheus": lambda settings: {"base_url": settings.prometheus_url},
+}
+_LOG_PROVIDER_KWARGS = {
+    "structured": lambda settings: {"log_source": settings.testbed_log_source},
+}
+
 
 def build_metrics_provider():
     settings = get_settings()
-    if settings.metrics_provider == "prometheus":
-        return PrometheusMetricsProvider(base_url=settings.prometheus_url)
-    if settings.metrics_provider == "mock":
-        return MockMetricsProvider()
-    raise ValueError(f"Unsupported METRICS_PROVIDER: {settings.metrics_provider!r}")
+    provider_cls = METRICS_PROVIDER_REGISTRY.get(settings.metrics_provider)
+    if provider_cls is None:
+        raise ValueError(f"Unsupported METRICS_PROVIDER: {settings.metrics_provider!r}")
+    kwargs_fn = _METRICS_PROVIDER_KWARGS.get(settings.metrics_provider)
+    return provider_cls(**(kwargs_fn(settings) if kwargs_fn else {}))
 
 
 def build_log_provider():
     settings = get_settings()
-    if settings.log_provider == "structured":
-        return StructuredLogProvider(log_source=settings.testbed_log_source)
-    if settings.log_provider == "mock":
-        return MockLogProvider()
-    raise ValueError(f"Unsupported LOG_PROVIDER: {settings.log_provider!r}")
+    provider_cls = LOG_PROVIDER_REGISTRY.get(settings.log_provider)
+    if provider_cls is None:
+        raise ValueError(f"Unsupported LOG_PROVIDER: {settings.log_provider!r}")
+    kwargs_fn = _LOG_PROVIDER_KWARGS.get(settings.log_provider)
+    return provider_cls(**(kwargs_fn(settings) if kwargs_fn else {}))
 
 
 def _utcnow_naive() -> datetime:
