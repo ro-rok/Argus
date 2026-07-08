@@ -1,0 +1,72 @@
+{
+  "alert_contamination_absent": true,
+  "causal_contract_scored": "ARGUS_STRUCTURED_CAUSAL_V3",
+  "chaos_execution_id": "chaos-001-20260708T170620Z-f2004139",
+  "component_scoring_field": "root_cause_component",
+  "contract_version": "ARGUS_CHAOS_EVALUATION_V1",
+  "evaluation_run_id": "m8-9-real-inc-002-comparison-1",
+  "evidence_id_summary": {
+    "all_valid": true,
+    "invalid_count": 0,
+    "total_evidence_ids": 8,
+    "valid_count": 8
+  },
+  "evidence_pipeline_valid": true,
+  "failure_taxonomy_v3": [
+    "symptom_component_match",
+    "root_cause_component_match",
+    "failure_mechanism_miss",
+    "dependency_match",
+    "consequence_miss",
+    "grounding_passed"
+  ],
+  "incident_id": "REAL-INC-002",
+  "infrastructure_valid": true,
+  "notes": [
+    "The chaos ExecutionRecord reported final_status=failed solely because its own post-restore sustained-recovery polling window timed out; restoration and the independent post-run preflight both succeeded, so this is classified as a benign polling-window edge case, not a real chaos-execution failure.",
+    "The agent named the symptom service (checkout-service) as the affected component instead of the actual failed dependency (payment-service).",
+    "The agent described the failure mechanism as a timeout rather than chaos-001's actual mechanism: immediate payment-service unavailability (connection-refused/reset from a killed process, not a slow response)."
+  ],
+  "provider_evidence_summary": {
+    "all_real_no_mock": true,
+    "contains_mock_evidence": false,
+    "has_prometheus_metric_evidence": true,
+    "has_structured_log_evidence": true,
+    "query_provenance_present_for_real_evidence": true
+  },
+  "real_incident_run_id": "run-20260708T170507Z-4826ef46",
+  "root_cause_component_observed": "payment-service",
+  "scenario_id": "chaos-001",
+  "scoring_fallback_reason": null,
+  "source_artifact_paths": {
+    "execution_record": "chaos/artifacts/chaos-001-20260708T170620Z-f2004139/execution.json",
+    "real_incident_run": "chaos/artifacts/real-incidents/REAL-INC-002/run-20260708T170507Z-4826ef46/run.json"
+  },
+  "symptom_component_observed": "checkout-service",
+  "v2_causal_diagnosis_valid": false,
+  "v2_dimension_scores": {
+    "affected_component_correct": false,
+    "alert_contamination_absent": true,
+    "causal_consequence_correct": true,
+    "chaos_restored": true,
+    "dependency_or_resource_correct": true,
+    "evidence_ids_valid": true,
+    "failure_mechanism_correct": false,
+    "grounding_valid": true,
+    "real_provider_evidence_present": true,
+    "testbed_recovered": true
+  },
+  "v2_grounding_valid": true,
+  "v2_overall_pass": false,
+  "v3_available": true,
+  "v3_causal_diagnosis_valid": false,
+  "v3_dimension_scores": {
+    "causal_consequence_correct": false,
+    "dependency_or_resource_correct": true,
+    "failure_mechanism_correct": false,
+    "root_cause_component_correct": true,
+    "symptom_component_correct": true
+  },
+  "v3_grounding_valid": true,
+  "v3_overall_pass": false
+}

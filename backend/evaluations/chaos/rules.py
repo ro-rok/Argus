@@ -45,6 +45,15 @@ class ScenarioCausalRules:
     affected_component_miss_note: str | None = None
     failure_mechanism_miss_note: str | None = None
 
+    # M8.9: Causal Contract V3 symptom_component keywords -- the ALERTING/
+    # symptom service ground truth, distinct from affected_component_
+    # keywords (which, under V3, is what root_cause_component must match --
+    # `evaluations.chaos.scorer_v3` reuses `component_match()` unchanged for
+    # that purpose, so no separate root_cause_component keyword field is
+    # needed). Additive: every existing field/method above this comment is
+    # unmodified by this addition.
+    symptom_component_keywords: tuple[str, ...] = ()
+
     def component_match(self, text: str) -> bool:
         return _any_keyword(text.lower(), self.affected_component_keywords)
 
@@ -58,6 +67,9 @@ class ScenarioCausalRules:
     def consequence_match(self, text: str) -> bool:
         lowered = text.lower()
         return all(_any_keyword(lowered, group) for group in self.causal_consequence_keyword_groups)
+
+    def symptom_component_match(self, text: str) -> bool:
+        return _any_keyword(text.lower(), self.symptom_component_keywords)
 
 
 _PAYMENT_KEYWORDS = ("payment-service", "payment service")
@@ -97,6 +109,11 @@ SCENARIO_CAUSAL_RULES: dict[str, ScenarioCausalRules] = {
             "mechanism: immediate payment-service unavailability (connection-refused/reset from a "
             "killed process, not a slow response)."
         ),
+        # M8.9: symptom_component ground truth is the alerting service --
+        # checkout-service fired the alert even though it is not the failed
+        # component (see root_cause_component, scored via affected_component_
+        # keywords/component_match() above).
+        symptom_component_keywords=_CHECKOUT_KEYWORDS,
     ),
     # Not live-accepted: chaos-002's expected_observable_signals threshold
     # (>=8000ms endpoint latency) is structurally unreachable given
@@ -111,6 +128,7 @@ SCENARIO_CAUSAL_RULES: dict[str, ScenarioCausalRules] = {
         failure_mechanism_keyword_groups=(_PAYMENT_KEYWORDS, _LATENCY_KEYWORDS, _CHECKOUT_KEYWORDS),
         dependency_keywords=_PAYMENT_KEYWORDS + _CHECKOUT_KEYWORDS,
         causal_consequence_keyword_groups=(_CHECKOUT_KEYWORDS, _LATENCY_KEYWORDS),
+        symptom_component_keywords=_CHECKOUT_KEYWORDS,
     ),
     # Not live-accepted: chaos-003's expected_observable_signals threshold
     # (>=1500ms endpoint latency) was not reached by this testbed's
@@ -124,6 +142,9 @@ SCENARIO_CAUSAL_RULES: dict[str, ScenarioCausalRules] = {
         failure_mechanism_keyword_groups=(_CATALOG_KEYWORDS, _RESOURCE_KEYWORDS),
         dependency_keywords=_RESOURCE_KEYWORDS,
         causal_consequence_keyword_groups=(_GATEWAY_OR_CATALOG_KEYWORDS, _LATENCY_KEYWORDS),
+        # fault site == alert site for chaos-003 -- symptom_component and
+        # root_cause_component ground truth are the same service.
+        symptom_component_keywords=_CATALOG_KEYWORDS,
     ),
 }
 

@@ -121,6 +121,104 @@ class ChaosEvaluationRecord(StrictChaosEvalModel):
     source_artifact_paths: dict[str, str] = Field(default_factory=dict)
 
 
+# ---------------------------------------------------------------------------
+# M8.9: additive V3-aware causal-contract comparison. Nothing above this
+# comment (ChaosDimensionScores, ChaosEvaluationRecord, ChaosEvaluationRun
+# Summary) is modified -- the frozen M8.6 V2 evaluator contract is untouched.
+#
+# `ARGUS_STRUCTURED_CAUSAL_V2`/`_V3` are duplicated from `app.agent.
+# investigation.causal_schemas`, not imported -- `evaluations.chaos` has zero
+# import dependency on `backend/app/` (see this package's `__init__.py` and
+# its own isolation test), mirroring how `chaos/schemas.py` duplicates
+# `app/domain/metrics.py`'s small vocabulary rather than importing it.
+# ---------------------------------------------------------------------------
+
+CAUSAL_CONTRACT_V2 = "ARGUS_STRUCTURED_CAUSAL_V2"
+CAUSAL_CONTRACT_V3 = "ARGUS_STRUCTURED_CAUSAL_V3"
+
+CausalContractVersion = Literal["ARGUS_STRUCTURED_CAUSAL_V2", "ARGUS_STRUCTURED_CAUSAL_V3"]
+ComponentScoringField = Literal["affected_component", "root_cause_component"]
+
+# V3-specific taxonomy tags -- symmetric to FailureTaxonomyTag's pattern,
+# additive (FailureTaxonomyTag itself is unmodified).
+CausalContractV3TaxonomyTag = Literal[
+    "symptom_component_match",
+    "symptom_component_miss",
+    "root_cause_component_match",
+    "root_cause_component_miss",
+    "failure_mechanism_match",
+    "failure_mechanism_miss",
+    "dependency_match",
+    "dependency_miss",
+    "consequence_match",
+    "consequence_miss",
+    "grounding_passed",
+    "grounding_failed",
+    "scenario_not_live_validated",
+]
+
+
+class ChaosDimensionScoresV3(StrictChaosEvalModel):
+    """The Causal Contract V3 causal-diagnosis dimensions only --
+    infrastructure/evidence-pipeline/provider/contamination dimensions are
+    shared with V2 (same underlying run) and live on `ChaosCausalContract
+    ComparisonRecord` directly rather than being duplicated here."""
+
+    symptom_component_correct: bool | None = None
+    root_cause_component_correct: bool | None = None
+    failure_mechanism_correct: bool | None = None
+    dependency_or_resource_correct: bool | None = None
+    causal_consequence_correct: bool | None = None
+
+
+class ChaosCausalContractComparisonRecord(StrictChaosEvalModel):
+    """M8.9: scores the SAME real-incident run under both the frozen V2
+    evaluator (`evaluations.chaos.scorer.build_evaluation_record`, called
+    unmodified) and the additive V3 evaluator (`evaluations.chaos.
+    scorer_v3`), side by side -- never collapsing them into a single
+    verdict. `causal_contract_scored`/`component_scoring_field`/
+    `scoring_fallback_reason` describe the Phase A selection rule (prefer
+    V3 when `structured_causal_status_v3 == "ok"`, else fall back to V2)
+    used for any caller that wants a single "primary" verdict; the v2_*/
+    v3_* fields below always report BOTH independently regardless of which
+    one was selected."""
+
+    contract_version: Literal[ARGUS_CHAOS_EVALUATION_V1] = ARGUS_CHAOS_EVALUATION_V1
+    evaluation_run_id: str
+    incident_id: str | None = None
+    scenario_id: str
+    real_incident_run_id: str | None = None
+    chaos_execution_id: str | None = None
+
+    # Shared, hypothesis-version-agnostic dimensions (same underlying run).
+    infrastructure_valid: bool | None = None
+    evidence_pipeline_valid: bool | None = None
+    alert_contamination_absent: bool | None = None
+    provider_evidence_summary: ProviderEvidenceSummaryModel | None = None
+    evidence_id_summary: EvidenceIdSummaryModel | None = None
+
+    v2_dimension_scores: ChaosDimensionScores
+    v2_grounding_valid: bool | None = None
+    v2_causal_diagnosis_valid: bool | None = None
+    v2_overall_pass: bool = False
+
+    v3_available: bool = False
+    v3_dimension_scores: ChaosDimensionScoresV3 = Field(default_factory=ChaosDimensionScoresV3)
+    v3_grounding_valid: bool | None = None
+    v3_causal_diagnosis_valid: bool | None = None
+    v3_overall_pass: bool = False
+
+    causal_contract_scored: CausalContractVersion = CAUSAL_CONTRACT_V2
+    component_scoring_field: ComponentScoringField = "affected_component"
+    symptom_component_observed: str | None = None
+    root_cause_component_observed: str | None = None
+    scoring_fallback_reason: str | None = None
+
+    failure_taxonomy_v3: list[CausalContractV3TaxonomyTag] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+    source_artifact_paths: dict[str, str] = Field(default_factory=dict)
+
+
 class ChaosEvaluationRunSummary(StrictChaosEvalModel):
     contract_version: Literal[ARGUS_CHAOS_EVALUATION_V1] = ARGUS_CHAOS_EVALUATION_V1
     evaluation_run_id: str
