@@ -28,12 +28,25 @@ same dict object without any change.
 
 list_recent_deploys is untouched -- no real provider exists for it yet,
 out of scope for M8.3.
+
+M8.10: search_logs's @tool description now also carries the
+ARGUS_TOOL_QUERY_CONTRACT_V2 query-syntax contract (see
+app.agent.investigation.tool_query_contract), so the query-generating LLM
+sees search_logs's case-insensitive-literal-substring semantics directly on
+the tool schema. This changes ONLY the description string passed to
+@tool -- query_metrics/list_recent_deploys, the function bodies, argument
+signatures, and StructuredLogProvider.search_logs()'s own matching
+behavior are all unchanged. Deterministic pre-invocation validation of the
+generated query argument lives in app.agent.investigation.nodes.
+gather_evidence_node, immediately before TOOLS_BY_NAME[...].invoke(...) --
+not in this module, which never rejects a call itself.
 """
 
 from datetime import datetime, timedelta, timezone
 
 from langchain_core.tools import tool
 
+from app.agent.investigation.tool_query_contract import SEARCH_LOGS_QUERY_CONTRACT_TEXT
 from app.core.config import get_settings
 from app.domain.metrics import infer_metric_semantic
 from app.providers.observability.logs.base import to_tool_result_dict as _log_result_to_dict
@@ -135,7 +148,7 @@ def query_metrics(service: str, metric: str, minutes_back: int = 30) -> dict:
     return _metric_result_to_dict(result)
 
 
-@tool
+@tool(description=f"Search recent service logs.\n\n{SEARCH_LOGS_QUERY_CONTRACT_TEXT}")
 def search_logs(service: str, query: str, minutes_back: int = 30) -> dict:
     """Search recent service logs."""
     provider = build_log_provider()

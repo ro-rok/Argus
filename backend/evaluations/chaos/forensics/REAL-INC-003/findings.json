@@ -1,0 +1,210 @@
+{
+  "answers": {
+    "agent_retry_observed": false,
+    "boolean_style_query_attempted": false,
+    "boolean_style_query_invoked": false,
+    "causal_consequence_correct": true,
+    "connection_failure_evidence_returned": false,
+    "contract_rejection_observed": false,
+    "dependency_or_resource_correct": true,
+    "failure_mechanism_correct": true,
+    "failure_mechanism_says_timeout": false,
+    "retry_query_used": null,
+    "root_cause_component_correct": true,
+    "symptom_component_correct": true,
+    "timeout_first_appeared_in": "retrieved_context",
+    "v3_grounding_valid": true,
+    "v3_overall_pass": true
+  },
+  "chaos_execution_id": "chaos-001-20260708T180749Z-537eb986",
+  "comparison_vs_real_inc_002": {
+    "boolean_query_invoked_against_provider": {
+      "real_inc_002": true,
+      "real_inc_003": false
+    },
+    "connection_failure_evidence_returned": {
+      "real_inc_002": false,
+      "real_inc_003": false
+    },
+    "failure_mechanism_correct": {
+      "real_inc_002": false,
+      "real_inc_003": true
+    },
+    "real_inc_002_artifact_available": true,
+    "real_inc_002_run_id": "run-20260708T170507Z-4826ef46",
+    "root_cause_component_correct": {
+      "real_inc_002": true,
+      "real_inc_003": true
+    }
+  },
+  "forensic_run_id": "m8-10-forensics-real-inc-003-1",
+  "incident_id": "REAL-INC-003",
+  "methodology_note": "M8.10 changes ONLY the tool-use instruction section (plan_investigation_node's SystemMessage + search_logs's @tool description) and adds deterministic pre-invocation validation in gather_evidence_node. The causal-diagnosis prompt builders (build_causal_hypothesis_prompt/_v3) are byte-for-byte unmodified from M8.9 -- see app/agent/investigation/nodes.py's git diff. V2 and V3 structured causal hypotheses remain independent structured-output calls (M8.8's paired same-state, independent-generation comparison property, unchanged by M8.10).",
+  "milestone_closure_recommendation": {
+    "path": "path_a_prompt_level_compliance",
+    "rationale": "The tool-query contract behaved correctly and root_cause_component remains correct, but connection_failure_evidence_returned=False. Diagnose whether the agent failed to retry, the retry/single-concept query text still didn't match the testbed's actual literal log vocabulary, the provider returned no matching lines, the bounded trace truncated the relevant content, or the testbed did not emit the expected logs -- then weigh that diagnosis against whether failure_mechanism/V3 overall still passed through other evidence before deciding to close M8 or run one final follow-up.",
+    "recommendation": "Evaluate for closure -- tool-query contract fully compliant and root_cause_component correct, but connection_failure_evidence_returned=False; diagnose the residual evidence-acquisition gap before deciding"
+  },
+  "notes": [
+    "Artifact-only analysis -- no MongoDB lookup was performed or needed for this report.",
+    "REAL-INC-001 and REAL-INC-002 were not re-run, mutated, or rescored differently to produce this report."
+  ],
+  "real_incident_run_id": "run-20260708T180708Z-0e354a2e",
+  "residual_failure_classification": [
+    "tool_query_contract_compliant_no_violation_attempted",
+    "missing_evidence"
+  ],
+  "scenario_id": "chaos-001",
+  "search_logs_connection_failure_hits": [
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-0",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "payment dependency failure",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-1",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "circuit breaker activation",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-2",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "DB connection pool exhausted",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-6",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "payment service unavailable",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-7",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "payment service timeout",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-8",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "connection pool exhausted",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-9",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "circuit breaker opened",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-10",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "circuit breaker tripped",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-11",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "payment service error",
+        "service": "payment-service"
+      }
+    }
+  ],
+  "supports_reference_trace": {
+    "causal_consequence": [
+      {
+        "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-4",
+        "excerpt": "{\"baseline\": null, \"current\": 39.6101367620531, \"metric\": \"error rate\", \"metric_semantic\": \"error_rate\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"ratio\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_errors_total{service=\\\"checkout-service\\\"}[30m])) / sum(rate(http_requests_total{service=\\\"checkout-service\\\"}[30m]))\"}, \"service\": \"checkout-service\", \"unit\": \"percent\", \"window_minutes\": 30}",
+        "kind": "tool",
+        "semantically_relevant_heuristic": true
+      }
+    ],
+    "dependency_or_resource": [
+      {
+        "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-1",
+        "excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"circuit breaker activation\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 125}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+        "kind": "tool",
+        "semantically_relevant_heuristic": true
+      }
+    ],
+    "failure_mechanism": [
+      {
+        "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-11",
+        "excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment service error\", \"query_provenance\": {\"container\": \"payment-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 56}, \"service\": \"payment-service\", \"window_minutes\": 30}",
+        "kind": "tool",
+        "semantically_relevant_heuristic": true
+      }
+    ],
+    "root_cause_component": [
+      {
+        "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-13",
+        "excerpt": "{\"baseline\": null, \"current\": 0.8000060882242158, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"payment-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"payment-service\\\"}[30m]))\"}, \"service\": \"payment-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+        "kind": "tool",
+        "semantically_relevant_heuristic": true
+      }
+    ],
+    "symptom_component": [
+      {
+        "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-3",
+        "excerpt": "{\"baseline\": null, \"current\": 38.85619031349164, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"checkout-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"checkout-service\\\"}[30m]))\"}, \"service\": \"checkout-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+        "kind": "tool",
+        "semantically_relevant_heuristic": true
+      }
+    ]
+  },
+  "tool_query_contract_events": {
+    "boolean_style_queries_detected": [],
+    "contract_rejection_events": [],
+    "retry_search_logs_calls_after_rejection": []
+  },
+  "tool_query_contract_outcome": "path_a_prompt_level_compliance",
+  "v2_vs_v3_summary": {
+    "causal_contract_scored": "ARGUS_STRUCTURED_CAUSAL_V3",
+    "component_scoring_field": "root_cause_component",
+    "scoring_fallback_reason": null,
+    "v2_overall_pass": false,
+    "v3_overall_pass": true
+  },
+  "v3_observed": {
+    "failure_mechanism": "payment-service is unreachable or erroring",
+    "root_cause_component": "payment-service",
+    "symptom_component": "checkout-service"
+  }
+}

@@ -23,6 +23,7 @@ from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V2, bui
 from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.state import IncidentState
+from app.agent.investigation.tool_query_contract import SEARCH_LOGS_QUERY_CONTRACT_TEXT, build_contract_rejection_message, validate_tool_query_contract
 from app.agent.investigation.tools import SIMULATED_INFRA_STATE, TOOLS, TOOLS_BY_NAME
 from app.domain.confidence import score_confidence
 from app.domain.memory_policy import memory_write_policy
@@ -89,9 +90,17 @@ def retrieve_context_node(state: IncidentState) -> dict:
 
 
 def plan_investigation_node(state: IncidentState) -> dict:
+    # M8.10: tool-use instructions only -- the search_logs query-syntax
+    # contract, so the query-generating LLM knows this tool's semantics on
+    # every gather_evidence round (this SystemMessage persists in
+    # state["messages"] across rounds). Causal-diagnosis instructions
+    # (build_causal_hypothesis_prompt/_v3, in hypothesis_generator_node) are
+    # a completely separate prompt-construction path and are untouched by
+    # this milestone.
     system = SystemMessage(content=(
         "You are Argus, an SRE investigation agent. You have three tools available: "
-        "query_metrics, search_logs, and list_recent_deploys. Gather concrete evidence before committing to a root-cause hypothesis."
+        "query_metrics, search_logs, and list_recent_deploys. Gather concrete evidence before committing to a root-cause hypothesis.\n\n"
+        f"{SEARCH_LOGS_QUERY_CONTRACT_TEXT}"
     ))
     human = HumanMessage(content=f"""Incident under investigation:
 
@@ -141,6 +150,41 @@ def gather_evidence_node(state: IncidentState) -> dict:
             continue
         evidence_id = build_tool_evidence_id(state["incident_id"], call["name"], next_observation_index)
         next_observation_index += 1
+
+        # M8.10: deterministic ARGUS_TOOL_QUERY_CONTRACT_V2 enforcement,
+        # immediately before provider invocation. A syntactically invalid
+        # query (e.g. boolean "A OR B" text a literal-substring-only
+        # provider can never match -- see REAL-INC-002's forensic finding)
+        # is rejected here and never reaches TOOLS_BY_NAME[...].invoke();
+        # the provider is never called for it, and no query is ever
+        # silently rewritten. The rejection is instead reported back into
+        # this same evidence loop so the agent can retry.
+        contract_result = validate_tool_query_contract(call["name"], call["args"])
+        if not contract_result.valid:
+            rejection_result = {
+                "status": "tool_query_contract_rejected",
+                "contract_version": contract_result.contract_version,
+                "tool_name": contract_result.tool_name,
+                "violations": contract_result.violations,
+                # Raw here in memory (never a second persistence path): the
+                # existing bounded/scrubbed evidence-trace builder
+                # (chaos.real_incident.evidence_trace.build_evidence_trace())
+                # already scrubs and truncates this entire `result` dict,
+                # this field included, whenever a completed incident's
+                # evidence is persisted onto a RealIncidentRunArtifact.
+                "bounded_scrubbed_original_args": call["args"],
+                "message": build_contract_rejection_message(contract_result),
+            }
+            new_evidence.append({
+                "tool": call["name"],
+                "args": call["args"],
+                "result": rejection_result,
+                "status": "tool_query_contract_rejected",
+                "evidence_id": evidence_id,
+            })
+            new_messages.append(ToolMessage(content=json.dumps(rejection_result), tool_call_id=call["id"]))
+            continue
+
         try:
             result = TOOLS_BY_NAME[call["name"]].invoke(call["args"])
             new_evidence.append({"tool": call["name"], "args": call["args"], "result": result, "status": "ok", "evidence_id": evidence_id})

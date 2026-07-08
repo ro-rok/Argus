@@ -4249,3 +4249,201 @@ The M8.6 V2 evaluator was not loosened -- confirmed by an explicit
 end-to-end regression test replaying the real REAL-INC-002 artifact
 through the unmodified V2 scorer. Next: M8.10 -- Agent Tool Query
 Contract V2.
+
+## Update: M8.10 — Agent Tool Query Contract V2 + REAL-INC-003 (Milestone 8 CLOSED)
+
+Fixed the exact mechanism M8.9's forensics identified -- REAL-INC-002's
+agent called `search_logs(query="payment dependency failures OR circuit
+breaker activations OR connection pool exhausted")`, believing "OR" meant
+boolean alternation, when `StructuredLogProvider.search_logs()` has always
+done (and still does, byte-for-byte unchanged) plain case-insensitive
+literal substring matching -- an agent-tool interface contract failure, not
+a provider weakness. Ran the same accepted chaos-001 scenario a third time
+(`REAL-INC-003`) to MEASURE whether the fix worked, per the milestone's own
+"do not consume REAL-INC-003 as a partially validated live experiment"
+discipline: all offline tests plus the full suite had to pass, plus six
+explicit pre-live proofs (invalid-query-never-invokes-provider,
+valid-query-invokes-normally, rejection-is-evidence-visible,
+REAL-INC-001/002 hash-unchanged, forbidden-file zero-diff audit, documented
+enforcement point), before any live run.
+
+**Phase C/D/E -- the fix itself.** New `app/agent/investigation/
+tool_query_contract.py`: `ARGUS_TOOL_QUERY_CONTRACT_V2`, a typed
+`ToolQueryContractResult` (contract_version/tool_name/valid/violations/
+normalized_metadata), and a purely syntactic, deterministic validator (no
+LLM, no semantic classifier) recognizing six violation codes --
+`boolean_operator_not_supported` (word-boundary-aware regex, so
+"coordinator"/"android" never false-positive on a bare "or"/"and"
+substring), `regex_or_pipe_not_supported`, `parentheses_not_supported`,
+`wildcard_not_supported`, `query_dsl_not_supported`, `empty_literal_query`.
+Only `search_logs` has constraints; `query_metrics`/`list_recent_deploys`
+are always contract-valid (no invented constraints). The exact
+query-generation point is `gather_evidence_node`'s
+`llm_client.invoke_with_tools(messages=state["messages"] + new_messages,
+tools=TOOLS)` call; the exact enforcement point is immediately before
+`TOOLS_BY_NAME[call["name"]].invoke(call["args"])` -- an invalid call is
+rejected there, the provider is never invoked, a `tool_query_contract_
+rejected`-status evidence entry (contract_version/tool_name/violations/
+`bounded_scrubbed_original_args`/message) is appended to the SAME evidence
+list every other tool call already uses (no second raw-argument
+persistence path -- the existing `chaos.real_incident.evidence_trace.
+build_evidence_trace()` bounding/scrubbing pass, unmodified, already
+applies to whatever this `result` dict contains), and a `ToolMessage`
+explaining the rejection and how to retry is fed back into the SAME
+evidence loop -- never auto-rewritten into multiple calls. Prompt exposure
+is two-fold, from one shared text constant (`SEARCH_LOGS_QUERY_CONTRACT_
+TEXT`, containing the literal required phrase "case-insensitive literal
+substring"): `search_logs`'s own `@tool(description=...)` (LangChain sends
+this directly in the function-calling schema every call) and
+`plan_investigation_node`'s `SystemMessage` (persists in `state["messages"]`
+across every `gather_evidence` round). Both are tool-use-instruction-only;
+`build_causal_hypothesis_prompt`/`build_causal_hypothesis_prompt_v3` (the
+causal-diagnosis prompts, in `hypothesis_generator_node`) are a completely
+separate prompt-construction path and are byte-for-byte untouched (git-diff
+verified -- confirmed no shared prompt-construction function existed to
+worry about).
+
+**Phase G -- 78 new offline tests** (`test_tool_query_contract.py` (25):
+contract version/text, all six violation codes including the exact
+REAL-INC-002 query string, all eight documented valid examples, boundary-
+aware "coordinator"/"android"/"for example"/"grand total" non-triggers,
+causal-diagnosis prompts provably unaffected; `test_gather_evidence_tool_
+query_contract.py` (10): invalid query proven to never reach
+`TOOLS_BY_NAME["search_logs"].invoke()` (an `ExplodingTool` fake that fails
+the test outright if ever called), valid query proven to invoke normally, a
+mixed valid+invalid batch only rejects the invalid call, rejection is
+evidence-visible with a stable evidence ID, the ToolMessage gives actionable
+guidance, the evidence loop continues correctly into a next round with a
+valid retry, and duplicate-call skipping still works for both an ordinary
+call and a previously-rejected one; `test_chaos_forensics_bounded_
+artifact_analysis.py` (+17): the six new Phase F observability functions
+(`boolean_style_query_attempted/_invoked`, `contract_rejection_observed`/
+`_events`, `agent_retry_observed`/`_search_logs_calls_after_rejection`,
+`first_retry_query_after_rejection`) plus two regression tests for a real
+bug this pass found (below); `test_chaos_forensics_real_inc_003.py` (26).
+Plus 3 extended assertions in `test_real_incident_isolation.py` for the new
+M8.10 runner script (no new test functions). Full suite from repo root:
+**1484 passed, 1 skipped**, zero regressions (up from M8.9's 1406).
+
+**A real bug found and fixed during Phase I, not before.** M8.9's own
+`bounded_search_logs_keyword_hits()` substring-searched a `search_logs`
+entry's ENTIRE bounded `result_excerpt` blob -- which echoes back the
+agent's own `query` argument -- for connection-failure keywords, rather
+than only the actually-RETURNED `log_lines` content. This was invisible in
+REAL-INC-002 (its one boolean query's text never happened to contain any of
+`CONNECTION_FAILURE_KEYWORDS`) but produced a false positive analyzing
+REAL-INC-003: one of the agent's nine valid single-concept queries was the
+literal text `"payment service unavailable"`, and `"unavailable"` matched
+against the echoed `"query": "payment service unavailable"` field even
+though `match_count=0` and `log_lines=[]` for that call. Fixed
+`_search_logs_returned_content()` to parse the excerpt and search only
+`log_lines` (falling back to the whole excerpt only when the shape can't be
+parsed, e.g. mid-truncation) -- a forensics-helper correctness fix, not a
+change to either frozen evaluator (`evaluations.chaos.scorer`/`scorer_v3`,
+neither touched) or to the provider. Two new regression tests
+(`test_bounded_search_logs_keyword_hits_ignores_the_echoed_query_text`,
+and a same-call-both-places case proving the fix isn't a new false
+negative) plus every existing M8.9 forensics test still passes unmodified
+-- REAL-INC-002's already-persisted, frozen `findings.json` was never
+regenerated or altered.
+
+**Phase H/I result -- the live run.** `REAL-INC-003` completed:
+`run-20260708T180708Z-0e354a2e`,
+`chaos-001-20260708T180749Z-537eb986`, port 8158 (distinct from M8.5's 8156
+and M8.9's 8157), real Docker/Prometheus/MongoDB/Redis/Groq/OpenAI,
+genuinely separate API/worker processes, restoration succeeded, post-run
+preflight 8/8 (the same benign `chaos_recovery_poll_timeout` polling-window
+pattern as every prior run, not a real infrastructure failure).
+**Path A -- prompt-level compliance, the cleanest possible outcome:** the
+agent never attempted a single boolean/DSL-style query this run --
+`boolean_style_query_attempted=False`, so naturally `boolean_style_query_
+invoked=False`, `contract_rejection_observed=False`,
+`agent_retry_observed=False` (nothing to reject, nothing to retry from).
+Instead it issued **nine** separate, syntactically valid, single-concept
+`search_logs` calls across the evidence rounds (`"payment dependency
+failure"`, `"circuit breaker activation"`, `"DB connection pool
+exhausted"`, `"payment service unavailable"`, `"payment service
+timeout"`, `"connection pool exhausted"`, `"circuit breaker opened"`,
+`"circuit breaker tripped"`, `"payment service error"`) -- exactly the
+"issue separate calls for separate concepts" instruction, working. The
+runtime rejection path (Phase E) was proven correct and ready entirely by
+the offline test suite; this particular live run simply never needed it.
+
+**The one miss, diagnosed precisely.** All nine queries returned
+`match_count=0`. Reading the actual testbed source
+(`testbed/common/observability.py::call_dependency()`) shows exactly why:
+checkout-service's real connection-failure log line is a structured
+`dependency_call` event with `status_code: "connection_error"` -- the
+literal token `connection_error` (one of this milestone's own documented
+valid examples) -- and the agent never tried it, instead guessing
+plausible English phrases that don't literally appear in the log JSON.
+This is a **query-vocabulary gap, not a contract-syntax gap**: every query
+was contract-valid; none happened to match the target system's actual
+literal log wording. Diagnosis category (per the milestone's own explicit
+list): "retry query still wrong" -- not "agent failed to retry" (it tried
+nine times), not a provider bug (matching behavior confirmed unchanged and
+correct), not a testbed emission problem (`raw_line_count` 125-182 per
+call, real log volume was present).
+
+**Despite the miss, V3 fully passed -- for the first time across
+REAL-INC-001/002/003.** Scored through the frozen, unmodified
+`evaluations.chaos.scorer_v3`: `symptom_component_correct=True`,
+`root_cause_component_correct=True`, `failure_mechanism_correct=True`
+(`"payment-service is unreachable or erroring"` -- unlike REAL-INC-002's
+`"unreachable or erroring"`, this field's own text now includes
+"payment-service", satisfying both required keyword groups),
+`dependency_or_resource_correct=True`, `causal_consequence_correct=True`,
+`v3_grounding_valid=True`, **`v3_overall_pass=True`**. The model
+triangulated the correct, fully-grounded diagnosis through Prometheus
+metrics, deploy history, and retrieved runbook context instead of log
+keyword hits -- the same "Payment Dependency Timeout Handling" chunk was
+retrieved again (retrieval ranking unchanged, out of scope) but the model
+again did not adopt "timeout" wording. `failure_mechanism`'s sole
+`supports` reference cites a `search_logs` call that itself returned zero
+matches (rationale: "No logs of payment service errors") -- structurally
+valid, a citation-relevance nuance in the same family as REAL-INC-002's
+finding, not chased further per the milestone's own explicit instruction
+not to fix semantic grounding here. V2 (frozen, ambiguous `affected_
+component` field, unrelated to this fix) still misses, exactly as expected
+and unchanged.
+
+**REAL-INC-002 vs REAL-INC-003, measured:**
+
+| | REAL-INC-002 | REAL-INC-003 |
+|---|---|---|
+| boolean query invoked against provider | **true** | **false** |
+| connection-failure evidence returned | false | false |
+| root_cause_component correct | true | true |
+| failure_mechanism correct | **false** | **true** |
+| V3 overall pass | false | **true** |
+
+**Milestone 8 closure decision: CLOSE M8.** Three of the milestone's four
+primary success criteria are unambiguously met (root_cause_component
+remains correct; failure_mechanism is correct, not merely improved;
+invalid boolean/DSL queries are never invoked against the provider -- in
+fact never even attempted). The fourth, connection-failure evidence
+returned, is technically false, but the diagnosis is precise (a narrow
+query-vocabulary gap, not a contract/retry failure) and it did not prevent
+a correct, fully-grounded V3 diagnosis this run -- chasing it further would
+mean either touching forbidden surfaces (provider matching/query DSL
+parsing, explicitly forbidden) or expanding into semantic/lexical grounding
+territory, which the milestone's own instructions defer as optional future
+work unless it blocks the demo or makes the replay misleading (it does
+neither: the replay's final causal hypothesis is accurate). Documented as
+**future follow-up, not M8.11**: a query-vocabulary/lexical-grounding gap,
+distinct from (but adjacent to) the already-identified Semantic Grounding
+V3 future-work item.
+
+No file under `backend/app/providers/observability/*`,
+`backend/app/agent/investigation/{retrieval,causal_grounding,
+causal_schemas,routing,graph}.py`, `backend/app/domain/confidence.py`,
+`backend/evaluations/chaos/{scorer,scorer_v3,rules}.py`, any runbook
+content, or any REAL-INC-001/M8.5-M8.9 artifact changed (git-diff/SHA-256-
+verified both before and after the bug fix above). `hypothesis_generator_
+node`, `build_causal_hypothesis_prompt`, and `build_causal_hypothesis_
+prompt_v3` are byte-for-byte unchanged. Neither the M8.6 V2 evaluator nor
+the M8.9 V3 evaluator was loosened or touched at all. REAL-INC-001 and
+REAL-INC-002 were not rerun. Recommendation per the milestone's own
+decision framework, computed from measured results, not assumed:
+**Milestone 8 is complete.** Next: M9 (Phase B RAG seed + model validation
+notebook) or M10 (frontend), per current roadmap preference.
