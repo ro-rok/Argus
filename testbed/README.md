@@ -18,6 +18,15 @@ nothing here talks to ARGUS yet.
 - A chaos evaluator scoring the agent's hypothesis against
   `ground_truth_causal_dimensions`.
 
+**M8.4 addendum:** real fault injection now exists (`backend/chaos/controller/`,
+`backend/chaos/cli.py`) and is driven entirely externally against these
+containers -- no service's own application code changed. Two small
+M8.2-testbed additions were required to make that possible: `payment-service`
+gained the `NET_ADMIN` capability and the `iproute2` package (`tc`, for
+chaos-002's netem latency injection) and `product-catalog-service` gained
+`stress-ng`/`procps` (for chaos-003's bounded CPU pressure). See
+`backend/chaos/README.md` for the controller's own scope and safety model.
+
 ## Why a custom testbed instead of Online Boutique
 
 The original ROADMAP.md M8 prompt named Google's "Online Boutique" (~10

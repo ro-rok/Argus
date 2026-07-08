@@ -109,6 +109,11 @@ services:
     labels:
       argus.testbed: "true"
       argus.chaos-eligible: "true"
+    # M8.4: NET_ADMIN is required for `tc qdisc ... netem` (chaos-002
+    # latency injection, backend/chaos/controller/faults.py). Scoped to
+    # this container only -- no other testbed service gets this capability.
+    cap_add:
+      - NET_ADMIN
     healthcheck: *python-healthcheck
     deploy:
       resources:

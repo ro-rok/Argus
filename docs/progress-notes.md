@@ -3423,3 +3423,187 @@ injection exists yet -- M8.4 is the chaos controller that actually reads a
 `ChaosScenario` and drives a fault against the allowlisted M8.2 container,
 plus (M8.4+) wiring these now-real providers into a live end-to-end
 investigation run.
+
+## Update: M8.4 — deterministic chaos controller
+
+Built the real, bounded, automatically-reversible chaos controller that
+actually reads a frozen `ChaosScenario` (M8.1) and drives a fault against
+the real M8.2 testbed, observed through the real M8.3 providers -- per this
+milestone's own sequencing rule, no ARGUS investigation was run, no M8.5
+live-incident artifacts were created, and no prompt/confidence/grounding/
+retrieval/evidence-ID behavior was touched.
+
+**New package: `backend/chaos/controller/`** (`chaos.controller` never
+imports `app.agent.*`/`app.api.*`/`app.services.investigation`, AST- and
+substring-enforced by `test_chaos_controller_isolation.py`, mirroring
+`test_chaos_isolation.py`'s existing pattern):
+- `docker_client.py` -- `RealDockerClient`, a deliberately closed
+  subprocess-based wrapper: no `run_arbitrary()` escape hatch, a fixed
+  6-subcommand allowlist (`inspect`/`kill`/`stop`/`start`/`update`/`exec`,
+  never `rm`/`system`/`volume`/`network`/`compose down`), a fixed
+  in-container exec-program allowlist (`tc`/`stress-ng`/`pkill`/`pgrep`/
+  `sh`), a container-name allowlist check before every call, and a
+  dangerous-substring guard (`prune`, `system`, `--all`, `-af`/`-fa`) as a
+  backstop even under an otherwise-allowed subcommand.
+- `safety.py` -- hardcoded `ALLOWED_TARGET_CONTAINERS = {payment-service,
+  product-catalog-service}` (exactly the three scenarios' targets) and
+  `FORBIDDEN_CONTAINERS` (ARGUS API/worker, Mongo, Redis, Prometheus,
+  gateway, checkout-service, load-generator) independent of what any
+  scenario YAML claims; `assert_target_container_is_safe()` checks both the
+  hardcoded allowlist *and* the scenario's own
+  `safety_allowlisted_services`; `assert_action_allowed()` closes which
+  internal action name may run per `fault_type`; `assert_testbed_label_
+  present()` requires `argus.testbed=true` on the live container via
+  `docker inspect` before any mutation.
+- `providers.py` -- duplicates (does not import)
+  `app.agent.investigation.tools`'s provider-selection pattern so the
+  controller never imports agent/tool-calling code at all; reads the same
+  `METRICS_PROVIDER`/`LOG_PROVIDER`/`PROMETHEUS_URL`/`TESTBED_LOG_SOURCE`
+  env vars, same `mock`/`mock` default.
+- `lifecycle.py` -- the exact 10-phase typed lifecycle (`PREPARE` ->
+  `VERIFY_HEALTHY_BASELINE` -> `START_LOAD` -> `CAPTURE_BASELINE_SIGNALS` ->
+  `INJECT_FAULT` -> `WAIT_FOR_EXPECTED_SIGNAL` -> `MARK_ALERT_READY` ->
+  `RESTORE` -> `VERIFY_RECOVERY` -> `COMPLETE`) plus a 5-state
+  `PhaseStatus`.
+- `execution_record.py` -- typed `ExecutionRecord` (Pydantic,
+  `extra="forbid"`, `ARGUS_CHAOS_EXECUTION_RECORD_V1`), persisted to
+  `backend/chaos/artifacts/<execution_id>/execution.json`. Carries every
+  field the milestone required (timestamps per phase transition, per-phase
+  status, baseline/fault/recovery signal summaries, fault-action and
+  restoration status, `cleanup_succeeded`, bounded/truncated log excerpts,
+  a closed `ErrorClassification` vocabulary -- never a raw exception
+  string) plus controller-owned ground truth
+  (`ground_truth_causal_dimensions`, `injection_spec_summary`) and an
+  `agent_visible_alert` field built *only* via the existing M8.1
+  `to_agent_visible_alert()` projection, never hand-assembled -- so the
+  same exclusion guarantee `test_chaos_isolation.py` proves for M8.1 is
+  re-verified here at the execution-record level
+  (`test_chaos_controller_execution_record.py`).
+- `faults.py` -- one driver per `fault_type`, each `{detect_active,
+  cleanup_active, inject, restore}`, external-only (no fault-injection hook
+  baked into `testbed/payment_service`/`testbed/catalog_service`'s own
+  code, matching M8.2's original design intent): `ProcessTerminationDriver`
+  disables the container's `unless-stopped` restart policy before `docker
+  kill`, so Docker's own restart policy doesn't silently undo the fault,
+  then restores policy + starts the container back up;
+  `LatencyInjectionDriver` uses `tc qdisc ... netem delay` on the
+  container's single bridge interface (`eth0`); `ResourcePressureDriver`
+  runs a detached, self-timeout-bounded `stress-ng --cpu 1 --cpu-load
+  <target>` process, explicitly `pkill`'d at RESTORE regardless of its own
+  timeout, with a hardcoded `ABSOLUTE_MAX_CPU_PRESSURE_PERCENT=95` ceiling
+  independent of whatever a scenario file declares.
+- `signal_gate.py` -- polls a real `MetricsProvider` against a scenario's
+  `expected_observable_signals` (fault gate) or `recovery_spec` (sustained
+  recovery gate, tracking a rolling "satisfied since" window against
+  `sustained_seconds`, resetting on any single unsatisfied reading); a
+  provider error degrades to "not yet satisfied" rather than raising, so a
+  transient empty Prometheus result during a real run doesn't abort the
+  experiment. Injectable `sleep_fn`/`clock_fn` throughout, so every offline
+  test drives this with a fake clock and performs zero real sleeps.
+- `runner.py` -- `ChaosController.run()` orchestrates the full lifecycle;
+  `dry_run=True` makes *zero* Docker calls of any kind (not even a
+  read-only `inspect`) by construction, not convention; restoration always
+  runs from a `finally` block once PREPARE has passed, regardless of which
+  later phase raised or timed out, and is itself idempotent-safe to call
+  even when nothing was actually injected; `run()` never raises to its
+  caller -- every exception is caught, classified into the closed
+  `ErrorClassification` vocabulary, and folded into the returned
+  `ExecutionRecord.final_status` (`"completed"`/`"failed"`/
+  `"dry_run_completed"`) instead.
+- `cli.py` (`backend/chaos/cli.py`, top-level so `python -m chaos.cli`
+  stays short) -- `--scenario-id`, `--dry-run`, `--list-scenarios`,
+  `--max-duration-seconds` (bounded by `min(cli value, scenario's own
+  max_duration_seconds)` -- the scenario's own cap always wins), plus
+  `--expected-signal-timeout-seconds`/`--recovery-timeout-seconds`/
+  `--poll-interval-seconds`/`--metrics-provider`/`--log-provider`/
+  `--artifacts-dir`. An unknown `--scenario-id` is rejected
+  (`UnknownScenarioIdError`, exit code 2) before any provider/Docker client
+  is even constructed.
+
+**Testbed changes required to make chaos-002/003 physically real** (both
+scenarios' fault mechanisms need a real external tool inside the target
+container -- consistent with M8.2's own stated intent that fault injection
+must never be baked into the services' own code):
+`testbed/payment_service/Dockerfile` gained `iproute2` (`tc`) plus
+`cap_add: [NET_ADMIN]` on that one service in `testbed/docker-compose.yml`;
+`testbed/catalog_service/Dockerfile` gained `stress-ng`/`procps`
+(`pgrep`/`pkill`). No other testbed file changed; `testbed/README.md` gained
+a short M8.4 addendum note. `docker compose config --quiet` passes.
+
+**Tests added (72, all offline, zero Docker/HTTP calls, zero real sleeps):**
+`test_chaos_controller_safety.py` (11), `test_chaos_controller_docker_client.py`
+(9 -- including a guard-level test proving `_run()` itself refuses a
+constructed `docker system prune -af`/`docker rm -f`/`docker compose down
+-v` before any subprocess call), `test_chaos_controller_faults.py` (11 --
+inject/restore/cleanup-active round trips per driver against a fake Docker
+client that models real `tc qdisc`/`stress-ng` state transitions),
+`test_chaos_controller_execution_record.py` (9 -- schema validation,
+save/load round trip, and the agent-visible-projection exclusion check
+against all three scenarios), `test_chaos_controller_signal_gate.py` (9 --
+fake-clock-driven poll/timeout/sustained-recovery/reset/provider-error
+cases), `test_chaos_controller_runner.py` (12 -- unknown-scenario
+rejection, dry-run zero-mutation, restore-on-success, restore-on-exception,
+restore-on-timeout, duplicate-active-fault cleanup, missing-label and
+unhealthy-baseline abort-before-injection), `test_chaos_controller_isolation.py`
+(5), `test_chaos_controller_cli.py` (4). Full suite:
+`chaos_controller_fakes.py` (shared `FakeDockerClient`/
+`FakeMetricsProvider`/`FakeLogProvider` test doubles, not itself collected
+as a test module).
+
+**Validation performed:** the 72 new tests, all passing in isolation; the
+complete `backend/tests` offline suite from repo root -- **1149 passed, 1
+skipped** (the 1 skip is the pre-existing live-retrieval-parity test,
+unchanged), confirming zero regression to any M1-M8.3 behavior;
+`docker compose config --quiet` clean.
+
+**Live safety smoke test against the real running M8.2 stack** (build,
+start, preflight, dry-run all three, real chaos-001, preflight, real
+chaos-002, preflight, real chaos-003, preflight, stop -- in that order):
+preflight passed before and after every single step. All three scenarios
+dry-run cleanly with zero Docker calls (verified: `docker.calls == []` is
+also an offline-test invariant, not just a live observation). Real
+chaos-001 (payment-service `SIGKILL`, restart-policy disabled first)
+**reproduced its exact frozen threshold** via real Prometheus data
+(`checkout-service` error_rate observed `22.6%` against a `>=20%`
+threshold, `provider_source="prometheus"`) and fully auto-restored
+(container running, `unless-stopped` policy restored, preflight green).
+Real chaos-002 (netem `9000ms` delay on payment-service's `eth0`) and
+chaos-003 (bounded `stress-ng --cpu-load 85` on product-catalog-service,
+capped at the `90%` scenario safety cap) both injected and fully
+auto-restored cleanly (preflight green after each), and the real
+underlying causal signal was independently confirmed by direct measurement
+in both cases -- chaos-002: `checkout-service`'s dependency-call duration
+to payment-service spiked from a `~35-45ms` baseline to `~2.0-2.75s` (capped
+by checkout's own `3.0s` client timeout, exactly as `testbed/checkout_service/
+main.py`'s docstring always said it would) with a correlated error-rate
+spike to `27-56%`; chaos-003: manually confirmed `stress-ng` genuinely ran
+(`pgrep` showed the worker process) and self-terminated correctly on its
+own `--timeout`. **A real, reportable finding, not a controller bug:**
+neither scenario's single literal `expected_observable_signals[0]`
+threshold (chaos-002: `checkout-service` overall endpoint p95 latency
+`>=8000ms`; chaos-003: `product-catalog-service` overall endpoint p95
+latency `>=1500ms`) was reached by this specific testbed's lightweight
+~1-request/second load-generator traffic against fast, non-blocking, no-I/O
+endpoints -- chaos-002's endpoint latency is structurally capped near
+checkout's own `3.0s` timeout (can never reach `8000ms` given that
+config), and chaos-003's CPU pressure only added sub-100ms scheduling
+jitter to a sub-millisecond in-memory dict lookup under CFS fair
+scheduling at this request rate. The signal-gate correctly reported
+`timed_out=True`/`satisfied=False` rather than falsely claiming success in
+either case, and restoration ran and succeeded regardless. Per this
+milestone's explicit boundary, the M8.1 scenario contract was **not**
+modified to chase these thresholds -- this is reported here as the
+required "real blocker found," left for human review (candidates: lower
+the two thresholds to match this testbed's real achievable latency, and/or
+add a heavier concurrent load-generator profile, and/or add an
+error-rate-based `expected_observable_signals` entry for chaos-002 matching
+the dependency-timeout/error evidence that *did* fire cleanly).
+
+No file under `backend/app/`, `backend/evaluations/`, or `backend/chaos/
+{schemas,registry,scenarios}.py` changed. `ARGUS_E2E_BASELINE_V1` and every
+frozen M7/M8.1 artifact remain untouched. No graph topology, prompt,
+confidence weight, retrieval behavior, grounding rule, or evidence-ID
+contract changed; no ARGUS investigation was run at any point in this pass.
+M8.5 (a real live incident run through the actual agent, tuning/measuring
+its investigation against these real faults) is explicitly the next step
+and was not started.

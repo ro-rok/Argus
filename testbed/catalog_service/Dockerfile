@@ -7,6 +7,15 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app
 
+# M8.4: stress-ng provides bounded, safety-capped synthetic CPU load for
+# chaos-003 (backend/chaos/controller/faults.py::ResourcePressureDriver);
+# procps provides pgrep/pkill, used by the same driver to detect/stop it.
+# Both are invoked exclusively by the external chaos controller via
+# `docker exec` -- not used by catalog_service's own application code.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends stress-ng procps \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY catalog_service/requirements.txt /app/catalog_service/requirements.txt
 RUN pip install --no-cache-dir -r /app/catalog_service/requirements.txt
 
