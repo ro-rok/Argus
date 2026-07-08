@@ -248,6 +248,23 @@ observability + real faults" — see §6 of the design doc.
 > the metrics-query and log-search tools from the agent to hit this real stack
 > instead of returning mocked data."
 
+**M8.1 — frozen chaos scenario contract (COMPLETE).** Froze
+`ARGUS_CHAOS_SCENARIO_V1` (`backend/chaos/`) — the Pydantic/YAML contract
+describing what a real chaos experiment *is* (fault type, injection spec,
+ground-truth causal dimensions, recovery spec, agent-visible-alert
+projection) — and three initial scenarios, before any real infrastructure
+existed. See `docs/progress-notes.md`'s M8.1 entry.
+
+**M8.2 — real microservice testbed (COMPLETE).** Built the smallest useful
+real system instead of the full Online Boutique: a purpose-built
+gateway → product-catalog-service / checkout-service → payment-service
+chain (service names taken verbatim from `ARGUS_CHAOS_SCENARIO_V1`'s closed
+`ServiceSlug` vocabulary so M8.3 can target them directly), Docker Compose
+deployment with health checks/resource limits/an isolated network,
+Prometheus instrumentation, and a lightweight load generator — see
+`testbed/README.md` and `docs/progress-notes.md`'s M8.2 entry. No fault
+injection and no ARGUS provider integration yet (M8.3).
+
 ### M9 — Demo & Showcase mode
 > **Prompt:** "Implement the Demo & Showcase architecture from §17: capture 3-5
 > real investigation runs from the Phase B chaos experiments as JSON transcripts,

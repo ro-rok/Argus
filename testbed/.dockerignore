@@ -1,0 +1,10 @@
+# Applies to every service build (all Dockerfiles use testbed/ as their
+# build context so they can COPY the shared common/ package).
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+.venv/
+.git/
+*.md
+scripts/
+prometheus/

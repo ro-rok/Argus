@@ -9,12 +9,38 @@ No live provider/infrastructure call anywhere in this file.
 
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_RUN_DIR = REPO_ROOT / "backend" / "evaluations" / "runs" / "argus-e2e-baseline-v1-live-run-1"
 ORIGINAL_ERRATUM_DIR = REPO_ROOT / "backend" / "evaluations" / "errata" / "argus-e2e-baseline-v1-live-run-1"
 ADDENDUM_DIR = REPO_ROOT / "backend" / "evaluations" / "errata" / "argus-e2e-baseline-v1-live-run-1-provenance-clarification"
+
+
+def _basename_from_recorded_path(path_str: str) -> str:
+    """Recorded artifact-hash paths in this addendum's provenance.json were
+    captured on whatever OS produced them (this specific one: Windows, e.g.
+    `c:\\Argus\\backend\\evaluations\\live_runner.py`). `Path(...).name` is
+    platform-dependent -- on POSIX, a backslash is just an ordinary filename
+    character, not a separator, so it returns the whole string instead of a
+    basename. Recorded paths are provenance/documentation text, never
+    filesystem paths resolved on the machine running the test, so basename
+    extraction must not depend on which OS pytest happens to run on. A
+    backslash in the string is decisive: only a genuine Windows-style path
+    would contain one here, so that alone selects `PureWindowsPath` (which
+    understands `/`-separated segments too) vs. `PurePosixPath` for an
+    ordinary POSIX-style path."""
+    if "\\" in path_str:
+        return PureWindowsPath(path_str).name
+    return PurePosixPath(path_str).name
+
+
+def test_basename_from_recorded_path_normalizes_windows_and_posix_paths():
+    windows_style = r"c:\Argus\foo\bar.py"
+    posix_style = "/workspaces/Argus/foo/bar.py"
+    assert _basename_from_recorded_path(windows_style) == "bar.py"
+    assert _basename_from_recorded_path(posix_style) == "bar.py"
+    assert _basename_from_recorded_path(windows_style) == _basename_from_recorded_path(posix_style)
 
 
 def test_addendum_directory_exists_with_exactly_the_expected_three_files():
@@ -56,7 +82,7 @@ def test_addendum_provenance_json_parses_and_identifies_itself():
     assert payload["evaluation_run_id"] == "argus-e2e-baseline-v1-live-run-1-provenance-clarification"
     assert payload["evaluator_version"] == "ARGUS_E2E_BASELINE_V1"
     assert len(payload["artifact_hashes"]) == 2
-    hashed_paths = {Path(h["path"]).name for h in payload["artifact_hashes"]}
+    hashed_paths = {_basename_from_recorded_path(h["path"]) for h in payload["artifact_hashes"]}
     assert hashed_paths == {"live_runner.py", "run_live_benchmark.py"}
 
 
