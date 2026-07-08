@@ -272,6 +272,44 @@ def test_build_metrics_provider_rejects_unknown_value(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
+# M8.3.1: explicit registry (not an if/elif chain)
+# ---------------------------------------------------------------------------
+
+
+def test_metrics_provider_registry_contains_expected_providers():
+    assert tools_module.METRICS_PROVIDER_REGISTRY == {
+        "mock": MockMetricsProvider,
+        "prometheus": PrometheusMetricsProvider,
+    }
+
+
+def test_build_metrics_provider_constructs_prometheus_with_configured_base_url(monkeypatch):
+    monkeypatch.setattr(
+        tools_module, "get_settings", lambda: Settings(metrics_provider="prometheus", prometheus_url="http://custom-host:9999")
+    )
+    provider = tools_module.build_metrics_provider()
+    assert isinstance(provider, PrometheusMetricsProvider)
+    assert provider._base_url == "http://custom-host:9999"
+
+
+def test_build_metrics_provider_reads_registry_dynamically(monkeypatch):
+    """A provider added to the registry at test time is picked up without
+    any change to build_metrics_provider() itself -- proving selection is
+    driven by the registry, not a hidden branch."""
+
+    class FakeMetricsProvider:
+        def __init__(self):
+            self.marker = "fake"
+
+    monkeypatch.setitem(tools_module.METRICS_PROVIDER_REGISTRY, "fake", FakeMetricsProvider)
+    monkeypatch.setattr(tools_module, "get_settings", lambda: Settings(metrics_provider="fake"))
+
+    provider = tools_module.build_metrics_provider()
+    assert isinstance(provider, FakeMetricsProvider)
+    assert provider.marker == "fake"
+
+
+# ---------------------------------------------------------------------------
 # Default suite never makes an external call
 # ---------------------------------------------------------------------------
 

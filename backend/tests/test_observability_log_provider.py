@@ -237,6 +237,44 @@ def test_build_log_provider_rejects_unknown_value(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
+# M8.3.1: explicit registry (not an if/elif chain)
+# ---------------------------------------------------------------------------
+
+
+def test_log_provider_registry_contains_expected_providers():
+    assert tools_module.LOG_PROVIDER_REGISTRY == {
+        "mock": MockLogProvider,
+        "structured": StructuredLogProvider,
+    }
+
+
+def test_build_log_provider_constructs_structured_with_configured_log_source(monkeypatch):
+    monkeypatch.setattr(
+        tools_module, "get_settings", lambda: Settings(log_provider="structured", testbed_log_source="/custom/testbed")
+    )
+    provider = tools_module.build_log_provider()
+    assert isinstance(provider, StructuredLogProvider)
+    assert provider._log_source == "/custom/testbed"
+
+
+def test_build_log_provider_reads_registry_dynamically(monkeypatch):
+    """A provider added to the registry at test time is picked up without
+    any change to build_log_provider() itself -- proving selection is
+    driven by the registry, not a hidden branch."""
+
+    class FakeLogProvider:
+        def __init__(self):
+            self.marker = "fake"
+
+    monkeypatch.setitem(tools_module.LOG_PROVIDER_REGISTRY, "fake", FakeLogProvider)
+    monkeypatch.setattr(tools_module, "get_settings", lambda: Settings(log_provider="fake"))
+
+    provider = tools_module.build_log_provider()
+    assert isinstance(provider, FakeLogProvider)
+    assert provider.marker == "fake"
+
+
+# ---------------------------------------------------------------------------
 # Default suite never makes an external call
 # ---------------------------------------------------------------------------
 
