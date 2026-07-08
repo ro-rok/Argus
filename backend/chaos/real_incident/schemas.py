@@ -37,6 +37,14 @@ SafeErrorClassification = Literal[
     "api_process_failed_to_start",
     "worker_process_failed_to_start",
     "chaos_execution_failed",
+    # M8.5.1: a precise, narrower sibling of chaos_execution_failed -- the
+    # fault genuinely injected, the real ARGUS investigation ran, and
+    # restoration genuinely succeeded; the only problem was the chaos
+    # controller's own post-restore sustained-recovery polling window
+    # expiring before the recovery signal caught up, independently
+    # confirmed benign by a passing post-run testbed preflight. See
+    # chaos_execution_classification.py.
+    "chaos_recovery_poll_timeout",
     "argus_alert_ingest_failed",
     "argus_incident_never_reached_terminal_state",
     "argus_investigation_failed",

@@ -64,6 +64,7 @@ from chaos.controller.providers import build_log_provider, build_metrics_provide
 from chaos.controller.runner import ChaosController, resolve_scenario  # noqa: E402
 from chaos.real_incident import guard  # noqa: E402
 from chaos.real_incident.alert_builder import build_chaos_001_alert_ingest_payload  # noqa: E402
+from chaos.real_incident.chaos_execution_classification import classify_chaos_execution_outcome  # noqa: E402
 from chaos.real_incident.chaos_match import evaluate_chaos_001_match  # noqa: E402
 from chaos.real_incident.evidence_validation import validate_all_evidence_ids  # noqa: E402
 from chaos.real_incident.grounding_check import evaluate_grounding  # noqa: E402
@@ -387,6 +388,8 @@ def main() -> int:
     preflight_before_pass = False
     preflight_after_pass = False
     chaos_execution_id: str | None = None
+    execution_record_final_status: str | None = None
+    controller_safe_error_classifications: list[str] = []
     fault_restoration_attempted = False
     fault_restoration_succeeded = False
     alert_payload_sent: dict | None = None
@@ -457,12 +460,15 @@ def main() -> int:
         execution_record = controller.run(scenario, dry_run=False, on_alert_ready=_on_alert_ready)
         chaos_execution_id = execution_record.execution_id
         scenario_contract_version = execution_record.scenario_contract_version
+        execution_record_final_status = execution_record.final_status
+        controller_safe_error_classifications = list(execution_record.safe_error_classifications)
         fault_restoration_attempted = bool(execution_record.restoration_status and execution_record.restoration_status.attempted)
         fault_restoration_succeeded = bool(execution_record.restoration_status and execution_record.restoration_status.succeeded)
         if not fault_restoration_succeeded:
             safe_error_classifications.append("restoration_failed")
-        if execution_record.final_status == "failed":
-            safe_error_classifications.append("chaos_execution_failed")
+        # The precise chaos_recovery_poll_timeout vs. chaos_execution_failed
+        # decision needs preflight_after_pass, computed further below --
+        # see classify_chaos_execution_outcome() call after the try/finally.
 
         if "hook_error" in hook_state:
             _print(f"ARGUS-side investigation error (fault already restored): {hook_state['hook_error']}")
@@ -511,6 +517,20 @@ def main() -> int:
     provider_source_ok = bool(evaluation.get("provider_source_summary") and evaluation["provider_source_summary"].all_real_no_mock)
     evidence_id_ok = bool(evaluation.get("evidence_id_validation_summary") and evaluation["evidence_id_validation_summary"].all_valid)
     final_status = _decide_final_status(argus_status=argus_status, provider_source_ok=provider_source_ok, evidence_id_ok=evidence_id_ok)
+
+    # M8.5.1: decided last, once preflight_after_pass and the controller's
+    # own safe_error_classifications are both known, so a benign post-
+    # restore recovery-poll timeout (fault injected, ARGUS investigated,
+    # restoration succeeded, post-run preflight passed) is never conflated
+    # with a real chaos-execution failure. See chaos_execution_classification.py.
+    chaos_outcome_classification = classify_chaos_execution_outcome(
+        execution_record_final_status=execution_record_final_status,
+        restoration_succeeded=fault_restoration_succeeded,
+        preflight_after_pass=preflight_after_pass,
+        controller_safe_error_classifications=controller_safe_error_classifications,
+    )
+    if chaos_outcome_classification is not None:
+        safe_error_classifications.append(chaos_outcome_classification)
 
     artifact = RealIncidentRunArtifact(
         run_id=run_id,
