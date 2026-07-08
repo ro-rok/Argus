@@ -265,6 +265,21 @@ Prometheus instrumentation, and a lightweight load generator — see
 `testbed/README.md` and `docs/progress-notes.md`'s M8.2 entry. No fault
 injection and no ARGUS provider integration yet (M8.3).
 
+**M8.3 — real observability provider adapters (COMPLETE).** Wired the
+existing `query_metrics`/`search_logs` tools to the real M8.2 stack without
+replacing the deterministic mock: new `MetricsProvider`/`LogProvider`
+protocols (`backend/app/providers/observability/`) with `Mock*`
+(byte-for-byte relocation of the pre-M8.3 logic, still the default) and
+`PrometheusMetricsProvider`/`StructuredLogProvider` implementations,
+selected via `METRICS_PROVIDER`/`LOG_PROVIDER` (default `mock`/`mock`, zero
+external calls). Tool names/arguments and the historical result-dict shape
+are unchanged; providers never construct an evidence ID or know anything
+about causal grounding/chaos ground truth (AST-enforced, mirroring
+`test_chaos_isolation.py`). See `docs/progress-notes.md`'s M8.3 entry for
+the full contract, the 38 new offline tests, and the live smoke-test
+result against the running M8.2 stack. No fault injection, no chaos
+controller yet (M8.4).
+
 ### M9 — Demo & Showcase mode
 > **Prompt:** "Implement the Demo & Showcase architecture from §17: capture 3-5
 > real investigation runs from the Phase B chaos experiments as JSON transcripts,

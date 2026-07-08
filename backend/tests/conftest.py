@@ -6,6 +6,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["MONGODB_URI"] = ""
 os.environ["REDIS_URL"] = ""
+# M8.3: force the default (offline, zero-external-call) observability
+# providers regardless of whatever an operator's shell/`.env` happens to
+# have set for live M8.2 testbed work.
+os.environ["METRICS_PROVIDER"] = "mock"
+os.environ["LOG_PROVIDER"] = "mock"
 
 import pytest
 from fastapi.testclient import TestClient
