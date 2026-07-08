@@ -1,21 +1,77 @@
-import random
+"""M8.3: query_metrics/search_logs now delegate to a MetricsProvider/
+LogProvider selected via Settings.metrics_provider/log_provider
+(METRICS_PROVIDER/LOG_PROVIDER env vars, default "mock" for both) instead of
+containing the mock random-generation/keyword-matching logic directly --
+see app/providers/observability/. The @tool name, argument signature, and
+historical dict-key shape (service/metric/metric_semantic/window_minutes/
+baseline/current/unit for query_metrics; service/query/window_minutes/
+match_count/log_lines for search_logs) are unchanged; provider_source and
+query_provenance are the only additive keys, present under every provider
+so the LLM-visible shape never depends on which one is active.
+
+SIMULATED_INFRA_STATE/reset_simulated_infra_state() now live in
+app.providers.observability.metrics.mock (the mock's own simulated
+rollback state) and are re-exported here unchanged so existing importers
+(app.agent.investigation.nodes, backend/tests) keep working against the
+same dict object without any change.
+
+list_recent_deploys is untouched -- no real provider exists for it yet,
+out of scope for M8.3.
+"""
+
+from datetime import datetime, timedelta, timezone
 
 from langchain_core.tools import tool
 
+from app.core.config import get_settings
 from app.domain.metrics import infer_metric_semantic
+from app.providers.observability.logs.base import to_tool_result_dict as _log_result_to_dict
+from app.providers.observability.logs.mock import MockLogProvider
+from app.providers.observability.logs.structured import StructuredLogProvider
+from app.providers.observability.metrics.base import to_tool_result_dict as _metric_result_to_dict
+from app.providers.observability.metrics.mock import (
+    SIMULATED_INFRA_STATE,
+    MockMetricsProvider,
+    reset_simulated_infra_state,
+)
+from app.providers.observability.metrics.prometheus import PrometheusMetricsProvider
 
-SIMULATED_INFRA_STATE = {
-    "checkout-service": {"active_version": "v2.14.0", "rolled_back": False},
-    "payment-service": {"active_version": "v5.2.1", "rolled_back": False},
-    "cart-service": {"active_version": "v3.9.0", "rolled_back": False},
-    "shipping-service": {"active_version": "v1.7.2", "rolled_back": False},
-    "product-catalog-service": {"active_version": "v4.1.0", "rolled_back": False},
-}
+__all__ = [
+    "SIMULATED_INFRA_STATE",
+    "TOOLS",
+    "TOOLS_BY_NAME",
+    "build_log_provider",
+    "build_metrics_provider",
+    "list_recent_deploys",
+    "query_metrics",
+    "reset_simulated_infra_state",
+    "search_logs",
+]
 
 
-def reset_simulated_infra_state():
-    for service in SIMULATED_INFRA_STATE.values():
-        service["rolled_back"] = False
+def build_metrics_provider():
+    settings = get_settings()
+    if settings.metrics_provider == "prometheus":
+        return PrometheusMetricsProvider(base_url=settings.prometheus_url)
+    if settings.metrics_provider == "mock":
+        return MockMetricsProvider()
+    raise ValueError(f"Unsupported METRICS_PROVIDER: {settings.metrics_provider!r}")
+
+
+def build_log_provider():
+    settings = get_settings()
+    if settings.log_provider == "structured":
+        return StructuredLogProvider(log_source=settings.testbed_log_source)
+    if settings.log_provider == "mock":
+        return MockLogProvider()
+    raise ValueError(f"Unsupported LOG_PROVIDER: {settings.log_provider!r}")
+
+
+def _utcnow_naive() -> datetime:
+    """Naive UTC now -- see app/providers/observability/logs/base.py's
+    docstring for why log timestamps are compared as naive UTC throughout
+    this module rather than tz-aware."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 _DEPLOY_HISTORY = {
@@ -33,65 +89,25 @@ _DEPLOY_HISTORY = {
 @tool
 def query_metrics(service: str, metric: str, minutes_back: int = 30) -> dict:
     """Query a recent service metric."""
-    seed = abs(hash((service, metric.lower()))) % (2**32)
-    rng = random.Random(seed)
-    metric_l = metric.lower()
-    rolled_back = SIMULATED_INFRA_STATE.get(service, {}).get("rolled_back", False)
-    if any(k in metric_l for k in ("error", "5xx", "failure")):
-        baseline, unit = round(rng.uniform(0.1, 0.5), 2), "%"
-        incident_current = round(baseline * rng.uniform(15, 30), 2)
-        current = baseline if rolled_back else incident_current
-    elif any(k in metric_l for k in ("latency", "p95", "p99", "response_time")):
-        baseline, unit = round(rng.uniform(150, 450)), "ms"
-        incident_current = round(baseline * rng.uniform(1.0, 1.3))
-        current = baseline if rolled_back else incident_current
-    elif any(k in metric_l for k in ("pool", "connection", "saturation")):
-        baseline, unit = round(rng.uniform(20, 40)), "% utilized"
-        incident_current = round(rng.uniform(85, 100))
-        current = baseline if rolled_back else incident_current
-    else:
-        baseline, unit = round(rng.uniform(20, 60)), "%"
-        current = round(baseline * rng.uniform(0.9, 1.1))
-    return {
-        "service": service,
-        "metric": metric,
-        "metric_semantic": infer_metric_semantic(metric),
-        "window_minutes": minutes_back,
-        "baseline": baseline,
-        "current": current,
-        "unit": unit,
-    }
-
-
-_LOG_TEMPLATES = [
-    (("promo", "discount", "null", "cache"), [
-        "ERROR checkout-service: NullPointerException in PromoCodeResolver.lookup() - promo_code not found in refactored cache, no fallback path",
-        "ERROR checkout-service: unhandled exception processing POST /checkout, promo_code=SUMMER25",
-    ]),
-    (("timeout", "latency", "slow"), [
-        "WARN shipping-service: client timeout after 500ms waiting for ShipRight rate API",
-        "ERROR shipping-service: request to carrier-rate-api timed out (attempt 1/1, no retry configured)",
-    ]),
-    (("pool", "redis", "connection"), [
-        "ERROR cart-service: RedisConnectionError: connection pool exhausted (max_connections=20, in_use=20)",
-        "WARN cart-service: request queued waiting for available Redis connection >500ms",
-    ]),
-    (("5xx", "error", "exception", "500"), [
-        "ERROR: 500 Internal Server Error - unhandled exception in request handler",
-        "ERROR: request failed with status 500 after 1 retry",
-    ]),
-]
+    provider = build_metrics_provider()
+    metric_semantic = infer_metric_semantic(metric)
+    result = provider.query_metric(
+        service=service,
+        metric_name=metric,
+        metric_semantic=metric_semantic,
+        window_minutes=minutes_back,
+    )
+    return _metric_result_to_dict(result)
 
 
 @tool
 def search_logs(service: str, query: str, minutes_back: int = 30) -> dict:
     """Search recent service logs."""
-    query_l = query.lower()
-    matches = []
-    for keywords, lines in _LOG_TEMPLATES:
-        if any(k in query_l for k in keywords):
-            matches.extend(lines)
-    return {"service": service, "query": query, "window_minutes": minutes_back, "match_count": len(matches), "log_lines": matches}
+    provider = build_log_provider()
+    end_time = _utcnow_naive()
+    start_time = end_time - timedelta(minutes=minutes_back)
+    result = provider.search_logs(service=service, query=query, start_time=start_time, end_time=end_time)
+    return _log_result_to_dict(result)
 
 
 @tool

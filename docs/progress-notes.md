@@ -3255,3 +3255,171 @@ changed (`git diff --stat` for all three empty before and after this pass).
 No graph topology, prompt, confidence rule, retrieval behavior, grounding
 rule, or evidence-ID contract changed. No real fault injection exists yet,
 and nothing here talks to the ARGUS agent or its tools -- both are M8.3.
+
+## Update: M8.3 — real observability provider adapters
+
+Wired the existing `query_metrics`/`search_logs` tools to the real M8.2
+testbed (Prometheus + structured JSON logs) without replacing the
+deterministic mock, per the milestone's own framing: "make real Prometheus
+metrics and structured testbed logs available through the existing ARGUS
+tool surface without replacing deterministic mock behavior."
+
+**Architecture.** New `backend/app/providers/observability/` package
+(`backend/app/integrations/...` was the prompted path, but this repo
+already has an established `app/providers/<category>/<impl>.py` +
+Protocol-based provider convention --
+`app/providers/llm/groq.py`/`app/repositories/knowledge.py`'s
+`KnowledgeRepository` Protocol + Mongo/in-memory implementations + a
+`build_*()` factory singleton -- so this follows that instead):
+`metrics/{base,mock,prometheus}.py` and `logs/{base,mock,structured}.py`.
+`base.py` in each defines a typed `Protocol` (`MetricsProvider`/
+`LogProvider`), a frozen result dataclass (`MetricQueryResult`/
+`LogQueryResult`, carrying `metric_semantic`/`unit`/`value`/
+`window_minutes`/`provider_source`/`query_provenance` per the milestone's
+contract), a family of typed provider-error exceptions, and one
+`to_tool_result_dict()` helper each -- the single place that converts a
+result into the exact LLM-visible dict shape `query_metrics`/`search_logs`
+have always returned, used identically by every provider so mock and real
+results are byte-identical in key set (verified by an explicit parity
+test).
+
+**Mock preservation.** `MockMetricsProvider`/`MockLogProvider` are a
+byte-for-byte relocation of the pre-M8.3 `query_metrics`/`search_logs`
+logic (same `random.Random((service, metric).__hash__())`-seeded
+baseline/current/unit generation; same static keyword-matched
+`_LOG_TEMPLATES`) -- zero behavior change, and deliberately still
+permissive where the real provider is strict (an unrecognized metric name
+still returns a generic fallback with `metric_semantic=None` instead of
+raising, exactly as it always has). `SIMULATED_INFRA_STATE`/
+`reset_simulated_infra_state()` moved to `metrics/mock.py` (their natural
+new home) and are re-exported unchanged from
+`app.agent.investigation.tools`, so `nodes.py`'s existing
+`SIMULATED_INFRA_STATE[state["service"]]["rolled_back"] = True` mutation
+still affects the exact object the mock reads -- verified by the full
+offline suite passing identically before and after.
+
+**PrometheusMetricsProvider.** Queries the M8.2 testbed's real Prometheus
+(`GET /api/v1/query`) for one of the four canonical semantics `app/domain/
+metrics.py` (M6) already defines -- `error_rate`, `latency`,
+`utilization`, `error_count` -- via PromQL templates written against the
+testbed's own metric names (`http_requests_total`,
+`http_request_errors_total`, `http_request_duration_seconds`). Native
+Prometheus units (a 0..1 ratio for error_rate, seconds for latency, a raw
+count for error_count) are converted to canonical units by reusing M6's
+own `to_canonical()`/`_UNIT_CONVERSIONS` table rather than re-deriving
+factors -- so unit conversion stays governed by exactly one table
+project-wide. An unsupported `metric_semantic` (including `None`, i.e. a
+metric name the keyword inference couldn't classify) raises
+`UnsupportedMetricSemanticError` *before* any HTTP call is made -- strict,
+unlike the mock, exactly per the milestone's split requirement. Also
+closes a real correctness edge case found while writing this: a 0/0
+division (e.g. error_rate with zero requests in the window) is a
+well-formed Prometheus `"NaN"` sample, not an HTTP error or empty result --
+treated explicitly as `MetricProviderEmptyResultError` rather than letting
+NaN reach a downstream comparison, where NaN comparisons are always
+`False` in Python and would silently corrupt a recovery/threshold check
+without ever raising. `utilization` has no real signal in the M8.2 testbed
+(no cAdvisor, no CPU/connection-pool gauge) -- its PromQL template is
+honest about that (queries a gauge name the testbed does not emit) rather
+than fabricating one, so a live query legitimately raises
+`MetricProviderEmptyResultError`.
+
+**StructuredLogProvider.** Reads the M8.2 testbed's own real structured
+JSON logs via `docker compose logs --no-color --no-log-prefix <service>`
+(no Loki, no Elasticsearch -- matching M8.2's explicit non-goals),
+filtering by service (the command itself is already scoped to one
+container), a start/end time window (naive-UTC comparison, since the
+testbed's `_JsonFormatter.formatTime()` records the container's local
+clock -- UTC by default for `python:3.12.4-slim` -- with no timezone
+suffix), optional query text (substring match against a rendered message
+plus the full parsed JSON), and `request_id` when supplied -- deterministic
+timestamp-ascending ordering and a bounded result count
+(`DEFAULT_LOG_RESULT_LIMIT=50`). `request_id` filtering and the
+start/end-time window are internal `LogProvider.search_logs()` protocol
+capabilities, not new LLM-visible tool arguments -- the `search_logs` tool
+signature is unchanged (`service`, `query`, `minutes_back`); there is no
+proven blocker requiring the agent itself to see or supply a request_id
+yet, so the additive capability is exposed at the provider layer only.
+
+**Configuration.** Four new `Settings` fields (`app/core/config.py`),
+`os.getenv`-backed exactly like every existing setting:
+`METRICS_PROVIDER`/`LOG_PROVIDER` (default `"mock"`/`"mock"`),
+`PROMETHEUS_URL` (default `http://localhost:9090`), `TESTBED_LOG_SOURCE`
+(default `"testbed"`, the working directory `docker compose logs` is
+invoked from). `app.agent.investigation.tools.build_metrics_provider()`/
+`build_log_provider()` select the concrete provider from `get_settings()`,
+raising `ValueError` for an unrecognized provider name (fail-closed, not a
+silent fallback) -- `backend/tests/conftest.py` now also force-pins
+`METRICS_PROVIDER=mock`/`LOG_PROVIDER=mock` at collection time, mirroring
+the existing `MONGODB_URI`/`REDIS_URL` pinning, so the offline suite can
+never accidentally pick up a developer's live-testbed shell environment.
+
+**Evidence-ID / grounding isolation.** Providers return a plain
+`MetricQueryResult`/`LogQueryResult` and nothing else -- evidence IDs
+(`incident:<incident_id>:tool:<tool_name>:obs-<n>`) remain assigned
+exclusively by `evidence_identity.build_tool_evidence_id()`, called only
+from `nodes.gather_evidence_node`, completely unmodified by this pass.
+`backend/tests/test_observability_provider_isolation.py` proves this the
+same way `test_chaos_isolation.py` proves the chaos/production boundary:
+an AST-based import check (no provider file imports
+`evidence_identity`/`causal_grounding`/`causal_schemas`/`chaos`) plus a
+narrow substring guard (no provider file contains actual f-string/format
+evidence-ID-construction syntax -- scoped to avoid false-positiving on this
+package's own docstrings, which do name the contract in prose, exactly the
+same distinction `test_chaos_isolation.py` draws for the word "chaos").
+
+**Tests added (38, all offline, zero live HTTP/subprocess/Docker calls):**
+`test_observability_metrics_provider.py` (19 -- Prometheus success for all
+three live-signal semantics including the ratio->percent and
+seconds->milliseconds conversions, timeout, HTTP failure, secret-safe
+transport-error message, malformed JSON, malformed shape, empty result, the
+NaN-as-empty-result case, multiple-series ambiguity, unsupported semantic
+raised before any HTTP call, mock permissiveness/determinism preserved,
+mock/real dict-shape parity, provider selection for all three cases
+including an unknown value, and a default-settings `query_metrics.invoke()`
+call proving zero external HTTP calls with `httpx.Client.get` patched to
+raise on any use); `test_observability_log_provider.py` (16 -- structured
+match, empty result, non-JSON noise skipped, service argument threaded to
+the fetch call, time filtering, request_id filtering, deterministic
+ordering regardless of source order, bounded result count, a
+command-failure test proving stderr content never leaks into the raised
+error, mock preservation, mock/real dict-shape parity, provider selection,
+and a default-settings `search_logs.invoke()` call proving zero
+`subprocess.run` calls); `test_observability_provider_isolation.py` (3 --
+the AST import check, the narrow construction-syntax substring check, and
+a guard against the checked directory silently being empty).
+
+**Live smoke test (`backend/scripts/m8_3_provider_smoke_test.py`).** Run
+against a freshly started M8.2 stack (`testbed/scripts/start.sh`),
+constructing `PrometheusMetricsProvider`/`StructuredLogProvider` directly
+(bypassing `Settings`/env selection so the script's behavior never depends
+on the shell's own `METRICS_PROVIDER`/`LOG_PROVIDER`) -- **all 6 checks
+passed**: a real `latency` metric queried against `gateway`
+(48.5-49.0ms across two runs, from the real `http_request_duration_seconds`
+histogram), a real structured log entry found via `docker compose logs
+gateway` (5 entries returned, e.g. an `http_request` JSON line with real
+`duration_ms`/`path`/`method` fields), both results'
+`provider_source` correctly identifying the real backend (`"prometheus"`/
+`"structured"`), and no `"mock"` marker anywhere in either serialized
+result. No ARGUS investigation, graph node, or agent code was run --
+this script only constructs and calls the two real provider classes
+directly. The testbed was cleanly torn down afterward
+(`docker compose down`, zero containers left per `docker ps -a`).
+
+**Validation performed this pass:** the 38 new tests (above); the complete
+`backend/tests` offline suite both before and after the live smoke test --
+**1071 passed, 1 skipped** both times (1033 pre-existing + 38 new),
+byte-identical, confirming the live smoke test left no process-global side
+effect and the new code introduces zero regression to any M1-M8.2 behavior.
+
+No file under `backend/app/agent/investigation/{graph,nodes,causal_grounding,
+causal_schemas,evidence_identity,retrieval}.py`, `backend/app/domain/
+{metrics,recovery,confidence}.py`, `backend/evaluations/`, or
+`backend/chaos/` changed (`git diff --stat` empty for all before and after
+this pass). `ARGUS_E2E_BASELINE_V1` and every frozen M7/M8.1 artifact
+remain untouched. No graph topology, prompt, confidence weight, retrieval
+behavior, grounding rule, or evidence-ID contract changed. No chaos
+injection exists yet -- M8.4 is the chaos controller that actually reads a
+`ChaosScenario` and drives a fault against the allowlisted M8.2 container,
+plus (M8.4+) wiring these now-real providers into a live end-to-end
+investigation run.
