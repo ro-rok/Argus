@@ -3041,3 +3041,104 @@ ranking, graph topology, structured prompt, or production grounding semantic
 was changed. No frozen artifact or addendum file was rewritten (hash-verified
 before and after). No calibration was introduced. No new live comparison run
 occurred. Offline suite: 982 passed, 1 skipped.
+
+## Update: M8.1 — frozen chaos scenario contract (`ARGUS_CHAOS_SCENARIO_V1`)
+
+M7.1 froze the benchmark manifest contract before M7.2/M7.3 built the metric
+engine and ran it live; M8.1 does the same thing for the Phase B
+chaos-engineering testbed (`ROADMAP.md`'s M8, design doc Section 6) --
+freezing a small, versioned scenario contract *before* any Docker Compose,
+Prometheus, or real fault injection exists. New `backend/chaos/` package:
+`schemas.py` (the `ARGUS_CHAOS_SCENARIO_V1` Pydantic contract), `registry.py`
+(a small YAML loader/validator -- no run-tracking, no immutable-artifact
+staging, deliberately not a second `evaluations/artifacts.py`), three
+committed scenarios under `scenarios/`, and `README.md`.
+
+**Contract shape.** `ChaosScenario` (`extra="forbid"` at every nesting
+level, mirroring `evaluations.metric_schemas.StrictEvaluationModel`):
+`scenario_id`, `contract_version` (`Literal[ARGUS_CHAOS_SCENARIO_V1]` --
+Pydantic itself rejects any other value or a missing field, fail-closed),
+`title`, `target_service`/`observed_alert_service` (closed 6-service
+`Literal` matching `data/synthetic/incidents.json`), `fault_type`
+(`process_termination`/`latency_injection`/`resource_pressure`, backed by a
+discriminated-union `injection_spec` typed per fault type),
+`ground_truth_causal_dimensions` (5 required non-empty fields:
+`affected_component`, `failure_mechanism`, `triggering_change_or_condition`,
+`dependency_or_resource`, `causal_consequence` -- all required, unlike the
+production agent's own evidence-gated `StructuredCausalHypothesis`, since
+chaos ground truth is authored and definitionally complete),
+`expected_observable_signals`, `recovery_spec`, `max_duration_seconds`,
+`safety_allowlisted_services`, optional `description`. Cross-field
+validators enforce `fault_type`/`injection_spec` agreement, injection
+duration bounded by `max_duration_seconds`, and `target_service` membership
+in `safety_allowlisted_services`. The `error_rate`/`latency`/`utilization`/
+`error_count` metric-semantic vocabulary and its unit-compatibility table
+are intentionally **duplicated**, not imported, from `app/domain/metrics.py`
+so the package has zero import edges to `app/` in either direction.
+
+**Three initial scenarios**, matching the exact cases the design doc's
+Phase B calls for: `chaos-001` (payment-service killed via `SIGKILL`,
+symptom surfaces as a checkout-service 5xx spike), `chaos-002` (added
+latency injected into payment-service's `/charge`, past checkout-service's
+own timeout, symptom surfaces as a checkout-service latency/timeout alert),
+and `chaos-003` (bounded, safety-capped CPU pressure -- capped at 90%,
+targeted at 85% -- applied directly to product-catalog-service, the
+deliberate contrast case where fault site == alert site).
+
+**Contamination boundary.** The production agent must never see
+`fault_type`, the injection spec, ground truth, or recovery/evaluator
+expectations -- only a small `AgentVisibleAlert` projection
+(`scenario_id`, `alerting_service` [= `observed_alert_service`, never
+`target_service`], `human_alert_description`), produced by
+`chaos.schemas.to_agent_visible_alert()`. Enforced by
+`backend/tests/test_chaos_isolation.py`: an AST-based test (parses every
+`.py` under `backend/app/`, walks `ast.Import`/`ast.ImportFrom`, exactly
+mirroring `test_evaluation_contract.py`'s existing production/evaluations
+isolation test) proving no production file imports `chaos`; a secondary
+substring/path guard; and projection tests asserting the serialized
+`AgentVisibleAlert` for all three committed scenarios contains none of the
+excluded field names or their concrete values. Manually verified the AST
+test actually fails when a throwaway `import chaos` line was added to
+`backend/app/main.py`, then reverted (confirmed clean via `git diff`).
+
+**Tests added (50, all offline, zero Docker/Prometheus/live-service/provider
+calls):** `test_chaos_schemas.py` (34 -- valid parse per fault type, wrong/
+missing contract version, non-machine-safe `scenario_id`, unknown service/
+fault values, each of the 5 ground-truth fields missing or empty, resource-
+pressure safety-cap violations, metric-semantic/unit incompatibility,
+invalid comparison literals, duration/safety-allowlist invariants, unknown
+fields at every nesting level, YAML round-trip stability for all 3 committed
+scenarios); `test_chaos_registry.py` (7 -- loads the 3 committed files,
+distinct fault types, single-file vs. directory-load parity, duplicate-ID
+rejection, reload stability, malformed-file propagation);
+`test_chaos_isolation.py` (9 -- the AST/substring isolation guards and the
+five projection-exclusion/allow-list checks above).
+
+No file under `backend/app/agent/investigation/`, `backend/app/domain/`,
+or `backend/evaluations/` changed; `ARGUS_E2E_BASELINE_V1` and every other
+frozen M7 artifact remain untouched (`git diff --stat -- backend/evaluations
+backend/app` empty before and after). No graph topology, prompt, confidence
+rule, or evidence-ID contract changed. The only dependency change is one
+`pyyaml` line added to `backend/requirements.txt` and root
+`pyproject.toml` (PyYAML was already available in the dev environment but
+not previously declared). Environment note: a `uv`-managed `.venv` was
+created for this pass (`uv venv` + `uv pip install`) rather than assuming a
+pre-existing venv or global `pip`.
+
+Offline suite (`.venv/bin/python -m pytest backend/tests -q`, Linux):
+**1031 passed, 1 failed, 1 skipped** -- 981 passed pre-existing + 50 new
+chaos tests. The 1 failure
+(`test_evaluation_provenance_clarification.py::test_addendum_provenance_json_parses_and_identifies_itself`)
+is pre-existing and unrelated to this pass: a frozen M7 addendum artifact
+recorded Windows-style paths (`c:\Argus\...`) from the machine that
+originally generated it, and `Path(...).name` resolves that differently on
+Linux (backslash is not a path separator) than on Windows, where the same
+suite reports `982 passed, 1 skipped` with no failure -- confirmed present,
+identically, before this pass began (same file, same assertion, same
+pre-existing artifact).
+
+Remaining for M8.2: Docker Compose deployment of Online Boutique,
+Prometheus instrumentation, a real chaos controller that reads a full
+`ChaosScenario` and actually drives the fault against the allowlisted
+target, and (M8.2+) a chaos evaluator scoring the agent's hypothesis
+against `ground_truth_causal_dimensions`.
