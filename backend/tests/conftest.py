@@ -6,13 +6,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["MONGODB_URI"] = ""
 os.environ["REDIS_URL"] = ""
+# M8.3: force the default (offline, zero-external-call) observability
+# providers regardless of whatever an operator's shell/`.env` happens to
+# have set for live M8.2 testbed work.
+os.environ["METRICS_PROVIDER"] = "mock"
+os.environ["LOG_PROVIDER"] = "mock"
 
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
 from app.agent.investigation import nodes
-from app.agent.investigation.causal_schemas import CausalAssertion, EvidenceReference, StructuredCausalHypothesis
+from app.agent.investigation.causal_schemas import (
+    CausalAssertion,
+    EvidenceReference,
+    StructuredCausalHypothesis,
+    StructuredCausalHypothesisV3,
+)
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.tools import reset_simulated_infra_state
 from app.api.dependencies import get_investigation_queue
@@ -96,6 +106,35 @@ def reset_state(monkeypatch):
             secondary = evidence_ids[1] if len(evidence_ids) > 1 else primary
             return StructuredCausalHypothesis(
                 affected_component=CausalAssertion(
+                    value="checkout-service",
+                    evidence_references=[EvidenceReference(evidence_id=primary, relationship="supports", rationale="fake test evidence")],
+                ),
+                failure_mechanism=CausalAssertion(
+                    value="promo-code null pointer regression introduced by the v2.14.0 deploy",
+                    evidence_references=[EvidenceReference(evidence_id=secondary, relationship="supports", rationale="fake test evidence")],
+                ),
+                causal_consequence=CausalAssertion(
+                    value="elevated checkout 5xx error rate",
+                    evidence_references=[EvidenceReference(evidence_id=primary, relationship="supports", rationale="fake test evidence")],
+                ),
+            )
+        if schema is StructuredCausalHypothesisV3:
+            # M8.8: this fixture's canned incident (checkout-service's own
+            # v2.14.0 deploy regressed) is a self-contained failure, not a
+            # dependency failure -- symptom_component and root_cause_component
+            # are genuinely the same service here, exercising that branch of
+            # the V3 contract end-to-end (see the dependency-failure case
+            # covered by test_causal_hypothesis_prompt_v3.py/test_causal_
+            # schemas_v3.py instead).
+            evidence_ids = re.findall(r"(?:retrieval|tool):[^\s'\"\],]+", messages)
+            primary = evidence_ids[0] if evidence_ids else "retrieval:none"
+            secondary = evidence_ids[1] if len(evidence_ids) > 1 else primary
+            return StructuredCausalHypothesisV3(
+                symptom_component=CausalAssertion(
+                    value="checkout-service",
+                    evidence_references=[EvidenceReference(evidence_id=primary, relationship="supports", rationale="fake test evidence")],
+                ),
+                root_cause_component=CausalAssertion(
                     value="checkout-service",
                     evidence_references=[EvidenceReference(evidence_id=primary, relationship="supports", rationale="fake test evidence")],
                 ),

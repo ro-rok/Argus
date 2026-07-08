@@ -1,21 +1,125 @@
-import random
+"""M8.3: query_metrics/search_logs now delegate to a MetricsProvider/
+LogProvider selected via Settings.metrics_provider/log_provider
+(METRICS_PROVIDER/LOG_PROVIDER env vars, default "mock" for both) instead of
+containing the mock random-generation/keyword-matching logic directly --
+see app/providers/observability/. The @tool name, argument signature, and
+historical dict-key shape (service/metric/metric_semantic/window_minutes/
+baseline/current/unit for query_metrics; service/query/window_minutes/
+match_count/log_lines for search_logs) are unchanged; provider_source and
+query_provenance are the only additive keys, present under every provider
+so the LLM-visible shape never depends on which one is active.
+
+M8.3.1: build_metrics_provider()/build_log_provider() select a provider
+class via an explicit registry (METRICS_PROVIDER_REGISTRY/
+LOG_PROVIDER_REGISTRY) instead of an if/elif chain, so adding a future
+provider (M8.4+) is a registry entry, not a new branch. Constructor
+kwargs that are specific to one provider (PrometheusMetricsProvider's
+base_url, StructuredLogProvider's log_source) are looked up from a small
+companion kwargs-builder mapping, keyed the same way -- mock providers
+need no special config and simply aren't listed there. Behavior (default
+"mock", unsupported-name error message) is unchanged from the prior
+if/elif implementation.
+
+SIMULATED_INFRA_STATE/reset_simulated_infra_state() now live in
+app.providers.observability.metrics.mock (the mock's own simulated
+rollback state) and are re-exported here unchanged so existing importers
+(app.agent.investigation.nodes, backend/tests) keep working against the
+same dict object without any change.
+
+list_recent_deploys is untouched -- no real provider exists for it yet,
+out of scope for M8.3.
+
+M8.10: search_logs's @tool description now also carries the
+ARGUS_TOOL_QUERY_CONTRACT_V2 query-syntax contract (see
+app.agent.investigation.tool_query_contract), so the query-generating LLM
+sees search_logs's case-insensitive-literal-substring semantics directly on
+the tool schema. This changes ONLY the description string passed to
+@tool -- query_metrics/list_recent_deploys, the function bodies, argument
+signatures, and StructuredLogProvider.search_logs()'s own matching
+behavior are all unchanged. Deterministic pre-invocation validation of the
+generated query argument lives in app.agent.investigation.nodes.
+gather_evidence_node, immediately before TOOLS_BY_NAME[...].invoke(...) --
+not in this module, which never rejects a call itself.
+"""
+
+from datetime import datetime, timedelta, timezone
 
 from langchain_core.tools import tool
 
+from app.agent.investigation.tool_query_contract import SEARCH_LOGS_QUERY_CONTRACT_TEXT
+from app.core.config import get_settings
 from app.domain.metrics import infer_metric_semantic
+from app.providers.observability.logs.base import to_tool_result_dict as _log_result_to_dict
+from app.providers.observability.logs.mock import MockLogProvider
+from app.providers.observability.logs.structured import StructuredLogProvider
+from app.providers.observability.metrics.base import to_tool_result_dict as _metric_result_to_dict
+from app.providers.observability.metrics.mock import (
+    SIMULATED_INFRA_STATE,
+    MockMetricsProvider,
+    reset_simulated_infra_state,
+)
+from app.providers.observability.metrics.prometheus import PrometheusMetricsProvider
 
-SIMULATED_INFRA_STATE = {
-    "checkout-service": {"active_version": "v2.14.0", "rolled_back": False},
-    "payment-service": {"active_version": "v5.2.1", "rolled_back": False},
-    "cart-service": {"active_version": "v3.9.0", "rolled_back": False},
-    "shipping-service": {"active_version": "v1.7.2", "rolled_back": False},
-    "product-catalog-service": {"active_version": "v4.1.0", "rolled_back": False},
+__all__ = [
+    "LOG_PROVIDER_REGISTRY",
+    "METRICS_PROVIDER_REGISTRY",
+    "SIMULATED_INFRA_STATE",
+    "TOOLS",
+    "TOOLS_BY_NAME",
+    "build_log_provider",
+    "build_metrics_provider",
+    "list_recent_deploys",
+    "query_metrics",
+    "reset_simulated_infra_state",
+    "search_logs",
+]
+
+# Provider name -> class. Adding a future provider (M8.4+) is a new entry
+# here (plus a kwargs-builder entry below if it needs provider-specific
+# construction args), never a new if/elif branch.
+METRICS_PROVIDER_REGISTRY: dict[str, type] = {
+    "mock": MockMetricsProvider,
+    "prometheus": PrometheusMetricsProvider,
+}
+LOG_PROVIDER_REGISTRY: dict[str, type] = {
+    "mock": MockLogProvider,
+    "structured": StructuredLogProvider,
+}
+
+# Provider name -> (settings) -> constructor kwargs, for the providers that
+# need one. Mock providers take no special external config and are simply
+# absent here -- constructed with no arguments.
+_METRICS_PROVIDER_KWARGS = {
+    "prometheus": lambda settings: {"base_url": settings.prometheus_url},
+}
+_LOG_PROVIDER_KWARGS = {
+    "structured": lambda settings: {"log_source": settings.testbed_log_source},
 }
 
 
-def reset_simulated_infra_state():
-    for service in SIMULATED_INFRA_STATE.values():
-        service["rolled_back"] = False
+def build_metrics_provider():
+    settings = get_settings()
+    provider_cls = METRICS_PROVIDER_REGISTRY.get(settings.metrics_provider)
+    if provider_cls is None:
+        raise ValueError(f"Unsupported METRICS_PROVIDER: {settings.metrics_provider!r}")
+    kwargs_fn = _METRICS_PROVIDER_KWARGS.get(settings.metrics_provider)
+    return provider_cls(**(kwargs_fn(settings) if kwargs_fn else {}))
+
+
+def build_log_provider():
+    settings = get_settings()
+    provider_cls = LOG_PROVIDER_REGISTRY.get(settings.log_provider)
+    if provider_cls is None:
+        raise ValueError(f"Unsupported LOG_PROVIDER: {settings.log_provider!r}")
+    kwargs_fn = _LOG_PROVIDER_KWARGS.get(settings.log_provider)
+    return provider_cls(**(kwargs_fn(settings) if kwargs_fn else {}))
+
+
+def _utcnow_naive() -> datetime:
+    """Naive UTC now -- see app/providers/observability/logs/base.py's
+    docstring for why log timestamps are compared as naive UTC throughout
+    this module rather than tz-aware."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 _DEPLOY_HISTORY = {
@@ -33,65 +137,25 @@ _DEPLOY_HISTORY = {
 @tool
 def query_metrics(service: str, metric: str, minutes_back: int = 30) -> dict:
     """Query a recent service metric."""
-    seed = abs(hash((service, metric.lower()))) % (2**32)
-    rng = random.Random(seed)
-    metric_l = metric.lower()
-    rolled_back = SIMULATED_INFRA_STATE.get(service, {}).get("rolled_back", False)
-    if any(k in metric_l for k in ("error", "5xx", "failure")):
-        baseline, unit = round(rng.uniform(0.1, 0.5), 2), "%"
-        incident_current = round(baseline * rng.uniform(15, 30), 2)
-        current = baseline if rolled_back else incident_current
-    elif any(k in metric_l for k in ("latency", "p95", "p99", "response_time")):
-        baseline, unit = round(rng.uniform(150, 450)), "ms"
-        incident_current = round(baseline * rng.uniform(1.0, 1.3))
-        current = baseline if rolled_back else incident_current
-    elif any(k in metric_l for k in ("pool", "connection", "saturation")):
-        baseline, unit = round(rng.uniform(20, 40)), "% utilized"
-        incident_current = round(rng.uniform(85, 100))
-        current = baseline if rolled_back else incident_current
-    else:
-        baseline, unit = round(rng.uniform(20, 60)), "%"
-        current = round(baseline * rng.uniform(0.9, 1.1))
-    return {
-        "service": service,
-        "metric": metric,
-        "metric_semantic": infer_metric_semantic(metric),
-        "window_minutes": minutes_back,
-        "baseline": baseline,
-        "current": current,
-        "unit": unit,
-    }
+    provider = build_metrics_provider()
+    metric_semantic = infer_metric_semantic(metric)
+    result = provider.query_metric(
+        service=service,
+        metric_name=metric,
+        metric_semantic=metric_semantic,
+        window_minutes=minutes_back,
+    )
+    return _metric_result_to_dict(result)
 
 
-_LOG_TEMPLATES = [
-    (("promo", "discount", "null", "cache"), [
-        "ERROR checkout-service: NullPointerException in PromoCodeResolver.lookup() - promo_code not found in refactored cache, no fallback path",
-        "ERROR checkout-service: unhandled exception processing POST /checkout, promo_code=SUMMER25",
-    ]),
-    (("timeout", "latency", "slow"), [
-        "WARN shipping-service: client timeout after 500ms waiting for ShipRight rate API",
-        "ERROR shipping-service: request to carrier-rate-api timed out (attempt 1/1, no retry configured)",
-    ]),
-    (("pool", "redis", "connection"), [
-        "ERROR cart-service: RedisConnectionError: connection pool exhausted (max_connections=20, in_use=20)",
-        "WARN cart-service: request queued waiting for available Redis connection >500ms",
-    ]),
-    (("5xx", "error", "exception", "500"), [
-        "ERROR: 500 Internal Server Error - unhandled exception in request handler",
-        "ERROR: request failed with status 500 after 1 retry",
-    ]),
-]
-
-
-@tool
+@tool(description=f"Search recent service logs.\n\n{SEARCH_LOGS_QUERY_CONTRACT_TEXT}")
 def search_logs(service: str, query: str, minutes_back: int = 30) -> dict:
     """Search recent service logs."""
-    query_l = query.lower()
-    matches = []
-    for keywords, lines in _LOG_TEMPLATES:
-        if any(k in query_l for k in keywords):
-            matches.extend(lines)
-    return {"service": service, "query": query, "window_minutes": minutes_back, "match_count": len(matches), "log_lines": matches}
+    provider = build_log_provider()
+    end_time = _utcnow_naive()
+    start_time = end_time - timedelta(minutes=minutes_back)
+    result = provider.search_logs(service=service, query=query, start_time=start_time, end_time=end_time)
+    return _log_result_to_dict(result)
 
 
 @tool

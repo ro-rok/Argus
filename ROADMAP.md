@@ -248,6 +248,316 @@ observability + real faults" — see §6 of the design doc.
 > the metrics-query and log-search tools from the agent to hit this real stack
 > instead of returning mocked data."
 
+**M8.1 — frozen chaos scenario contract (COMPLETE).** Froze
+`ARGUS_CHAOS_SCENARIO_V1` (`backend/chaos/`) — the Pydantic/YAML contract
+describing what a real chaos experiment *is* (fault type, injection spec,
+ground-truth causal dimensions, recovery spec, agent-visible-alert
+projection) — and three initial scenarios, before any real infrastructure
+existed. See `docs/progress-notes.md`'s M8.1 entry.
+
+**M8.2 — real microservice testbed (COMPLETE).** Built the smallest useful
+real system instead of the full Online Boutique: a purpose-built
+gateway → product-catalog-service / checkout-service → payment-service
+chain (service names taken verbatim from `ARGUS_CHAOS_SCENARIO_V1`'s closed
+`ServiceSlug` vocabulary so M8.3 can target them directly), Docker Compose
+deployment with health checks/resource limits/an isolated network,
+Prometheus instrumentation, and a lightweight load generator — see
+`testbed/README.md` and `docs/progress-notes.md`'s M8.2 entry. No fault
+injection and no ARGUS provider integration yet (M8.3).
+
+**M8.3 — real observability provider adapters (COMPLETE).** Wired the
+existing `query_metrics`/`search_logs` tools to the real M8.2 stack without
+replacing the deterministic mock: new `MetricsProvider`/`LogProvider`
+protocols (`backend/app/providers/observability/`) with `Mock*`
+(byte-for-byte relocation of the pre-M8.3 logic, still the default) and
+`PrometheusMetricsProvider`/`StructuredLogProvider` implementations,
+selected via `METRICS_PROVIDER`/`LOG_PROVIDER` (default `mock`/`mock`, zero
+external calls). Tool names/arguments and the historical result-dict shape
+are unchanged; providers never construct an evidence ID or know anything
+about causal grounding/chaos ground truth (AST-enforced, mirroring
+`test_chaos_isolation.py`). See `docs/progress-notes.md`'s M8.3 entry for
+the full contract, the 38 new offline tests, and the live smoke-test
+result against the running M8.2 stack. No fault injection, no chaos
+controller yet (M8.4).
+
+**M8.4 — deterministic chaos controller (COMPLETE).** Built the real,
+bounded, automatically-reversible fault-injection controller
+(`backend/chaos/controller/`, `backend/chaos/cli.py`) that drives the three
+frozen M8.1 scenarios against the real M8.2 testbed, observed through the
+real M8.3 providers. A closed-command `DockerClient` (no `run_arbitrary()`,
+container-name and exec-program allowlists enforced before every call), a
+hardcoded target/action safety allowlist independent of scenario-file
+content, a typed 10-phase lifecycle with restoration always run from a
+`finally` block, and a typed `ExecutionRecord` persisted per run
+(`backend/chaos/artifacts/<execution_id>/execution.json`) whose
+`agent_visible_alert` field is always built through the existing M8.1
+`to_agent_visible_alert()` projection, never hand-assembled. 72 new offline
+tests (fake Docker/provider doubles, fake clock, zero real sleeps) plus the
+existing 1149-test suite all pass. Live-validated against the real running
+M8.2 stack: all three scenarios dry-run cleanly (zero Docker calls);
+chaos-001 (payment-service `SIGKILL`) reproduced its exact frozen threshold
+via real Prometheus data and fully auto-restored; chaos-002/003 safely
+injected and fully auto-restored with the real underlying causal signal
+confirmed by direct measurement (dependency-call duration/error-rate spike
+for chaos-002, a real bounded `stress-ng` process for chaos-003), but each
+scenario's single literal `expected_observable_signals` threshold (8000ms
+endpoint latency / 1500ms endpoint latency) was not reached by this
+testbed's lightweight ~1req/s load pattern against non-blocking, no-I/O
+endpoints -- reported as a real, undecided blocker rather than silently
+tuned. No ARGUS invocation, no `/alerts/ingest` call, no M8.5 live-incident
+artifacts. See `docs/progress-notes.md`'s M8.4 entry for the full write-up.
+
+**M8.5 — first real live-incident acceptance run (COMPLETE).** Ran one real
+ARGUS investigation (`REAL-INC-001`) end to end against the real chaos-001
+fault, with the API and ARQ worker as genuinely separate OS processes, real
+Prometheus metrics, real structured testbed logs, and a real Groq/OpenAI
+tool-calling path -- the M8 equivalent of M5's live distributed validation.
+Deliberately used chaos-001 only, per M8.4's own finding: chaos-002/003's
+literal latency thresholds are still an unresolved blocker
+(`backend/chaos/real_incident/guard.py` refuses them as a first-acceptance
+scenario). A small, additive `on_alert_ready` hook was added to
+`ChaosController.run()` (`backend/chaos/controller/runner.py`) -- the only
+way to run ARGUS against a chaos fault that is still genuinely live, since
+restoration always fires from the controller's own `finally` block
+immediately after the fault's expected signal is reached. A new leaf
+package, `backend/chaos/real_incident/`, builds the agent-visible alert
+from the M8.1 safe projection only (never chaos-001/SIGKILL/injection
+vocabulary -- structurally and substring-enforced), and validates the
+completed incident's real evidence (`provider_source`, V2 evidence IDs,
+`ARGUS_CAUSAL_GROUNDING_V2`) plus a narrow, pre-registered chaos-001-only
+keyword match against its frozen ground truth (explicitly not the general
+M8.6 evaluator). 56 new offline tests plus the existing 1149-test suite all
+pass (1205 total, zero regressions). Live result: the investigation
+completed with zero mock evidence, valid V2 evidence IDs, and valid
+`ARGUS_CAUSAL_GROUNDING_V2` grounding, but the agent's structured hypothesis
+only matched chaos-001's ground truth on 2 of 4 causal dimensions
+(correctly named `payment-service` as the dependency and the
+checkout-service error-rate consequence, but called the affected component
+"checkout-service" rather than "payment-service" and described the failure
+mechanism as a "timeout" rather than an immediate connection failure) -- a
+real, honestly reported diagnostic-accuracy finding, not an infrastructure
+failure. A second real finding: the chaos controller's own post-restore
+recovery-verification polling window (150s) expired about 30 seconds before
+the sustained-recovery threshold would have been met, because the new
+`on_alert_ready` hook itself consumes part of that budget; an independent
+post-run testbed preflight confirmed the system had in fact recovered, so
+this is a polling-window edge case rather than a genuine recovery failure,
+and the timeout was reported rather than silently widened. See
+`docs/progress-notes.md`'s M8.5 entry for the full write-up, including the
+persisted run artifact path and the exact structured hypothesis produced.
+
+**M8.6 — general chaos real-incident evaluator (COMPLETE).** Built the
+reusable evaluator/scorer/report system M8.5 deliberately deferred: a new
+leaf package, `backend/evaluations/chaos/` (`schemas.py`, `rules.py`,
+`loader.py`, `adapter.py`, `scorer.py`, `report.py`, `cli.py`), scores
+ARGUS's structured causal hypothesis against any M8.1 `ChaosScenario`'s
+frozen ground truth across ten independent dimensions plus four derived
+summary booleans (`infrastructure_valid`, `evidence_pipeline_valid`,
+`causal_diagnosis_valid`, `overall_real_incident_pass`), using deterministic,
+evaluator-owned per-scenario keyword rules -- no LLM judge, and (AST-proven)
+zero imports from `backend/app/` at all, since every field it needs is
+already computed and persisted on the M8.5 `RealIncidentRunArtifact`.
+Separate from the frozen M7 baseline/comparison and from M8.5's own narrow
+`chaos.real_incident.chaos_match` (kept unmodified). chaos-002/chaos-003 are
+represented as `blocked_not_live_validated` (mirroring `chaos.real_incident.
+guard.BLOCKED_SCENARIO_IDS`'s unresolved threshold blockers), never silently
+scored as a failed agent diagnosis. Evaluated against the real, on-disk M8.5
+artifact (read-only, no rerun): `infrastructure_valid=true`,
+`evidence_pipeline_valid=true`, `causal_diagnosis_valid=false` -- confirming
+M8.5's honest finding with a general, reusable tool rather than the
+one-off M8.5 comparison. 64 new offline tests; full suite 1250 passed, 1
+skipped, zero regressions. See `docs/progress-notes.md`'s M8.6 entry for the
+full dimension/taxonomy breakdown and report artifact paths.
+
+**M8.7 — forensic decomposition of the REAL-INC-001 diagnostic miss
+(COMPLETE).** Pure forensic investigation, no production change. New leaf
+submodule `backend/evaluations/chaos/forensics/` with deterministic trace-
+analysis helpers and a one-off read-only report generator, producing
+`backend/evaluations/chaos/forensics/REAL-INC-001/{report.md,findings.json,
+evidence_trace.json}`. Discovered the on-disk M8.5 artifact never persisted
+raw tool-evidence content, so answering the forensic questions required
+reading the still-live MongoDB Atlas incident document from the original
+run -- flagged as out of the task's originally-scoped inputs and put to the
+user explicitly rather than worked around; one read-only, user-authorized
+`find_one()` followed, never a write or a rerun. Findings: (1) both
+`search_logs` calls returned zero matching log lines, largely because the
+LLM's own query phrasing (`"X OR Y"`) can never match the log provider's
+plain-substring-only semantics; (2) the empty evidence was faithfully (not
+truncated/filtered) forwarded to the hypothesis generator; (3)
+`affected_component` is genuinely ambiguous in the production schema/prompt
+-- proven directly by the same node's free-text hypothesis correctly naming
+payment-service while only the structured field said checkout-service; (4)
+"timeout" originates in a misleadingly-retrieved runbook chunk (`retrieve_
+context_node`), not the logs, metrics, or config; (5) grounding passed
+because `ARGUS_CAUSAL_GROUNDING_V2` checks reference structure, never
+content relevance. Concluded `likely_failure_mode=schema_ambiguity`
+(primary) with `failure_mechanism` separately attributed to `llm_reasoning_
+error`+`missing_evidence`; explicitly not `evaluator_rule_mismatch` -- the
+M8.6 evaluator rule is correct against the M8.1 ground truth and was not
+loosened. 25 new offline tests; full suite 1275 passed, 1 skipped, zero
+regressions. See `docs/progress-notes.md`'s M8.7 entry for the full
+breakdown and the exact live-database-access provenance statement.
+
+**M8.8 — Causal Contract V3 + real-run traceability (COMPLETE).** Fixed the
+`affected_component` ambiguity M8.7 found and made future real-run
+diagnostic failures fully auditable without a database lookup. A real
+production change (unlike M8.6/M8.7's evaluation-only scope) but strictly
+additive -- every V2/M7-era path is byte-identical (git-diff-verified).
+Part A: new `StructuredCausalHypothesisV3`
+(`ARGUS_STRUCTURED_CAUSAL_V3`) replaces the single ambiguous
+`affected_component` with explicitly-described `symptom_component`/
+`root_cause_component` fields, a new V3 prompt with worked dependency- and
+self-contained-failure examples, and a new `validate_causal_grounding_v3()`
+enforcing the identical `ARGUS_CAUSAL_GROUNDING_V2` rule via the same
+private helpers V2 uses. `hypothesis_generator_node` now makes a second,
+additive structured-output call (V3 alongside, never instead of, V2); a
+backward-compatible `affected_component` alias is programmatically derived
+from `root_cause_component` so any V2-era reader (including a future M8.6
+evaluator run) gets the corrected value automatically. Part B: new
+`chaos.real_incident.evidence_trace` module persists bounded, scrubbed
+`search_logs`/`query_metrics`/retrieved-context excerpts plus prompt
+hash+length (never the raw prompt) on `RealIncidentRunArtifact`, with
+deterministic truncation and structure-safe secret scrubbing (MongoDB/Redis
+URIs, Bearer tokens, key:value credentials). 112 new offline tests,
+including an end-to-end replay of the real REAL-INC-001 hypothesis through
+the unmodified M8.6 scorer proving `affected_component_correct` still
+fails (not loosened) and a SHA-256 checksum proving the frozen artifact was
+never mutated. Full suite: 1350 passed, 1 skipped, zero regressions.
+REAL-INC-001 was not rerun. See `docs/progress-notes.md`'s M8.8 entry for
+the full breakdown.
+
+**M8.9 — REAL-INC-002 V3 causal diagnosis validation (COMPLETE).** Ran the
+same accepted chaos-001 scenario again under M8.8's additive Causal
+Contract V3 (new incident ID `REAL-INC-002`, a standalone sibling script,
+never touching REAL-INC-001) to MEASURE whether the schema clarification
+fixed the real diagnostic miss, rather than assume it. New additive V3-
+aware scoring path (`evaluations/chaos/scorer_v3.py`, zero edits to the
+frozen V2 `scorer.py`) scores `symptom_component`/`root_cause_component`
+independently, with a `causal_contract_scored`/`scoring_fallback_reason`
+selection rule and a full V2-vs-V3 comparison report -- never renamed the
+new dimension to `affected_component_correct`. **Result: the ambiguity was
+resolved.** `symptom_component_correct=true` (checkout-service),
+`root_cause_component_correct=true` (payment-service), scored
+independently and neither influencing the other; V2 scored on the SAME run
+still misses `affected_component_correct` (checkout-service again),
+confirming the M8.7 finding was a real, reproducible schema defect.
+`failure_mechanism_correct=false` on both, but for different, more precise
+reasons than REAL-INC-001's literal "timeout" mistake -- neither answer
+said "timeout" this run. Artifact-only forensics (no MongoDB lookup
+needed, the direct payoff of M8.8's bounded-trace investment) found:
+`search_logs` again used a boolean-style `"A OR B"` query against a
+literal-substring-only matcher (zero matches, zero connection-failure
+evidence returned); the misleading "Timeout Handling" runbook chunk was
+retrieved again but the model did NOT follow it into timeout language this
+time; and a new, more precise finding -- `failure_mechanism`'s sole
+`supports` reference cites a `3.01ms` "latency" reading the model's own
+rationale calls "high," which is structurally valid but semantically
+unsupported. Per the milestone's own trigger logic, computed from the
+measured results: **recommend M8.10 -- Agent Tool Query Contract V2**. 73
+new offline tests (including an end-to-end regression proving the V2
+evaluator was not loosened, and a SHA-256 proof REAL-INC-001 was never
+mutated); full suite 1406 passed, 1 skipped, zero regressions. Explicit
+methodology note: M8.8 added a real per-node LLM-call-count increase in
+`hypothesis_generator_node`; every V2/V3 comparison here is a **paired
+same-state, independent-generation comparison**, not a controlled same-
+generation field ablation, and M8.9 itself added no additional LLM call.
+See `docs/progress-notes.md`'s M8.9 entry and `backend/evaluations/chaos/
+forensics/REAL-INC-002/report.md` for the full breakdown.
+
+**M8.10 — Agent Tool Query Contract V2 + REAL-INC-003 (COMPLETE -- Milestone
+8 CLOSED).** Fixed the exact mechanism M8.9's forensics identified:
+REAL-INC-002's agent called `search_logs(query="A OR B OR C")` believing
+"OR" meant boolean alternation, when `StructuredLogProvider.search_logs()`
+(unchanged) has always done plain case-insensitive literal substring
+matching -- an agent-tool interface contract failure. New `app/agent/
+investigation/tool_query_contract.py` defines a versioned, explicit
+`ARGUS_TOOL_QUERY_CONTRACT_V2`: a typed `ToolQueryContractResult` and a
+purely syntactic, deterministic validator (no LLM, no semantic classifier)
+rejecting boolean operators/regex-pipe/parentheses/wildcards/query-DSL
+syntax/empty queries, word-boundary-aware so "coordinator"/"android" never
+false-trigger on a bare "or"/"and" substring. Enforcement sits in
+`gather_evidence_node`, immediately before `TOOLS_BY_NAME[...].invoke()` --
+an invalid call never reaches the provider, is recorded as a
+`tool_query_contract_rejected`-status evidence entry through the SAME
+bounded/scrubbed evidence-trace path every other tool call already uses (no
+second raw-argument persistence path), and a `ToolMessage` explaining the
+rejection is fed back into the existing evidence loop for the agent to
+retry -- never auto-rewritten. Prompt exposure is two-fold from one shared
+text constant: `search_logs`'s own `@tool` description (LangChain sends
+this in the function-calling schema every call) and `plan_investigation_
+node`'s `SystemMessage` (persists across every `gather_evidence` round).
+Both are tool-use-instruction-only; the causal-diagnosis prompts
+(`build_causal_hypothesis_prompt`/`_v3`, in `hypothesis_generator_node`)
+are a completely separate prompt-construction path, byte-for-byte
+unchanged. 78 new offline tests (contract module, `gather_evidence_node`
+integration proving an invalid query never reaches
+`TOOLS_BY_NAME["search_logs"].invoke()` while a valid one does, new Phase F
+artifact-only observability helpers, the real REAL-INC-003 artifact/report)
+plus a real bug fixed along the way: M8.9's own `bounded_search_logs_
+keyword_hits()` forensic helper substring-searched the whole bounded result
+blob (which echoes back the agent's own query text) rather than only the
+actually-returned `log_lines`, producing a false positive on REAL-INC-003
+(invisible on REAL-INC-002, whose one query's text never happened to
+overlap the keyword list) -- fixed with two new regression tests, zero
+change to either frozen evaluator. Full suite: 1484 passed, 1 skipped, zero
+regressions (up from M8.9's 1406).
+
+Live result (`REAL-INC-003`, `run-20260708T180708Z-0e354a2e`, same
+chaos-001 scenario, same testbed, same provider/retrieval/grounding/
+confidence behavior): **Path A -- prompt-level compliance, the cleanest
+possible outcome.** The agent never attempted a single boolean/DSL-style
+query this run at all -- instead issuing nine separate, valid,
+single-concept `search_logs` calls (`"payment dependency failure"`,
+`"circuit breaker activation"`, `"payment service unavailable"`, etc.). The
+runtime rejection-and-retry path was proven correct and ready by the
+offline suite alone; this run simply never needed it. All nine queries
+still returned zero matches -- reading the real testbed source
+(`testbed/common/observability.py::call_dependency()`) shows the actual
+log token is the literal `connection_error` (itself one of this
+milestone's own documented valid examples), which the agent never tried,
+guessing plausible English phrases instead: a narrow **query-vocabulary
+gap, not a contract-syntax gap** (every query was contract-valid; diagnosis
+category "retry query still wrong", explicitly not "agent failed to
+retry" -- it tried nine times). Despite that miss, **V3 fully passed for
+the first time across REAL-INC-001/002/003** (`symptom_component_correct`,
+`root_cause_component_correct`, `failure_mechanism_correct`,
+`dependency_or_resource_correct`, `causal_consequence_correct`, and
+grounding all `true`) -- the model triangulated the correct, fully-grounded
+diagnosis through Prometheus metrics, deploy history, and retrieved runbook
+context instead of log keyword hits. V2 (frozen, ambiguous `affected_
+component` field, unrelated to this fix) still misses, unchanged and
+expected.
+
+**Milestone 8 closure decision: CLOSE.** Three of four primary success
+criteria are unambiguously met (root_cause_component correct;
+failure_mechanism correct, not merely improved; no invalid boolean/DSL
+query ever invoked against the provider -- in fact never even attempted).
+The fourth (connection-failure evidence returned) is technically false but
+precisely diagnosed as a narrow vocabulary gap that did not block a
+correct diagnosis this run -- chasing it further would mean touching
+forbidden surfaces (provider matching) or expanding into semantic/lexical
+grounding territory, deferred as optional future work (not a required
+M8.11) since it blocks neither the demo nor the replay's accuracy. No file
+under `backend/app/providers/observability/*`, `backend/app/agent/
+investigation/{retrieval,causal_grounding,causal_schemas,routing,
+graph}.py`, `backend/app/domain/confidence.py`,
+`backend/evaluations/chaos/{scorer,scorer_v3,rules}.py`, any runbook
+content, or any REAL-INC-001/M8.5-M8.9 artifact changed (git-diff/SHA-256-
+verified). Neither the M8.6 V2 nor the M8.9 V3 evaluator was loosened.
+REAL-INC-001 and REAL-INC-002 were not rerun. See `docs/progress-notes.md`'s
+M8.10 entry and `backend/evaluations/chaos/forensics/REAL-INC-003/report.md`
+for the full breakdown.
+
+**Milestone 8 (Phase B: real chaos-engineering testbed) is now COMPLETE**,
+end to end: a real microservice testbed (M8.2), real observability
+providers (M8.3), a real deterministic chaos controller (M8.4), three real
+live-incident acceptance runs against the same accepted chaos-001 scenario
+(M8.5/M8.9/M8.10's REAL-INC-001/002/003) tracing a genuine diagnostic-
+accuracy arc from a schema ambiguity (M8.7/M8.8) through a tool-contract
+mismatch (M8.9/M8.10) to a fully-passing, fully-grounded V3 causal
+diagnosis with zero contract violations. Next: M9 or M10, per current
+roadmap preference.
+
 ### M9 — Demo & Showcase mode
 > **Prompt:** "Implement the Demo & Showcase architecture from §17: capture 3-5
 > real investigation runs from the Phase B chaos experiments as JSON transcripts,

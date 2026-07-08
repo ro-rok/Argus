@@ -1,19 +1,29 @@
+import hashlib
 import json
 import time
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import interrupt
 
-from app.agent.investigation.causal_grounding import GROUNDING_CONTRACT_VERSION, collect_evidence_ids, validate_causal_grounding
+from app.agent.investigation.causal_grounding import (
+    GROUNDING_CONTRACT_VERSION,
+    collect_evidence_ids,
+    validate_causal_grounding,
+    validate_causal_grounding_v3,
+)
 from app.agent.investigation.causal_schemas import (
     STRUCTURED_CAUSAL_SCHEMA_VERSION,
+    STRUCTURED_CAUSAL_SCHEMA_VERSION_V3,
     StructuredCausalContractMetadata,
     StructuredCausalHypothesis,
+    StructuredCausalHypothesisV3,
+    structured_causal_hypothesis_v3_to_dict,
 )
 from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V2, build_tool_evidence_id
 from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.state import IncidentState
+from app.agent.investigation.tool_query_contract import SEARCH_LOGS_QUERY_CONTRACT_TEXT, build_contract_rejection_message, validate_tool_query_contract
 from app.agent.investigation.tools import SIMULATED_INFRA_STATE, TOOLS, TOOLS_BY_NAME
 from app.domain.confidence import score_confidence
 from app.domain.memory_policy import memory_write_policy
@@ -80,9 +90,17 @@ def retrieve_context_node(state: IncidentState) -> dict:
 
 
 def plan_investigation_node(state: IncidentState) -> dict:
+    # M8.10: tool-use instructions only -- the search_logs query-syntax
+    # contract, so the query-generating LLM knows this tool's semantics on
+    # every gather_evidence round (this SystemMessage persists in
+    # state["messages"] across rounds). Causal-diagnosis instructions
+    # (build_causal_hypothesis_prompt/_v3, in hypothesis_generator_node) are
+    # a completely separate prompt-construction path and are untouched by
+    # this milestone.
     system = SystemMessage(content=(
         "You are Argus, an SRE investigation agent. You have three tools available: "
-        "query_metrics, search_logs, and list_recent_deploys. Gather concrete evidence before committing to a root-cause hypothesis."
+        "query_metrics, search_logs, and list_recent_deploys. Gather concrete evidence before committing to a root-cause hypothesis.\n\n"
+        f"{SEARCH_LOGS_QUERY_CONTRACT_TEXT}"
     ))
     human = HumanMessage(content=f"""Incident under investigation:
 
@@ -132,6 +150,41 @@ def gather_evidence_node(state: IncidentState) -> dict:
             continue
         evidence_id = build_tool_evidence_id(state["incident_id"], call["name"], next_observation_index)
         next_observation_index += 1
+
+        # M8.10: deterministic ARGUS_TOOL_QUERY_CONTRACT_V2 enforcement,
+        # immediately before provider invocation. A syntactically invalid
+        # query (e.g. boolean "A OR B" text a literal-substring-only
+        # provider can never match -- see REAL-INC-002's forensic finding)
+        # is rejected here and never reaches TOOLS_BY_NAME[...].invoke();
+        # the provider is never called for it, and no query is ever
+        # silently rewritten. The rejection is instead reported back into
+        # this same evidence loop so the agent can retry.
+        contract_result = validate_tool_query_contract(call["name"], call["args"])
+        if not contract_result.valid:
+            rejection_result = {
+                "status": "tool_query_contract_rejected",
+                "contract_version": contract_result.contract_version,
+                "tool_name": contract_result.tool_name,
+                "violations": contract_result.violations,
+                # Raw here in memory (never a second persistence path): the
+                # existing bounded/scrubbed evidence-trace builder
+                # (chaos.real_incident.evidence_trace.build_evidence_trace())
+                # already scrubs and truncates this entire `result` dict,
+                # this field included, whenever a completed incident's
+                # evidence is persisted onto a RealIncidentRunArtifact.
+                "bounded_scrubbed_original_args": call["args"],
+                "message": build_contract_rejection_message(contract_result),
+            }
+            new_evidence.append({
+                "tool": call["name"],
+                "args": call["args"],
+                "result": rejection_result,
+                "status": "tool_query_contract_rejected",
+                "evidence_id": evidence_id,
+            })
+            new_messages.append(ToolMessage(content=json.dumps(rejection_result), tool_call_id=call["id"]))
+            continue
+
         try:
             result = TOOLS_BY_NAME[call["name"]].invoke(call["args"])
             new_evidence.append({"tool": call["name"], "args": call["args"], "result": result, "status": "ok", "evidence_id": evidence_id})
@@ -191,6 +244,95 @@ Use only the exact evidence IDs listed above. Never invent an evidence ID.
 """
 
 
+def build_causal_hypothesis_prompt_v3(prompt: str, available_evidence_ids: set[str]) -> str:
+    """M8.8 Causal Contract V3 prompt (see `causal_schemas.py`'s V3 section
+    docstring for the M8.7 REAL-INC-001 motivation) -- explicitly defines
+    `symptom_component` vs `root_cause_component`, with one worked
+    dependency-failure example and one worked self-contained-failure example,
+    replacing the single, undefined `affected_component` V2 asks for. Every
+    evidence-reference/grounding instruction below is preserved verbatim from
+    `build_causal_hypothesis_prompt()` (V2, unmodified) -- same "supports"
+    requirement, same alternative-hypothesis rule, same "never invent an
+    evidence ID" rule: grounding semantics are unchanged, only the causal
+    field ontology is clarified. Extracted as a pure function, exactly like
+    its V2 sibling, so its exact wording is directly testable without
+    invoking an LLM."""
+    return f"""{prompt}
+Available evidence IDs you may cite in evidence_references (use exactly these strings -- never invent new ones):
+{sorted(available_evidence_ids)}
+
+Populate a structured causal hypothesis using TWO DISTINCT component fields -- do not conflate them
+and do not overload either one with the other's meaning:
+
+- symptom_component: the service/component that raised the alert or shows the
+  user-visible symptoms (often the service named in "Service:" above). This may or may not
+  be the service that actually failed.
+- root_cause_component: the service/component/resource believed to be the actual
+  failed or degraded cause of the incident. Do NOT place the alerting/symptom service
+  here unless it is itself the actual failed component -- name the real downstream
+  cause when the evidence points to one.
+
+Example (dependency failure): checkout-service alerts on a 5xx spike, but the
+evidence shows payment-service is unreachable or erroring while checkout-service's
+own code and infrastructure are healthy. Here symptom_component=checkout-service,
+root_cause_component=payment-service, and dependency_or_resource describes
+checkout-service's dependency on payment-service.
+
+Example (self-contained failure): a service alerts on its own resource exhaustion
+with no downstream dependency involved at all. Here symptom_component and
+root_cause_component are the SAME service.
+
+symptom_component, root_cause_component, failure_mechanism, and causal_consequence are
+required; triggering_change_or_condition and dependency_or_resource are optional --
+omit a field entirely (do not include it with an empty value) when no supporting
+evidence exists for it.
+
+For every populated primary causal field (symptom_component, root_cause_component,
+failure_mechanism, a populated triggering_change_or_condition, a populated
+dependency_or_resource, causal_consequence), include at least one evidence reference
+from the list above whose relationship is "supports". A "context" reference may
+supplement support but cannot ground the field by itself, and a "contradicts"
+reference never counts as support for a primary field.
+
+Each alternative hypothesis must cite at least one known evidence reference. A
+"contradicts" reference is allowed there when it explains why that alternative was
+deprioritized -- it does not mean the contradicted alternative is the chosen root
+cause.
+
+Use only the exact evidence IDs listed above. Never invent an evidence ID.
+"""
+
+
+def invoke_structured_causal_hypothesis_v3(prompt: str) -> tuple[StructuredCausalHypothesisV3 | None, str]:
+    """M8.8: additive sibling of `invoke_structured_causal_hypothesis()` (V2,
+    unmodified) -- identical bounded-retry, fail-closed contract (never
+    fabricates a degraded default; returns `(None, "generation_failed")`
+    after retries instead), targeting the V3 schema."""
+    last_error = None
+    for attempt in range(2):
+        message = prompt if attempt == 0 else f"{prompt}\n\nPrevious structured-output validation failed: {last_error}\nRespond again with the required schema."
+        try:
+            return llm_client.invoke_structured(schema=StructuredCausalHypothesisV3, messages=message), "ok"
+        except Exception as error:
+            last_error = error
+    return None, "generation_failed"
+
+
+def _prompt_trace(schema_version: str, prompt_text: str) -> dict:
+    """M8.8 Part B: captures a prompt's identity (schema version, SHA-256
+    hash, character/byte length) WITHOUT ever persisting the prompt text
+    itself -- see `chaos.real_incident.evidence_trace`'s module docstring for
+    the "never persist unbounded raw prompts" requirement this exists to
+    satisfy. Pure function, no I/O."""
+    encoded = prompt_text.encode("utf-8")
+    return {
+        "schema_version": schema_version,
+        "prompt_sha256": hashlib.sha256(encoded).hexdigest(),
+        "prompt_length_chars": len(prompt_text),
+        "prompt_length_bytes": len(encoded),
+    }
+
+
 def hypothesis_generator_node(state: IncidentState) -> dict:
     prompt = f"""Propose the root-cause explanation that best fits the context and evidence.
 
@@ -222,6 +364,36 @@ Tool evidence:
         if grounding_errors:
             structured_status = "grounding_invalid"
 
+    # M8.8 Part A: additive Causal Contract V3 generation -- a second,
+    # parallel structured-output call, never a replacement for the V2 call
+    # above (which is completely unmodified up to this point). See
+    # `causal_schemas.py`'s V3 section docstring for the M8.7 motivation.
+    causal_prompt_v3 = build_causal_hypothesis_prompt_v3(prompt, available_evidence_ids)
+    structured_hypothesis_v3, structured_status_v3 = invoke_structured_causal_hypothesis_v3(causal_prompt_v3)
+    grounding_errors_v3: list[str] = []
+    contract_metadata_v3 = StructuredCausalContractMetadata(
+        structured_causal_schema_version=STRUCTURED_CAUSAL_SCHEMA_VERSION_V3,
+        grounding_contract_version=GROUNDING_CONTRACT_VERSION,
+        evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V2,
+    )
+    structured_hypothesis_v3_dict = None
+    if structured_hypothesis_v3 is not None:
+        grounding_errors_v3 = validate_causal_grounding_v3(
+            structured_hypothesis_v3, available_evidence_ids=available_evidence_ids, incident_id=state.get("incident_id", ""),
+            evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V2,
+        )
+        if grounding_errors_v3:
+            structured_status_v3 = "grounding_invalid"
+        structured_hypothesis_v3_dict = structured_causal_hypothesis_v3_to_dict(structured_hypothesis_v3)
+
+    # M8.8 Part B: prompt identity (hash/length only, never the prompt text
+    # itself) for both contract versions, so a future run artifact can prove
+    # exactly what was sent without persisting an unbounded raw prompt.
+    causal_prompt_trace = {
+        "v2": _prompt_trace(STRUCTURED_CAUSAL_SCHEMA_VERSION, causal_prompt),
+        "v3": _prompt_trace(STRUCTURED_CAUSAL_SCHEMA_VERSION_V3, causal_prompt_v3),
+    }
+
     return {
         "hypothesis": result.root_cause,
         "citations": result.supporting_evidence,
@@ -231,6 +403,13 @@ Tool evidence:
         "structured_causal_status": structured_status,
         "structured_causal_grounding_errors": grounding_errors,
         "structured_causal_contract_metadata": contract_metadata.model_dump(mode="json"),
+        # M8.8 additive: Causal Contract V3, generated and validated
+        # alongside (never instead of) the V2 fields above.
+        "structured_causal_hypothesis_v3": structured_hypothesis_v3_dict,
+        "structured_causal_status_v3": structured_status_v3,
+        "structured_causal_grounding_errors_v3": grounding_errors_v3,
+        "structured_causal_contract_metadata_v3": contract_metadata_v3.model_dump(mode="json"),
+        "causal_prompt_trace": causal_prompt_trace,
     }
 
 

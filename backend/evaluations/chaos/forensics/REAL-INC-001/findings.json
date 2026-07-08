@@ -1,0 +1,51 @@
+{
+  "answers": {
+    "affected_component_contract": "ambiguous",
+    "connection_refused_present_in_raw_evidence": false,
+    "connection_refused_reached_hypothesis_input": false,
+    "likely_failure_mode": "schema_ambiguity",
+    "timeout_first_appeared_at": "retrieved_context"
+  },
+  "answers_confidence": {
+    "affected_component_contract": "high -- causal_schemas.py declares affected_component with no Field(description=...) or docstring, and the hypothesis-generation prompt (nodes.py build_causal_hypothesis_prompt/hypothesis_generator_node) never defines it as 'the alerting/symptom service' vs 'the failed/root-cause component'. Direct evidence: the SAME incident's free-text hypothesis and proposed_action.reasoning both name payment-service as the degraded component, while only the structured affected_component field says checkout-service -- the two LLM calls received materially the same evidence/context and diverged specifically on this one under-specified field.",
+    "connection_refused_present_in_raw_evidence": "high for 'returned to ARGUS' (both search_logs calls have match_count=0, log_lines=[]); unknown/unconfirmed for the underlying raw docker-compose log stream itself, which was never captured or persisted anywhere (see evidence_not_persisted_in_run_artifact finding) -- source-code analysis of testbed/common/observability.py shows the mechanism that would emit a distinguishing 'connection_error' status_code label on exactly this fault type, but this is an inference from code, not a direct observation of the actual log bytes.",
+    "connection_refused_reached_hypothesis_input": "high -- format_evidence()/format_context() (app/agent/investigation/nodes.py) forward the full, untruncated evidence/retrieved_chunks content into the hypothesis_generator prompt with no summarization/filtering step; since the returned evidence already contained zero connection-refused-family text, none could have reached the prompt either.",
+    "timeout_first_appeared_at": "high -- retrieved_chunks[0] (score 0.875, retrieve_context_node, which runs before plan_investigation/gather_evidence/hypothesis_generator in the graph) is a runbook chunk titled 'checkout-service: Payment Dependency Timeout Handling' whose body discusses timeouts and circuit-breaker hanging; plan_investigation_node's own investigation_plan text then already asks to check for 'payment dependency timeout errors', before any evidence was gathered."
+  },
+  "chaos_execution_id": "chaos-001-20260708T095509Z-2d83d865",
+  "do_not_recommend": {
+    "evaluator_rule_mismatch": "The M8.6 evaluator's affected_component_correct rule (payment-service keywords) matches the M8.1 ground truth's own definition of affected_component ('payment-service process (container killed via SIGKILL)') exactly -- the evaluator is not mismatched against the authoritative ground truth. checkout-service is schema-consistent with an ambiguous production field, but it is not consistent with what the frozen M8.1 scenario means by affected_component. Do not loosen the evaluator rule to accept checkout-service."
+  },
+  "exact_evidence_ids_involved": [
+    "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+    "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+    "incident:REAL-INC-001:tool:query_metrics:obs-1",
+    "incident:REAL-INC-001:tool:search_logs:obs-0",
+    "incident:REAL-INC-001:tool:search_logs:obs-4"
+  ],
+  "exact_tool_names_involved": [
+    "list_recent_deploys",
+    "query_metrics",
+    "search_logs"
+  ],
+  "forensic_run_id": "m8-7-forensics-real-inc-001-1",
+  "grounding_passed_despite_diagnostic_miss": true,
+  "grounding_passed_explanation": "ARGUS_CAUSAL_GROUNDING_V2 only checks that a populated primary field has at least one structurally valid 'supports' evidence-ID reference (validate_causal_grounding in causal_grounding.py) -- it never checks that the cited evidence's CONTENT is semantically relevant to the asserted value. failure_mechanism='Payment dependency timeout' cites list_recent_deploys:obs-2 (a checkout-service deploy about promo-code cache lookup, unrelated to payment timeouts) as its sole 'supports' reference -- structurally valid, semantically irrelevant. This is a real, honest gap in what 'grounded' currently means; this report does not recommend changing grounding semantics (out of M8.7 scope), only naming the gap precisely.",
+  "incident_id": "REAL-INC-001",
+  "miss_caused_before_or_inside_hypothesis_generation": {
+    "affected_component_miss": "Contributing causes (ambiguous schema/prompt) exist independently of any node, but the actual divergent answer is produced INSIDE hypothesis_generator_node: the free-text HypothesisResult call and the structured StructuredCausalHypothesis call in that same node receive materially the same evidence/context and disagree only on the structured affected_component field.",
+    "failure_mechanism_miss": "Root contributing causes are present BEFORE hypothesis_generator_node: the misleading 'Timeout Handling' runbook chunk is selected by retrieve_context_node, and both search_logs calls in gather_evidence_node returned zero matches (self-inflicted by literal-substring, boolean-style query phrasing against a provider that only does substring matching -- see app/providers/observability/logs/structured.py). hypothesis_generator_node then synthesizes these prior, already-compromised inputs into the 'Payment dependency timeout' assertion."
+  },
+  "notes": [
+    "The on-disk M8.5 run.json artifact does not persist raw evidence content (search_logs log_lines, query_metrics readings, retrieved_chunks text) -- only summaries/counts. This forensic pass could only answer Q1/Q2 definitively because the underlying MongoDB Atlas 'incidents' document from the live run still existed and was read (once, read-only, user-authorized) during this investigation. Recommend persisting a bounded raw-evidence excerpt in future run artifacts so this class of forensic question doesn't depend on database retention."
+  ],
+  "provider_source_real": true,
+  "real_incident_run_id": "run-20260708T095425Z-21c390ec",
+  "recommended_next_action": [
+    "no_production_fix_yet_add_trace_instrumentation_first",
+    "clarify_affected_component_schema_or_prompt",
+    "add_structured_symptom_service_vs_root_cause_component_fields"
+  ],
+  "recommended_next_action_rationale": "The affected_component finding is concrete and reproducible from this incident's own internal disagreement (free-text vs structured) and needs no further live run to act on -- clarifying the schema/prompt (or splitting into explicit symptom_service/root_cause_component fields) is a low-risk, well-scoped M8.8 candidate. The failure_mechanism/missing-evidence finding is real but less certain without seeing the actual raw docker-compose log bytes from the fault window (never captured); recommend adding evidence-trace instrumentation to a future M8.5-style run (persist raw tool evidence, not just summaries, in the run artifact) before deciding whether the fix belongs in query-string prompting, the search_logs provider's matching semantics, or the testbed's log content -- none of which this report recommends changing yet.",
+  "scenario_id": "chaos-001"
+}

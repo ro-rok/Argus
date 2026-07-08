@@ -1,0 +1,449 @@
+{
+  "alert_ingested": {
+    "alert_text": "PagerDuty P1: Checkout error rate exceeded 20% over the recent window; payment dependency failures observed. PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
+    "service": "checkout-service",
+    "symptoms": [
+      "checkout-service 5xx/error rate increased",
+      "checkout-service payment dependency calls failing",
+      "customer checkout requests failing"
+    ]
+  },
+  "created_at": "2026-07-08T09:55:30.526631+00:00",
+  "cross_referenced_artifacts": {
+    "chaos_execution_final_status": "failed",
+    "chaos_execution_id": "chaos-001-20260708T095509Z-2d83d865",
+    "real_incident_contract_version": "ARGUS_REAL_INCIDENT_RUN_V1",
+    "real_incident_run_artifact": "run-20260708T095425Z-21c390ec"
+  },
+  "first_keyword_occurrence": {
+    "connection_refused_family": null,
+    "timeout_family": "retrieved_context"
+  },
+  "incident_id": "REAL-INC-001",
+  "pipeline_stages": [
+    {
+      "node": "retrieve_context_node",
+      "retrieved_chunks": [
+        {
+          "doc_id": "chunk-59e63d5d57a5b5ee",
+          "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+          "score": 0.875,
+          "section": "checkout-service: Payment Dependency Timeout Handling",
+          "service": "checkout-service",
+          "text": "Payment Dependency Timeout Handling\ncheckout-service calls payment-service synchronously on the critical path. If payment-service is degraded or down, checkout-service should fail fast via its configured circuit breaker (opens after 5 consecutive timeouts, 30s cooldown) rather than hanging. If checkout-service latency is climbing toward its own timeout ceiling with no change in its own resource metrics, check payment-service's health first \u2014 this is very likely a downstream dependency issue. A known gap: circuit breaker config can silently fail to apply if the sidecar wasn't restarted after the last deploy, so also confirm the breaker is actually active."
+        },
+        {
+          "doc_id": "chunk-c60609a3d4c519cd",
+          "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+          "score": 0.875,
+          "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+          "service": "shared",
+          "text": "Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.\nSynchronous dependency graph (who calls whom on the critical path):\n- checkout-service -> payment-service (charge), product-catalog-service (price validation), shipping-service (rate calculation)\n- cart-service -> product-catalog-service (price validation, with a local fallback to last-known cached price on catalog unavailability)\n- payment-service -> external PayFlow gateway\n- shipping-service -> external ShipRight carrier-rate API\n- product-catalog-service -> internal orders/products DB, in-memory cache layer\n- support-assistant-service -> checkout-service (order lookup), Groq LLM (primary) / OpenAI (fallback), its own support-KB vector index (separate from Argus's own investigation knowledge base \u2014 see design doc SS11)\n\nCircuit breaker coverage: checkout-service has a circuit breaker configured on its call to payment-service (5 consecutive timeouts, 30s cooldown). No other synchronous dependency in this system currently has a circuit breaker configured \u2014 this is a known gap tracked for future hardening. When investigating a cross-service slowdown, check each hop in this dependency graph for the actual bottleneck rather than assuming the service that fired the alert is the one with the root cause."
+        },
+        {
+          "doc_id": "chunk-f9a6308bcaa26810",
+          "evidence_id": "retrieval:chunk-f9a6308bcaa26810",
+          "score": 0.5,
+          "section": "checkout-service: DB Connection Pool Exhaustion",
+          "service": "checkout-service",
+          "text": "DB Connection Pool Exhaustion\ncheckout-service's order database connection pool is sized for average traffic, and there is no autoscaling policy configured on this deployment. Symptoms: \"connection pool exhausted\" errors with otherwise-healthy DB metrics. During known high-traffic periods, manually scale checkout-service pod count ahead of time rather than waiting for autoscaling that isn't configured."
+        }
+      ],
+      "stage": "retrieve_context"
+    },
+    {
+      "entities": {
+        "alert_type": "Checkout Error",
+        "key_entities": [
+          "checkout-service",
+          "payment dependency",
+          "customer checkout requests"
+        ]
+      },
+      "investigation_plan": "To gather concrete evidence before committing to a root-cause hypothesis, I plan to call the following tools:\n* `search_logs`: To investigate the error messages and patterns in the checkout-service logs, particularly around the time the alert was triggered, and to check for any \"connection pool exhausted\" errors or payment dependency timeout errors.\n* `query_metrics`: To analyze the performance metrics of the checkout-service, such as latency, error rates, and resource utilization, and to compare them with historical trends and thresholds.\n* `list_recent_deploys`: To check if there were any recent deployments or changes to the checkout-service or its dependencies, such as payment-service, that could be contributing to the increased error rate and payment dependency failures.",
+      "node": "plan_investigation_node",
+      "stage": "plan_investigation"
+    },
+    {
+      "evidence": [
+        {
+          "args": {
+            "minutes_back": 60,
+            "query": "connection pool exhausted OR payment dependency timeout",
+            "service": "checkout-service"
+          },
+          "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+          "result": {
+            "log_lines": [],
+            "match_count": 0,
+            "provider_source": "structured",
+            "query": "connection pool exhausted OR payment dependency timeout",
+            "query_provenance": {
+              "container": "checkout-service",
+              "log_source": "/workspaces/Argus/testbed",
+              "raw_line_count": 168
+            },
+            "service": "checkout-service",
+            "window_minutes": 60
+          },
+          "status": "ok",
+          "tool": "search_logs"
+        },
+        {
+          "args": {
+            "metric": "error_rate",
+            "minutes_back": 60,
+            "service": "checkout-service"
+          },
+          "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+          "result": {
+            "baseline": null,
+            "current": 2.18100074067217,
+            "metric": "error_rate",
+            "metric_semantic": "error_rate",
+            "provider_source": "prometheus",
+            "query_provenance": {
+              "native_unit": "ratio",
+              "prometheus_url": "http://localhost:9090",
+              "promql": "sum(rate(http_request_errors_total{service=\"checkout-service\"}[60m])) / sum(rate(http_requests_total{service=\"checkout-service\"}[60m]))"
+            },
+            "service": "checkout-service",
+            "unit": "percent",
+            "window_minutes": 60
+          },
+          "status": "ok",
+          "tool": "query_metrics"
+        },
+        {
+          "args": {
+            "hours_back": 12,
+            "service": "checkout-service"
+          },
+          "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+          "result": {
+            "deploys": [
+              {
+                "author": "priya.n",
+                "commit_message": "refactor(checkout): promo-code lookup migrated to new cache layer",
+                "timestamp_utc": "2026-07-03T09:40:00Z",
+                "version": "v2.14.0"
+              },
+              {
+                "author": "devon.k",
+                "commit_message": "fix(checkout): retry logic for cart-service timeouts",
+                "timestamp_utc": "2026-07-01T16:05:00Z",
+                "version": "v2.13.4"
+              }
+            ],
+            "service": "checkout-service",
+            "window_hours": 12
+          },
+          "status": "ok",
+          "tool": "list_recent_deploys"
+        },
+        {
+          "args": {
+            "metric": "latency",
+            "minutes_back": 60,
+            "service": "checkout-service"
+          },
+          "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-3",
+          "result": {
+            "baseline": null,
+            "current": 38.61202166674419,
+            "metric": "latency",
+            "metric_semantic": "latency",
+            "provider_source": "prometheus",
+            "query_provenance": {
+              "native_unit": "seconds",
+              "prometheus_url": "http://localhost:9090",
+              "promql": "sum(rate(http_request_duration_seconds_sum{service=\"checkout-service\"}[60m])) / sum(rate(http_request_duration_seconds_count{service=\"checkout-service\"}[60m]))"
+            },
+            "service": "checkout-service",
+            "unit": "milliseconds",
+            "window_minutes": 60
+          },
+          "status": "ok",
+          "tool": "query_metrics"
+        },
+        {
+          "args": {
+            "minutes_back": 60,
+            "query": "5xx error",
+            "service": "checkout-service"
+          },
+          "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-4",
+          "result": {
+            "log_lines": [],
+            "match_count": 0,
+            "provider_source": "structured",
+            "query": "5xx error",
+            "query_provenance": {
+              "container": "checkout-service",
+              "log_source": "/workspaces/Argus/testbed",
+              "raw_line_count": 170
+            },
+            "service": "checkout-service",
+            "window_minutes": 60
+          },
+          "status": "ok",
+          "tool": "search_logs"
+        },
+        {
+          "args": {
+            "hours_back": 12,
+            "service": "payment-service"
+          },
+          "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+          "result": {
+            "deploys": [
+              {
+                "author": "mateo.r",
+                "commit_message": "chore(payment): bump PayFlow SDK to 3.8.0",
+                "timestamp_utc": "2026-07-02T11:20:00Z",
+                "version": "v5.2.1"
+              }
+            ],
+            "service": "payment-service",
+            "window_hours": 12
+          },
+          "status": "ok",
+          "tool": "list_recent_deploys"
+        }
+      ],
+      "evidence_rounds": 1,
+      "node": "gather_evidence_node",
+      "stage": "gather_evidence"
+    },
+    {
+      "citations": [
+        "The checkout-service has a high error rate of 20% over the recent window",
+        "The payment-service has a recent deploy with a bump to the PayFlow SDK",
+        "The circuit breaker config can silently fail to apply if the sidecar wasn't restarted after the last deploy"
+      ],
+      "free_text_hypothesis": "The root cause of the issue is likely due to the payment-service being degraded or down, causing the checkout-service to fail with a high error rate. The circuit breaker configured on the call to payment-service may not be active due to not being restarted after the last deploy, leading to the checkout-service hanging instead of failing fast.",
+      "node": "hypothesis_generator_node",
+      "stage": "hypothesis_generator",
+      "structured_causal_contract_metadata": {
+        "evidence_id_schema_version": "explicit_incident_namespace",
+        "grounding_contract_version": "ARGUS_CAUSAL_GROUNDING_V2",
+        "structured_causal_schema_version": "ARGUS_STRUCTURED_CAUSAL_V2"
+      },
+      "structured_causal_grounding_errors": [],
+      "structured_causal_hypothesis": {
+        "affected_component": {
+          "evidence_references": [
+            {
+              "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+              "rationale": "High error rate of checkout-service",
+              "relationship": "supports"
+            }
+          ],
+          "uncertainty": null,
+          "value": "checkout-service"
+        },
+        "alternative_hypotheses": [
+          {
+            "evidence_references": [
+              {
+                "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+                "rationale": "No connection pool exhausted errors found in logs",
+                "relationship": "contradicts"
+              }
+            ],
+            "uncertainty": null,
+            "value": "DB Connection Pool Exhaustion"
+          }
+        ],
+        "causal_consequence": {
+          "evidence_references": [
+            {
+              "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+              "rationale": "High error rate of checkout-service",
+              "relationship": "supports"
+            }
+          ],
+          "uncertainty": null,
+          "value": "Checkout error rate exceeded 20%"
+        },
+        "dependency_or_resource": {
+          "evidence_references": [
+            {
+              "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+              "rationale": "Recent deploy of payment-service with bump of PayFlow SDK",
+              "relationship": "supports"
+            }
+          ],
+          "uncertainty": null,
+          "value": "payment-service"
+        },
+        "failure_mechanism": {
+          "evidence_references": [
+            {
+              "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+              "rationale": "No connection pool exhausted errors or payment dependency timeouts found in logs",
+              "relationship": "context"
+            },
+            {
+              "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+              "rationale": "Recent deploy of checkout-service with changes to promo-code lookup",
+              "relationship": "supports"
+            }
+          ],
+          "uncertainty": null,
+          "value": "Payment dependency timeout"
+        },
+        "triggering_change_or_condition": null,
+        "unresolved_questions": [
+          "Is the circuit breaker configured on the call to payment-service actually active?"
+        ]
+      },
+      "structured_causal_status": "ok"
+    },
+    {
+      "contradicted_claims": [],
+      "node": "evidence_validator_node",
+      "stage": "evidence_validator",
+      "supported_claims": [
+        "The root cause of the issue is likely due to the payment-service being degraded or down, causing the checkout-service to fail with a high error rate.",
+        "The circuit breaker configured on the call to payment-service may not be active due to not being restarted after the last deploy, leading to the checkout-service hanging instead of failing fast."
+      ],
+      "verification_feedback": "The hypothesis is supported by the evidence that the checkout-service has a high error rate and the payment-service has a recent deploy with a bump to the PayFlow SDK. The circuit breaker config can silently fail to apply if the sidecar wasn't restarted after the last deploy, which could lead to the checkout-service hanging instead of failing fast.",
+      "verification_sufficient": true
+    },
+    {
+      "confidence": 0.375,
+      "confidence_components": {
+        "ambiguity_penalty": 0.5,
+        "citation_coverage": 0.444,
+        "evidence_agreement": 0.833,
+        "final_confidence": 0.375,
+        "grounding_penalty": 0.0,
+        "missing_evidence_penalty": 0.0,
+        "missing_fields_penalty": 0.0,
+        "retrieval_support": 0.0,
+        "tool_success_rate": 1.0
+      },
+      "node": "confidence_scorer_node",
+      "stage": "confidence_scorer"
+    },
+    {
+      "node": "propose_action_node",
+      "proposed_action": {
+        "reasoning": "The hypothesis suggests that the payment-service is degraded or down, causing the checkout-service to fail with a high error rate. The circuit breaker may not be active due to not being restarted after the last deploy. Given the confidence level of 0.375 and the evidence from tool queries, a concrete state-changing remediation is warranted to restart the payment-service pod and potentially activate the circuit breaker.",
+        "target": "payment-service",
+        "type": "restart_pod"
+      },
+      "stage": "propose_action"
+    }
+  ],
+  "search_logs_keyword_analysis": {
+    "calls": [
+      {
+        "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+        "keyword_hit_in_returned_lines": false,
+        "match_count": 0,
+        "matched_keywords": [],
+        "provider_source": "structured",
+        "query": "connection pool exhausted OR payment dependency timeout",
+        "raw_line_count": 168,
+        "returned_log_line_count": 0,
+        "service": "checkout-service",
+        "tool": "search_logs"
+      },
+      {
+        "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-4",
+        "keyword_hit_in_returned_lines": false,
+        "match_count": 0,
+        "matched_keywords": [],
+        "provider_source": "structured",
+        "query": "5xx error",
+        "raw_line_count": 170,
+        "returned_log_line_count": 0,
+        "service": "checkout-service",
+        "tool": "search_logs"
+      }
+    ],
+    "keyword_family": "connection_refused_family",
+    "keywords_checked": [
+      "connection refused",
+      "connection reset",
+      "connection_error",
+      "connect_error",
+      "connecterror",
+      "unavailable",
+      "unreachable"
+    ]
+  },
+  "source": "MongoDB Atlas `incidents` collection, one explicit, user-authorized, read-only find_one({'incident_id': 'REAL-INC-001'}) performed during M8.7 -- never re-run, never mutated. Cross-referenced against the on-disk M8.5/M8.4 artifacts below, which do not themselves persist raw evidence content (see finding evidence_not_persisted_in_run_artifact).",
+  "supports_reference_trace": {
+    "affected_component": {
+      "resolved_supports_evidence": [
+        {
+          "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+          "tool": "query_metrics",
+          "tool_args": {
+            "metric": "error_rate",
+            "minutes_back": 60,
+            "service": "checkout-service"
+          }
+        }
+      ],
+      "supports_evidence_ids": [
+        "incident:REAL-INC-001:tool:query_metrics:obs-1"
+      ],
+      "value": "checkout-service"
+    },
+    "causal_consequence": {
+      "resolved_supports_evidence": [
+        {
+          "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+          "tool": "query_metrics",
+          "tool_args": {
+            "metric": "error_rate",
+            "minutes_back": 60,
+            "service": "checkout-service"
+          }
+        }
+      ],
+      "supports_evidence_ids": [
+        "incident:REAL-INC-001:tool:query_metrics:obs-1"
+      ],
+      "value": "Checkout error rate exceeded 20%"
+    },
+    "dependency_or_resource": {
+      "resolved_supports_evidence": [
+        {
+          "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+          "tool": "list_recent_deploys",
+          "tool_args": {
+            "hours_back": 12,
+            "service": "payment-service"
+          }
+        }
+      ],
+      "supports_evidence_ids": [
+        "incident:REAL-INC-001:tool:list_recent_deploys:obs-5"
+      ],
+      "value": "payment-service"
+    },
+    "failure_mechanism": {
+      "resolved_supports_evidence": [
+        {
+          "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+          "tool": "list_recent_deploys",
+          "tool_args": {
+            "hours_back": 12,
+            "service": "checkout-service"
+          }
+        }
+      ],
+      "supports_evidence_ids": [
+        "incident:REAL-INC-001:tool:list_recent_deploys:obs-2"
+      ],
+      "value": "Payment dependency timeout"
+    }
+  },
+  "thread_id": "incident-REAL-INC-001",
+  "updated_at": "2026-07-08T09:55:45.058255+00:00"
+}

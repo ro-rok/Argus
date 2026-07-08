@@ -1,0 +1,35 @@
+scenario_id: chaos-001
+contract_version: ARGUS_CHAOS_SCENARIO_V1
+title: "Downstream payment-service termination observed as checkout failures"
+target_service: payment-service
+observed_alert_service: checkout-service
+fault_type: process_termination
+injection_spec:
+  fault_type: process_termination
+  target_container_name: payment-service
+  termination_signal: SIGKILL
+  duration_seconds: 120
+ground_truth_causal_dimensions:
+  affected_component: "payment-service process (container killed via SIGKILL)"
+  failure_mechanism: "Hard process termination causes all in-flight and new connections from checkout-service to payment-service to fail immediately with connection-refused/reset errors"
+  triggering_change_or_condition: "Chaos controller sends SIGKILL to the payment-service container at experiment start"
+  dependency_or_resource: "checkout-service's synchronous HTTP dependency on payment-service's /charge endpoint"
+  causal_consequence: "checkout-service's checkout flow fails for requests reaching the payment step, surfacing as a checkout-service 5xx spike even though checkout-service's own code and infrastructure are healthy"
+expected_observable_signals:
+  - observed_on_service: checkout-service
+    metric_semantic: error_rate
+    comparison: greater_than_or_equal
+    threshold_value: 20.0
+    threshold_unit: percent
+    human_alert_description: "PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed"
+recovery_spec:
+  recovery_metric_semantic: error_rate
+  comparison: less_than_or_equal
+  recovery_threshold_value: 1.0
+  recovery_threshold_unit: percent
+  sustained_seconds: 60
+  description: "Recovered once checkout-service's 5xx rate on POST /checkout falls to and stays at or below 1% for a continuous 60 seconds after payment-service is restarted"
+max_duration_seconds: 300
+safety_allowlisted_services:
+  - payment-service
+description: "Kill the payment-service container outright; the failure surfaces as checkout-service errors, forcing the agent to correlate a downstream dependency's health rather than assume the alerting service is the faulty one."

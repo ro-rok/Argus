@@ -1,0 +1,125 @@
+{
+  "agent_visible_alert": {
+    "alerting_service": "checkout-service",
+    "human_alert_description": "PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
+    "scenario_id": "chaos-001"
+  },
+  "alert_ready_at": null,
+  "baseline_signal_summary": null,
+  "cleanup_succeeded": null,
+  "completed_at": "2026-07-08T10:00:34.224429+00:00",
+  "contract_version": "ARGUS_CHAOS_EXECUTION_RECORD_V1",
+  "dry_run": true,
+  "execution_id": "chaos-001-20260708T100034Z-052725f4",
+  "fault_action_status": {
+    "action": "inject",
+    "attempted": false,
+    "error_classification": null,
+    "fault_type": "process_termination",
+    "succeeded": false
+  },
+  "fault_injected_at": null,
+  "fault_removed_at": null,
+  "fault_signal_summary": null,
+  "fault_type": "process_termination",
+  "final_status": "dry_run_completed",
+  "ground_truth_causal_dimensions": {
+    "affected_component": "payment-service process (container killed via SIGKILL)",
+    "causal_consequence": "checkout-service's checkout flow fails for requests reaching the payment step, surfacing as a checkout-service 5xx spike even though checkout-service's own code and infrastructure are healthy",
+    "dependency_or_resource": "checkout-service's synchronous HTTP dependency on payment-service's /charge endpoint",
+    "failure_mechanism": "Hard process termination causes all in-flight and new connections from checkout-service to payment-service to fail immediately with connection-refused/reset errors",
+    "triggering_change_or_condition": "Chaos controller sends SIGKILL to the payment-service container at experiment start"
+  },
+  "injection_spec_summary": {
+    "duration_seconds": 120,
+    "fault_type": "process_termination",
+    "target_container_name": "payment-service",
+    "termination_signal": "SIGKILL"
+  },
+  "log_excerpts": [],
+  "max_duration_seconds": 300,
+  "observed_alert_service": "checkout-service",
+  "phases": [
+    {
+      "detail": "dry-run: safety checks only, no Docker calls",
+      "ended_at": "2026-07-08T10:00:34.224261+00:00",
+      "phase": "prepare",
+      "started_at": "2026-07-08T10:00:34.224219+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-08T10:00:34.224281+00:00",
+      "phase": "verify_healthy_baseline",
+      "started_at": "2026-07-08T10:00:34.224277+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "load-generator runs continuously as part of the M8.2 compose stack; not managed by this controller",
+      "ended_at": "2026-07-08T10:00:34.224289+00:00",
+      "phase": "start_load",
+      "started_at": "2026-07-08T10:00:34.224285+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-08T10:00:34.224296+00:00",
+      "phase": "capture_baseline_signals",
+      "started_at": "2026-07-08T10:00:34.224292+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run: fault not actually injected",
+      "ended_at": "2026-07-08T10:00:34.224364+00:00",
+      "phase": "inject_fault",
+      "started_at": "2026-07-08T10:00:34.224342+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-08T10:00:34.224375+00:00",
+      "phase": "wait_for_expected_signal",
+      "started_at": "2026-07-08T10:00:34.224370+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-08T10:00:34.224385+00:00",
+      "phase": "mark_alert_ready",
+      "started_at": "2026-07-08T10:00:34.224380+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-08T10:00:34.224408+00:00",
+      "phase": "restore",
+      "started_at": "2026-07-08T10:00:34.224396+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-08T10:00:34.224422+00:00",
+      "phase": "verify_recovery",
+      "started_at": "2026-07-08T10:00:34.224418+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-08T10:00:34.224441+00:00",
+      "phase": "complete",
+      "started_at": "2026-07-08T10:00:34.224426+00:00",
+      "status": "succeeded"
+    }
+  ],
+  "recovery_signal_summary": null,
+  "restoration_status": {
+    "attempted": false,
+    "error_classification": null,
+    "succeeded": false
+  },
+  "safe_error_classifications": [],
+  "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "scenario_id": "chaos-001",
+  "started_at": "2026-07-08T10:00:34.224116+00:00",
+  "target_service": "payment-service"
+}
