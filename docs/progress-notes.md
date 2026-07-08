@@ -3803,3 +3803,83 @@ confidence weight, retrieval behavior, grounding rule, or evidence-ID
 contract changed. chaos-002/003 thresholds were not tuned. M8.6 (the
 general, reusable chaos ground-truth evaluator, and a deeper look at the
 two findings above) is explicitly the next step and was not started.
+
+## Update: M8.6 — general chaos real-incident evaluator (`backend/evaluations/chaos/`)
+
+Built the reusable evaluator/scorer/report system M8.5 deliberately deferred
+(`chaos.real_incident.chaos_match` stays exactly as-is: a narrow,
+chaos-001-only, pre-registered comparison, never modified or reused here).
+New leaf package `backend/evaluations/chaos/` (`schemas.py`, `rules.py`,
+`loader.py`, `adapter.py`, `scorer.py`, `report.py`, `cli.py`) -- separate
+from the frozen M7 `ARGUS_E2E_BASELINE_V1`/`ARGUS_E2E_CAUSAL_COMPARISON_V1`
+benchmark, no LLM judge, and (confirmed by a new AST isolation test) **zero
+imports from `backend/app/` at all**: every field the scorer needs (provider-
+source summary, evidence-ID validation summary, grounding result, the
+structured causal hypothesis as a plain dict) is already computed and
+persisted on the M8.5 `RealIncidentRunArtifact`, so this evaluator only
+re-reads already-validated summaries -- it never re-derives grounding or
+evidence-ID semantics.
+
+Scores ten independent dimensions (`affected_component_correct`,
+`failure_mechanism_correct`, `dependency_or_resource_correct`,
+`causal_consequence_correct`, `grounding_valid`, `evidence_ids_valid`,
+`real_provider_evidence_present`, `alert_contamination_absent`,
+`chaos_restored`, `testbed_recovered`, each `bool | None` -- `None` means
+genuinely not assessed, distinct from `False`) and derives four summary
+booleans (`infrastructure_valid`, `evidence_pipeline_valid`,
+`causal_diagnosis_valid`, `overall_real_incident_pass`) per the spec's exact
+definitions. Causal-dimension scoring uses evaluator-owned, per-scenario
+keyword rules (`evaluations.chaos.rules.SCENARIO_CAUSAL_RULES`) rather than
+prompt text; chaos-002/chaos-003 rules are defined for forward documentation
+only (`live_accepted=False`, mirroring `chaos.real_incident.guard.
+BLOCKED_SCENARIO_IDS`'s unresolved threshold blockers) -- a run against
+either scenario is reported as `live_validation_status=
+"blocked_not_live_validated"` with causal dimensions left `None`, never
+silently scored as a failed agent diagnosis. A deterministic failure
+taxonomy (19 tags, symmetric match/miss and passed/failed pairs) is attached
+per record.
+
+Re-derived the M8.5.1 chaos-execution classification
+(`chaos.real_incident.chaos_execution_classification.
+classify_chaos_execution_outcome`, already landed in the prior pass) into
+each evaluation record's own `failure_taxonomy` -- the M8.5 `run.json`
+artifact itself is never mutated and still literally reads
+`safe_error_classifications: ["chaos_execution_failed", "chaos_match_
+failed"]` (frozen, pre-M8.5.1 text), but the M8.6 evaluator's own record for
+that same run correctly reports `chaos_recovery_poll_timeout` instead.
+
+**Evaluated the real, on-disk M8.5 artifact (read-only, no rerun):**
+`infrastructure_valid=true`, `evidence_pipeline_valid=true`,
+`causal_diagnosis_valid=false`, `overall_real_incident_pass=false` --
+`dependency_or_resource_correct=true` and `causal_consequence_correct=true`,
+but `affected_component_correct=false` and `failure_mechanism_correct=false`
+(the agent named checkout-service, the symptom service, instead of
+payment-service, and described a timeout instead of chaos-001's actual
+immediate-unavailability mechanism). Failure taxonomy: `chaos_recovery_poll_
+timeout, real_provider_evidence_passed, grounding_passed, affected_
+component_miss, failure_mechanism_miss, dependency_match, consequence_
+match`. Report persisted read-only at `backend/evaluations/chaos/runs/
+m8-6-chaos-001-report-1/{records.json,summary.json,report.md}`.
+
+**64 new offline tests** (`test_chaos_evaluator_isolation.py` (4),
+`test_chaos_evaluator_scorer.py` (17), `test_chaos_evaluator_m8_5.py` (9),
+`test_chaos_evaluator_report.py` (4), plus fixtures) covering: the exact
+M8.5 chaos-001 dimension breakdown and taxonomy: infrastructure/evidence-
+pipeline/causal-diagnosis independence; grounding-failure, mock-evidence,
+foreign-evidence-ID, and contaminated-alert-payload rejection; the benign
+recovery-poll-timeout vs. a genuine chaos-execution failure; chaos-002/003
+blocked-not-scored handling; and that the evaluator imports nothing from
+`backend/app/` and that `backend/app/` never imports `evaluations`/`chaos`.
+Full suite from repo root: **1250 passed, 1 skipped**, zero regressions.
+
+No file under `backend/chaos/artifacts/...`,
+`backend/chaos/real_incident/chaos_match.py`, `backend/app/agent/
+investigation/{graph,nodes,causal_grounding,causal_schemas,evidence_
+identity}.py`, `backend/app/domain/`, or any frozen M7/M7.4/M8.1 artifact
+changed. No graph topology, prompt, confidence weight, retrieval behavior,
+grounding rule, or evidence-ID contract changed. chaos-002/003 thresholds
+were not tuned; no chaos scenario was rerun. Remaining post-M8.6 work: a
+deeper investigation into *why* the agent conflates the symptom service
+with the failed dependency and prefers "timeout" language (an agent-side
+improvement, deliberately out of scope here), and resolving the chaos-002/
+chaos-003 threshold blockers so they can graduate to `live_accepted=True`.

@@ -346,6 +346,29 @@ and the timeout was reported rather than silently widened. See
 `docs/progress-notes.md`'s M8.5 entry for the full write-up, including the
 persisted run artifact path and the exact structured hypothesis produced.
 
+**M8.6 — general chaos real-incident evaluator (COMPLETE).** Built the
+reusable evaluator/scorer/report system M8.5 deliberately deferred: a new
+leaf package, `backend/evaluations/chaos/` (`schemas.py`, `rules.py`,
+`loader.py`, `adapter.py`, `scorer.py`, `report.py`, `cli.py`), scores
+ARGUS's structured causal hypothesis against any M8.1 `ChaosScenario`'s
+frozen ground truth across ten independent dimensions plus four derived
+summary booleans (`infrastructure_valid`, `evidence_pipeline_valid`,
+`causal_diagnosis_valid`, `overall_real_incident_pass`), using deterministic,
+evaluator-owned per-scenario keyword rules -- no LLM judge, and (AST-proven)
+zero imports from `backend/app/` at all, since every field it needs is
+already computed and persisted on the M8.5 `RealIncidentRunArtifact`.
+Separate from the frozen M7 baseline/comparison and from M8.5's own narrow
+`chaos.real_incident.chaos_match` (kept unmodified). chaos-002/chaos-003 are
+represented as `blocked_not_live_validated` (mirroring `chaos.real_incident.
+guard.BLOCKED_SCENARIO_IDS`'s unresolved threshold blockers), never silently
+scored as a failed agent diagnosis. Evaluated against the real, on-disk M8.5
+artifact (read-only, no rerun): `infrastructure_valid=true`,
+`evidence_pipeline_valid=true`, `causal_diagnosis_valid=false` -- confirming
+M8.5's honest finding with a general, reusable tool rather than the
+one-off M8.5 comparison. 64 new offline tests; full suite 1250 passed, 1
+skipped, zero regressions. See `docs/progress-notes.md`'s M8.6 entry for the
+full dimension/taxonomy breakdown and report artifact paths.
+
 ### M9 — Demo & Showcase mode
 > **Prompt:** "Implement the Demo & Showcase architecture from §17: capture 3-5
 > real investigation runs from the Phase B chaos experiments as JSON transcripts,
