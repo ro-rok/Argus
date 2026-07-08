@@ -280,6 +280,33 @@ the full contract, the 38 new offline tests, and the live smoke-test
 result against the running M8.2 stack. No fault injection, no chaos
 controller yet (M8.4).
 
+**M8.4 — deterministic chaos controller (COMPLETE).** Built the real,
+bounded, automatically-reversible fault-injection controller
+(`backend/chaos/controller/`, `backend/chaos/cli.py`) that drives the three
+frozen M8.1 scenarios against the real M8.2 testbed, observed through the
+real M8.3 providers. A closed-command `DockerClient` (no `run_arbitrary()`,
+container-name and exec-program allowlists enforced before every call), a
+hardcoded target/action safety allowlist independent of scenario-file
+content, a typed 10-phase lifecycle with restoration always run from a
+`finally` block, and a typed `ExecutionRecord` persisted per run
+(`backend/chaos/artifacts/<execution_id>/execution.json`) whose
+`agent_visible_alert` field is always built through the existing M8.1
+`to_agent_visible_alert()` projection, never hand-assembled. 72 new offline
+tests (fake Docker/provider doubles, fake clock, zero real sleeps) plus the
+existing 1149-test suite all pass. Live-validated against the real running
+M8.2 stack: all three scenarios dry-run cleanly (zero Docker calls);
+chaos-001 (payment-service `SIGKILL`) reproduced its exact frozen threshold
+via real Prometheus data and fully auto-restored; chaos-002/003 safely
+injected and fully auto-restored with the real underlying causal signal
+confirmed by direct measurement (dependency-call duration/error-rate spike
+for chaos-002, a real bounded `stress-ng` process for chaos-003), but each
+scenario's single literal `expected_observable_signals` threshold (8000ms
+endpoint latency / 1500ms endpoint latency) was not reached by this
+testbed's lightweight ~1req/s load pattern against non-blocking, no-I/O
+endpoints -- reported as a real, undecided blocker rather than silently
+tuned. No ARGUS invocation, no `/alerts/ingest` call, no M8.5 live-incident
+artifacts. See `docs/progress-notes.md`'s M8.4 entry for the full write-up.
+
 ### M9 — Demo & Showcase mode
 > **Prompt:** "Implement the Demo & Showcase architecture from §17: capture 3-5
 > real investigation runs from the Phase B chaos experiments as JSON transcripts,
