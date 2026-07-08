@@ -3883,3 +3883,121 @@ deeper investigation into *why* the agent conflates the symptom service
 with the failed dependency and prefers "timeout" language (an agent-side
 improvement, deliberately out of scope here), and resolving the chaos-002/
 chaos-003 threshold blockers so they can graduate to `live_accepted=True`.
+
+## Update: M8.7 — forensic decomposition of the REAL-INC-001 diagnostic miss
+
+Pure forensic investigation, no production change. New leaf submodule
+`backend/evaluations/chaos/forensics/` (`trace_analysis.py` -- pure,
+deterministic helpers; `generate_real_inc_001_report.py` -- a one-off,
+read-only report generator), plus the report package itself at
+`backend/evaluations/chaos/forensics/REAL-INC-001/{report.md,findings.json,
+evidence_trace.json}`.
+
+**A real gap surfaced immediately**: the on-disk M8.5 `run.json` artifact
+never persisted raw tool-evidence content (`search_logs` lines,
+`query_metrics` readings, `retrieved_chunks` text) -- only summaries/counts.
+Answering Q1/Q2 with any confidence required the actual per-tool-call
+evidence, which turned out to still exist in the live MongoDB Atlas
+`incidents` collection from the original M8.5 run (credentials already
+present in the shell environment). Reading it was outside this task's
+originally-scoped inputs (on-disk artifact files only), so this was stopped
+and put to the user as an explicit choice rather than worked around
+silently; the user authorized one explicit, read-only `find_one()` (never a
+write/update/delete, never a rerun). The resulting sanitized snapshot (no
+secrets; verified) became `evidence_trace.json`'s source.
+
+**Q1 -- was connection-refused/reset/unavailable evidence present in the raw
+logs returned to ARGUS?** No. Both `search_logs` calls
+(`incident:REAL-INC-001:tool:search_logs:obs-0`, `...obs-4`) returned
+`match_count=0`. Root cause: the LLM's own query string for the first call
+was `"connection pool exhausted OR payment dependency timeout"` -- a single
+literal substring as far as `StructuredLogProvider.search_logs()`
+(`app/providers/observability/logs/structured.py`) is concerned, since it
+does plain substring matching with no `OR`/boolean parsing, so that phrasing
+could never match anything regardless of log content. Source-code
+inspection of `testbed/common/observability.py::call_dependency()` shows
+the testbed *is* designed to log a distinguishing `"status_code":
+"connection_error"` field on exactly this SIGKILL-shaped failure (a real
+`httpx.HTTPError`, logged differently from `httpx.TimeoutException`) --
+but whether that literal line existed among the 168/170 raw lines each call
+scanned is unconfirmed (only matches are returned/persisted; the containers
+are long gone). Reported honestly as a source-code inference, not a direct
+observation.
+
+**Q2 -- did that evidence reach the hypothesis generator's input?** The
+forwarding path itself is provably clean: `format_context()`/
+`format_evidence()` (`app/agent/investigation/nodes.py`) join every
+retrieved chunk's/evidence entry's full text verbatim into the prompt, with
+no truncation, summarization, or filtering. Since the evidence was already
+empty when produced, an empty result is exactly what reached the prompt --
+confirmed directly by the structured hypothesis's own citation of
+`search_logs:obs-0` with the rationale "No connection pool exhausted errors
+or payment dependency timeouts found in logs". No first-class prompt-capture
+artifact exists; recommended smallest instrumentation: persist the exact
+prompt string (or a hash) alongside `structured_causal_hypothesis` in a
+future run artifact.
+
+**Q3 -- what does the schema/prompt define `affected_component` to mean?**
+Ambiguous -- confirmed, not just suspected. `causal_schemas.
+StructuredCausalHypothesis.affected_component` has no `Field(description=
+...)` and no docstring; the hypothesis-generation prompt never disambiguates
+"alerting/symptom service" from "failed root-cause component". Direct,
+concrete evidence of the ambiguity: from the *same* `hypothesis_generator_
+node` invocation and materially the same evidence/context, the free-text
+`HypothesisResult` call said "payment-service being degraded or down" (and
+`propose_action_node` correctly targeted `restart_pod` on payment-service
+from that same free-text hypothesis), while only the separate structured-
+output call's `affected_component` field said "checkout-service" --
+strong evidence the miss is concentrated in interpretation of the bare field
+name, not the agent's overall causal reasoning. Concluded: schema-consistent
+-but-evaluator-wrong is the more defensible reading, not clearly wrong under
+today's contract -- but the M8.6 evaluator's rule is still correct relative
+to the authoritative M8.1 ground truth (which explicitly defines
+`affected_component` as the failed component, not the alerting one), so the
+evaluator rule was explicitly NOT weakened.
+
+**Q4 -- which node first introduced "timeout"?** `retrieve_context_node`.
+The top-ranked retrieved runbook chunk (score 0.875, of 3 retrieved) is
+titled "checkout-service: Payment Dependency Timeout Handling" and discusses
+circuit-breaker timeouts/hanging at length; `plan_investigation_node`'s own
+plan text (written after retrieval, before any evidence exists) already
+asks to check for "payment dependency timeout errors", borrowed near-
+verbatim from that chunk's title. Not the real logs (empty), not the
+metrics provider (`error_rate`/`latency` field names, never "timeout"), not
+the checkout-service dependency-timeout config (never surfaced as evidence)
+-- retrieved knowledge-base context, propagating through the plan into the
+free-text hypothesis and finally the structured `failure_mechanism` field.
+
+**A fifth, unprompted finding**: grounding passed (`grounding_valid=true`)
+despite the diagnostic miss because `ARGUS_CAUSAL_GROUNDING_V2` only checks
+that a populated field has a structurally valid "supports" evidence-ID
+reference -- never that the reference's *content* is semantically relevant.
+`failure_mechanism="Payment dependency timeout"`'s sole "supports" reference
+is `list_recent_deploys:obs-2`, a checkout-service deploy about promo-code
+caching, unrelated to payment timeouts. Named precisely; grounding semantics
+were not changed.
+
+**Likely failure mode: `schema_ambiguity`** (primary, for
+`affected_component`), with `failure_mechanism` separately attributed to
+`llm_reasoning_error` (following the misleading retrieved runbook over its
+own sparse evidence) compounded by `missing_evidence` (self-inflicted by
+LLM query phrasing plus the log provider's literal-substring-only
+semantics) -- both breakdowns recorded in `findings.json`. Explicitly
+concluded this is **not** `evaluator_rule_mismatch`: the M8.6 rule is
+correct against the M8.1 ground truth and was not loosened.
+
+**25 new offline tests** (`test_chaos_forensics_trace_analysis.py` (13),
+`test_chaos_forensics_isolation.py` (3), `test_chaos_forensics_real_inc_
+001_report.py` (9)) covering the pure trace-analysis helpers and structural
+validation of the committed report package (including a no-secrets scan and
+a direct free-text-vs-structured disagreement assertion). Full suite:
+**1275 passed, 1 skipped**, zero regressions.
+
+No file under `backend/chaos/artifacts/...`, `backend/evaluations/chaos/
+{schemas,rules,loader,adapter,scorer,report,cli}.py`, `backend/app/`, or any
+frozen M7/M7.4/M8.1 artifact changed. No graph topology, prompt, confidence
+weight, retrieval ranking, grounding semantics, or evidence-ID contract
+changed. The live incident was not re-run. The one live database read was
+explicit, read-only, and user-authorized after being blocked by the
+permission system on a first, insufficiently-scoped attempt -- see
+`evidence_trace.json`'s `source` field for the exact provenance statement.
