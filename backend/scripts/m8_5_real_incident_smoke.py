@@ -66,6 +66,11 @@ from chaos.real_incident import guard  # noqa: E402
 from chaos.real_incident.alert_builder import build_chaos_001_alert_ingest_payload  # noqa: E402
 from chaos.real_incident.chaos_execution_classification import classify_chaos_execution_outcome  # noqa: E402
 from chaos.real_incident.chaos_match import evaluate_chaos_001_match  # noqa: E402
+from chaos.real_incident.evidence_trace import (  # noqa: E402
+    build_causal_prompt_trace,
+    build_evidence_trace,
+    build_retrieved_context_trace,
+)
 from chaos.real_incident.evidence_validation import validate_all_evidence_ids  # noqa: E402
 from chaos.real_incident.grounding_check import evaluate_grounding  # noqa: E402
 from chaos.real_incident.provider_source import summarize_provider_sources  # noqa: E402
@@ -341,6 +346,13 @@ def _evaluate_final_incident(final_incident: dict) -> dict:
     grounding_result = evaluate_grounding(state)
     chaos_match = evaluate_chaos_001_match(structured_causal_hypothesis, grounding_valid=grounding_result.grounding_valid)
 
+    # M8.8 Part B: real-run traceability -- bounded, scrubbed excerpts of
+    # what the agent actually saw, so a future forensic pass never again
+    # needs a live database lookup (see chaos.real_incident.evidence_trace).
+    evidence_trace = build_evidence_trace(evidence)
+    retrieved_context_trace = build_retrieved_context_trace(retrieved_chunks)
+    causal_prompt_trace = build_causal_prompt_trace(state)
+
     return {
         "structured_causal_hypothesis": structured_causal_hypothesis,
         "evidence_summary": evidence_summary,
@@ -348,6 +360,13 @@ def _evaluate_final_incident(final_incident: dict) -> dict:
         "evidence_id_validation_summary": evidence_id_validation,
         "grounding_result": grounding_result,
         "chaos_match_summary": chaos_match,
+        # M8.8 Part A: additive Causal Contract V3 output, when present.
+        "structured_causal_hypothesis_v3": state.get("structured_causal_hypothesis_v3"),
+        "structured_causal_status_v3": state.get("structured_causal_status_v3"),
+        # M8.8 Part B: bounded, scrubbed real-run traceability.
+        "evidence_trace": evidence_trace,
+        "retrieved_context_trace": retrieved_context_trace,
+        "causal_prompt_trace": causal_prompt_trace,
     }
 
 
@@ -562,6 +581,13 @@ def main() -> int:
         chaos_match_summary=(
             ChaosMatchSummaryModel(**evaluation["chaos_match_summary"].to_dict()) if evaluation.get("chaos_match_summary") else None
         ),
+        # M8.8 Part A: additive Causal Contract V3 output, when present.
+        structured_causal_hypothesis_v3=evaluation.get("structured_causal_hypothesis_v3"),
+        structured_causal_status_v3=evaluation.get("structured_causal_status_v3"),
+        # M8.8 Part B: bounded, scrubbed real-run traceability.
+        evidence_trace=evaluation.get("evidence_trace") or [],
+        retrieved_context_trace=evaluation.get("retrieved_context_trace") or [],
+        causal_prompt_trace=evaluation.get("causal_prompt_trace"),
         approval_result=approval_result,
         restoration_result=RestorationResult(
             fault_restoration_attempted=fault_restoration_attempted,

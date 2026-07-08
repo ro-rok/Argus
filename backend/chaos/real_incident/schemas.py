@@ -151,6 +151,57 @@ class LogExcerpt(StrictModel):
         return LogExcerpt(source=source, lines=truncated)
 
 
+# ---------------------------------------------------------------------------
+# M8.8 Part B: real-run traceability -- bounded, scrubbed excerpts of the
+# evidence/retrieved-context/causal-prompt data a completed incident actually
+# used, so a future forensic pass (like M8.7's, `backend/evaluations/chaos/
+# forensics/REAL-INC-001/`) never again needs a live database lookup to
+# answer "what evidence did the agent actually see". Building these
+# excerpts (truncation, size limits, secret/PII scrubbing) is
+# `chaos.real_incident.evidence_trace`'s job, never this schema module's --
+# this module only defines the typed, bounded SHAPE the builder must produce.
+# All new fields below are optional/default-empty so a pre-M8.8 artifact
+# (including the frozen REAL-INC-001 run.json) parses unchanged.
+# ---------------------------------------------------------------------------
+
+MAX_EVIDENCE_TRACE_ENTRIES = 20
+MAX_RETRIEVED_CONTEXT_TRACE_ENTRIES = 10
+MAX_EVIDENCE_RESULT_EXCERPT_CHARS = 2000
+MAX_RETRIEVED_CONTEXT_EXCERPT_CHARS = 1500
+
+
+class EvidenceTraceEntryModel(StrictModel):
+    evidence_id: str | None = None
+    tool: str | None = None
+    tool_args: dict = Field(default_factory=dict)
+    status: str | None = None
+    provider_source: str | None = None
+    result_excerpt: str = ""
+    result_truncated: bool = False
+    raw_line_count: int | None = None
+    query_provenance_summary: dict = Field(default_factory=dict)
+
+
+class RetrievedChunkTraceModel(StrictModel):
+    evidence_id: str | None = None
+    section: str | None = None
+    score: float | None = None
+    text_excerpt: str = ""
+    text_truncated: bool = False
+
+
+class CausalPromptTraceEntryModel(StrictModel):
+    schema_version: str
+    prompt_sha256: str
+    prompt_length_chars: int
+    prompt_length_bytes: int
+
+
+class CausalPromptTraceModel(StrictModel):
+    v2: CausalPromptTraceEntryModel | None = None
+    v3: CausalPromptTraceEntryModel | None = None
+
+
 class RealIncidentRunArtifact(StrictModel):
     contract_version: Literal[ARGUS_REAL_INCIDENT_RUN_V1] = ARGUS_REAL_INCIDENT_RUN_V1
     run_id: str
@@ -174,6 +225,20 @@ class RealIncidentRunArtifact(StrictModel):
     provider_source_summary: ProviderSourceSummaryModel | None = None
     evidence_id_validation_summary: EvidenceIdValidationSummaryModel | None = None
     chaos_match_summary: ChaosMatchSummaryModel | None = None
+
+    # M8.8 Part A: the additive Causal Contract V3 hypothesis (see
+    # app.agent.investigation.causal_schemas's V3 section), when the
+    # completed incident's state carries one. Optional/`None` for every
+    # pre-M8.8 artifact, including the frozen REAL-INC-001 run.json.
+    structured_causal_hypothesis_v3: dict | None = None
+    structured_causal_status_v3: str | None = None
+
+    # M8.8 Part B: real-run traceability -- bounded, scrubbed excerpts (see
+    # the block comment above `EvidenceTraceEntryModel`). Optional/empty for
+    # every pre-M8.8 artifact.
+    causal_prompt_trace: CausalPromptTraceModel | None = None
+    evidence_trace: list[EvidenceTraceEntryModel] = Field(default_factory=list)
+    retrieved_context_trace: list[RetrievedChunkTraceModel] = Field(default_factory=list)
 
     approval_result: ApprovalResult | None = None
     restoration_result: RestorationResult | None = None

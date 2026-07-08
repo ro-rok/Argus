@@ -4001,3 +4001,105 @@ changed. The live incident was not re-run. The one live database read was
 explicit, read-only, and user-authorized after being blocked by the
 permission system on a first, insufficiently-scoped attempt -- see
 `evidence_trace.json`'s `source` field for the exact provenance statement.
+
+## Update: M8.8 — Causal Contract V3 + real-run traceability
+
+Fixed the empirically-confirmed `affected_component` ambiguity M8.7 found,
+and made future real-run diagnostic failures fully auditable without a
+database lookup. Real production changes this time (unlike M8.6/M8.7,
+which were evaluation/forensics-only) -- but strictly ADDITIVE: every V2/M7-
+era code path, constant, and behavior is untouched, confirmed by `git diff
+--stat` on every file this milestone's boundaries required to stay
+unmodified (`graph.py`, `retrieval.py`, `confidence.py`,
+`evidence_identity.py`, `chaos.real_incident.chaos_match`/`grounding_
+check`/`guard`/`alert_builder`/`evidence_validation`/`provider_source`,
+`evaluations/chaos/*`, `chaos/controller/*`, `chaos/schemas.py`,
+`app/providers/observability/*` -- all byte-identical).
+
+**Part A -- Causal Contract V3 (`ARGUS_STRUCTURED_CAUSAL_V3`).** New,
+additive `StructuredCausalHypothesisV3` (`causal_schemas.py`) replaces the
+single ambiguous `affected_component` field with two explicitly-described
+fields: `symptom_component` ("the service/component that raised the alert
+or shows the user-visible symptoms... may or may not be the service that
+actually failed") and `root_cause_component` ("the service/component/
+resource believed to be the actual failed or degraded cause... Do NOT place
+the alerting/symptom service here unless it is itself the actual failed
+component"). `dependency_or_resource`/`triggering_change_or_condition`/
+`alternative_hypotheses`/`unresolved_questions` carry over unchanged. A new
+`build_causal_hypothesis_prompt_v3()` (`nodes.py`) defines both fields
+explicitly with one worked dependency-failure example and one worked
+self-contained-failure example, while preserving every evidence-reference/
+grounding instruction from the V2 prompt verbatim (same "supports"
+requirement, same alternative-hypothesis rule, same "never invent an
+evidence ID" rule). A new `validate_causal_grounding_v3()`
+(`causal_grounding.py`) enforces the IDENTICAL `ARGUS_CAUSAL_GROUNDING_V2`
+rule via the same private helper functions V2 uses -- not a new or loosened
+rule, only a new field-name list. `hypothesis_generator_node` now makes a
+SECOND, additive `invoke_structured` call per investigation (V3 alongside,
+never instead of, the existing V2 call) -- a real per-node LLM-call-count
+increase, deliberately in scope for this milestone. A backward-compatible
+`affected_component` alias is programmatically derived as a copy of
+`root_cause_component` (`structured_causal_hypothesis_v3_to_dict()`) --
+never independently asked of the LLM -- so any V2-era reader (including a
+hypothetical future M8.6 evaluator run against a V3 record) automatically
+gets the semantically-CORRECTED value instead of the ambiguous one, with
+zero evaluator code changes.
+
+**Part B -- real-run traceability.** New `chaos.real_incident.evidence_
+trace` module builds bounded, scrubbed excerpts of `search_logs`/
+`query_metrics` evidence, retrieved-context chunks, and causal-prompt
+identity (SHA-256 hash + char/byte length only, never the prompt text
+itself) from already-produced incident state -- never re-queries a
+provider, re-ranks retrieval, or re-derives grounding/evidence-ID validity.
+Deterministic truncation (`MAX_EVIDENCE_RESULT_EXCERPT_CHARS=2000`,
+`MAX_RETRIEVED_CONTEXT_EXCERPT_CHARS=1500`) and entry-count caps
+(`MAX_EVIDENCE_TRACE_ENTRIES=20`, `MAX_RETRIEVED_CONTEXT_TRACE_ENTRIES=10`);
+recursive structure-safe secret scrubbing (connection strings, Bearer
+tokens, `key: value`-shaped credentials) applied to string leaf values
+BEFORE JSON serialization -- an earlier version regex-scrubbed already-
+serialized JSON text and occasionally corrupted JSON syntax (consuming a
+closing quote as part of a "value" match); fixed before this landed by
+switching to scrub-then-serialize. Five new optional fields on
+`RealIncidentRunArtifact` (`chaos/real_incident/schemas.py`):
+`structured_causal_hypothesis_v3`, `structured_causal_status_v3`,
+`causal_prompt_trace`, `evidence_trace`, `retrieved_context_trace` -- all
+default `None`/empty, so the frozen REAL-INC-001 `run.json` (and any other
+pre-M8.8 artifact) parses completely unchanged. `backend/scripts/
+m8_5_real_incident_smoke.py` now builds and persists these fields for the
+NEXT real run -- not executed as part of this milestone (no rerun of
+REAL-INC-001).
+
+**112 new offline tests** (`test_causal_schemas_v3.py` (13),
+`test_causal_grounding_v3.py` (8), `test_causal_hypothesis_prompt_v3.py`
+(11), `test_real_incident_evidence_trace.py` (23),
+`test_m8_8_backward_compat_and_no_regression.py` (20), plus conftest.py's
+new V3 mock branch exercised across the rest of the suite) covering: V3
+accepts `symptom_component=checkout-service`/`root_cause_component=
+payment-service`; V3 has no `affected_component` field at all (the LLM
+cannot be offered the ambiguous field); the legacy alias is never
+`checkout-service` for a correctly-answered hypothesis; V2 is provably
+unmodified (field tuple, prompt wording, and a replayed historical
+grounding fixture all identical); the frozen REAL-INC-001 artifact loads
+unchanged and unmutated (SHA-256 checksum before/after); a synthetic
+pre-M8.8-shaped dict validates; oversized evidence/context is truncated
+deterministically and reproducibly; MongoDB/Redis URIs, Bearer tokens, and
+`key: value` credentials are scrubbed from both raw log-line strings and
+structured `query_provenance` dicts; prompt hash/length are captured via a
+model with no field capable of holding the raw prompt text; **an
+end-to-end replay of the real REAL-INC-001 hypothesis through the
+unmodified M8.6 scorer still fails `affected_component_correct`** (the
+explicit "not loosened" proof); the 14-node graph topology is unchanged.
+Full suite from repo root: **1350 passed, 1 skipped**, zero regressions.
+
+No existing artifact under `backend/chaos/artifacts/...` or `backend/
+evaluations/**/runs/` was mutated (git-diff-verified). `graph.py`,
+`retrieval.py`, `confidence.py`, `evidence_identity.py`, every `chaos.
+real_incident` module except `schemas.py` (additive fields only) and the
+new `evidence_trace.py`, every `evaluations/chaos/*` (M8.6) file, `chaos/
+controller/*`, `chaos/schemas.py`, `chaos/registry.py`, and `app/providers/
+observability/*` are byte-identical (git-diff-verified). REAL-INC-001 was
+not rerun. Remaining work: M8.9 (wire V3 into a real future live run once
+one is scheduled, and consider whether the M8.6 evaluator should gain a
+`root_cause_component`-aware scoring path for V3 records without touching
+its V2 path); M9 (Demo & Showcase mode, deferred since M7); M10 (deploy);
+M11 not yet scoped.

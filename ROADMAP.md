@@ -398,6 +398,34 @@ loosened. 25 new offline tests; full suite 1275 passed, 1 skipped, zero
 regressions. See `docs/progress-notes.md`'s M8.7 entry for the full
 breakdown and the exact live-database-access provenance statement.
 
+**M8.8 — Causal Contract V3 + real-run traceability (COMPLETE).** Fixed the
+`affected_component` ambiguity M8.7 found and made future real-run
+diagnostic failures fully auditable without a database lookup. A real
+production change (unlike M8.6/M8.7's evaluation-only scope) but strictly
+additive -- every V2/M7-era path is byte-identical (git-diff-verified).
+Part A: new `StructuredCausalHypothesisV3`
+(`ARGUS_STRUCTURED_CAUSAL_V3`) replaces the single ambiguous
+`affected_component` with explicitly-described `symptom_component`/
+`root_cause_component` fields, a new V3 prompt with worked dependency- and
+self-contained-failure examples, and a new `validate_causal_grounding_v3()`
+enforcing the identical `ARGUS_CAUSAL_GROUNDING_V2` rule via the same
+private helpers V2 uses. `hypothesis_generator_node` now makes a second,
+additive structured-output call (V3 alongside, never instead of, V2); a
+backward-compatible `affected_component` alias is programmatically derived
+from `root_cause_component` so any V2-era reader (including a future M8.6
+evaluator run) gets the corrected value automatically. Part B: new
+`chaos.real_incident.evidence_trace` module persists bounded, scrubbed
+`search_logs`/`query_metrics`/retrieved-context excerpts plus prompt
+hash+length (never the raw prompt) on `RealIncidentRunArtifact`, with
+deterministic truncation and structure-safe secret scrubbing (MongoDB/Redis
+URIs, Bearer tokens, key:value credentials). 112 new offline tests,
+including an end-to-end replay of the real REAL-INC-001 hypothesis through
+the unmodified M8.6 scorer proving `affected_component_correct` still
+fails (not loosened) and a SHA-256 checksum proving the frozen artifact was
+never mutated. Full suite: 1350 passed, 1 skipped, zero regressions.
+REAL-INC-001 was not rerun. See `docs/progress-notes.md`'s M8.8 entry for
+the full breakdown.
+
 ### M9 — Demo & Showcase mode
 > **Prompt:** "Implement the Demo & Showcase architecture from §17: capture 3-5
 > real investigation runs from the Phase B chaos experiments as JSON transcripts,
