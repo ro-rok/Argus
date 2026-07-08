@@ -19,11 +19,13 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from evaluations.chaos.schemas import ChaosEvaluationRecord, ChaosEvaluationRunSummary
+from evaluations.chaos.schemas import ChaosCausalContractComparisonRecord, ChaosEvaluationRecord, ChaosEvaluationRunSummary
 
 DEFAULT_RUNS_DIR = Path(__file__).resolve().parent / "runs"
+DEFAULT_CAUSAL_CONTRACT_COMPARISONS_DIR = Path(__file__).resolve().parent / "causal_contract_comparisons"
 
 _EXPECTED_ARTIFACT_NAMES = {"records.json", "summary.json", "report.md"}
+_EXPECTED_COMPARISON_ARTIFACT_NAMES = {"comparison.json", "report.md"}
 
 
 class ChaosEvaluationRunAlreadyExistsError(Exception):
@@ -164,5 +166,138 @@ def persist_run(
     return {
         "records": final_dir / "records.json",
         "summary": final_dir / "summary.json",
+        "report": final_dir / "report.md",
+    }
+
+
+# ---------------------------------------------------------------------------
+# M8.9: additive V2/V3 causal-contract comparison report. Nothing above this
+# comment (build_summary/render_report/persist_run, the M8.6 evaluation-
+# record report path) is modified by this addition.
+# ---------------------------------------------------------------------------
+
+
+def render_causal_contract_comparison_report(record: ChaosCausalContractComparisonRecord) -> str:
+    lines: list[str] = []
+    lines.append("# ARGUS M8.9 Causal Contract V2/V3 Comparison Report")
+    lines.append("")
+    lines.append(f"- **Evaluation run ID:** {record.evaluation_run_id}")
+    lines.append(f"- **Incident:** {record.incident_id} / scenario {record.scenario_id}")
+    lines.append(f"- **Real incident run artifact:** {record.real_incident_run_id}")
+    lines.append(f"- **Chaos execution:** {record.chaos_execution_id}")
+    lines.append("")
+    lines.append(
+        "This report scores the SAME real-incident run under both the frozen M8.6 V2 evaluator "
+        "(`evaluations.chaos.scorer`, unmodified) and the additive M8.9 V3 evaluator "
+        "(`evaluations.chaos.scorer_v3`), side by side. Neither evaluator's frozen M8.6 output for "
+        "any prior run is retroactively changed by generating this report."
+    )
+    lines.append("")
+    lines.append(
+        "**Methodology note:** M8.8 added a real per-node LLM-call-count increase in "
+        "`hypothesis_generator_node` -- every investigation now makes an additional structured-output "
+        "call for the V3 hypothesis, alongside (never instead of) the existing V2 call. Both are "
+        "generated from materially the same incident state/evidence, but they are separate structured-"
+        "output calls and therefore independent model samples. This comparison is a **paired same-state, "
+        "independent-generation comparison** -- not a controlled same-generation field ablation."
+    )
+    lines.append("")
+
+    lines.append("## Shared dimensions (hypothesis-version-agnostic)")
+    lines.append("")
+    lines.append(f"- **Infrastructure:** {_bool_label(record.infrastructure_valid)}")
+    lines.append(f"- **Evidence pipeline / real telemetry path:** {_bool_label(record.evidence_pipeline_valid)}")
+    lines.append(f"- **Alert contamination absent:** {_bool_label(record.alert_contamination_absent)}")
+    if record.evidence_id_summary is not None:
+        lines.append(f"- **Evidence-ID validity:** {record.evidence_id_summary.all_valid} ({record.evidence_id_summary.valid_count}/{record.evidence_id_summary.total_evidence_ids} valid)")
+    if record.provider_evidence_summary is not None:
+        lines.append(f"- **Real provider evidence (not mock):** {record.provider_evidence_summary.all_real_no_mock}")
+    lines.append("")
+
+    lines.append("## V2 (`affected_component`)")
+    lines.append("")
+    for field_name, value in record.v2_dimension_scores.model_dump().items():
+        lines.append(f"  - `{field_name}`: {value}")
+    lines.append(f"- **V2 grounding valid:** {_bool_label(record.v2_grounding_valid)}")
+    lines.append(f"- **V2 causal diagnosis valid:** {_bool_label(record.v2_causal_diagnosis_valid)}")
+    lines.append(f"- **V2 overall pass:** {record.v2_overall_pass}")
+    lines.append("")
+
+    lines.append("## V3 (`symptom_component` / `root_cause_component`)")
+    lines.append("")
+    lines.append(f"- **V3 available (status == 'ok'):** {record.v3_available}")
+    lines.append(f"- **symptom_component observed:** {record.symptom_component_observed!r}")
+    lines.append(f"- **root_cause_component observed:** {record.root_cause_component_observed!r}")
+    for field_name, value in record.v3_dimension_scores.model_dump().items():
+        lines.append(f"  - `{field_name}`: {value}")
+    lines.append(f"- **V3 grounding valid:** {_bool_label(record.v3_grounding_valid)}")
+    lines.append(f"- **V3 causal diagnosis valid:** {_bool_label(record.v3_causal_diagnosis_valid)}")
+    lines.append(f"- **V3 overall pass:** {record.v3_overall_pass}")
+    lines.append("")
+
+    lines.append("## Selection rule (single `primary` verdict, if one caller wants only one)")
+    lines.append("")
+    lines.append(f"- **causal_contract_scored:** {record.causal_contract_scored}")
+    lines.append(f"- **component_scoring_field:** {record.component_scoring_field}")
+    if record.scoring_fallback_reason:
+        lines.append(f"- **scoring_fallback_reason:** {record.scoring_fallback_reason}")
+    lines.append("")
+
+    if record.failure_taxonomy_v3:
+        lines.append(f"**V3 failure taxonomy:** {', '.join(record.failure_taxonomy_v3)}")
+        lines.append("")
+    if record.notes:
+        lines.append("**Notes:**")
+        for note in record.notes:
+            lines.append(f"  - {note}")
+        lines.append("")
+
+    return "\n".join(lines) + "\n"
+
+
+class ChaosCausalContractComparisonAlreadyExistsError(Exception):
+    """Raised when a final comparison directory for this `evaluation_run_id`
+    already exists -- never compare-and-overwrite, append, or delete."""
+
+
+def persist_causal_contract_comparison(
+    *,
+    evaluation_run_id: str,
+    record: ChaosCausalContractComparisonRecord,
+    comparisons_dir: Path = DEFAULT_CAUSAL_CONTRACT_COMPARISONS_DIR,
+) -> dict[str, Path]:
+    final_dir = comparisons_dir / evaluation_run_id
+    if final_dir.exists():
+        raise ChaosCausalContractComparisonAlreadyExistsError(f"causal contract comparison {evaluation_run_id!r} already exists at {final_dir}")
+
+    comparisons_dir.mkdir(parents=True, exist_ok=True)
+    staging_dir = comparisons_dir / f".{evaluation_run_id}.staging-{uuid.uuid4().hex}"
+    staging_dir.mkdir(parents=True, exist_ok=False)
+
+    try:
+        comparison_payload = record.model_dump(mode="json")
+        report_markdown = render_causal_contract_comparison_report(record)
+
+        (staging_dir / "comparison.json").write_text(json.dumps(comparison_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        (staging_dir / "report.md").write_text(report_markdown, encoding="utf-8")
+
+        actual_names = {p.name for p in staging_dir.iterdir()}
+        if actual_names != _EXPECTED_COMPARISON_ARTIFACT_NAMES:
+            raise ValueError(f"staged causal contract comparison directory has unexpected contents: {sorted(actual_names)}")
+    except BaseException:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise
+
+    try:
+        os.rename(staging_dir, final_dir)
+    except FileExistsError as error:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise ChaosCausalContractComparisonAlreadyExistsError(f"causal contract comparison {evaluation_run_id!r} already exists at {final_dir}") from error
+    except BaseException:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise
+
+    return {
+        "comparison": final_dir / "comparison.json",
         "report": final_dir / "report.md",
     }

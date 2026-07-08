@@ -4103,3 +4103,149 @@ one is scheduled, and consider whether the M8.6 evaluator should gain a
 `root_cause_component`-aware scoring path for V3 records without touching
 its V2 path); M9 (Demo & Showcase mode, deferred since M7); M10 (deploy);
 M11 not yet scoped.
+
+## Update: M8.9 — REAL-INC-002 V3 causal diagnosis validation
+
+Ran the same accepted chaos-001 scenario again, this time under M8.8's
+additive `ARGUS_STRUCTURED_CAUSAL_V3` contract, to measure -- not assume --
+whether the schema clarification actually fixed the real diagnostic miss.
+A genuinely new live run (a real, deliberate action, not a rerun of
+REAL-INC-001): new incident ID `REAL-INC-002`, new standalone script
+(`backend/scripts/m8_9_real_incident_002_smoke.py`, a full sibling of the
+M8.5 script rather than a parametrized reuse of it, so this run could never
+touch REAL-INC-001's incident ID, log files, or artifact path), new port
+(8157 vs. 8156), real Docker/Prometheus/MongoDB/Redis/Groq/OpenAI.
+
+**Phase A (built and tested before the live run, per the milestone's own
+ordering).** New additive V3-aware scoring path -- `evaluations/chaos/
+scorer_v3.py`, `evaluations/chaos/schemas.py`'s new `ChaosDimensionScoresV3`/
+`ChaosCausalContractComparisonRecord`, `evaluations/chaos/rules.py`'s new
+`symptom_component_keywords`/`symptom_component_match()`. Zero edits to
+`evaluations/chaos/scorer.py` (V2, frozen) -- the new path calls it
+unmodified and reuses its exact `component_match()` method for `root_cause_
+component_correct` (never a separate or looser rule; only the field NAME
+the LLM fills changed between V2/V3). New dimension name is explicitly
+`root_cause_component_correct`, never `affected_component_correct` (would
+reintroduce the ambiguity M8.8 removed). Selection rule (prefer V3 when
+`structured_causal_status_v3 == "ok"`, else fall back to V2, with an
+explicit `scoring_fallback_reason`) implemented and tested against both the
+frozen REAL-INC-001 artifact (correctly falls back, since it predates V3)
+and synthetic V3 fixtures.
+
+**Phase B/C (the live run).** `REAL-INC-002` completed successfully:
+`run-20260708T170507Z-4826ef46`, `chaos-001-20260708T170620Z-f2004139`.
+Same real infrastructure/pattern as M8.5: genuinely separate API (pid
+38815) and worker (pid 38959) processes, real Prometheus metrics, real
+structured logs, real `ChaosController` SIGKILL fault injection,
+`on_alert_ready` hook driving one real `/alerts/ingest` call and one real
+approval. Restoration succeeded and the independent post-run preflight
+passed 8/8; the chaos `ExecutionRecord`'s own post-restore sustained-
+recovery polling window again timed out (`chaos_recovery_poll_timeout`,
+the same M8.5.1-classified benign pattern as REAL-INC-001 -- not a real
+infrastructure failure). Artifact persisted at `backend/chaos/artifacts/
+real-incidents/REAL-INC-002/run-20260708T170507Z-4826ef46/run.json` --
+schema-valid, contains V2 and V3 structured hypotheses, bounded/scrubbed
+`evidence_trace` (5 entries) and `retrieved_context_trace` (3 chunks),
+prompt hash+length trace for both contract versions, real grounding/
+provider-source/evidence-ID summaries, zero secrets. REAL-INC-001's
+artifact confirmed byte-unchanged (SHA-256) throughout.
+
+**Phase D result -- the headline finding.** V3 **resolved** the
+`affected_component` ambiguity: `symptom_component_correct=true`
+(`"checkout-service"`), `root_cause_component_correct=true`
+(`"payment-service"`) -- both scored independently, neither influencing the
+other. V2, scored on the exact same run, **still misses**:
+`affected_component_correct=false` (`"checkout-service"`, the ambiguous
+field's answer once again defaults to the alerting service) -- confirming
+this was a real, reproducible schema defect, not a REAL-INC-001-specific
+fluke. `dependency_or_resource_correct=true` on both. `failure_mechanism_
+correct=false` on both, but for **different, more precise reasons** each
+time: V2 said `"payment dependency failures"` (has "payment", lacks an
+unavailable-family keyword); V3 said `"unreachable or erroring"` (has
+"unreachable", lacks a "payment" keyword in that specific field's own
+text) -- neither says "timeout" this run. `causal_consequence_correct=
+false` for V3 specifically (`"5xx spike"` -- lacks the literal word
+"checkout" the evaluator rule requires, despite being causally about
+checkout-service). `v2_overall_pass=false`, `v3_overall_pass=false`.
+Comparison persisted at `backend/evaluations/chaos/causal_contract_
+comparisons/m8-9-real-inc-002-comparison-1/{comparison.json,report.md}`.
+
+**Phase E result -- artifact-only forensics, no MongoDB lookup needed this
+time** (the entire point of M8.8's bounded-trace investment paying off).
+`search_logs` was called once with a boolean-style query (`"payment
+dependency failures OR circuit breaker activations OR connection pool
+exhausted"`) against `StructuredLogProvider`'s plain-substring-only
+matcher -- `match_count=0`, zero connection-failure evidence returned,
+exactly the same self-inflicted pattern M8.7 found in REAL-INC-001. The
+misleading "Payment Dependency Timeout Handling" runbook chunk was
+retrieved again (retrieval ranking unchanged, out of scope) -- but this
+time the model did NOT adopt "timeout" language in its final answer, so
+`retrieval_priming` is deliberately NOT tagged as a cause of the actual
+observed miss (a chunk being retrieved without being followed is not
+itself a failure). A new, more specific finding: `failure_mechanism`'s
+sole `supports` reference (`query_metrics:obs-2`, payment-service
+`latency`) cites a reading of `3.01ms` -- an objectively ordinary, NOT
+elevated latency value -- while the model's own rationale calls it "high
+latency" and infers "unreachable or erroring" from it. Structurally valid
+(a real, correctly-namespaced evidence ID; `structured_causal_status_v3
+== "ok"`), semantically unsupported (the evaluator-owned keyword-overlap
+heuristic flags no overlap between the assertion text and its cited
+excerpt, consistent with the numeric mismatch). Residual failure
+classification: `schema_ambiguity_resolved`, `tool_query_contract_
+mismatch`, `missing_evidence`, `semantic_grounding_gap`. Forensic package
+at `backend/evaluations/chaos/forensics/REAL-INC-002/{report.md,
+findings.json,evidence_trace.json}`.
+
+**Phase F recommendation, computed from the measured Phase E answers, not
+assumed**: `root_cause_component_correct=true` AND `failure_mechanism_
+correct=false` AND `search_logs` returned zero matches AND a boolean-style
+query was observed -- matches the spec's own trigger condition exactly ->
+**recommend M8.10 -- Agent Tool Query Contract V2** (fix the agent's own
+tool-query construction so `search_logs` queries can actually match
+`StructuredLogProvider`'s literal-substring-only semantics; do not touch
+the provider itself, do not touch the causal schema/prompt again yet). The
+`semantic_grounding_gap` finding is real and adjacent but secondary this
+pass -- worth folding into or following M8.10, not a separate immediate
+milestone, since it may partly resolve once `search_logs` actually returns
+the connection-failure evidence the mechanism claim needs.
+
+**Methodology, stated explicitly per the milestone's own requirement**:
+M8.8 introduced a REAL per-node LLM-call-count increase in `hypothesis_
+generator_node` (free-text hypothesis + V2 structured call + V3 structured
+call, three total). V2 and V3 are generated from materially the same
+incident state/evidence but are separate structured-output calls --
+independent model samples. Every V2/V3 comparison in this milestone is
+described as a **paired same-state, independent-generation comparison**,
+never as a "controlled same-generation field ablation." **M8.9 itself adds
+no additional LLM call** -- it only scores and analyzes the V2/V3 outputs
+M8.8's live run already produced.
+
+**73 new offline tests** (`test_chaos_evaluator_v3.py` (14), `test_chaos_
+evaluator_v3_report.py` (5), `test_chaos_forensics_bounded_artifact_
+analysis.py` (16), `test_chaos_forensics_real_inc_002.py` (21), plus 3
+extended in `test_real_incident_isolation.py` for the new M8.9 runner
+script) covering: V2 REAL-INC-001 scoring unchanged; synthetic V3 pass/
+fail cases for `symptom_component`/`root_cause_component`; `symptom_
+component` never used as the root-cause field; V3-missing/invalid fallback
+to V2; the real REAL-INC-002 artifact's exact measured V2/V3 scores;
+artifact schema validation, trace-field presence, and no-secrets checks;
+artifact-only forensics never imports anything Mongo-related (AST-
+verified) and stops with an explicit error on a defective artifact rather
+than falling back to a database read; REAL-INC-001's artifact SHA-256
+unchanged; M8.6's original single-record report generation unchanged. Full
+suite from repo root: **1406 passed, 1 skipped**, zero regressions.
+
+No file under `backend/app/agent/investigation/`, `backend/chaos/real_
+incident/{chaos_match,grounding_check,guard,alert_builder,evidence_
+validation,provider_source,evidence_trace}.py`, `backend/chaos/real_
+incident/schemas.py` (from M8.8), `backend/chaos/controller/*`, `backend/
+app/providers/observability/*`, `backend/app/domain/confidence.py`,
+`backend/evaluations/chaos/scorer.py`, `backend/scripts/m8_5_real_
+incident_smoke.py`, or any REAL-INC-001/M8.6/M8.7/M8.8 artifact changed
+(git-diff/SHA-256-verified). No search_logs matching behavior, tool query
+schema, retrieval ranking, runbook content, grounding semantics, confidence
+weights, evidence-validator behavior, graph topology, or prompt changed.
+The M8.6 V2 evaluator was not loosened -- confirmed by an explicit
+end-to-end regression test replaying the real REAL-INC-002 artifact
+through the unmodified V2 scorer. Next: M8.10 -- Agent Tool Query
+Contract V2.

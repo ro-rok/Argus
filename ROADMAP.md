@@ -426,6 +426,44 @@ never mutated. Full suite: 1350 passed, 1 skipped, zero regressions.
 REAL-INC-001 was not rerun. See `docs/progress-notes.md`'s M8.8 entry for
 the full breakdown.
 
+**M8.9 — REAL-INC-002 V3 causal diagnosis validation (COMPLETE).** Ran the
+same accepted chaos-001 scenario again under M8.8's additive Causal
+Contract V3 (new incident ID `REAL-INC-002`, a standalone sibling script,
+never touching REAL-INC-001) to MEASURE whether the schema clarification
+fixed the real diagnostic miss, rather than assume it. New additive V3-
+aware scoring path (`evaluations/chaos/scorer_v3.py`, zero edits to the
+frozen V2 `scorer.py`) scores `symptom_component`/`root_cause_component`
+independently, with a `causal_contract_scored`/`scoring_fallback_reason`
+selection rule and a full V2-vs-V3 comparison report -- never renamed the
+new dimension to `affected_component_correct`. **Result: the ambiguity was
+resolved.** `symptom_component_correct=true` (checkout-service),
+`root_cause_component_correct=true` (payment-service), scored
+independently and neither influencing the other; V2 scored on the SAME run
+still misses `affected_component_correct` (checkout-service again),
+confirming the M8.7 finding was a real, reproducible schema defect.
+`failure_mechanism_correct=false` on both, but for different, more precise
+reasons than REAL-INC-001's literal "timeout" mistake -- neither answer
+said "timeout" this run. Artifact-only forensics (no MongoDB lookup
+needed, the direct payoff of M8.8's bounded-trace investment) found:
+`search_logs` again used a boolean-style `"A OR B"` query against a
+literal-substring-only matcher (zero matches, zero connection-failure
+evidence returned); the misleading "Timeout Handling" runbook chunk was
+retrieved again but the model did NOT follow it into timeout language this
+time; and a new, more precise finding -- `failure_mechanism`'s sole
+`supports` reference cites a `3.01ms` "latency" reading the model's own
+rationale calls "high," which is structurally valid but semantically
+unsupported. Per the milestone's own trigger logic, computed from the
+measured results: **recommend M8.10 -- Agent Tool Query Contract V2**. 73
+new offline tests (including an end-to-end regression proving the V2
+evaluator was not loosened, and a SHA-256 proof REAL-INC-001 was never
+mutated); full suite 1406 passed, 1 skipped, zero regressions. Explicit
+methodology note: M8.8 added a real per-node LLM-call-count increase in
+`hypothesis_generator_node`; every V2/V3 comparison here is a **paired
+same-state, independent-generation comparison**, not a controlled same-
+generation field ablation, and M8.9 itself added no additional LLM call.
+See `docs/progress-notes.md`'s M8.9 entry and `backend/evaluations/chaos/
+forensics/REAL-INC-002/report.md` for the full breakdown.
+
 ### M9 — Demo & Showcase mode
 > **Prompt:** "Implement the Demo & Showcase architecture from §17: capture 3-5
 > real investigation runs from the Phase B chaos experiments as JSON transcripts,
