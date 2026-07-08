@@ -12,6 +12,17 @@ using a fake DockerClient whose `inject()`/signal-wait raises.
 `docker inspect`) -- only in-memory safety validation and scenario
 projection run, so "dry-run does not mutate containers" is true by
 construction, not by convention.
+
+M8.5 addition: an optional `on_alert_ready` callback, invoked with
+`(scenario, record)` immediately after MARK_ALERT_READY succeeds and before
+RESTORE -- the only extension point that runs while the fault is genuinely
+still live. It never affects the restore-in-finally guarantee: it executes
+inside the same inner `try` block RESTORE's `finally` wraps, so a raising
+hook is still followed by RESTORE and is classified like any other run
+exception. Nothing in this module calls out to the ARGUS API/worker/graph
+itself -- `on_alert_ready` is caller-supplied, keeping `chaos.controller`
+free of any dependency on `app.agent`/`app.api` (see
+test_chaos_controller_isolation.py).
 """
 
 from __future__ import annotations
@@ -20,6 +31,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Callable
 
 from app.providers.observability.logs.base import LogProvider, LogProviderError
 from app.providers.observability.metrics.base import MetricsProvider
@@ -103,6 +115,7 @@ class ChaosController:
         persist: bool = True,
         sleep_fn=time.sleep,
         clock_fn=time.monotonic,
+        on_alert_ready: Callable[[ChaosScenario, ExecutionRecord], None] | None = None,
     ) -> ExecutionRecord:
         effective_max_duration = (
             scenario.max_duration_seconds
@@ -252,8 +265,18 @@ class ChaosController:
                     _set_phase(
                         LifecyclePhase.MARK_ALERT_READY,
                         PhaseStatus.SUCCEEDED,
-                        "no ARGUS alert submitted in M8.4 (deferred to M8.5)",
+                        "on_alert_ready hook invoked" if on_alert_ready is not None else "no on_alert_ready hook provided",
                     )
+                    # M8.5: an optional extension point invoked while the fault
+                    # is still live, between MARK_ALERT_READY and RESTORE --
+                    # the only place a caller can run a real ARGUS
+                    # investigation (or anything else) against the actual
+                    # injected fault before it is automatically reverted.
+                    # RESTORE below still always runs from this `finally`
+                    # block regardless of whether this hook raises, exactly
+                    # like every other exception in this method.
+                    if on_alert_ready is not None:
+                        on_alert_ready(scenario, record)
             finally:
                 _set_phase(LifecyclePhase.RESTORE, PhaseStatus.RUNNING)
                 restoration_status = RestorationStatus()
