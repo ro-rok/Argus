@@ -57,7 +57,7 @@ calls this module fresh for every new incident); it is never applied
 retroactively to any already-persisted record.
 """
 
-from app.agent.investigation.causal_schemas import CausalAssertion, StructuredCausalHypothesis
+from app.agent.investigation.causal_schemas import CausalAssertion, StructuredCausalHypothesis, StructuredCausalHypothesisV3
 from app.agent.investigation.evidence_identity import EvidenceIdSchema, validate_evidence_id
 
 GROUNDING_CONTRACT_VERSION = "ARGUS_CAUSAL_GROUNDING_V2"
@@ -65,6 +65,22 @@ HISTORICAL_GROUNDING_CONTRACT_VERSION = "ARGUS_CAUSAL_GROUNDING_V1"
 
 _PRIMARY_ASSERTION_FIELDS = (
     "affected_component",
+    "failure_mechanism",
+    "triggering_change_or_condition",
+    "dependency_or_resource",
+    "causal_consequence",
+)
+
+# M8.8: the Causal Contract V3 primary-field set (`symptom_component` +
+# `root_cause_component` replace the single ambiguous `affected_component` --
+# see `causal_schemas.py`'s V3 section docstring). This tuple, and
+# `validate_causal_grounding_v3()` below, are purely additive: everything
+# above this comment (`_PRIMARY_ASSERTION_FIELDS`, `validate_causal_
+# grounding()`, `GROUNDING_CONTRACT_VERSION`) is unmodified, byte-for-byte,
+# by this addition.
+_V3_PRIMARY_ASSERTION_FIELDS = (
+    "symptom_component",
+    "root_cause_component",
     "failure_mechanism",
     "triggering_change_or_condition",
     "dependency_or_resource",
@@ -208,6 +224,44 @@ def validate_causal_grounding(
     before)."""
     errors: list[str] = []
     for field_name in _PRIMARY_ASSERTION_FIELDS:
+        errors.extend(_validate_primary_assertion(
+            field_name, getattr(hypothesis, field_name), available_evidence_ids=available_evidence_ids, incident_id=incident_id,
+            evidence_id_schema_version=evidence_id_schema_version,
+        ))
+    for index, alt in enumerate(hypothesis.alternative_hypotheses):
+        errors.extend(_validate_alternative_assertion(
+            f"alternative_hypotheses[{index}]", alt, available_evidence_ids=available_evidence_ids, incident_id=incident_id,
+            evidence_id_schema_version=evidence_id_schema_version,
+        ))
+    return errors
+
+
+def validate_causal_grounding_v3(
+    hypothesis: StructuredCausalHypothesisV3,
+    *,
+    available_evidence_ids: set[str],
+    incident_id: str,
+    evidence_id_schema_version: EvidenceIdSchema,
+) -> list[str]:
+    """M8.8: the IDENTICAL `ARGUS_CAUSAL_GROUNDING_V2` rule `validate_causal_
+    grounding()` (above, completely unmodified) enforces -- a populated
+    primary field requires at least one 'supports' evidence reference; a
+    populated alternative hypothesis requires at least one reference of any
+    relationship -- applied to the M8.8 Causal Contract V3 field set instead
+    of V2's. This calls the exact same private helper functions
+    (`_validate_primary_assertion`/`_validate_alternative_assertion`) that
+    `validate_causal_grounding()` calls; only the field-name list differs
+    (`_V3_PRIMARY_ASSERTION_FIELDS` vs. `_PRIMARY_ASSERTION_FIELDS`). This is
+    not a new or loosened grounding rule -- grounding semantics are
+    unchanged; only the causal field ontology V2 asked about is clarified.
+
+    `hypothesis.affected_component` (the legacy alias
+    `structured_causal_hypothesis_v3_to_dict()` adds to the persisted dict,
+    never a real field on this Pydantic model) is never separately checked
+    here -- it is always a plain copy of `root_cause_component`'s
+    already-grounded content, so checking it again would be redundant."""
+    errors: list[str] = []
+    for field_name in _V3_PRIMARY_ASSERTION_FIELDS:
         errors.extend(_validate_primary_assertion(
             field_name, getattr(hypothesis, field_name), available_evidence_ids=available_evidence_ids, incident_id=incident_id,
             evidence_id_schema_version=evidence_id_schema_version,

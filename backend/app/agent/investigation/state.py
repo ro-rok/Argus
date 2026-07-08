@@ -33,6 +33,14 @@ class IncidentState(TypedDict):
     structured_causal_status: str
     structured_causal_grounding_errors: list[str]
     structured_causal_contract_metadata: dict | None
+    # M8.8 Part A: additive Causal Contract V3 fields, generated alongside
+    # (never instead of) the V2 fields above by the same node.
+    structured_causal_hypothesis_v3: dict | None
+    structured_causal_status_v3: str
+    structured_causal_grounding_errors_v3: list[str]
+    structured_causal_contract_metadata_v3: dict | None
+    # M8.8 Part B: prompt hash/length only (never the prompt text itself).
+    causal_prompt_trace: dict | None
     action_required: bool
     proposed_action: dict
     escalation_reason: str
@@ -77,6 +85,11 @@ def initial_state(alert_text: str, service: str, symptoms: list[str], incident_i
         "structured_causal_status": "unavailable",
         "structured_causal_grounding_errors": [],
         "structured_causal_contract_metadata": None,
+        "structured_causal_hypothesis_v3": None,
+        "structured_causal_status_v3": "unavailable",
+        "structured_causal_grounding_errors_v3": [],
+        "structured_causal_contract_metadata_v3": None,
+        "causal_prompt_trace": None,
         "action_required": False,
         "proposed_action": {},
         "escalation_reason": "",
