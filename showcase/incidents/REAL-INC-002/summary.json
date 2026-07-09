@@ -1,0 +1,39 @@
+{
+  "argus_incident_final_status": "completed",
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "dimension_matches": {
+    "causal_consequence_correct": false,
+    "dependency_or_resource_correct": true,
+    "failure_mechanism_correct": false,
+    "root_cause_component_correct": true,
+    "symptom_component_correct": true
+  },
+  "final_status": "completed",
+  "incident_id": "REAL-INC-002",
+  "known_limitations": [
+    "Lexical query-vocabulary gap against literal-substring log search (see docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md, item 1).",
+    "Structural grounding does not fully prove semantic entailment (item 2)."
+  ],
+  "overall_pass": false,
+  "scenario_id": "chaos-001",
+  "schema_version": "ARGUS_SHOWCASE_INCIDENT_SUMMARY_V1",
+  "services": [
+    "checkout-service",
+    "payment-service"
+  ],
+  "source_hashes": {
+    "causal_contract_comparison": "09d7af7409f7d37eaf9637ea61315c8d41885dfb05aedef8c196443f90068b74",
+    "forensic_findings": "ed9a9ef1b951839975a45b095bfb89af7f184b33853e9f91c2d8953746d536a9",
+    "run": "6f02eb561cf4664e056ec2e83e2ad03e4bc5819c6080371cd95ce65b5d6d7035"
+  },
+  "subtitle": "Causal Contract V3 resolves affected_component ambiguity; a boolean-style search_logs query still hides connection-failure evidence.",
+  "tags": [
+    "real-incident",
+    "causal-contract-v3",
+    "boolean-query-gap",
+    "m8.8",
+    "m8.9"
+  ],
+  "title": "REAL-INC-002: The symptom/root-cause split lands, the query contract doesn't exist yet"
+}

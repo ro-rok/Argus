@@ -1,0 +1,40 @@
+{
+  "argus_incident_final_status": "completed",
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "dimension_matches": {
+    "affected_component_match": false,
+    "causal_consequence_match": true,
+    "dependency_match": true,
+    "failure_mechanism_match": false,
+    "grounding_valid": true,
+    "overall_real_incident_pass": false
+  },
+  "final_status": "completed",
+  "incident_id": "REAL-INC-001",
+  "known_limitations": [
+    "Lexical query-vocabulary gap against literal-substring log search (see docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md, item 1).",
+    "Structural grounding does not fully prove semantic entailment (item 2).",
+    "Historical artifact contracts differ across REAL-INC-001/002/003 (item 4)."
+  ],
+  "overall_pass": false,
+  "scenario_id": "chaos-001",
+  "schema_version": "ARGUS_SHOWCASE_INCIDENT_SUMMARY_V1",
+  "services": [
+    "checkout-service",
+    "payment-service"
+  ],
+  "source_hashes": {
+    "forensic_findings": "db47213c9bf8edf3061784f882092a3e48db7de578b2bce021bdabb5e46ce5c6",
+    "forensic_report": "942053ff097bcbf43778d3b07de8ffd64c3104ff0347d3d30fd080dc749c14cc",
+    "run": "f254c948abca1662ba14cfd8e79f13a8bfe37f67fce106f802ec85a9bcff2dd3"
+  },
+  "subtitle": "First real chaos investigation -- a schema-ambiguous field diverges from the agent's own correct free-text reasoning.",
+  "tags": [
+    "real-incident",
+    "causal-contract-v2",
+    "affected-component-ambiguity",
+    "m8.7"
+  ],
+  "title": "REAL-INC-001: The affected_component ambiguity"
+}

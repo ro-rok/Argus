@@ -1,0 +1,918 @@
+{
+  "contract_version": "ARGUS_EMBEDDING_VALIDATION_RESULTS_V1",
+  "corpus_document_count": 36,
+  "embedding_model_reports": [
+    {
+      "availability_status": "available",
+      "estimated_cost_usd": 0.00016828,
+      "latency_ms": 7438.119040999936,
+      "mean_hit_at_3": 0.7,
+      "mean_recall_at_3": 0.6,
+      "model_id": "text-embedding-3-small",
+      "mrr": 0.6166666666666667,
+      "query_results": [
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-fb751b03888a7bda",
+            "phase-b-chunk-2af67815104d3438"
+          ],
+          "hit_at_3": false,
+          "query": "checkout depends on payment service for charging",
+          "ranked_doc_ids": [
+            "chunk-59e63d5d57a5b5ee",
+            "phase-b-chunk-53e08a5c35be633a",
+            "chunk-fb55a1eb1616088f",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "chunk-9c622de6120a7545",
+            "chunk-88c874b990178847",
+            "chunk-c60609a3d4c519cd",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-ecc5dd641181703b",
+            "chunk-f9a6308bcaa26810"
+          ],
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0.125
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2",
+            "phase-b-chunk-53e08a5c35be633a"
+          ],
+          "hit_at_3": false,
+          "query": "payment service connection refused",
+          "ranked_doc_ids": [
+            "chunk-88c874b990178847",
+            "chunk-fb55a1eb1616088f",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-f9a6308bcaa26810",
+            "chunk-9c622de6120a7545",
+            "chunk-ecc5dd641181703b",
+            "chunk-d71892242c763f79",
+            "phase-b-chunk-53e08a5c35be633a",
+            "chunk-c60609a3d4c519cd",
+            "chunk-3d0af3c5b4c3bca8"
+          ],
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0.125
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-59e63d5d57a5b5ee"
+          ],
+          "hit_at_3": true,
+          "query": "circuit breaker configuration for checkout to payment calls",
+          "ranked_doc_ids": [
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-c60609a3d4c519cd",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "phase-b-chunk-53e08a5c35be633a",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-9c622de6120a7545",
+            "chunk-88c874b990178847",
+            "chunk-fb55a1eb1616088f",
+            "chunk-f9a6308bcaa26810",
+            "phase-b-chunk-5a71b2ecae9aa014"
+          ],
+          "recall_at_3": 0.5,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "chunk-f9a6308bcaa26810"
+          ],
+          "hit_at_3": true,
+          "query": "DB connection pool exhausted symptoms",
+          "ranked_doc_ids": [
+            "chunk-f9a6308bcaa26810",
+            "chunk-d71892242c763f79",
+            "chunk-88c874b990178847",
+            "chunk-2bb2b3931bc0c78d",
+            "chunk-3d0af3c5b4c3bca8",
+            "chunk-9c622de6120a7545",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-d402cc6bd3a9db5e",
+            "chunk-2de5c5ad1e88811f",
+            "chunk-fb55a1eb1616088f"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-db6f136140023764"
+          ],
+          "hit_at_3": true,
+          "query": "recovery verification steps after dependency outage",
+          "ranked_doc_ids": [
+            "phase-b-chunk-db6f136140023764",
+            "chunk-59e63d5d57a5b5ee",
+            "phase-b-chunk-2af67815104d3438",
+            "phase-b-chunk-0fb87d5c44fc02ea",
+            "chunk-c60609a3d4c519cd",
+            "phase-b-chunk-10cdae7b2e4e3db6",
+            "chunk-ff0f91c2f132f913",
+            "phase-b-chunk-53e08a5c35be633a",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "chunk-87c5f9ba4fe87b07"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-0fb87d5c44fc02ea"
+          ],
+          "hit_at_3": true,
+          "query": "rollback a bad checkout deploy",
+          "ranked_doc_ids": [
+            "chunk-ff0f91c2f132f913",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "phase-b-chunk-0fb87d5c44fc02ea",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-f9a6308bcaa26810",
+            "chunk-b2e1c935641119a6",
+            "chunk-c6050a9ce51a21fb",
+            "chunk-2de5c5ad1e88811f",
+            "chunk-cb0a6a8a8113724b",
+            "phase-b-chunk-db6f136140023764"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-10cdae7b2e4e3db6"
+          ],
+          "hit_at_3": false,
+          "query": "search_logs query syntax rules",
+          "ranked_doc_ids": [
+            "chunk-d402cc6bd3a9db5e",
+            "chunk-9c622de6120a7545",
+            "phase-b-chunk-c40c8cd0632896f2",
+            "phase-b-chunk-10cdae7b2e4e3db6",
+            "chunk-75320ac93542796e",
+            "chunk-2bb2b3931bc0c78d",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "chunk-b144fc337d7f9592",
+            "chunk-47600c00083fc2a4",
+            "chunk-cb0a6a8a8113724b"
+          ],
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0.25
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-0cfdac23a42ac213"
+          ],
+          "hit_at_3": true,
+          "query": "product catalog service cache fallback behavior",
+          "ranked_doc_ids": [
+            "chunk-87c5f9ba4fe87b07",
+            "chunk-3d0af3c5b4c3bca8",
+            "phase-b-chunk-0cfdac23a42ac213",
+            "chunk-fee5816e68afb37e",
+            "chunk-c60609a3d4c519cd",
+            "chunk-cb0a6a8a8113724b",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-4b1abc68994fbce3",
+            "chunk-ecc5dd641181703b"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-5a71b2ecae9aa014",
+            "phase-b-chunk-fb751b03888a7bda"
+          ],
+          "hit_at_3": true,
+          "query": "gateway routes requests to which services",
+          "ranked_doc_ids": [
+            "phase-b-chunk-5a71b2ecae9aa014",
+            "chunk-c60609a3d4c519cd",
+            "chunk-fb55a1eb1616088f",
+            "phase-b-chunk-fb751b03888a7bda",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-ecc5dd641181703b",
+            "chunk-59e63d5d57a5b5ee",
+            "phase-b-chunk-0cfdac23a42ac213",
+            "chunk-3d0af3c5b4c3bca8",
+            "chunk-88c874b990178847"
+          ],
+          "recall_at_3": 0.5,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2"
+          ],
+          "hit_at_3": true,
+          "query": "structured log status_code field meaning",
+          "ranked_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2",
+            "chunk-fee5816e68afb37e",
+            "chunk-b2e1c935641119a6",
+            "chunk-c6050a9ce51a21fb",
+            "chunk-2de5c5ad1e88811f",
+            "chunk-47600c00083fc2a4",
+            "chunk-fb55a1eb1616088f",
+            "chunk-ff0f91c2f132f913",
+            "chunk-b144fc337d7f9592",
+            "chunk-ecc5dd641181703b"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      ],
+      "requested_role": "current_production",
+      "skip_reason": null
+    },
+    {
+      "availability_status": "available",
+      "estimated_cost_usd": 0.00016828,
+      "latency_ms": 5541.422838000017,
+      "mean_hit_at_3": 0.7,
+      "mean_recall_at_3": 0.6,
+      "model_id": "text-embedding-3-small",
+      "mrr": 0.6166666666666667,
+      "query_results": [
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-fb751b03888a7bda",
+            "phase-b-chunk-2af67815104d3438"
+          ],
+          "hit_at_3": false,
+          "query": "checkout depends on payment service for charging",
+          "ranked_doc_ids": [
+            "chunk-59e63d5d57a5b5ee",
+            "phase-b-chunk-53e08a5c35be633a",
+            "chunk-fb55a1eb1616088f",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "chunk-9c622de6120a7545",
+            "chunk-88c874b990178847",
+            "chunk-c60609a3d4c519cd",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-ecc5dd641181703b",
+            "chunk-f9a6308bcaa26810"
+          ],
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0.125
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2",
+            "phase-b-chunk-53e08a5c35be633a"
+          ],
+          "hit_at_3": false,
+          "query": "payment service connection refused",
+          "ranked_doc_ids": [
+            "chunk-88c874b990178847",
+            "chunk-fb55a1eb1616088f",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-f9a6308bcaa26810",
+            "chunk-9c622de6120a7545",
+            "chunk-ecc5dd641181703b",
+            "chunk-d71892242c763f79",
+            "phase-b-chunk-53e08a5c35be633a",
+            "chunk-c60609a3d4c519cd",
+            "chunk-3d0af3c5b4c3bca8"
+          ],
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0.125
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-59e63d5d57a5b5ee"
+          ],
+          "hit_at_3": true,
+          "query": "circuit breaker configuration for checkout to payment calls",
+          "ranked_doc_ids": [
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-c60609a3d4c519cd",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "phase-b-chunk-53e08a5c35be633a",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-9c622de6120a7545",
+            "chunk-88c874b990178847",
+            "chunk-fb55a1eb1616088f",
+            "chunk-f9a6308bcaa26810",
+            "phase-b-chunk-5a71b2ecae9aa014"
+          ],
+          "recall_at_3": 0.5,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "chunk-f9a6308bcaa26810"
+          ],
+          "hit_at_3": true,
+          "query": "DB connection pool exhausted symptoms",
+          "ranked_doc_ids": [
+            "chunk-f9a6308bcaa26810",
+            "chunk-d71892242c763f79",
+            "chunk-88c874b990178847",
+            "chunk-2bb2b3931bc0c78d",
+            "chunk-3d0af3c5b4c3bca8",
+            "chunk-9c622de6120a7545",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-d402cc6bd3a9db5e",
+            "chunk-2de5c5ad1e88811f",
+            "chunk-fb55a1eb1616088f"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-db6f136140023764"
+          ],
+          "hit_at_3": true,
+          "query": "recovery verification steps after dependency outage",
+          "ranked_doc_ids": [
+            "phase-b-chunk-db6f136140023764",
+            "chunk-59e63d5d57a5b5ee",
+            "phase-b-chunk-2af67815104d3438",
+            "phase-b-chunk-0fb87d5c44fc02ea",
+            "chunk-c60609a3d4c519cd",
+            "phase-b-chunk-10cdae7b2e4e3db6",
+            "chunk-ff0f91c2f132f913",
+            "phase-b-chunk-53e08a5c35be633a",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "chunk-87c5f9ba4fe87b07"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-0fb87d5c44fc02ea"
+          ],
+          "hit_at_3": true,
+          "query": "rollback a bad checkout deploy",
+          "ranked_doc_ids": [
+            "chunk-ff0f91c2f132f913",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "phase-b-chunk-0fb87d5c44fc02ea",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-f9a6308bcaa26810",
+            "chunk-b2e1c935641119a6",
+            "chunk-c6050a9ce51a21fb",
+            "chunk-2de5c5ad1e88811f",
+            "chunk-cb0a6a8a8113724b",
+            "phase-b-chunk-db6f136140023764"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-10cdae7b2e4e3db6"
+          ],
+          "hit_at_3": false,
+          "query": "search_logs query syntax rules",
+          "ranked_doc_ids": [
+            "chunk-d402cc6bd3a9db5e",
+            "chunk-9c622de6120a7545",
+            "phase-b-chunk-c40c8cd0632896f2",
+            "phase-b-chunk-10cdae7b2e4e3db6",
+            "chunk-75320ac93542796e",
+            "chunk-2bb2b3931bc0c78d",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "chunk-b144fc337d7f9592",
+            "chunk-47600c00083fc2a4",
+            "chunk-cb0a6a8a8113724b"
+          ],
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0.25
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-0cfdac23a42ac213"
+          ],
+          "hit_at_3": true,
+          "query": "product catalog service cache fallback behavior",
+          "ranked_doc_ids": [
+            "chunk-87c5f9ba4fe87b07",
+            "chunk-3d0af3c5b4c3bca8",
+            "phase-b-chunk-0cfdac23a42ac213",
+            "chunk-fee5816e68afb37e",
+            "chunk-c60609a3d4c519cd",
+            "chunk-cb0a6a8a8113724b",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-4b1abc68994fbce3",
+            "chunk-ecc5dd641181703b"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-5a71b2ecae9aa014",
+            "phase-b-chunk-fb751b03888a7bda"
+          ],
+          "hit_at_3": true,
+          "query": "gateway routes requests to which services",
+          "ranked_doc_ids": [
+            "phase-b-chunk-5a71b2ecae9aa014",
+            "chunk-c60609a3d4c519cd",
+            "chunk-fb55a1eb1616088f",
+            "phase-b-chunk-fb751b03888a7bda",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-ecc5dd641181703b",
+            "chunk-59e63d5d57a5b5ee",
+            "phase-b-chunk-0cfdac23a42ac213",
+            "chunk-3d0af3c5b4c3bca8",
+            "chunk-88c874b990178847"
+          ],
+          "recall_at_3": 0.5,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2"
+          ],
+          "hit_at_3": true,
+          "query": "structured log status_code field meaning",
+          "ranked_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2",
+            "chunk-fee5816e68afb37e",
+            "chunk-b2e1c935641119a6",
+            "chunk-c6050a9ce51a21fb",
+            "chunk-2de5c5ad1e88811f",
+            "chunk-47600c00083fc2a4",
+            "chunk-fb55a1eb1616088f",
+            "chunk-ff0f91c2f132f913",
+            "chunk-b144fc337d7f9592",
+            "chunk-ecc5dd641181703b"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      ],
+      "requested_role": "text_embedding_3_small_explicit",
+      "skip_reason": null
+    },
+    {
+      "availability_status": "available",
+      "estimated_cost_usd": 0.00109382,
+      "latency_ms": 7902.023017999909,
+      "mean_hit_at_3": 0.7,
+      "mean_recall_at_3": 0.65,
+      "model_id": "text-embedding-3-large",
+      "mrr": 0.6476190476190476,
+      "query_results": [
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-fb751b03888a7bda",
+            "phase-b-chunk-2af67815104d3438"
+          ],
+          "hit_at_3": false,
+          "query": "checkout depends on payment service for charging",
+          "ranked_doc_ids": [
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "chunk-59e63d5d57a5b5ee",
+            "phase-b-chunk-53e08a5c35be633a",
+            "chunk-fb55a1eb1616088f",
+            "chunk-9c622de6120a7545",
+            "chunk-c60609a3d4c519cd",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-87c5f9ba4fe87b07",
+            "chunk-f9a6308bcaa26810",
+            "chunk-88c874b990178847"
+          ],
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0.14285714285714285
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2",
+            "phase-b-chunk-53e08a5c35be633a"
+          ],
+          "hit_at_3": false,
+          "query": "payment service connection refused",
+          "ranked_doc_ids": [
+            "chunk-fb55a1eb1616088f",
+            "chunk-88c874b990178847",
+            "chunk-59e63d5d57a5b5ee",
+            "phase-b-chunk-53e08a5c35be633a",
+            "chunk-f9a6308bcaa26810",
+            "chunk-9c622de6120a7545",
+            "chunk-d71892242c763f79",
+            "chunk-ecc5dd641181703b",
+            "chunk-3d0af3c5b4c3bca8",
+            "chunk-c60609a3d4c519cd"
+          ],
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0.25
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-59e63d5d57a5b5ee"
+          ],
+          "hit_at_3": true,
+          "query": "circuit breaker configuration for checkout to payment calls",
+          "ranked_doc_ids": [
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-c60609a3d4c519cd",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "phase-b-chunk-53e08a5c35be633a",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-fb55a1eb1616088f",
+            "chunk-9c622de6120a7545",
+            "chunk-b2e1c935641119a6",
+            "chunk-f9a6308bcaa26810",
+            "chunk-88c874b990178847"
+          ],
+          "recall_at_3": 0.5,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "chunk-f9a6308bcaa26810"
+          ],
+          "hit_at_3": true,
+          "query": "DB connection pool exhausted symptoms",
+          "ranked_doc_ids": [
+            "chunk-f9a6308bcaa26810",
+            "chunk-88c874b990178847",
+            "chunk-d71892242c763f79",
+            "chunk-3d0af3c5b4c3bca8",
+            "chunk-2bb2b3931bc0c78d",
+            "chunk-4b1abc68994fbce3",
+            "chunk-2de5c5ad1e88811f",
+            "chunk-9c622de6120a7545",
+            "chunk-fb55a1eb1616088f",
+            "chunk-d402cc6bd3a9db5e"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-db6f136140023764"
+          ],
+          "hit_at_3": true,
+          "query": "recovery verification steps after dependency outage",
+          "ranked_doc_ids": [
+            "phase-b-chunk-db6f136140023764",
+            "phase-b-chunk-0fb87d5c44fc02ea",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-ff0f91c2f132f913",
+            "phase-b-chunk-2af67815104d3438",
+            "phase-b-chunk-10cdae7b2e4e3db6",
+            "phase-b-chunk-53e08a5c35be633a",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "phase-b-chunk-0cfdac23a42ac213",
+            "chunk-87c5f9ba4fe87b07"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-0fb87d5c44fc02ea"
+          ],
+          "hit_at_3": true,
+          "query": "rollback a bad checkout deploy",
+          "ranked_doc_ids": [
+            "chunk-ff0f91c2f132f913",
+            "phase-b-chunk-0fb87d5c44fc02ea",
+            "phase-b-chunk-0036045d0ee2ef5e",
+            "chunk-b2e1c935641119a6",
+            "chunk-f9a6308bcaa26810",
+            "chunk-2de5c5ad1e88811f",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-c6050a9ce51a21fb",
+            "phase-b-chunk-53e08a5c35be633a",
+            "chunk-87c5f9ba4fe87b07"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 0.5
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-10cdae7b2e4e3db6"
+          ],
+          "hit_at_3": false,
+          "query": "search_logs query syntax rules",
+          "ranked_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2",
+            "chunk-d402cc6bd3a9db5e",
+            "chunk-9c622de6120a7545",
+            "phase-b-chunk-10cdae7b2e4e3db6",
+            "chunk-d99b8804a633bb0c",
+            "chunk-47600c00083fc2a4",
+            "chunk-cb0a6a8a8113724b",
+            "chunk-c6050a9ce51a21fb",
+            "chunk-b2e1c935641119a6",
+            "phase-b-chunk-db6f136140023764"
+          ],
+          "recall_at_3": 0.0,
+          "reciprocal_rank": 0.25
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-0cfdac23a42ac213"
+          ],
+          "hit_at_3": true,
+          "query": "product catalog service cache fallback behavior",
+          "ranked_doc_ids": [
+            "chunk-87c5f9ba4fe87b07",
+            "chunk-3d0af3c5b4c3bca8",
+            "phase-b-chunk-0cfdac23a42ac213",
+            "chunk-fee5816e68afb37e",
+            "chunk-c60609a3d4c519cd",
+            "chunk-4b1abc68994fbce3",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-59e63d5d57a5b5ee",
+            "chunk-d402cc6bd3a9db5e",
+            "chunk-ecc5dd641181703b"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-5a71b2ecae9aa014",
+            "phase-b-chunk-fb751b03888a7bda"
+          ],
+          "hit_at_3": true,
+          "query": "gateway routes requests to which services",
+          "ranked_doc_ids": [
+            "phase-b-chunk-5a71b2ecae9aa014",
+            "phase-b-chunk-fb751b03888a7bda",
+            "chunk-c60609a3d4c519cd",
+            "chunk-fb55a1eb1616088f",
+            "phase-b-chunk-2af67815104d3438",
+            "chunk-ecc5dd641181703b",
+            "phase-b-chunk-53e08a5c35be633a",
+            "phase-b-chunk-c40c8cd0632896f2",
+            "phase-b-chunk-0cfdac23a42ac213",
+            "chunk-3d0af3c5b4c3bca8"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        {
+          "expected_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2"
+          ],
+          "hit_at_3": true,
+          "query": "structured log status_code field meaning",
+          "ranked_doc_ids": [
+            "phase-b-chunk-c40c8cd0632896f2",
+            "chunk-fee5816e68afb37e",
+            "chunk-c6050a9ce51a21fb",
+            "chunk-b2e1c935641119a6",
+            "chunk-8109b829ff8ba40f",
+            "phase-b-chunk-fb751b03888a7bda",
+            "chunk-2de5c5ad1e88811f",
+            "chunk-fb55a1eb1616088f",
+            "chunk-ff0f91c2f132f913",
+            "chunk-9c622de6120a7545"
+          ],
+          "recall_at_3": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      ],
+      "requested_role": "text_embedding_3_large",
+      "skip_reason": null
+    }
+  ],
+  "frozen_query_count": 10,
+  "hybrid_rrf_reference": {
+    "latency_ms": 5909.730929000034,
+    "mean_hit_at_3": 0.8,
+    "mean_recall_at_3": 0.8,
+    "method": "hybrid_rrf (real, unmodified retrieve_relevant_chunks_hybrid, current production embedding model)"
+  },
+  "lexical_only_reference": {
+    "latency_ms": 14.841039000202727,
+    "mean_hit_at_3": 0.8,
+    "mean_recall_at_3": 0.75,
+    "method": "lexical_only (pure keyword overlap, no embedding call)",
+    "mrr": 0.7233333333333334,
+    "query_results": [
+      {
+        "expected_doc_ids": [
+          "phase-b-chunk-fb751b03888a7bda",
+          "phase-b-chunk-2af67815104d3438"
+        ],
+        "hit_at_3": false,
+        "query": "checkout depends on payment service for charging",
+        "ranked_doc_ids": [
+          "phase-b-chunk-53e08a5c35be633a",
+          "chunk-fb55a1eb1616088f",
+          "chunk-9c622de6120a7545",
+          "chunk-c60609a3d4c519cd",
+          "phase-b-chunk-2af67815104d3438",
+          "phase-b-chunk-fb751b03888a7bda",
+          "phase-b-chunk-db6f136140023764",
+          "phase-b-chunk-0036045d0ee2ef5e",
+          "chunk-59e63d5d57a5b5ee",
+          "chunk-f9a6308bcaa26810"
+        ],
+        "recall_at_3": 0.0,
+        "reciprocal_rank": 0.2
+      },
+      {
+        "expected_doc_ids": [
+          "phase-b-chunk-c40c8cd0632896f2",
+          "phase-b-chunk-53e08a5c35be633a"
+        ],
+        "hit_at_3": true,
+        "query": "payment service connection refused",
+        "ranked_doc_ids": [
+          "phase-b-chunk-2af67815104d3438",
+          "phase-b-chunk-53e08a5c35be633a",
+          "chunk-88c874b990178847",
+          "phase-b-chunk-c40c8cd0632896f2",
+          "chunk-59e63d5d57a5b5ee",
+          "chunk-f9a6308bcaa26810",
+          "chunk-fb55a1eb1616088f",
+          "chunk-9c622de6120a7545",
+          "chunk-d71892242c763f79",
+          "chunk-3d0af3c5b4c3bca8"
+        ],
+        "recall_at_3": 0.5,
+        "reciprocal_rank": 0.5
+      },
+      {
+        "expected_doc_ids": [
+          "phase-b-chunk-2af67815104d3438",
+          "chunk-59e63d5d57a5b5ee"
+        ],
+        "hit_at_3": true,
+        "query": "circuit breaker configuration for checkout to payment calls",
+        "ranked_doc_ids": [
+          "phase-b-chunk-2af67815104d3438",
+          "chunk-c60609a3d4c519cd",
+          "chunk-59e63d5d57a5b5ee",
+          "phase-b-chunk-fb751b03888a7bda",
+          "phase-b-chunk-0036045d0ee2ef5e",
+          "phase-b-chunk-53e08a5c35be633a",
+          "chunk-fb55a1eb1616088f",
+          "chunk-9c622de6120a7545",
+          "chunk-3d0af3c5b4c3bca8",
+          "phase-b-chunk-db6f136140023764"
+        ],
+        "recall_at_3": 1.0,
+        "reciprocal_rank": 1.0
+      },
+      {
+        "expected_doc_ids": [
+          "chunk-f9a6308bcaa26810"
+        ],
+        "hit_at_3": true,
+        "query": "DB connection pool exhausted symptoms",
+        "ranked_doc_ids": [
+          "chunk-f9a6308bcaa26810",
+          "chunk-d71892242c763f79",
+          "chunk-3d0af3c5b4c3bca8",
+          "chunk-fb55a1eb1616088f",
+          "chunk-88c874b990178847",
+          "chunk-2bb2b3931bc0c78d",
+          "chunk-c60609a3d4c519cd",
+          "phase-b-chunk-2af67815104d3438",
+          "phase-b-chunk-5a71b2ecae9aa014",
+          "phase-b-chunk-10cdae7b2e4e3db6"
+        ],
+        "recall_at_3": 1.0,
+        "reciprocal_rank": 1.0
+      },
+      {
+        "expected_doc_ids": [
+          "phase-b-chunk-db6f136140023764"
+        ],
+        "hit_at_3": true,
+        "query": "recovery verification steps after dependency outage",
+        "ranked_doc_ids": [
+          "phase-b-chunk-db6f136140023764",
+          "phase-b-chunk-10cdae7b2e4e3db6",
+          "phase-b-chunk-0fb87d5c44fc02ea",
+          "chunk-59e63d5d57a5b5ee",
+          "chunk-87c5f9ba4fe87b07",
+          "phase-b-chunk-5a71b2ecae9aa014",
+          "phase-b-chunk-53e08a5c35be633a",
+          "chunk-ff0f91c2f132f913",
+          "chunk-88c874b990178847",
+          "chunk-ecc5dd641181703b"
+        ],
+        "recall_at_3": 1.0,
+        "reciprocal_rank": 1.0
+      },
+      {
+        "expected_doc_ids": [
+          "phase-b-chunk-0fb87d5c44fc02ea"
+        ],
+        "hit_at_3": false,
+        "query": "rollback a bad checkout deploy",
+        "ranked_doc_ids": [
+          "phase-b-chunk-2af67815104d3438",
+          "phase-b-chunk-db6f136140023764",
+          "chunk-ff0f91c2f132f913",
+          "chunk-59e63d5d57a5b5ee",
+          "phase-b-chunk-0fb87d5c44fc02ea",
+          "phase-b-chunk-0036045d0ee2ef5e",
+          "phase-b-chunk-5a71b2ecae9aa014",
+          "chunk-c6050a9ce51a21fb",
+          "chunk-88c874b990178847",
+          "chunk-9c622de6120a7545"
+        ],
+        "recall_at_3": 0.0,
+        "reciprocal_rank": 0.2
+      },
+      {
+        "expected_doc_ids": [
+          "phase-b-chunk-10cdae7b2e4e3db6"
+        ],
+        "hit_at_3": true,
+        "query": "search_logs query syntax rules",
+        "ranked_doc_ids": [
+          "phase-b-chunk-10cdae7b2e4e3db6",
+          "chunk-9c622de6120a7545",
+          "phase-b-chunk-db6f136140023764",
+          "chunk-ff0f91c2f132f913",
+          "chunk-59e63d5d57a5b5ee",
+          "chunk-f9a6308bcaa26810",
+          "chunk-c6050a9ce51a21fb",
+          "chunk-fb55a1eb1616088f",
+          "chunk-b2e1c935641119a6",
+          "chunk-88c874b990178847"
+        ],
+        "recall_at_3": 1.0,
+        "reciprocal_rank": 1.0
+      },
+      {
+        "expected_doc_ids": [
+          "phase-b-chunk-0cfdac23a42ac213"
+        ],
+        "hit_at_3": true,
+        "query": "product catalog service cache fallback behavior",
+        "ranked_doc_ids": [
+          "chunk-87c5f9ba4fe87b07",
+          "chunk-c60609a3d4c519cd",
+          "phase-b-chunk-0cfdac23a42ac213",
+          "chunk-3d0af3c5b4c3bca8",
+          "phase-b-chunk-2af67815104d3438",
+          "chunk-fee5816e68afb37e",
+          "phase-b-chunk-fb751b03888a7bda",
+          "phase-b-chunk-5a71b2ecae9aa014",
+          "chunk-ecc5dd641181703b",
+          "chunk-4b1abc68994fbce3"
+        ],
+        "recall_at_3": 1.0,
+        "reciprocal_rank": 0.3333333333333333
+      },
+      {
+        "expected_doc_ids": [
+          "phase-b-chunk-5a71b2ecae9aa014",
+          "phase-b-chunk-fb751b03888a7bda"
+        ],
+        "hit_at_3": true,
+        "query": "gateway routes requests to which services",
+        "ranked_doc_ids": [
+          "phase-b-chunk-fb751b03888a7bda",
+          "phase-b-chunk-5a71b2ecae9aa014",
+          "chunk-c60609a3d4c519cd",
+          "phase-b-chunk-2af67815104d3438",
+          "phase-b-chunk-10cdae7b2e4e3db6",
+          "phase-b-chunk-53e08a5c35be633a",
+          "phase-b-chunk-0cfdac23a42ac213",
+          "chunk-fb55a1eb1616088f",
+          "chunk-b2e1c935641119a6",
+          "chunk-9c622de6120a7545"
+        ],
+        "recall_at_3": 1.0,
+        "reciprocal_rank": 1.0
+      },
+      {
+        "expected_doc_ids": [
+          "phase-b-chunk-c40c8cd0632896f2"
+        ],
+        "hit_at_3": true,
+        "query": "structured log status_code field meaning",
+        "ranked_doc_ids": [
+          "phase-b-chunk-c40c8cd0632896f2",
+          "phase-b-chunk-fb751b03888a7bda",
+          "phase-b-chunk-2af67815104d3438",
+          "phase-b-chunk-0036045d0ee2ef5e",
+          "phase-b-chunk-10cdae7b2e4e3db6",
+          "chunk-cb0a6a8a8113724b",
+          "chunk-8109b829ff8ba40f",
+          "phase-b-chunk-53e08a5c35be633a",
+          "chunk-ff0f91c2f132f913",
+          "chunk-59e63d5d57a5b5ee"
+        ],
+        "recall_at_3": 1.0,
+        "reciprocal_rank": 1.0
+      }
+    ]
+  },
+  "showcase_label": "Embedding validation showcase study -- not a replacement for the accepted M6/M7 retrieval benchmark."
+}

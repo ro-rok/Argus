@@ -1,0 +1,51 @@
+{
+  "contract_version": "ARGUS_EMBEDDING_VALIDATION_SUMMARY_V1",
+  "example_semantic_failure_case_query": "payment service connection refused",
+  "hybrid_rrf_reference": {
+    "latency_ms": 5909.730929000034,
+    "mean_hit_at_3": 0.8,
+    "mean_recall_at_3": 0.8,
+    "method": "hybrid_rrf (real, unmodified retrieve_relevant_chunks_hybrid, current production embedding model)"
+  },
+  "lexical_only_reference": {
+    "latency_ms": 14.841039000202727,
+    "mean_hit_at_3": 0.8,
+    "mean_recall_at_3": 0.75,
+    "method": "lexical_only (pure keyword overlap, no embedding call)",
+    "mrr": 0.7233333333333334
+  },
+  "model_summaries": [
+    {
+      "availability_status": "available",
+      "estimated_cost_usd": 0.00016828,
+      "latency_ms": 7438.119040999936,
+      "mean_hit_at_3": 0.7,
+      "mean_recall_at_3": 0.6,
+      "model_id": "text-embedding-3-small",
+      "mrr": 0.6166666666666667,
+      "requested_role": "current_production"
+    },
+    {
+      "availability_status": "available",
+      "estimated_cost_usd": 0.00016828,
+      "latency_ms": 5541.422838000017,
+      "mean_hit_at_3": 0.7,
+      "mean_recall_at_3": 0.6,
+      "model_id": "text-embedding-3-small",
+      "mrr": 0.6166666666666667,
+      "requested_role": "text_embedding_3_small_explicit"
+    },
+    {
+      "availability_status": "available",
+      "estimated_cost_usd": 0.00109382,
+      "latency_ms": 7902.023017999909,
+      "mean_hit_at_3": 0.7,
+      "mean_recall_at_3": 0.65,
+      "model_id": "text-embedding-3-large",
+      "mrr": 0.6476190476190476,
+      "requested_role": "text_embedding_3_large"
+    }
+  ],
+  "showcase_label": "Embedding validation showcase study -- not a replacement for the accepted M6/M7 retrieval benchmark.",
+  "why_hybrid_retention_recommended": "Semantic (embedding-only) ranking and lexical (keyword-overlap) ranking make different mistakes: semantic similarity can rank a topically-related-but-wrong-vocabulary document above the one containing the exact literal token being searched for (see the M9.1 Phase B retrieval evidence report's 'connection_error from checkout to payment' query -- the document defining that literal token did not appear in the pure semantic top-5). Lexical ranking directly rewards exact-token overlap, correcting exactly this class of miss. Neither method alone dominates on this frozen query set; retaining RRF fusion of both remains the recommended production behavior. This finding does not change the production RRF/hybrid ranking logic."
+}

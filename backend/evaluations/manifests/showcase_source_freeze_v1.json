@@ -1,0 +1,176 @@
+{
+  "contract_version": "ARGUS_SHOWCASE_SOURCE_FREEZE_V1",
+  "source_count": 34,
+  "sources": {
+    "M7.baseline_records": {
+      "path": "backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/records.json",
+      "sha256": "af5329b052b38dbeaba74cfffef9be5d2ee4e748857bb357b146332b92335d2c",
+      "size_bytes": 69532
+    },
+    "M7.baseline_report": {
+      "path": "backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/report.md",
+      "sha256": "1a2553ba606739cdab343a2b7a804ed9c4e94bbc17fd73114c05c27cfb77a692",
+      "size_bytes": 8318
+    },
+    "M7.baseline_summary": {
+      "path": "backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/summary.json",
+      "sha256": "9821cacfdad10faa0fe84f95ee756c236a5e1a8efb07b3da73c0a6e273224e8c",
+      "size_bytes": 25137
+    },
+    "M7.comparison_paired_analysis": {
+      "path": "backend/evaluations/comparisons/argus-e2e-causal-comparison-v1-live-run-1/paired_analysis.json",
+      "sha256": "2ceb991d25a6cfa2bb37cc7976b8928fb59c8dcf6cd50b2e2148997723b1c560",
+      "size_bytes": 8235
+    },
+    "M7.comparison_records": {
+      "path": "backend/evaluations/comparisons/argus-e2e-causal-comparison-v1-live-run-1/records.json",
+      "sha256": "7cd39906960b809c5cd94f066c84ed92cbb987e5e1c63d16bbff0169322a8ab0",
+      "size_bytes": 143910
+    },
+    "M7.comparison_report": {
+      "path": "backend/evaluations/comparisons/argus-e2e-causal-comparison-v1-live-run-1/comparison_report.md",
+      "sha256": "c2408e03e3dc6a7b021d0fd4eb08148cd22851de4f36316439d3a75bbaa75e15",
+      "size_bytes": 3785
+    },
+    "M7.comparison_structured_summary": {
+      "path": "backend/evaluations/comparisons/argus-e2e-causal-comparison-v1-live-run-1/structured_summary.json",
+      "sha256": "9bd4408644afba750e292881160fabbea4a87bf952a52f0f461c3290a043d74e",
+      "size_bytes": 2126
+    },
+    "M7.comparison_v1_summary": {
+      "path": "backend/evaluations/comparisons/argus-e2e-causal-comparison-v1-live-run-1/v1_summary.json",
+      "sha256": "4e148679d7d89766a86c485c738bed141c1a6dec4359220c5fa35fd4eeb7f738",
+      "size_bytes": 25934
+    },
+    "M7.manifest": {
+      "path": "backend/evaluations/manifests/argus_e2e_manifest_v1.json",
+      "sha256": "1255d7719f8c47924c078f799c49409f3fe13b738a5023ca3f53d65f0a77e17c",
+      "size_bytes": 27741
+    },
+    "REAL-INC-001.discarded_preflight_run": {
+      "path": "backend/chaos/artifacts/real-incidents/REAL-INC-001/run-20260708T095138Z-9ef12b8f/run.json",
+      "sha256": "0bd61b7a60c7428efcf8dae2338d5131ff906d08928a848b6809ef177e5ccd4c",
+      "size_bytes": 1315
+    },
+    "REAL-INC-001.forensic_evidence_trace": {
+      "path": "backend/evaluations/chaos/forensics/REAL-INC-001/evidence_trace.json",
+      "sha256": "c1afa193045b5bc258f757517fb90dad8e0eb4dbeea15ead28cb13a9a05d3db8",
+      "size_bytes": 20208
+    },
+    "REAL-INC-001.forensic_findings": {
+      "path": "backend/evaluations/chaos/forensics/REAL-INC-001/findings.json",
+      "sha256": "db47213c9bf8edf3061784f882092a3e48db7de578b2bce021bdabb5e46ce5c6",
+      "size_bytes": 7212
+    },
+    "REAL-INC-001.forensic_report": {
+      "path": "backend/evaluations/chaos/forensics/REAL-INC-001/report.md",
+      "sha256": "942053ff097bcbf43778d3b07de8ffd64c3104ff0347d3d30fd080dc749c14cc",
+      "size_bytes": 10299
+    },
+    "REAL-INC-001.run": {
+      "path": "backend/chaos/artifacts/real-incidents/REAL-INC-001/run-20260708T095425Z-21c390ec/run.json",
+      "sha256": "f254c948abca1662ba14cfd8e79f13a8bfe37f67fce106f802ec85a9bcff2dd3",
+      "size_bytes": 7108
+    },
+    "REAL-INC-002.causal_contract_comparison": {
+      "path": "backend/evaluations/chaos/causal_contract_comparisons/m8-9-real-inc-002-comparison-1/comparison.json",
+      "sha256": "09d7af7409f7d37eaf9637ea61315c8d41885dfb05aedef8c196443f90068b74",
+      "size_bytes": 3002
+    },
+    "REAL-INC-002.causal_contract_comparison_report": {
+      "path": "backend/evaluations/chaos/causal_contract_comparisons/m8-9-real-inc-002-comparison-1/report.md",
+      "sha256": "3d9532340156ee5d9ee4e8c43086114987d78cdd98afb79d5fb7f856d4b3d32e",
+      "size_bytes": 3432
+    },
+    "REAL-INC-002.forensic_evidence_trace": {
+      "path": "backend/evaluations/chaos/forensics/REAL-INC-002/evidence_trace.json",
+      "sha256": "54f147ffd8fa0e8c8b865f9fd94421111789c6ebf366efc684c1aaf02a9f27a3",
+      "size_bytes": 12870
+    },
+    "REAL-INC-002.forensic_findings": {
+      "path": "backend/evaluations/chaos/forensics/REAL-INC-002/findings.json",
+      "sha256": "ed9a9ef1b951839975a45b095bfb89af7f184b33853e9f91c2d8953746d536a9",
+      "size_bytes": 7413
+    },
+    "REAL-INC-002.forensic_report": {
+      "path": "backend/evaluations/chaos/forensics/REAL-INC-002/report.md",
+      "sha256": "3665daa89fab552d4dc135e114b8fa192fde8138d686c4cef3870ac7aed4500b",
+      "size_bytes": 1941
+    },
+    "REAL-INC-002.run": {
+      "path": "backend/chaos/artifacts/real-incidents/REAL-INC-002/run-20260708T170507Z-4826ef46/run.json",
+      "sha256": "6f02eb561cf4664e056ec2e83e2ad03e4bc5819c6080371cd95ce65b5d6d7035",
+      "size_bytes": 17859
+    },
+    "REAL-INC-003.forensic_evidence_trace": {
+      "path": "backend/evaluations/chaos/forensics/REAL-INC-003/evidence_trace.json",
+      "sha256": "c9af95b0606460635b77ed9e62a8c0800807378f127f3e9b7f86e7c36ffee5fa",
+      "size_bytes": 20582
+    },
+    "REAL-INC-003.forensic_findings": {
+      "path": "backend/evaluations/chaos/forensics/REAL-INC-003/findings.json",
+      "sha256": "e34574ab47a0ddf965e1ab9ad2937ff6f9a6cc5b49a2b7f2341d20daafc573f7",
+      "size_bytes": 9836
+    },
+    "REAL-INC-003.forensic_report": {
+      "path": "backend/evaluations/chaos/forensics/REAL-INC-003/report.md",
+      "sha256": "06abd2cd91ecb6642875a8543aacbc5830e645a11b1d43c110ad202f70295ad8",
+      "size_bytes": 3001
+    },
+    "REAL-INC-003.run": {
+      "path": "backend/chaos/artifacts/real-incidents/REAL-INC-003/run-20260708T180708Z-0e354a2e/run.json",
+      "sha256": "68c963b5a92d2fa8b91742799da321cf73d0345cb0b370af330eaf5989d594c8",
+      "size_bytes": 25838
+    },
+    "contract.causal_schemas": {
+      "path": "backend/app/agent/investigation/causal_schemas.py",
+      "sha256": "6eaf13cd1924dbf0f2c126eec43fd0a242093a08a36df9cfe4efd456b2149c08",
+      "size_bytes": 11040
+    },
+    "contract.chaos_match": {
+      "path": "backend/chaos/real_incident/chaos_match.py",
+      "sha256": "df0af841c088e4c036f47ded770e036f22c02618502cedf2c9b253d324c637dc",
+      "size_bytes": 3831
+    },
+    "contract.knowledge_repository": {
+      "path": "backend/app/repositories/knowledge.py",
+      "sha256": "e8b00f252d41c478bbd3d19d5ab0c802f9a1cdee002a3ee5eaa6170d41f27792",
+      "size_bytes": 12164
+    },
+    "contract.retrieval": {
+      "path": "backend/app/agent/investigation/retrieval.py",
+      "sha256": "908e04ee834c50f2f386c704d15dba33a566c5488286a485e753b07505b5ce67",
+      "size_bytes": 3470
+    },
+    "contract.scorer_v2": {
+      "path": "backend/evaluations/chaos/scorer.py",
+      "sha256": "7a1e29bcbdeda2bb95a4ba59e890896abc0da4d4e371bc1ed26c1db09eccc54b",
+      "size_bytes": 15640
+    },
+    "contract.scorer_v3": {
+      "path": "backend/evaluations/chaos/scorer_v3.py",
+      "sha256": "b5eb36aa7b3270ab5bc00ff81a598b5266a2f04361f1e481b735a7411a3d3a77",
+      "size_bytes": 9484
+    },
+    "contract.structured_log_provider": {
+      "path": "backend/app/providers/observability/logs/structured.py",
+      "sha256": "2df8307a6c7bb687e9912741e949512ea42631cb45bc612d8781716348370889",
+      "size_bytes": 5864
+    },
+    "contract.tool_query_contract": {
+      "path": "backend/app/agent/investigation/tool_query_contract.py",
+      "sha256": "ec1fe1b21f56677908af1421bbbe7b258ed9d3c8dfbb664a3f3c08a8ddb7c946",
+      "size_bytes": 7511
+    },
+    "data.synthetic_incidents": {
+      "path": "data/synthetic/incidents.json",
+      "sha256": "bb1713d089e94c0e48ef4f5b1b6b37d9ded8ba0fa95342cdb4dbbb1bed258e76",
+      "size_bytes": 28129
+    },
+    "data.synthetic_runbooks": {
+      "path": "data/synthetic/runbooks.json",
+      "sha256": "d0c1f7f9251d64778fc9280f8cba8c956093d53035462b00205422ab10ca56eb",
+      "size_bytes": 14824
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "findings": {
+    "answers": {
+      "boolean_style_query_used": true,
+      "connection_failure_evidence_returned": false,
+      "failure_mechanism_correct": false,
+      "failure_mechanism_says_timeout": false,
+      "root_cause_component_correct": true,
+      "symptom_component_correct": true,
+      "timeout_first_appeared_in": "retrieved_context",
+      "v3_grounding_valid": true
+    },
+    "boolean_style_queries_detected": [
+      {
+        "evidence_id": "incident:REAL-INC-002:tool:search_logs:obs-0",
+        "query": "payment dependency failures OR circuit breaker activations OR connection pool exhausted"
+      }
+    ],
+    "chaos_execution_id": "chaos-001-20260708T170620Z-f2004139",
+    "forensic_run_id": "m8-9-forensics-real-inc-002-1",
+    "incident_id": "REAL-INC-002",
+    "methodology_note": "M8.8 introduced a real per-node LLM-call-count increase in hypothesis_generator_node -- V2 and V3 structured causal hypotheses are generated from materially the same incident state/evidence but are separate structured-output calls, i.e. independent model samples. This is a paired same-state, independent-generation comparison, not a controlled same-generation field ablation. M8.9 itself adds no additional LLM call -- it only scores/analyzes the V2/V3 outputs M8.8 already produced.",
+    "notes": [
+      "Artifact-only analysis -- no MongoDB lookup was performed or needed for this report.",
+      "REAL-INC-001 was not re-run, read, or mutated to produce this report.",
+      "The same misleading 'Payment Dependency Timeout Handling' runbook chunk that primed REAL-INC-001's timeout misdiagnosis was retrieved again this run (retrieval ranking unchanged, out of scope) -- but this time the V3 failure_mechanism answer did NOT adopt timeout language (observed value: 'unreachable or erroring'). 'retrieval_priming' is only tagged in residual_failure_classification when the final mechanism actually used timeout wording; a misleading chunk being retrieved without being followed is not itself scored as a failure."
+    ],
+    "real_incident_run_id": "run-20260708T170507Z-4826ef46",
+    "recommended_next_milestone": {
+      "rationale": "root_cause_component is correct, failure_mechanism is wrong, search_logs returned zero matches, and boolean-style query text ('A OR B') was observed -- StructuredLogProvider.search_logs() does plain literal substring matching, so this query phrasing can structurally never match. The next narrow fix is the agent's own tool-query construction contract, not the causal schema/prompt.",
+      "recommendation": "M8.10 -- Agent Tool Query Contract V2"
+    },
+    "residual_failure_classification": [
+      "schema_ambiguity_resolved",
+      "tool_query_contract_mismatch",
+      "missing_evidence",
+      "semantic_grounding_gap"
+    ],
+    "scenario_id": "chaos-001",
+    "search_logs_connection_failure_hits": [
+      {
+        "evidence_id": "incident:REAL-INC-002:tool:search_logs:obs-0",
+        "keyword_hit": false,
+        "matched_keywords": [],
+        "result_truncated": false,
+        "tool_args": {
+          "minutes_back": 60,
+          "query": "payment dependency failures OR circuit breaker activations OR connection pool exhausted",
+          "service": "checkout-service"
+        }
+      }
+    ],
+    "supports_reference_trace": {
+      "causal_consequence": [
+        {
+          "evidence_id": "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "excerpt": "{\"baseline\": null, \"current\": 27.48374418211379, \"metric\": \"error_rate\", \"metric_semantic\": \"error_rate\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"ratio\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_errors_total{service=\\\"checkout-service\\\"}[60m])) / sum(rate(http_requests_total{service=\\\"checkout-service\\\"}[60m]))\"}, \"service\": \"checkout-service\", \"unit\": \"percent\", \"window_minutes\": 60}",
+          "kind": "tool",
+          "semantically_relevant_heuristic": false
+        }
+      ],
+      "dependency_or_resource": [
+        {
+          "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+          "excerpt": "Payment Dependency Timeout Handling\ncheckout-service calls payment-service synchronously on the critical path. If payment-service is degraded or down, checkout-service should fail fast via its configured circuit breaker (opens after 5 consecutive timeouts, 30s cooldown) rather than hanging. If checkout-service latency is climbing toward its own timeout ceiling with no change in its own resource metrics, check payment-service's health first \u2014 this is very likely a downstream dependency issue. A known gap: circuit breaker config can silently fail to apply if the sidecar wasn't restarted after the last deploy, so also confirm the breaker is actually active.",
+          "kind": "retrieval",
+          "semantically_relevant_heuristic": true
+        }
+      ],
+      "failure_mechanism": [
+        {
+          "evidence_id": "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "excerpt": "{\"baseline\": null, \"current\": 3.0113011506921183, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"payment-service\\\"}[60m])) / sum(rate(http_request_duration_seconds_count{service=\\\"payment-service\\\"}[60m]))\"}, \"service\": \"payment-service\", \"unit\": \"milliseconds\", \"window_minutes\": 60}",
+          "kind": "tool",
+          "semantically_relevant_heuristic": false
+        }
+      ],
+      "root_cause_component": [
+        {
+          "evidence_id": "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "excerpt": "{\"baseline\": null, \"current\": 3.0113011506921183, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"payment-service\\\"}[60m])) / sum(rate(http_request_duration_seconds_count{service=\\\"payment-service\\\"}[60m]))\"}, \"service\": \"payment-service\", \"unit\": \"milliseconds\", \"window_minutes\": 60}",
+          "kind": "tool",
+          "semantically_relevant_heuristic": true
+        }
+      ],
+      "symptom_component": [
+        {
+          "evidence_id": "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "excerpt": "{\"baseline\": null, \"current\": 27.48374418211379, \"metric\": \"error_rate\", \"metric_semantic\": \"error_rate\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"ratio\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_errors_total{service=\\\"checkout-service\\\"}[60m])) / sum(rate(http_requests_total{service=\\\"checkout-service\\\"}[60m]))\"}, \"service\": \"checkout-service\", \"unit\": \"percent\", \"window_minutes\": 60}",
+          "kind": "tool",
+          "semantically_relevant_heuristic": true
+        }
+      ]
+    },
+    "v2_vs_v3_summary": {
+      "causal_contract_scored": "ARGUS_STRUCTURED_CAUSAL_V3",
+      "component_scoring_field": "root_cause_component",
+      "scoring_fallback_reason": null,
+      "v2_overall_pass": false,
+      "v3_overall_pass": false
+    },
+    "v3_observed": {
+      "failure_mechanism": "unreachable or erroring",
+      "root_cause_component": "payment-service",
+      "symptom_component": "checkout-service"
+    }
+  },
+  "forensic_run_id": "m8-9-forensics-real-inc-002-1",
+  "incident_id": "REAL-INC-002",
+  "schema_version": "ARGUS_SHOWCASE_FORENSIC_PACKAGE_V1",
+  "source_path": "backend/evaluations/chaos/forensics/REAL-INC-002/findings.json",
+  "source_sha256": "ed9a9ef1b951839975a45b095bfb89af7f184b33853e9f91c2d8953746d536a9"
+}

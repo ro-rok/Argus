@@ -1,0 +1,513 @@
+{
+  "contract_version": "ARGUS_PHASE_B_RETRIEVAL_EVIDENCE_V1",
+  "corpus_summary": {
+    "phase_b_eligible_documents": 10,
+    "total_candidate_documents": 36
+  },
+  "queries": [
+    {
+      "assessment": "Expected/useful. phase-b-checkout-service-runbook ranks #0, phase-b-payment-service-runbook #2, phase-b-dependency-map #4 -- three of five top-k hits are Phase B, interleaved with the pre-existing M6 chunks covering the same topic.",
+      "notes": "Broad symptom+dependency phrase; expect checkout/payment runbooks and the dependency map to surface.",
+      "query": "checkout payment dependency failure",
+      "status": "ok",
+      "top_k": [
+        {
+          "doc_id": "phase-b-chunk-0036045d0ee2ef5e",
+          "fused_score": 0.9848484848484849,
+          "is_phase_b": true,
+          "lexical_rank": 0,
+          "position": 0,
+          "section": "checkout-service: phase-b-checkout-service-runbook",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 1
+        },
+        {
+          "doc_id": "chunk-59e63d5d57a5b5ee",
+          "fused_score": 0.9696969696969697,
+          "is_phase_b": false,
+          "lexical_rank": 2,
+          "position": 1,
+          "section": "checkout-service: Payment Dependency Timeout Handling",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 0
+        },
+        {
+          "doc_id": "phase-b-chunk-53e08a5c35be633a",
+          "fused_score": 0.9393939393939394,
+          "is_phase_b": true,
+          "lexical_rank": 1,
+          "position": 2,
+          "section": "payment-service: phase-b-payment-service-runbook",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 3
+        },
+        {
+          "doc_id": "chunk-c60609a3d4c519cd",
+          "fused_score": 0.8636363636363636,
+          "is_phase_b": false,
+          "lexical_rank": 3,
+          "position": 3,
+          "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+          "service": "shared",
+          "source_type": "architecture",
+          "vector_rank": 6
+        },
+        {
+          "doc_id": "phase-b-chunk-2af67815104d3438",
+          "fused_score": 0.8636363636363636,
+          "is_phase_b": true,
+          "lexical_rank": 4,
+          "position": 4,
+          "section": "shared: phase-b-dependency-map",
+          "service": "shared",
+          "source_type": "architecture",
+          "vector_rank": 5
+        }
+      ]
+    },
+    {
+      "assessment": "Partially expected. phase-b-payment-service-runbook surfaces at #2 and phase-b-checkout-service-runbook at #4, but phase-b-observability-guide (which actually defines the connection_error/timeout vocabulary) does not appear in the top 5 -- M6's pre-existing 'Upstream Gateway Degradation' and 'Outbound Connection Pool Exhaustion' chunks outrank it. Failure case: a query phrased at the symptom level ('unavailable') does not reliably surface the doc that defines the underlying literal log vocabulary.",
+      "notes": "Expect the payment-service runbook and observability guide (connection_error semantics).",
+      "query": "payment-service unavailable",
+      "status": "ok",
+      "top_k": [
+        {
+          "doc_id": "chunk-59e63d5d57a5b5ee",
+          "fused_score": 0.9393939393939394,
+          "is_phase_b": false,
+          "lexical_rank": 3,
+          "position": 0,
+          "section": "checkout-service: Payment Dependency Timeout Handling",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 1
+        },
+        {
+          "doc_id": "chunk-fb55a1eb1616088f",
+          "fused_score": 0.9393939393939394,
+          "is_phase_b": false,
+          "lexical_rank": 4,
+          "position": 1,
+          "section": "payment-service: Upstream Gateway Degradation",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 0
+        },
+        {
+          "doc_id": "phase-b-chunk-53e08a5c35be633a",
+          "fused_score": 0.9090909090909091,
+          "is_phase_b": true,
+          "lexical_rank": 2,
+          "position": 2,
+          "section": "payment-service: phase-b-payment-service-runbook",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 4
+        },
+        {
+          "doc_id": "chunk-88c874b990178847",
+          "fused_score": 0.8939393939393939,
+          "is_phase_b": false,
+          "lexical_rank": 5,
+          "position": 3,
+          "section": "payment-service: Outbound Connection Pool Exhaustion",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 2
+        },
+        {
+          "doc_id": "phase-b-chunk-0036045d0ee2ef5e",
+          "fused_score": 0.8787878787878788,
+          "is_phase_b": true,
+          "lexical_rank": 1,
+          "position": 4,
+          "section": "checkout-service: phase-b-checkout-service-runbook",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 7
+        }
+      ]
+    },
+    {
+      "assessment": "Partially expected. phase-b-dependency-map ranks #0 (reasonable -- it directly discusses cross-service error propagation), but neither phase-b-checkout-service-runbook nor phase-b-incident-response-playbook appears in the top 5; the checkout-service runbook does not use the literal phrase '5xx' or 'spike'. Failure case: alert-shaped short queries favor whichever doc's vocabulary happens to overlap lexically, not necessarily the most operationally relevant one.",
+      "notes": "Alert-shaped phrasing; expect checkout-service runbook and incident-response playbook.",
+      "query": "checkout 5xx spike",
+      "status": "ok",
+      "top_k": [
+        {
+          "doc_id": "phase-b-chunk-2af67815104d3438",
+          "fused_score": 0.9264705882352942,
+          "is_phase_b": true,
+          "lexical_rank": 0,
+          "position": 0,
+          "section": "shared: phase-b-dependency-map",
+          "service": "shared",
+          "source_type": "architecture",
+          "vector_rank": 5
+        },
+        {
+          "doc_id": "chunk-59e63d5d57a5b5ee",
+          "fused_score": 0.9117647058823529,
+          "is_phase_b": false,
+          "lexical_rank": 3,
+          "position": 1,
+          "section": "checkout-service: Payment Dependency Timeout Handling",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 3
+        },
+        {
+          "doc_id": "chunk-88c874b990178847",
+          "fused_score": 0.8970588235294118,
+          "is_phase_b": false,
+          "lexical_rank": 6,
+          "position": 2,
+          "section": "payment-service: Outbound Connection Pool Exhaustion",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 1
+        },
+        {
+          "doc_id": "chunk-f9a6308bcaa26810",
+          "fused_score": 0.8823529411764706,
+          "is_phase_b": false,
+          "lexical_rank": 4,
+          "position": 3,
+          "section": "checkout-service: DB Connection Pool Exhaustion",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 4
+        },
+        {
+          "doc_id": "chunk-2bb2b3931bc0c78d",
+          "fused_score": 0.8823529411764706,
+          "is_phase_b": false,
+          "lexical_rank": 8,
+          "position": 4,
+          "section": "cart-service: Bot Traffic / Thread Pool Exhaustion",
+          "service": "cart-service",
+          "source_type": "runbook",
+          "vector_rank": 0
+        }
+      ]
+    },
+    {
+      "assessment": "Not as expected -- this is the report's clearest failure case. phase-b-observability-guide (the only Phase B document containing the literal token 'connection_error') does not appear in the top 5 despite the query using that exact token; phase-b-payment-service-runbook (#1) and phase-b-checkout-service-runbook (#3) surface instead, alongside pre-existing M6 chunks. This mirrors the real lexical-vocabulary-gap limitation documented from REAL-INC-003 (see docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md): embedding-based similarity does not guarantee an exact literal token match ranks the document that defines it.",
+      "notes": "Exact log-field vocabulary; expect the observability guide to rank highly (it is the only doc using this literal token).",
+      "query": "connection_error from checkout to payment",
+      "status": "ok",
+      "top_k": [
+        {
+          "doc_id": "chunk-59e63d5d57a5b5ee",
+          "fused_score": 0.9565217391304348,
+          "is_phase_b": false,
+          "lexical_rank": 3,
+          "position": 0,
+          "section": "checkout-service: Payment Dependency Timeout Handling",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 0
+        },
+        {
+          "doc_id": "phase-b-chunk-53e08a5c35be633a",
+          "fused_score": 0.9420289855072463,
+          "is_phase_b": true,
+          "lexical_rank": 0,
+          "position": 1,
+          "section": "payment-service: phase-b-payment-service-runbook",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 4
+        },
+        {
+          "doc_id": "chunk-c60609a3d4c519cd",
+          "fused_score": 0.8840579710144928,
+          "is_phase_b": false,
+          "lexical_rank": 1,
+          "position": 2,
+          "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+          "service": "shared",
+          "source_type": "architecture",
+          "vector_rank": 7
+        },
+        {
+          "doc_id": "phase-b-chunk-0036045d0ee2ef5e",
+          "fused_score": 0.8840579710144928,
+          "is_phase_b": true,
+          "lexical_rank": 7,
+          "position": 3,
+          "section": "checkout-service: phase-b-checkout-service-runbook",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 1
+        },
+        {
+          "doc_id": "chunk-88c874b990178847",
+          "fused_score": 0.8695652173913043,
+          "is_phase_b": false,
+          "lexical_rank": 4,
+          "position": 4,
+          "section": "payment-service: Outbound Connection Pool Exhaustion",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 5
+        }
+      ]
+    },
+    {
+      "assessment": "Partially expected. phase-b-dependency-map appears at #2, behind two pre-existing M6 chunks ('Payment Dependency Timeout Handling', the shared service-map chunk) that also discuss circuit-breaker behavior in comparable depth -- the M6 corpus already covers this topic, so Phase B is additive rather than uniquely responsible for the hit here.",
+      "notes": "Expect the dependency map (only Phase B doc discussing circuit-breaker policy).",
+      "query": "circuit breaker behavior",
+      "status": "ok",
+      "top_k": [
+        {
+          "doc_id": "chunk-59e63d5d57a5b5ee",
+          "fused_score": 0.9848484848484849,
+          "is_phase_b": false,
+          "lexical_rank": 1,
+          "position": 0,
+          "section": "checkout-service: Payment Dependency Timeout Handling",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 0
+        },
+        {
+          "doc_id": "chunk-c60609a3d4c519cd",
+          "fused_score": 0.9545454545454546,
+          "is_phase_b": false,
+          "lexical_rank": 2,
+          "position": 1,
+          "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+          "service": "shared",
+          "source_type": "architecture",
+          "vector_rank": 1
+        },
+        {
+          "doc_id": "phase-b-chunk-2af67815104d3438",
+          "fused_score": 0.9545454545454546,
+          "is_phase_b": true,
+          "lexical_rank": 0,
+          "position": 2,
+          "section": "shared: phase-b-dependency-map",
+          "service": "shared",
+          "source_type": "architecture",
+          "vector_rank": 3
+        },
+        {
+          "doc_id": "chunk-c6050a9ce51a21fb",
+          "fused_score": 0.8636363636363636,
+          "is_phase_b": false,
+          "lexical_rank": 5,
+          "position": 3,
+          "section": "checkout-service: A/B Test Config Issues",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 4
+        },
+        {
+          "doc_id": "chunk-ff0f91c2f132f913",
+          "fused_score": 0.7575757575757576,
+          "is_phase_b": false,
+          "lexical_rank": 3,
+          "position": 4,
+          "section": "checkout-service: Deploy Rollback",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 13
+        }
+      ]
+    },
+    {
+      "assessment": "Expected/useful. phase-b-recovery-verification-guide ranks #0 with the maximum fused score (1.000), and phase-b-payment-service-runbook also appears at #2.",
+      "notes": "Expect the recovery-verification guide.",
+      "query": "recovery verification after payment dependency outage",
+      "status": "ok",
+      "top_k": [
+        {
+          "doc_id": "phase-b-chunk-db6f136140023764",
+          "fused_score": 1.0,
+          "is_phase_b": true,
+          "lexical_rank": 0,
+          "position": 0,
+          "section": "shared: phase-b-recovery-verification-guide",
+          "service": "shared",
+          "source_type": "runbook",
+          "vector_rank": 0
+        },
+        {
+          "doc_id": "chunk-59e63d5d57a5b5ee",
+          "fused_score": 0.9545454545454546,
+          "is_phase_b": false,
+          "lexical_rank": 2,
+          "position": 1,
+          "section": "checkout-service: Payment Dependency Timeout Handling",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 1
+        },
+        {
+          "doc_id": "phase-b-chunk-53e08a5c35be633a",
+          "fused_score": 0.9090909090909091,
+          "is_phase_b": true,
+          "lexical_rank": 4,
+          "position": 2,
+          "section": "payment-service: phase-b-payment-service-runbook",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 2
+        },
+        {
+          "doc_id": "chunk-88c874b990178847",
+          "fused_score": 0.8484848484848485,
+          "is_phase_b": false,
+          "lexical_rank": 5,
+          "position": 3,
+          "section": "payment-service: Outbound Connection Pool Exhaustion",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 5
+        },
+        {
+          "doc_id": "chunk-c60609a3d4c519cd",
+          "fused_score": 0.8333333333333334,
+          "is_phase_b": false,
+          "lexical_rank": 7,
+          "position": 4,
+          "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+          "service": "shared",
+          "source_type": "architecture",
+          "vector_rank": 4
+        }
+      ]
+    },
+    {
+      "assessment": "Partially expected -- a second clear failure case. phase-b-incident-response-playbook (#2) and phase-b-observability-guide (#3) both surface, but two semantically unrelated M6 chunks ('Database Query Performance', 'Search Feature CPU Exhaustion') outrank them at #0/#1, apparently because 'query'/'search' overlap lexically with database/search-feature content despite unrelated meaning. Failure case: short technical-jargon queries can be pulled toward lexically-similar but semantically-unrelated chunks.",
+      "notes": "Expect the incident-response playbook's search_logs contract section.",
+      "query": "tool query contract literal substring search",
+      "status": "ok",
+      "top_k": [
+        {
+          "doc_id": "chunk-9c622de6120a7545",
+          "fused_score": 0.9253731343283582,
+          "is_phase_b": false,
+          "lexical_rank": 4,
+          "position": 0,
+          "section": "payment-service: Database Query Performance",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 1
+        },
+        {
+          "doc_id": "chunk-d402cc6bd3a9db5e",
+          "fused_score": 0.9253731343283582,
+          "is_phase_b": false,
+          "lexical_rank": 5,
+          "position": 1,
+          "section": "product-catalog-service: Search Feature CPU Exhaustion",
+          "service": "product-catalog-service",
+          "source_type": "runbook",
+          "vector_rank": 0
+        },
+        {
+          "doc_id": "phase-b-chunk-10cdae7b2e4e3db6",
+          "fused_score": 0.9253731343283582,
+          "is_phase_b": true,
+          "lexical_rank": 0,
+          "position": 2,
+          "section": "shared: phase-b-incident-response-playbook",
+          "service": "shared",
+          "source_type": "runbook",
+          "vector_rank": 5
+        },
+        {
+          "doc_id": "phase-b-chunk-c40c8cd0632896f2",
+          "fused_score": 0.8955223880597015,
+          "is_phase_b": true,
+          "lexical_rank": 1,
+          "position": 3,
+          "section": "shared: phase-b-observability-guide",
+          "service": "shared",
+          "source_type": "runbook",
+          "vector_rank": 6
+        },
+        {
+          "doc_id": "chunk-30451faf0e338235",
+          "fused_score": 0.8805970149253731,
+          "is_phase_b": false,
+          "lexical_rank": 6,
+          "position": 4,
+          "section": "support-assistant-service: Prompt Injection & Unauthorized Tool Actions",
+          "service": "support-assistant-service",
+          "source_type": "runbook",
+          "vector_rank": 2
+        }
+      ]
+    },
+    {
+      "assessment": "Expected/useful. phase-b-checkout-service-runbook (#2) and phase-b-dependency-map (#4) both surface in the top 5 alongside the pre-existing M6 chunks covering the same dependency relationship.",
+      "notes": "Broad investigation-context phrase spanning architecture/dependency-map/playbook.",
+      "query": "checkout payment failure investigation context",
+      "status": "ok",
+      "top_k": [
+        {
+          "doc_id": "chunk-59e63d5d57a5b5ee",
+          "fused_score": 0.9104477611940298,
+          "is_phase_b": false,
+          "lexical_rank": 6,
+          "position": 0,
+          "section": "checkout-service: Payment Dependency Timeout Handling",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 0
+        },
+        {
+          "doc_id": "chunk-c60609a3d4c519cd",
+          "fused_score": 0.9104477611940298,
+          "is_phase_b": false,
+          "lexical_rank": 0,
+          "position": 1,
+          "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+          "service": "shared",
+          "source_type": "architecture",
+          "vector_rank": 6
+        },
+        {
+          "doc_id": "phase-b-chunk-0036045d0ee2ef5e",
+          "fused_score": 0.8955223880597015,
+          "is_phase_b": true,
+          "lexical_rank": 3,
+          "position": 2,
+          "section": "checkout-service: phase-b-checkout-service-runbook",
+          "service": "checkout-service",
+          "source_type": "runbook",
+          "vector_rank": 4
+        },
+        {
+          "doc_id": "chunk-9c622de6120a7545",
+          "fused_score": 0.8805970149253731,
+          "is_phase_b": false,
+          "lexical_rank": 7,
+          "position": 3,
+          "section": "payment-service: Database Query Performance",
+          "service": "payment-service",
+          "source_type": "runbook",
+          "vector_rank": 1
+        },
+        {
+          "doc_id": "phase-b-chunk-2af67815104d3438",
+          "fused_score": 0.8805970149253731,
+          "is_phase_b": true,
+          "lexical_rank": 1,
+          "position": 4,
+          "section": "shared: phase-b-dependency-map",
+          "service": "shared",
+          "source_type": "architecture",
+          "vector_rank": 7
+        }
+      ]
+    }
+  ]
+}

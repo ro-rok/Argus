@@ -1,0 +1,63 @@
+{
+  "contract_version": "ARGUS_MODEL_VALIDATION_SUMMARY_V1",
+  "role_summaries": [
+    {
+      "cases_available": 8,
+      "cases_error": 0,
+      "cases_skipped": 0,
+      "cases_total": 8,
+      "evidence_reference_valid_rate": 1.0,
+      "mean_field_completeness": 1.0,
+      "mean_latency_ms": 1068.2150928749365,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "suite_a_all_dimensions_correct_rate": 0.0
+    },
+    {
+      "cases_available": 8,
+      "cases_error": 0,
+      "cases_skipped": 0,
+      "cases_total": 8,
+      "evidence_reference_valid_rate": 0.5,
+      "mean_field_completeness": 1.0,
+      "mean_latency_ms": 2618.5891529999594,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "suite_a_all_dimensions_correct_rate": 0.3333333333333333
+    },
+    {
+      "cases_available": 8,
+      "cases_error": 0,
+      "cases_skipped": 0,
+      "cases_total": 8,
+      "evidence_reference_valid_rate": 1.0,
+      "mean_field_completeness": 1.0,
+      "mean_latency_ms": 15941.968559124973,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "suite_a_all_dimensions_correct_rate": 0.0
+    },
+    {
+      "cases_available": 0,
+      "cases_error": 0,
+      "cases_skipped": 8,
+      "cases_total": 8,
+      "evidence_reference_valid_rate": null,
+      "mean_field_completeness": null,
+      "mean_latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "suite_a_all_dimensions_correct_rate": null
+    }
+  ],
+  "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+  "total_cases_per_model": 8
+}

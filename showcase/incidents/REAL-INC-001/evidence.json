@@ -1,0 +1,59 @@
+{
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "entries": [
+    {
+      "detail": "match_count=0, raw_line_count_scanned=168",
+      "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+      "kind": "tool_evidence",
+      "provenance_class": "forensic_inference",
+      "summary": "Query 'connection pool exhausted OR payment dependency timeout' against checkout-service returned 0 matches.",
+      "tool_args_scrubbed": {
+        "query": "connection pool exhausted OR payment dependency timeout",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "Cited by the structured hypothesis as supporting evidence for affected_component and causal_consequence.",
+      "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "High error rate observed on checkout-service.",
+      "tool_args_scrubbed": null,
+      "tool_name": "query_metrics"
+    },
+    {
+      "detail": null,
+      "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "Recent deploy of checkout-service with changes to promo-code lookup.",
+      "tool_args_scrubbed": null,
+      "tool_name": "list_recent_deploys"
+    },
+    {
+      "detail": "match_count=0, raw_line_count_scanned=170",
+      "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-4",
+      "kind": "tool_evidence",
+      "provenance_class": "forensic_inference",
+      "summary": "Second search_logs call, query '5xx error' against checkout-service, also returned 0 matches (170 raw lines scanned).",
+      "tool_args_scrubbed": {
+        "query": "5xx error",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": null,
+      "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "Recent deploy of payment-service with a bump of the PayFlow SDK.",
+      "tool_args_scrubbed": null,
+      "tool_name": "list_recent_deploys"
+    }
+  ],
+  "incident_id": "REAL-INC-001",
+  "schema_version": "ARGUS_SHOWCASE_EVIDENCE_APPENDIX_V1"
+}
