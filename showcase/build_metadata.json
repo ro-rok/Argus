@@ -1,7 +1,7 @@
 {
-  "build_invoked_at": "2026-07-09T07:56:24.922838+00:00",
+  "build_invoked_at": "2026-07-09T11:54:58.575341+00:00",
   "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
-  "generator_version": "build_showcase_package.py@m9",
-  "git_sha": "bca72cc8eb91f45275be36d05c9aad814053f524",
+  "generator_version": "build_showcase_package.py@m9.6",
+  "git_sha": "3b661546e1e107959d53330ffd1a56e645ca621c",
   "source_freeze_manifest_sha256": "38f1cc331e426044aa267007242783e6266de152466422b7dd1eebb8f0e1efe3"
 }

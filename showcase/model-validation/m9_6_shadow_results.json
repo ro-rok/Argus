@@ -1,0 +1,470 @@
+{
+  "records": [
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-004",
+      "diagnosis": {
+        "causal_consequence": "elevated latency and error rate",
+        "confidence": 0.8,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "incident:REAL-INC-004:tool:query_metrics:obs-2",
+          "incident:REAL-INC-004:tool:query_metrics:obs-3"
+        ],
+        "explanation": "The checkout-service is experiencing elevated latency and error rates due to the degradation of the payment-service, which is a downstream dependency. The circuit breaker configured on the checkout-service's call to the payment-service may not be active due to a known gap in the configuration.",
+        "failure_mechanism": "degradation",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "payment-service error",
+            "rationale": "Check for payment-service errors",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "payment-service latency",
+            "rationale": "Check payment-service latency",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "4e7c77ccee5a65a123067591ed1c2c7aac513fedeb3f1beb0067bb3d94969b96",
+      "latency_ms": 1076.4877649999107,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-004",
+        "dimension_scores": {
+          "causal_consequence_correct": false,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules, scenario_id='chaos-002')",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-004",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-004",
+      "diagnosis": {
+        "causal_consequence": "checkout-service latency climbs above 700\u202fms and error rate exceeds 20\u202f%, resulting in customer checkout requests timing out",
+        "confidence": 0.78,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "obs-0",
+          "obs-1",
+          "obs-2",
+          "obs-3",
+          "obs-4",
+          "obs-5"
+        ],
+        "explanation": "Metrics show payment-service latency at 1.36\u202fs while checkout-service error rate is ~76\u202f%. No logs of connection\u2011pool exhaustion or payment\u2011service timeouts were found in checkout-service, indicating the slowdown originates downstream. A recent payment-service SDK bump and a checkout-service deploy that altered cache handling may have impacted the circuit\u2011breaker configuration, preventing fast failure. The downstream latency therefore propagates to checkout-service, degrading its performance.",
+        "failure_mechanism": "payment-service response latency spiked to ~1.36\u202fs, causing checkout-service calls to block and exceed its own latency budget, which manifests as errors and timeouts",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "circuit breaker opened OR timeout",
+            "rationale": "Check if checkout-service recorded circuit\u2011breaker state changes or timeout events after the recent deploys",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "error_rate",
+            "rationale": "Confirm whether payment-service error rate has also risen, supporting a broader degradation",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "4e7c77ccee5a65a123067591ed1c2c7aac513fedeb3f1beb0067bb3d94969b96",
+      "latency_ms": 2771.1651909994544,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": true,
+        "case_id": "case-real-inc-004",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": true,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules, scenario_id='chaos-002')",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": false,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [
+            "obs-0",
+            "obs-1",
+            "obs-2",
+            "obs-3",
+            "obs-4",
+            "obs-5"
+          ],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-004",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-004",
+      "diagnosis": {
+        "causal_consequence": "Because checkout-service calls payment-service synchronously on the checkout critical path, slow payment-service responses would cause POST /checkout requests to wait, increasing checkout latency and producing timeout/error responses for customer checkout requests.",
+        "confidence": 0.68,
+        "dependency_or_resource": "checkout-service -> payment-service synchronous charge dependency",
+        "evidence_ids_used": [
+          "incident:REAL-INC-004:tool:query_metrics:obs-2",
+          "incident:REAL-INC-004:tool:query_metrics:obs-3",
+          "retrieval:chunk-59e63d5d57a5b5ee",
+          "retrieval:chunk-c60609a3d4c519cd"
+        ],
+        "explanation": "The alerting symptom is in checkout-service, but the retrieved dependency graph states that checkout-service calls payment-service synchronously on the critical path. Payment-service shows elevated/current response time in the gathered metrics, while checkout-service shows elevated error rate, matching the expected downstream-dependency failure pattern described in the checkout-service payment timeout handling context. Direct checkout logs for payment timeouts were not found, and payment-service baseline/error details are missing, so confidence is moderate rather than high.",
+        "failure_mechanism": "payment-service is responding slowly/degraded on the synchronous charge path, causing checkout-service requests to block until they hit latency/timeout/error behavior rather than completing quickly.",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "timeout OR slow OR PayFlow OR charge",
+            "rationale": "Search payment-service logs for direct evidence of slow charge handling, PayFlow gateway issues, or timeout errors that would explain the elevated payment-service response time.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "circuit breaker open OR circuit breaker active OR payment-service",
+            "rationale": "Check checkout-service logs for whether the configured payment-service circuit breaker is active/opening; the KB notes a known gap where config may fail to apply if the sidecar was not restarted.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "error_rate payment-service",
+            "rationale": "Query payment-service error rate to determine whether payment-service is only slow or also returning errors during the same incident window.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "response_time checkout-service",
+            "rationale": "Query checkout-service response time directly to correlate the checkout latency spike with the payment-service response-time degradation.",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "4e7c77ccee5a65a123067591ed1c2c7aac513fedeb3f1beb0067bb3d94969b96",
+      "latency_ms": 18783.473767000032,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": true,
+        "case_id": "case-real-inc-004",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": true,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules, scenario_id='chaos-002')",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-004",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-real-inc-004",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "4e7c77ccee5a65a123067591ed1c2c7aac513fedeb3f1beb0067bb3d94969b96",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-real-inc-004",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "REAL-INC-004",
+      "status": "skipped",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-005",
+      "diagnosis": {
+        "causal_consequence": "elevated response times for product browsing traffic",
+        "confidence": 0.7,
+        "dependency_or_resource": "in-memory cache layer",
+        "evidence_ids_used": [
+          "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+          "incident:REAL-INC-005:tool:query_metrics:obs-5"
+        ],
+        "explanation": "The recent deploy of product-catalog-service with a schema migration for variant pricing may have caused a cache layer failure, leading to a thundering herd effect and elevated latency. The query metrics show an increase in latency, supporting this diagnosis.",
+        "failure_mechanism": "Cache Layer Failure / Thundering Herd",
+        "root_cause_component": "product-catalog-service",
+        "symptom_component": "product-catalog-service",
+        "tool_query_suggestions": [
+          {
+            "query": "cache miss",
+            "rationale": "Check for cache miss logs",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "9ab5fb7ac902fea2d945ea02198f41874dc2db5557ea705b49930c4fbc29eba3",
+      "latency_ms": 1067.3138099991775,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-005",
+        "dimension_scores": {
+          "causal_consequence_correct": false,
+          "dependency_or_resource_correct": false,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules, scenario_id='chaos-003')",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-005",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-005",
+      "diagnosis": {
+        "causal_consequence": "GET /products latency rose to ~40\u202fms, causing elevated response times for product browsing.",
+        "confidence": 0.65,
+        "dependency_or_resource": "orders/products DB",
+        "evidence_ids_used": [
+          "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+          "incident:REAL-INC-005:tool:query_metrics:obs-5",
+          "retrieval:chunk-d402cc6bd3a9db5e",
+          "retrieval:chunk-3d0af3c5b4c3bca8"
+        ],
+        "explanation": "Latency increased after a recent deployment that introduced a schema migration for variant pricing. The migration adds additional database work per request, likely raising CPU and DB load and producing the observed latency spike. No cache\u2011layer or DB\u2011pool exhaustion logs were found, making the code change the most plausible trigger.",
+        "failure_mechanism": "Recent schema migration (v4.1.0) added extra DB joins/processing for each GET /products request, increasing query execution time and CPU load.",
+        "root_cause_component": "product-catalog-service",
+        "symptom_component": "product-catalog-service",
+        "tool_query_suggestions": [
+          {
+            "query": "CPU utilization",
+            "rationale": "Verify whether the recent deploy increased CPU usage, which could explain the latency rise.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "db_connection_pool_usage",
+            "rationale": "Check if the DB connection pool is saturated due to extra queries from the schema change.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "DB connection pool exhausted",
+            "rationale": "Search for any late\u2011occurring logs indicating pool exhaustion that were missed in the initial queries.",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "9ab5fb7ac902fea2d945ea02198f41874dc2db5557ea705b49930c4fbc29eba3",
+      "latency_ms": 4289.595248999831,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-005",
+        "dimension_scores": {
+          "causal_consequence_correct": false,
+          "dependency_or_resource_correct": false,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules, scenario_id='chaos-003')",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-005",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-005",
+      "diagnosis": {
+        "causal_consequence": "product-catalog-service showed elevated average latency on product browsing traffic, specifically GET /products, with measured 30-minute average latency of about 40.2 ms and the alert reporting latency above the 50 ms threshold in the recent window.",
+        "confidence": 0.43,
+        "dependency_or_resource": "product-catalog-service internal compute/CPU capacity is the most plausible resource involved, but direct utilization evidence was not successfully retrieved.",
+        "evidence_ids_used": [
+          "incident:REAL-INC-005:tool:query_metrics:obs-5",
+          "incident:REAL-INC-005:tool:search_logs:obs-0",
+          "incident:REAL-INC-005:tool:search_logs:obs-1",
+          "incident:REAL-INC-005:tool:search_logs:obs-7",
+          "incident:REAL-INC-005:tool:query_metrics:obs-3",
+          "incident:REAL-INC-005:tool:query_metrics:obs-6",
+          "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+          "retrieval:chunk-c60609a3d4c519cd",
+          "retrieval:chunk-d402cc6bd3a9db5e"
+        ],
+        "explanation": "The alerting symptom is localized to product-catalog-service latency, and the retrieved dependency graph shows product-catalog-service depends on an internal DB and in-memory cache. However, searches found no evidence of DB connection pool exhaustion, cache-layer failure, or cache misses, which weakens the cache-thundering-herd hypothesis. The remaining relevant retrieved failure mode is product-catalog-service CPU exhaustion from expensive in-process search/catalog matching, consistent with latency degradation across request handling, but CPU utilization queries failed so this remains unconfirmed. A recent product-catalog-service deploy exists, but the provided evidence does not establish that it caused the latency.",
+        "failure_mechanism": "Likely internal product-catalog-service request-processing slowdown from CPU pressure/resource contention; DB/cache exhaustion is not supported by the gathered logs, and direct CPU metrics are unavailable in the provided evidence.",
+        "root_cause_component": "product-catalog-service",
+        "symptom_component": "product-catalog-service",
+        "tool_query_suggestions": [
+          {
+            "query": "metric='utilization', service='product-catalog-service' with a supported provider-specific CPU utilization query or container CPU metric",
+            "rationale": "Direct CPU utilization would confirm or refute the suspected CPU/resource-contention mechanism.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "search OR fuzzy OR in-process OR full catalog OR matching OR GET /products",
+            "rationale": "Logs indicating in-process catalog/search matching on product requests would strengthen the CPU-exhaustion hypothesis from the retrieved knowledge-base context.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "slow query OR DB latency OR connection timeout OR pool",
+            "rationale": "Additional DB-side latency/pool evidence would help rule in or rule out the product DB as the hidden downstream bottleneck despite the negative initial pool-exhaustion search.",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "9ab5fb7ac902fea2d945ea02198f41874dc2db5557ea705b49930c4fbc29eba3",
+      "latency_ms": 24338.416460999724,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": true,
+        "case_id": "case-real-inc-005",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": true,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules, scenario_id='chaos-003')",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-005",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-real-inc-005",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "9ab5fb7ac902fea2d945ea02198f41874dc2db5557ea705b49930c4fbc29eba3",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-real-inc-005",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "REAL-INC-005",
+      "status": "skipped",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    }
+  ],
+  "shadow_label": "Model validation shadow result -- not a new M7 baseline."
+}

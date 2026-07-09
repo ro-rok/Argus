@@ -1,0 +1,15 @@
+{
+  "blocked_count": 0,
+  "causal_diagnosis_valid_count": 0,
+  "contract_version": "ARGUS_CHAOS_EVALUATION_V1",
+  "evaluation_run_id": "m9-6-real-inc-004-eval-1",
+  "evidence_pipeline_valid_count": 1,
+  "infrastructure_valid_count": 1,
+  "live_accepted_count": 1,
+  "overall_pass_count": 0,
+  "record_count": 1,
+  "scenario_ids": [
+    "chaos-002"
+  ],
+  "timestamp": "2026-07-09T11:31:02.214821+00:00"
+}

@@ -86,3 +86,53 @@ def build_chaos_001_alert_ingest_payload(agent_visible_alert: AgentVisibleAlert,
     }
     assert_alert_payload_is_clean(payload)
     return payload
+
+
+# M9.6: additive alert builders for REAL-INC-004 (chaos-002) / REAL-INC-005
+# (chaos-003) -- same pattern as build_chaos_001_alert_ingest_payload above
+# (operational prose + agent_visible_alert.human_alert_description + a
+# static symptoms tuple, never the full ChaosScenario), never touching that
+# function or CHAOS_001_OPERATIONAL_SYMPTOMS.
+
+CHAOS_002_OPERATIONAL_SYMPTOMS: tuple[str, ...] = (
+    "checkout-service latency increased on customer checkout requests",
+    "checkout-service reporting elevated error rate on POST /checkout",
+    "customer checkout requests timing out",
+)
+
+CHAOS_003_OPERATIONAL_SYMPTOMS: tuple[str, ...] = (
+    "product-catalog-service latency increased on GET /products",
+    "elevated response times for product browsing traffic",
+)
+
+
+def build_chaos_002_alert_ingest_payload(agent_visible_alert: AgentVisibleAlert, *, incident_id: str) -> dict:
+    """Builds the REAL-INC-004 alert payload for chaos-002 -- operational
+    prose only, mirrors build_chaos_001_alert_ingest_payload's pattern."""
+    payload = {
+        "incident_id": incident_id,
+        "service": agent_visible_alert.alerting_service,
+        "alert_text": (
+            "PagerDuty P2: checkout-service latency and error rate elevated over the recent window; "
+            f"payment dependency degradation suspected. {agent_visible_alert.human_alert_description}"
+        ),
+        "symptoms": list(CHAOS_002_OPERATIONAL_SYMPTOMS),
+    }
+    assert_alert_payload_is_clean(payload)
+    return payload
+
+
+def build_chaos_003_alert_ingest_payload(agent_visible_alert: AgentVisibleAlert, *, incident_id: str) -> dict:
+    """Builds the REAL-INC-005 alert payload for chaos-003 -- operational
+    prose only, mirrors build_chaos_001_alert_ingest_payload's pattern."""
+    payload = {
+        "incident_id": incident_id,
+        "service": agent_visible_alert.alerting_service,
+        "alert_text": (
+            "PagerDuty P2: product-catalog-service latency elevated over the recent window. "
+            f"{agent_visible_alert.human_alert_description}"
+        ),
+        "symptoms": list(CHAOS_003_OPERATIONAL_SYMPTOMS),
+    }
+    assert_alert_payload_is_clean(payload)
+    return payload

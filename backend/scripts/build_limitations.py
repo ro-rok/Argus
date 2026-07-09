@@ -220,19 +220,23 @@ LIMITATIONS: list[dict] = [
     {
         "id": 7,
         "slug": "chaos-testbed-scope-is-controlled",
-        "title": "Chaos testbed covers controlled scenarios rather than arbitrary production failures",
+        "title": "Chaos testbed covers three controlled fault classes rather than arbitrary production failures",
         "limitation": (
-            "All three real-incident investigations exercise a single chaos scenario (chaos-001: payment-service "
-            "process failure) against a small, purpose-built four-service testbed -- not an open-ended production "
-            "environment."
+            "As of M9.6, five real-incident investigations exercise three distinct chaos scenarios -- chaos-001 "
+            "(payment-service hard process-termination outage, REAL-INC-001/002/003), chaos-002 (payment-service "
+            "downstream latency/timeout degradation, REAL-INC-004), and chaos-003 (bounded CPU resource pressure/"
+            "saturation on product-catalog-service, REAL-INC-005) -- against a small, purpose-built four-service "
+            "testbed. This is real, meaningful breadth across fault classes, but still not an open-ended production "
+            "environment: three scenarios, four services, no arbitrary production topology or failure combination."
         ),
-        "evidence": "backend/chaos/artifacts/real-incidents/ contains exactly three real-incident runs, all scenario_id=chaos-001, across the checkout/payment/catalog/gateway testbed (testbed/).",
-        "current_mitigation": "Controlled reproducibility (the same scenario run three times let M8 isolate specific defects precisely) and honest scope documentation, including this document.",
-        "why_accepted": "A small number of controlled, well-understood scenarios is what allowed M8 to isolate and fix specific defects (schema ambiguity, then query syntax) with high confidence; broader coverage would have traded precision for breadth prematurely.",
-        "future_engineering_path": "A broader chaos scenario library covering additional fault classes and services.",
+        "evidence": "backend/chaos/artifacts/real-incidents/ contains five real-incident runs across exactly three scenario_ids (chaos-001 x3, chaos-002 x1, chaos-003 x1), all against the checkout/payment/catalog/gateway testbed (testbed/).",
+        "current_mitigation": "Controlled reproducibility (chaos-001 run three times let M8 isolate specific defects precisely; chaos-002/003's M9.6 acceptance-signal repairs were each validated by fresh live characterization before use) and honest scope documentation, including this document.",
+        "why_accepted": "A small number of controlled, well-understood scenarios is what allowed M8 to isolate and fix specific defects (schema ambiguity, then query syntax) with high confidence, and M9.6 to add breadth deliberately (one new scenario per fault class, not a grab-bag); broader coverage further would trade precision for breadth prematurely.",
+        "future_engineering_path": "A broader chaos scenario library covering additional fault classes (e.g. memory pressure, partial/intermittent failures, multi-fault combinations) and services.",
         "relevant_artifacts": [
             "backend/chaos/artifacts/real-incidents/",
             "testbed/",
+            "showcase/comparisons/multi_scenario_real_incident_comparison.json",
         ],
     },
     {
@@ -302,6 +306,60 @@ LIMITATIONS: list[dict] = [
         "future_engineering_path": "Stable hosted endpoints for the missing model family, or a supported local-inference runtime path, added deliberately in a later milestone.",
         "relevant_artifacts": [
             "backend/evaluations/model_validation/model_validation_results.json",
+        ],
+    },
+    {
+        "id": 13,
+        "slug": "chaos-testbed-lacks-cpu-utilization-metric",
+        "title": "Chaos testbed has no real CPU-utilization Prometheus metric",
+        "limitation": (
+            "The resource-pressure/saturation fault class (chaos-003) has no direct CPU-utilization signal "
+            "available to the agent -- query_metrics's 'utilization' semantic has never had real data behind it in "
+            "this testbed (no cAdvisor or equivalent container-CPU exporter), so the agent can only infer resource "
+            "pressure indirectly, via elevated latency."
+        ),
+        "evidence": (
+            "REAL-INC-005: the agent explicitly attempted query_metrics with metric names 'cache hit rate', 'CPU "
+            "utilization', and 'utilization' -- all three failed at the provider level ('Prometheus provider does "
+            "not support metric_semantic=None' / no data for the 'utilization' semantic). "
+            "app/providers/observability/metrics/prometheus.py's own docstring already documented this gap "
+            "(M8.3) as a known, deliberate honesty choice rather than a fabricated signal."
+        ),
+        "current_mitigation": "The provider raises an explicit, typed error rather than fabricating a CPU reading; the M9.6 forensic report for REAL-INC-005 documents the agent's own correct attempt to query CPU evidence and the infrastructure's inability to supply it.",
+        "why_accepted": "Adding a real container-CPU exporter (cAdvisor or equivalent) is a distinct, separately-scoped infrastructure effort outside M9.6's scenario-contract-repair charter, which explicitly favored a heavier concurrent-load profile over a new metric source for chaos-003's acceptance signal.",
+        "future_engineering_path": "A real cAdvisor (or equivalent) container-CPU exporter wired into query_metrics's 'utilization' semantic, giving the agent direct resource-saturation evidence instead of only an indirect latency proxy.",
+        "relevant_artifacts": [
+            "backend/app/providers/observability/metrics/prometheus.py",
+            "backend/evaluations/chaos/forensics/REAL-INC-005/findings.json",
+            "showcase/incidents/REAL-INC-005/replay.json",
+        ],
+    },
+    {
+        "id": 14,
+        "slug": "gpt-oss-live-mode-experimental",
+        "title": "Full live gpt-oss-120b investigations are experimental, not a production route",
+        "limitation": "gpt-oss-120b is not the configured production model; a full live ARGUS investigation using it as the primary model path is an explicitly experimental, one-off exercise, not a supported or continuously-validated route.",
+        "evidence": "REAL-INC-006-EXPERIMENTAL (M9.6) ran ARGUS's real production graph with GROQ_PRIMARY_MODEL/GROQ_FALLBACK_MODEL both set to openai/gpt-oss-120b for that process only, never touching the default configuration; the incident_id itself is marked EXPERIMENTAL and its artifact is separate from REAL-INC-004/005's production-Llama artifacts.",
+        "current_mitigation": "Clearly experimental incident-ID naming, a standalone one-off script (backend/scripts/m9_6_real_incident_006_experimental_gpt_oss_smoke.py) never wired into the production default path, and honest reporting of the outcome (whether it succeeds or fails) rather than silently retrying as Llama.",
+        "why_accepted": "M9.6 explicitly scopes this as 'at most one optional experimental' run -- a full continuously-supported gpt-oss production route is a distinct, separately-scoped decision (provider cost, structured-output reliability across the whole graph, rate limits) outside this milestone's charter.",
+        "future_engineering_path": "A deliberate provider/model-selection feature (if ever pursued), with its own reliability validation across the full LangGraph investigation path, not just the single-shot shadow-comparison harness M9.3/M9.6 use.",
+        "relevant_artifacts": [
+            "backend/scripts/m9_6_real_incident_006_experimental_gpt_oss_smoke.py",
+            "backend/chaos/artifacts/real-incidents/REAL-INC-006-EXPERIMENTAL/",
+        ],
+    },
+    {
+        "id": 15,
+        "slug": "gpt-5-5-shadow-only",
+        "title": "GPT-5.5 comparison is shadow-only, never a production route",
+        "limitation": "GPT-5.5 (OpenAI) is compared only via the bounded, single-shot model-validation shadow harness (same evidence, independent diagnosis) -- it has never been wired into, and is not planned to be wired into, ARGUS's actual production investigation path.",
+        "evidence": "M9.6's run_model_validation_m9_6.py labels every GPT-5.5 row 'Model validation shadow result -- not a new M7 baseline'; call_frontier_model() (evaluations/model_validation/providers.py, unmodified) is the only code path that ever calls it, and it is never referenced by app/agent/investigation/* or app/providers/llm/*.",
+        "current_mitigation": "Explicit shadow labeling on every output row, a separate artifact path (backend/evaluations/model_validation/), and no code path connecting it to the production graph.",
+        "why_accepted": "M9's and M9.6's rules both forbid claiming a new production route or benchmark from a bounded shadow study; a frontier-model comparison answers a provider/capability-boundary question, not a production-readiness one.",
+        "future_engineering_path": "A deliberately-scoped decision (cost, latency, provider dependency) if GPT-5.5 or a similar frontier model were ever proposed as a production or fallback route.",
+        "relevant_artifacts": [
+            "backend/evaluations/model_validation/m9_6_shadow_results.json",
+            "backend/evaluations/model_validation/m9_6_shadow_report.md",
         ],
     },
 ]

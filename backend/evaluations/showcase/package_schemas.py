@@ -109,6 +109,35 @@ class IncidentEvolutionComparison(BaseModel):
     entries: list[IncidentEvolutionEntry]
 
 
+MULTI_SCENARIO_COMPARISON_SCHEMA_VERSION = "ARGUS_SHOWCASE_MULTI_SCENARIO_COMPARISON_V1"
+
+
+class MultiScenarioComparisonEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fault_class: str
+    scenario_id: str
+    incident_id: str
+    production_model: str
+    symptom_component: str | None
+    root_cause_component: str | None
+    failure_mechanism: str | None
+    v3_overall_result: bool | None
+    grounding_result: bool | None
+    evidence_coverage: dict
+    replay_path: str
+
+
+class MultiScenarioComparison(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    contract_version: str = SHOWCASE_PACKAGE_CONTRACT_VERSION
+    schema_version: str = MULTI_SCENARIO_COMPARISON_SCHEMA_VERSION
+    demo_safe: bool
+    narrative: str
+    entries: list[MultiScenarioComparisonEntry]
+
+
 class ModelValidationSection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

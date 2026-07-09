@@ -58,7 +58,10 @@ KNOWN_SERVICE_SCOPES = frozenset(
     }
 )
 
-REAL_INCIDENT_IDS = frozenset({"REAL-INC-001", "REAL-INC-002", "REAL-INC-003"})
+# M9.6: extended to cover REAL-INC-004/005 (chaos-002/003) -- additive only,
+# tightens the same contamination boundary to the two new real incidents
+# rather than loosening anything already enforced for REAL-INC-001/002/003.
+REAL_INCIDENT_IDS = frozenset({"REAL-INC-001", "REAL-INC-002", "REAL-INC-003", "REAL-INC-004", "REAL-INC-005"})
 
 # Source-type mapping for insertion into the existing production
 # KnowledgeDocument contract (backend/app/repositories/knowledge.py's

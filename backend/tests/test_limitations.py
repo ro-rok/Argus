@@ -38,17 +38,21 @@ REQUIRED_SLUGS = {
     "legacy-vs-v3-evaluator-contracts-differ",
     "model-validation-is-shadow-not-baseline",
     "gpt-oss-frontier-depend-on-provider-availability",
+    # M9.6 additions
+    "chaos-testbed-lacks-cpu-utilization-metric",
+    "gpt-oss-live-mode-experimental",
+    "gpt-5-5-shadow-only",
 }
 
 
 def test_document_validates():
     document = build_limitations_document()
     assert document.contract_version == LIMITATIONS_CONTRACT_VERSION
-    assert document.limitation_count == 12
-    assert len(document.limitations) == 12
+    assert document.limitation_count == 15
+    assert len(document.limitations) == 15
 
 
-def test_all_twelve_required_topics_present():
+def test_all_required_topics_present():
     document = build_limitations_document()
     assert {entry.slug for entry in document.limitations} == REQUIRED_SLUGS
 

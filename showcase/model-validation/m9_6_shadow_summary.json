@@ -1,0 +1,60 @@
+{
+  "contract_version": "ARGUS_MODEL_VALIDATION_SUMMARY_V1",
+  "note": "Additive M9.6 shadow round over REAL-INC-004/005 only -- does not supersede or re-run M9.3's 8-case model_validation_summary.json.",
+  "role_summaries": [
+    {
+      "all_dimensions_correct_rate": 0.0,
+      "cases_available": 2,
+      "cases_error": 0,
+      "cases_skipped": 0,
+      "cases_total": 2,
+      "evidence_reference_valid_rate": 1.0,
+      "mean_latency_ms": 1071.900787499544,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production"
+    },
+    {
+      "all_dimensions_correct_rate": 0.5,
+      "cases_available": 2,
+      "cases_error": 0,
+      "cases_skipped": 0,
+      "cases_total": 2,
+      "evidence_reference_valid_rate": 0.5,
+      "mean_latency_ms": 3530.3802199996426,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss"
+    },
+    {
+      "all_dimensions_correct_rate": 1.0,
+      "cases_available": 2,
+      "cases_error": 0,
+      "cases_skipped": 0,
+      "cases_total": 2,
+      "evidence_reference_valid_rate": 1.0,
+      "mean_latency_ms": 21560.94511399988,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier"
+    },
+    {
+      "all_dimensions_correct_rate": null,
+      "cases_available": 0,
+      "cases_error": 0,
+      "cases_skipped": 2,
+      "cases_total": 2,
+      "evidence_reference_valid_rate": null,
+      "mean_latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary"
+    }
+  ],
+  "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+  "total_cases_per_model": 2
+}

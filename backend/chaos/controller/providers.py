@@ -58,3 +58,27 @@ def build_log_provider(*, provider_name: str | None = None, log_source: str | No
         source = log_source if log_source is not None else os.getenv("TESTBED_LOG_SOURCE", "testbed")
         return provider_cls(log_source=source)
     return provider_cls()
+
+
+# M9.6: base URL resolution for chaos.controller.load_amplifier
+# (BoundedConcurrentLoadAmplifier), which runs from the controller's own
+# process (typically the host, outside the testbed's Docker network) and so
+# needs a host-reachable URL per target service -- distinct from the
+# METRICS_PROVIDER/LOG_PROVIDER env vars above, which point at Prometheus/log
+# sources, not application traffic. Only product-catalog-service has a
+# supplemental load profile as of M9.6 (chaos-003); testbed/docker-compose.yml
+# publishes it on host port 8081 for exactly this purpose.
+DEFAULT_LOAD_AMPLIFIER_BASE_URLS: dict[str, str] = {
+    "product-catalog-service": "http://localhost:8081",
+}
+
+
+def build_load_amplifier_base_url(service: str) -> str:
+    env_key = f"CHAOS_LOAD_AMPLIFIER_BASE_URL__{service.replace('-', '_').upper()}"
+    override = os.getenv(env_key)
+    if override:
+        return override
+    default = DEFAULT_LOAD_AMPLIFIER_BASE_URLS.get(service)
+    if default is None:
+        raise ValueError(f"no load-amplifier base URL configured for service {service!r}; set {env_key}")
+    return default

@@ -2,7 +2,7 @@
 
 Not a new benchmark -- an exploratory evidence report showing how the existing, unmodified M6 hybrid retrieval path (RRF fusion of Atlas-style vector + lexical ranks) surfaces the Phase B showcase corpus.
 
-Corpus: 36 total candidate documents (10 Phase B retrieval-eligible).
+Corpus: 41 total candidate documents (15 Phase B retrieval-eligible).
 
 ## Query: `checkout payment dependency failure`
 
@@ -12,11 +12,11 @@ _Broad symptom+dependency phrase; expect checkout/payment runbooks and the depen
 
 | Rank | Doc ID | Section | Service | Fused Score | Vector Rank | Lexical Rank | Source Type | Phase B |
 |---|---|---|---|---|---|---|---|---|
-| 0 | phase-b-chunk-0036045d0ee2ef5e | checkout-service: phase-b-checkout-service-runbook | checkout-service | 0.985 | 1 | 0 | runbook | True |
-| 1 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.970 | 0 | 2 | runbook | False |
-| 2 | phase-b-chunk-53e08a5c35be633a | payment-service: phase-b-payment-service-runbook | payment-service | 0.939 | 3 | 1 | runbook | True |
-| 3 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.864 | 6 | 3 | architecture | False |
-| 4 | phase-b-chunk-2af67815104d3438 | shared: phase-b-dependency-map | shared | 0.864 | 5 | 4 | architecture | True |
+| 0 | phase-b-chunk-0036045d0ee2ef5e | checkout-service: phase-b-checkout-service-runbook | checkout-service | 0.986 | 1 | 0 | runbook | True |
+| 1 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.959 | 0 | 3 | runbook | False |
+| 2 | phase-b-chunk-53e08a5c35be633a | payment-service: phase-b-payment-service-runbook | payment-service | 0.932 | 3 | 2 | runbook | True |
+| 3 | phase-b-chunk-657c6deb74274f99 | payment-service: phase-b-payment-latency-troubleshooting | payment-service | 0.892 | 7 | 1 | runbook | True |
+| 4 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.865 | 6 | 4 | architecture | False |
 
 ## Query: `payment-service unavailable`
 
@@ -26,11 +26,11 @@ _Expect the payment-service runbook and observability guide (connection_error se
 
 | Rank | Doc ID | Section | Service | Fused Score | Vector Rank | Lexical Rank | Source Type | Phase B |
 |---|---|---|---|---|---|---|---|---|
-| 0 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.939 | 1 | 3 | runbook | False |
-| 1 | chunk-fb55a1eb1616088f | payment-service: Upstream Gateway Degradation | payment-service | 0.939 | 0 | 4 | runbook | False |
-| 2 | phase-b-chunk-53e08a5c35be633a | payment-service: phase-b-payment-service-runbook | payment-service | 0.909 | 4 | 2 | runbook | True |
-| 3 | chunk-88c874b990178847 | payment-service: Outbound Connection Pool Exhaustion | payment-service | 0.894 | 2 | 5 | runbook | False |
-| 4 | phase-b-chunk-0036045d0ee2ef5e | checkout-service: phase-b-checkout-service-runbook | checkout-service | 0.879 | 7 | 1 | runbook | True |
+| 0 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.946 | 1 | 3 | runbook | False |
+| 1 | chunk-fb55a1eb1616088f | payment-service: Upstream Gateway Degradation | payment-service | 0.946 | 0 | 4 | runbook | False |
+| 2 | phase-b-chunk-53e08a5c35be633a | payment-service: phase-b-payment-service-runbook | payment-service | 0.919 | 4 | 2 | runbook | True |
+| 3 | chunk-88c874b990178847 | payment-service: Outbound Connection Pool Exhaustion | payment-service | 0.905 | 2 | 5 | runbook | False |
+| 4 | chunk-9c622de6120a7545 | payment-service: Database Query Performance | payment-service | 0.878 | 3 | 6 | runbook | False |
 
 ## Query: `checkout 5xx spike`
 
@@ -40,11 +40,11 @@ _Alert-shaped phrasing; expect checkout-service runbook and incident-response pl
 
 | Rank | Doc ID | Section | Service | Fused Score | Vector Rank | Lexical Rank | Source Type | Phase B |
 |---|---|---|---|---|---|---|---|---|
-| 0 | phase-b-chunk-2af67815104d3438 | shared: phase-b-dependency-map | shared | 0.926 | 5 | 0 | architecture | True |
-| 1 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.912 | 3 | 3 | runbook | False |
-| 2 | chunk-88c874b990178847 | payment-service: Outbound Connection Pool Exhaustion | payment-service | 0.897 | 1 | 6 | runbook | False |
-| 3 | chunk-f9a6308bcaa26810 | checkout-service: DB Connection Pool Exhaustion | checkout-service | 0.882 | 4 | 4 | runbook | False |
-| 4 | chunk-2bb2b3931bc0c78d | cart-service: Bot Traffic / Thread Pool Exhaustion | cart-service | 0.882 | 0 | 8 | runbook | False |
+| 0 | phase-b-chunk-2af67815104d3438 | shared: phase-b-dependency-map | shared | 0.934 | 5 | 0 | architecture | True |
+| 1 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.908 | 3 | 4 | runbook | False |
+| 2 | chunk-88c874b990178847 | payment-service: Outbound Connection Pool Exhaustion | payment-service | 0.895 | 1 | 7 | runbook | False |
+| 3 | chunk-f9a6308bcaa26810 | checkout-service: DB Connection Pool Exhaustion | checkout-service | 0.882 | 4 | 5 | runbook | False |
+| 4 | chunk-2bb2b3931bc0c78d | cart-service: Bot Traffic / Thread Pool Exhaustion | cart-service | 0.882 | 0 | 9 | runbook | False |
 
 ## Query: `connection_error from checkout to payment`
 
@@ -54,11 +54,11 @@ _Exact log-field vocabulary; expect the observability guide to rank highly (it i
 
 | Rank | Doc ID | Section | Service | Fused Score | Vector Rank | Lexical Rank | Source Type | Phase B |
 |---|---|---|---|---|---|---|---|---|
-| 0 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.957 | 0 | 3 | runbook | False |
-| 1 | phase-b-chunk-53e08a5c35be633a | payment-service: phase-b-payment-service-runbook | payment-service | 0.942 | 4 | 0 | runbook | True |
-| 2 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.884 | 7 | 1 | architecture | False |
-| 3 | phase-b-chunk-0036045d0ee2ef5e | checkout-service: phase-b-checkout-service-runbook | checkout-service | 0.884 | 1 | 7 | runbook | True |
-| 4 | chunk-88c874b990178847 | payment-service: Outbound Connection Pool Exhaustion | payment-service | 0.870 | 5 | 4 | runbook | False |
+| 0 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.949 | 0 | 4 | runbook | False |
+| 1 | phase-b-chunk-53e08a5c35be633a | payment-service: phase-b-payment-service-runbook | payment-service | 0.949 | 4 | 0 | runbook | True |
+| 2 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.897 | 7 | 1 | architecture | False |
+| 3 | phase-b-chunk-0036045d0ee2ef5e | checkout-service: phase-b-checkout-service-runbook | checkout-service | 0.885 | 1 | 8 | runbook | True |
+| 4 | chunk-88c874b990178847 | payment-service: Outbound Connection Pool Exhaustion | payment-service | 0.872 | 5 | 5 | runbook | False |
 
 ## Query: `circuit breaker behavior`
 
@@ -68,11 +68,11 @@ _Expect the dependency map (only Phase B doc discussing circuit-breaker policy).
 
 | Rank | Doc ID | Section | Service | Fused Score | Vector Rank | Lexical Rank | Source Type | Phase B |
 |---|---|---|---|---|---|---|---|---|
-| 0 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.985 | 0 | 1 | runbook | False |
-| 1 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.955 | 1 | 2 | architecture | False |
-| 2 | phase-b-chunk-2af67815104d3438 | shared: phase-b-dependency-map | shared | 0.955 | 3 | 0 | architecture | True |
-| 3 | chunk-c6050a9ce51a21fb | checkout-service: A/B Test Config Issues | checkout-service | 0.864 | 4 | 5 | runbook | False |
-| 4 | chunk-ff0f91c2f132f913 | checkout-service: Deploy Rollback | checkout-service | 0.758 | 13 | 3 | runbook | False |
+| 0 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.986 | 0 | 1 | runbook | False |
+| 1 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.958 | 1 | 2 | architecture | False |
+| 2 | phase-b-chunk-2af67815104d3438 | shared: phase-b-dependency-map | shared | 0.958 | 3 | 0 | architecture | True |
+| 3 | chunk-c6050a9ce51a21fb | checkout-service: A/B Test Config Issues | checkout-service | 0.875 | 4 | 5 | runbook | False |
+| 4 | chunk-ff0f91c2f132f913 | checkout-service: Deploy Rollback | checkout-service | 0.778 | 13 | 3 | runbook | False |
 
 ## Query: `recovery verification after payment dependency outage`
 
@@ -83,10 +83,10 @@ _Expect the recovery-verification guide._
 | Rank | Doc ID | Section | Service | Fused Score | Vector Rank | Lexical Rank | Source Type | Phase B |
 |---|---|---|---|---|---|---|---|---|
 | 0 | phase-b-chunk-db6f136140023764 | shared: phase-b-recovery-verification-guide | shared | 1.000 | 0 | 0 | runbook | True |
-| 1 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.955 | 1 | 2 | runbook | False |
-| 2 | phase-b-chunk-53e08a5c35be633a | payment-service: phase-b-payment-service-runbook | payment-service | 0.909 | 2 | 4 | runbook | True |
-| 3 | chunk-88c874b990178847 | payment-service: Outbound Connection Pool Exhaustion | payment-service | 0.848 | 5 | 5 | runbook | False |
-| 4 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.833 | 4 | 7 | architecture | False |
+| 1 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.961 | 1 | 2 | runbook | False |
+| 2 | phase-b-chunk-53e08a5c35be633a | payment-service: phase-b-payment-service-runbook | payment-service | 0.921 | 2 | 4 | runbook | True |
+| 3 | chunk-88c874b990178847 | payment-service: Outbound Connection Pool Exhaustion | payment-service | 0.868 | 5 | 5 | runbook | False |
+| 4 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.855 | 4 | 7 | architecture | False |
 
 ## Query: `tool query contract literal substring search`
 
@@ -96,11 +96,11 @@ _Expect the incident-response playbook's search_logs contract section._
 
 | Rank | Doc ID | Section | Service | Fused Score | Vector Rank | Lexical Rank | Source Type | Phase B |
 |---|---|---|---|---|---|---|---|---|
-| 0 | chunk-9c622de6120a7545 | payment-service: Database Query Performance | payment-service | 0.925 | 1 | 4 | runbook | False |
-| 1 | chunk-d402cc6bd3a9db5e | product-catalog-service: Search Feature CPU Exhaustion | product-catalog-service | 0.925 | 0 | 5 | runbook | False |
-| 2 | phase-b-chunk-10cdae7b2e4e3db6 | shared: phase-b-incident-response-playbook | shared | 0.925 | 5 | 0 | runbook | True |
-| 3 | phase-b-chunk-c40c8cd0632896f2 | shared: phase-b-observability-guide | shared | 0.896 | 6 | 1 | runbook | True |
-| 4 | chunk-30451faf0e338235 | support-assistant-service: Prompt Injection & Unauthorized Tool Actions | support-assistant-service | 0.881 | 2 | 6 | runbook | False |
+| 0 | phase-b-chunk-09e487183ea32b45 | shared: phase-b-structured-log-vocabulary-guide | shared | 0.973 | 0 | 2 | runbook | True |
+| 1 | phase-b-chunk-10cdae7b2e4e3db6 | shared: phase-b-incident-response-playbook | shared | 0.919 | 6 | 0 | runbook | True |
+| 2 | chunk-9c622de6120a7545 | payment-service: Database Query Performance | payment-service | 0.905 | 2 | 5 | runbook | False |
+| 3 | chunk-d402cc6bd3a9db5e | product-catalog-service: Search Feature CPU Exhaustion | product-catalog-service | 0.905 | 1 | 6 | runbook | False |
+| 4 | phase-b-chunk-c40c8cd0632896f2 | shared: phase-b-observability-guide | shared | 0.892 | 7 | 1 | runbook | True |
 
 ## Query: `checkout payment failure investigation context`
 
@@ -110,9 +110,9 @@ _Broad investigation-context phrase spanning architecture/dependency-map/playboo
 
 | Rank | Doc ID | Section | Service | Fused Score | Vector Rank | Lexical Rank | Source Type | Phase B |
 |---|---|---|---|---|---|---|---|---|
-| 0 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.910 | 0 | 6 | runbook | False |
-| 1 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.910 | 6 | 0 | architecture | False |
-| 2 | phase-b-chunk-0036045d0ee2ef5e | checkout-service: phase-b-checkout-service-runbook | checkout-service | 0.896 | 4 | 3 | runbook | True |
-| 3 | chunk-9c622de6120a7545 | payment-service: Database Query Performance | payment-service | 0.881 | 1 | 7 | runbook | False |
-| 4 | phase-b-chunk-2af67815104d3438 | shared: phase-b-dependency-map | shared | 0.881 | 7 | 1 | architecture | True |
+| 0 | phase-b-chunk-657c6deb74274f99 | payment-service: phase-b-payment-latency-troubleshooting | payment-service | 0.948 | 4 | 0 | runbook | True |
+| 1 | chunk-59e63d5d57a5b5ee | checkout-service: Payment Dependency Timeout Handling | checkout-service | 0.909 | 0 | 7 | runbook | False |
+| 2 | chunk-c60609a3d4c519cd | shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service. | shared | 0.896 | 7 | 1 | architecture | False |
+| 3 | chunk-9c622de6120a7545 | payment-service: Database Query Performance | payment-service | 0.883 | 1 | 8 | runbook | False |
+| 4 | phase-b-chunk-0036045d0ee2ef5e | checkout-service: phase-b-checkout-service-runbook | checkout-service | 0.883 | 5 | 4 | runbook | True |
 

@@ -11,12 +11,24 @@ in different, operational words. Each keyword group within a rule is
 AND-ed together (every group must have at least one hit); keywords within a
 group are OR-ed (any one hit satisfies that group).
 
-`live_accepted=False` for chaos-002/chaos-003 mirrors
+`live_accepted` was `False` for chaos-002/chaos-003 through M8.4-M9, mirroring
 `chaos.real_incident.guard.BLOCKED_SCENARIO_IDS` exactly: both scenarios'
-literal `expected_observable_signals` thresholds are real, undecided
-blockers (see ROADMAP.md's M8.4 entry), so their rules below are defined for
-forward documentation only -- `evaluations.chaos.scorer` never applies them
-to produce a live pass/fail verdict until a human resolves each blocker.
+literal `expected_observable_signals` thresholds were real, undecided
+blockers (see ROADMAP.md's M8.4 entry -- `guard.BLOCKED_SCENARIO_IDS` is left
+completely unmodified, so that historical finding stays exactly as recorded).
+
+M9.6 resolved both blockers with measured, evidence-backed scenario-contract
+repairs (see backend/chaos/scenarios/chaos-002.yaml and chaos-003.yaml's own
+inline provenance comments, and docs/progress-notes.md's M9.6 entry for the
+full live-characterization trajectories): chaos-002 replaced the
+structurally-unreachable >=8000ms overall-latency signal with a measured,
+reachable checkout-service latency+error_rate pair; chaos-003 added a
+bounded, additive supplemental concurrent-load profile
+(chaos.controller.load_amplifier) and replaced the unreached >=1500ms
+threshold with a measured, reachable value. Both are now `live_accepted=True`
+below -- `guard.BLOCKED_SCENARIO_IDS` is a separate, narrower concept (which
+scenario may be M8.5's specific *first* acceptance run, already exercised
+historically by chaos-001) and is untouched by this milestone.
 """
 
 from __future__ import annotations
@@ -115,29 +127,35 @@ SCENARIO_CAUSAL_RULES: dict[str, ScenarioCausalRules] = {
         # keywords/component_match() above).
         symptom_component_keywords=_CHECKOUT_KEYWORDS,
     ),
-    # Not live-accepted: chaos-002's expected_observable_signals threshold
-    # (>=8000ms endpoint latency) is structurally unreachable given
-    # checkout-service's own 3.0s dependency timeout (see
-    # chaos.real_incident.guard.BLOCKED_SCENARIO_IDS). Expected mechanism
-    # per the M8.6 spec: payment latency exceeding checkout-service's
-    # dependency timeout.
+    # M9.6: live_accepted (was False through M8.4-M9 -- the original
+    # expected_observable_signals threshold, >=8000ms endpoint latency, was
+    # structurally unreachable given checkout-service's own 3.0s dependency
+    # timeout; see chaos.real_incident.guard.BLOCKED_SCENARIO_IDS, which
+    # still records that original finding unmodified, and chaos-002.yaml's
+    # own inline comments for the M9.6 repair and its measured trajectory).
+    # Expected mechanism unchanged from the M8.6 spec: payment latency
+    # exceeding checkout-service's dependency timeout.
     "chaos-002": ScenarioCausalRules(
         scenario_id="chaos-002",
-        live_accepted=False,
+        live_accepted=True,
         affected_component_keywords=_PAYMENT_KEYWORDS,
         failure_mechanism_keyword_groups=(_PAYMENT_KEYWORDS, _LATENCY_KEYWORDS, _CHECKOUT_KEYWORDS),
         dependency_keywords=_PAYMENT_KEYWORDS + _CHECKOUT_KEYWORDS,
         causal_consequence_keyword_groups=(_CHECKOUT_KEYWORDS, _LATENCY_KEYWORDS),
         symptom_component_keywords=_CHECKOUT_KEYWORDS,
     ),
-    # Not live-accepted: chaos-003's expected_observable_signals threshold
-    # (>=1500ms endpoint latency) was not reached by this testbed's
-    # lightweight load pattern (see chaos.real_incident.guard.
-    # BLOCKED_SCENARIO_IDS). Expected mechanism per the M8.6 spec: catalog
-    # resource pressure causing catalog/gateway latency.
+    # M9.6: live_accepted (was False through M8.4-M9 -- the original
+    # expected_observable_signals threshold, >=1500ms endpoint latency, was
+    # never reached by this testbed's lightweight ~1req/s load pattern; see
+    # chaos.real_incident.guard.BLOCKED_SCENARIO_IDS, which still records
+    # that original finding unmodified, and chaos-003.yaml's own inline
+    # comments for the M9.6 repair -- an additive bounded concurrent-load
+    # profile plus a measured, reachable threshold). Expected mechanism
+    # unchanged from the M8.6 spec: catalog resource pressure causing
+    # catalog/gateway latency.
     "chaos-003": ScenarioCausalRules(
         scenario_id="chaos-003",
-        live_accepted=False,
+        live_accepted=True,
         affected_component_keywords=_CATALOG_KEYWORDS,
         failure_mechanism_keyword_groups=(_CATALOG_KEYWORDS, _RESOURCE_KEYWORDS),
         dependency_keywords=_RESOURCE_KEYWORDS,

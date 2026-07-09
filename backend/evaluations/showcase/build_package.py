@@ -10,6 +10,7 @@ already-validated in-memory object.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -17,6 +18,8 @@ from evaluations.replay.build_replay import (
     build_real_inc_001_transcript,
     build_real_inc_002_transcript,
     build_real_inc_003_transcript,
+    build_real_inc_004_transcript,
+    build_real_inc_005_transcript,
 )
 from evaluations.replay.contract import ReplayTranscript
 from evaluations.replay.scrub import scan_value_for_secrets
@@ -29,6 +32,8 @@ from evaluations.showcase.package_schemas import (
     IncidentEvolutionEntry,
     IncidentSummary,
     ModelValidationSection,
+    MultiScenarioComparison,
+    MultiScenarioComparisonEntry,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -42,6 +47,8 @@ INCIDENT_BUILDERS = {
     "REAL-INC-001": build_real_inc_001_transcript,
     "REAL-INC-002": build_real_inc_002_transcript,
     "REAL-INC-003": build_real_inc_003_transcript,
+    "REAL-INC-004": build_real_inc_004_transcript,
+    "REAL-INC-005": build_real_inc_005_transcript,
 }
 
 FORENSIC_FINDINGS_KEYS = {
@@ -50,9 +57,22 @@ FORENSIC_FINDINGS_KEYS = {
     "REAL-INC-003": "REAL-INC-003.forensic_findings",
 }
 
+# M9.6: REAL-INC-004/005 are NOT part of the M9 frozen showcase_source_
+# freeze_v1.json (that manifest is deliberately untouched -- see
+# backend/scripts/freeze_m9_6_sources.py's module docstring). Their
+# forensic-findings paths are resolved directly instead, hashed inline.
+FORENSIC_FINDINGS_DIRECT_PATHS = {
+    "REAL-INC-004": "backend/evaluations/chaos/forensics/REAL-INC-004/findings.json",
+    "REAL-INC-005": "backend/evaluations/chaos/forensics/REAL-INC-005/findings.json",
+}
+
 
 def _load_freeze() -> dict:
     return json.loads(FREEZE_MANIFEST_PATH.read_text(encoding="utf-8"))["sources"]
+
+
+def _sha256_of(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def build_incident_summary(transcript: ReplayTranscript) -> IncidentSummary:
@@ -109,9 +129,16 @@ def build_evidence_appendix(transcript: ReplayTranscript) -> EvidenceAppendix:
 
 
 def build_forensic_package(incident_id: str) -> ForensicPackage:
-    freeze = _load_freeze()
-    key = FORENSIC_FINDINGS_KEYS[incident_id]
-    findings_path = freeze[key]["path"]
+    if incident_id in FORENSIC_FINDINGS_KEYS:
+        freeze = _load_freeze()
+        key = FORENSIC_FINDINGS_KEYS[incident_id]
+        findings_path = freeze[key]["path"]
+        source_sha256 = freeze[key]["sha256"]
+    else:
+        # M9.6 incidents: resolve directly, not through the untouched M9 freeze.
+        findings_path = FORENSIC_FINDINGS_DIRECT_PATHS[incident_id]
+        source_sha256 = _sha256_of(REPO_ROOT / findings_path)
+
     findings = json.loads((REPO_ROOT / findings_path).read_text(encoding="utf-8"))
     violations = scan_value_for_secrets(findings)
     if violations:
@@ -120,7 +147,7 @@ def build_forensic_package(incident_id: str) -> ForensicPackage:
         incident_id=incident_id,
         forensic_run_id=findings["forensic_run_id"],
         source_path=findings_path,
-        source_sha256=freeze[key]["sha256"],
+        source_sha256=source_sha256,
         demo_safe=True,
         findings=findings,
     )
@@ -183,6 +210,70 @@ def build_incident_evolution_comparison(transcripts: list[ReplayTranscript]) -> 
         "limitation rather than declared solved."
     )
     return IncidentEvolutionComparison(demo_safe=True, narrative=narrative, entries=entries)
+
+
+# M9.6: which real-world fault class each accepted real incident's scenario
+# represents -- the three-way breadth this milestone's showcase comparison
+# demonstrates.
+FAULT_CLASS_BY_SCENARIO_ID = {
+    "chaos-001": "hard_dependency_outage",
+    "chaos-002": "downstream_latency_timeout_degradation",
+    "chaos-003": "resource_pressure_saturation",
+}
+
+PRODUCTION_MODEL_LABEL = "groq/llama-3.3-70b-versatile"
+
+
+def _causal_field_value(transcript: ReplayTranscript, field_name: str) -> str | None:
+    """Reads a field's observed string value from whichever causal-hypothesis
+    timeline event this transcript actually has (V3 preferred, V2 fallback
+    for REAL-INC-001, which predates the V3 causal contract)."""
+    for phase in ("causal_hypothesis_v3", "causal_hypothesis_v2"):
+        for event in transcript.timeline_events:
+            if event.phase == phase and event.causal_fields:
+                entry = event.causal_fields.get(field_name)
+                if isinstance(entry, dict) and entry.get("value"):
+                    return entry["value"]
+    return None
+
+
+def build_multi_scenario_comparison(transcripts: list[ReplayTranscript]) -> MultiScenarioComparison:
+    entries: list[MultiScenarioComparisonEntry] = []
+    for transcript in sorted(transcripts, key=lambda t: t.incident_id):
+        scenario_id = transcript.scenario_id
+        symptom = _causal_field_value(transcript, "symptom_component") or _causal_field_value(transcript, "affected_component")
+        root_cause = _causal_field_value(transcript, "root_cause_component") or _causal_field_value(transcript, "affected_component")
+        mechanism = _causal_field_value(transcript, "failure_mechanism")
+        entries.append(
+            MultiScenarioComparisonEntry(
+                fault_class=FAULT_CLASS_BY_SCENARIO_ID.get(scenario_id, "unknown"),
+                scenario_id=scenario_id,
+                incident_id=transcript.incident_id,
+                production_model=PRODUCTION_MODEL_LABEL,
+                symptom_component=symptom,
+                root_cause_component=root_cause,
+                failure_mechanism=mechanism,
+                v3_overall_result=transcript.evaluation_summary.overall_real_incident_pass,
+                grounding_result=transcript.evaluation_summary.grounding_valid,
+                evidence_coverage={
+                    "total_timeline_events": len(transcript.timeline_events),
+                    "tool_result_events": sum(1 for e in transcript.timeline_events if e.phase == "tool_result"),
+                    "context_retrieved_events": sum(1 for e in transcript.timeline_events if e.phase == "context_retrieved"),
+                },
+                replay_path=f"incidents/{transcript.incident_id}/replay.json",
+            )
+        )
+    narrative = (
+        "Three meaningfully distinct real fault classes, each with an accepted real-incident acceptance run against "
+        "the real M8.2 testbed: (1) hard dependency outage (chaos-001, payment-service SIGKILL -- REAL-INC-001/002/003, "
+        "tracing the schema-ambiguity -> tool-query-contract engineering arc across M8.5-M8.10); (2) downstream "
+        "latency/timeout degradation (chaos-002, payment-service latency exceeding checkout-service's own dependency "
+        "timeout -- REAL-INC-004, M9.6); (3) resource pressure/saturation (chaos-003, bounded CPU pressure on "
+        "product-catalog-service with an additive bounded concurrent-load profile -- REAL-INC-005, M9.6). All five "
+        "incidents used the real production Groq Llama path, real Prometheus metrics, and real structured testbed "
+        "logs; no evaluator/scorer/retrieval-ranking behavior was loosened to produce these results."
+    )
+    return MultiScenarioComparison(demo_safe=True, narrative=narrative, entries=entries)
 
 
 def build_model_validation_sections() -> dict[str, ModelValidationSection]:

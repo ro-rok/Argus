@@ -1,0 +1,40 @@
+{
+  "argus_incident_final_status": "escalated",
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "dimension_matches": {
+    "causal_consequence_correct": false,
+    "dependency_or_resource_correct": false,
+    "failure_mechanism_correct": false,
+    "root_cause_component_correct": true,
+    "symptom_component_correct": true
+  },
+  "final_status": "completed",
+  "incident_id": "REAL-INC-005",
+  "known_limitations": [
+    "Structural grounding does not fully prove semantic entailment (see docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md, item 2) -- this incident is a primary evidence source for that limitation.",
+    "Chaos testbed has no CPU-utilization Prometheus metric (new limitation, M9.6)."
+  ],
+  "overall_pass": false,
+  "scenario_id": "chaos-003",
+  "schema_version": "ARGUS_SHOWCASE_INCIDENT_SUMMARY_V1",
+  "services": [
+    "product-catalog-service"
+  ],
+  "source_hashes": {
+    "causal_contract_comparison": "1702c91ebbb5ab7d4dd90bcd6a3894e61a7101d83f69441dbaea70bee1a5b208",
+    "forensic_findings": "bd1ea31b7fb936f2ee6623f41675b984b5dd3dcb06ccec5af1b7cccbafd8911c",
+    "run": "f5ed3e8c7dd5846e4b7c8e6749ed490f4117ebac66056b844cd9c9e372b8c96f"
+  },
+  "subtitle": "ARGUS's first real diagnosis of resource-pressure/saturation (chaos-003) -- root cause is correct, but the mechanism is wrong, primed by an unrelated retrieved runbook chunk and grounded only structurally.",
+  "tags": [
+    "real-incident",
+    "causal-contract-v3",
+    "m9.6",
+    "resource-pressure-saturation",
+    "new-fault-class",
+    "rag-priming",
+    "semantic-grounding-gap"
+  ],
+  "title": "REAL-INC-005: Correct root cause, a RAG-primed mechanism miss"
+}

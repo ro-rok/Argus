@@ -1,0 +1,427 @@
+{
+  "alert_payload_sent": {
+    "alert_text": "PagerDuty P2: product-catalog-service latency elevated over the recent window. PagerDuty: product-catalog-service average latency on GET /products above 50ms (real measured baseline ~1ms unloaded / ~35ms under equivalent concurrent load without CPU pressure) -- service: product-catalog-service, env: chaos-testbed",
+    "incident_id": "REAL-INC-005",
+    "service": "product-catalog-service",
+    "symptoms": [
+      "product-catalog-service latency increased on GET /products",
+      "elevated response times for product browsing traffic"
+    ]
+  },
+  "approval_result": {
+    "decision": null,
+    "reason": null,
+    "requested": false,
+    "response_status_code": null
+  },
+  "argus_incident_final_status": "escalated",
+  "causal_prompt_trace": {
+    "v2": {
+      "prompt_length_bytes": 7912,
+      "prompt_length_chars": 7904,
+      "prompt_sha256": "fbbdbead95ab3d0fc0789efed42bfbeea2c69271cb214d7fa47e239492ba7303",
+      "schema_version": "ARGUS_STRUCTURED_CAUSAL_V2"
+    },
+    "v3": {
+      "prompt_length_bytes": 9140,
+      "prompt_length_chars": 9132,
+      "prompt_sha256": "46acfe7b79f48de2361c7d1cc43b8cedaf7db5d1f6b98f51d95ad7957f7a1ab7",
+      "schema_version": "ARGUS_STRUCTURED_CAUSAL_V3"
+    }
+  },
+  "chaos_execution_id": "chaos-003-20260709T113251Z-ad6a7278",
+  "chaos_match_summary": null,
+  "completed_at": "2026-07-09T11:36:38.876966+00:00",
+  "contract_version": "ARGUS_REAL_INCIDENT_RUN_V1",
+  "evidence_id_validation_summary": {
+    "all_valid": true,
+    "invalid_count": 0,
+    "invalid_examples": [],
+    "total_evidence_ids": 12,
+    "valid_count": 12
+  },
+  "evidence_summary": {
+    "failed_tool_calls": 4,
+    "tool_call_counts": {
+      "list_recent_deploys": 1,
+      "query_metrics": 5,
+      "search_logs": 3
+    },
+    "total_evidence_entries": 9
+  },
+  "evidence_trace": [
+    {
+      "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-0",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "product-catalog-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 6382
+      },
+      "raw_line_count": 6382,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"DB connection pool exhausted\", \"query_provenance\": {\"container\": \"product-catalog-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 6382}, \"service\": \"product-catalog-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "DB connection pool exhausted",
+        "service": "product-catalog-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-1",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "product-catalog-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 6513
+      },
+      "raw_line_count": 6513,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"cache layer failure\", \"query_provenance\": {\"container\": \"product-catalog-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 6513}, \"service\": \"product-catalog-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "cache layer failure",
+        "service": "product-catalog-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+      "provider_source": null,
+      "query_provenance_summary": {},
+      "raw_line_count": null,
+      "result_excerpt": "{\"error\": \"Prometheus provider does not support metric_semantic=None (inferred from metric_name='cache hit rate'); supported: ['error_count', 'error_rate', 'latency', 'utilization']\"}",
+      "result_truncated": false,
+      "status": "failed",
+      "tool": "query_metrics",
+      "tool_args": {
+        "metric": "cache hit rate",
+        "service": "product-catalog-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-3",
+      "provider_source": null,
+      "query_provenance_summary": {},
+      "raw_line_count": null,
+      "result_excerpt": "{\"error\": \"Prometheus provider does not support metric_semantic=None (inferred from metric_name='CPU utilization'); supported: ['error_count', 'error_rate', 'latency', 'utilization']\"}",
+      "result_truncated": false,
+      "status": "failed",
+      "tool": "query_metrics",
+      "tool_args": {
+        "metric": "CPU utilization",
+        "service": "product-catalog-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+      "provider_source": null,
+      "query_provenance_summary": {},
+      "raw_line_count": null,
+      "result_excerpt": "{\"deploys\": [{\"author\": \"mateo.r\", \"commit_message\": \"feat(catalog): schema migration for variant pricing\", \"timestamp_utc\": \"2026-06-30T13:45:00Z\", \"version\": \"v4.1.0\"}], \"service\": \"product-catalog-service\", \"window_hours\": 6}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "list_recent_deploys",
+      "tool_args": {
+        "service": "product-catalog-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-5",
+      "provider_source": "prometheus",
+      "query_provenance_summary": {
+        "native_unit": "seconds",
+        "prometheus_url": "http://localhost:9090",
+        "promql": "sum(rate(http_request_duration_seconds_sum{service=\"product-catalog-service\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\"product-catalog-service\"}[30m]))"
+      },
+      "raw_line_count": null,
+      "result_excerpt": "{\"baseline\": null, \"current\": 40.20679207084249, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"product-catalog-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"product-catalog-service\\\"}[30m]))\"}, \"service\": \"product-catalog-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "query_metrics",
+      "tool_args": {
+        "metric": "latency",
+        "service": "product-catalog-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-6",
+      "provider_source": null,
+      "query_provenance_summary": {},
+      "raw_line_count": null,
+      "result_excerpt": "{\"error\": \"Prometheus provider does not support metric_semantic=None (inferred from metric_name='utilization'); supported: ['error_count', 'error_rate', 'latency', 'utilization']\"}",
+      "result_truncated": false,
+      "status": "failed",
+      "tool": "query_metrics",
+      "tool_args": {
+        "metric": "utilization",
+        "service": "product-catalog-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-7",
+      "provider_source": "structured",
+      "query_provenance_summary": {
+        "container": "product-catalog-service",
+        "log_source": "/workspaces/Argus/testbed",
+        "raw_line_count": 33389
+      },
+      "raw_line_count": 33389,
+      "result_excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"cache miss\", \"query_provenance\": {\"container\": \"product-catalog-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 33389}, \"service\": \"product-catalog-service\", \"window_minutes\": 30}",
+      "result_truncated": false,
+      "status": "ok",
+      "tool": "search_logs",
+      "tool_args": {
+        "query": "cache miss",
+        "service": "product-catalog-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-8",
+      "provider_source": null,
+      "query_provenance_summary": {},
+      "raw_line_count": null,
+      "result_excerpt": "{\"error\": \"no data returned for query='sum(rate(http_request_errors_total{service=\\\"product-catalog-service\\\"}[30m])) / sum(rate(http_requests_total{service=\\\"product-catalog-service\\\"}[30m]))'\"}",
+      "result_truncated": false,
+      "status": "failed",
+      "tool": "query_metrics",
+      "tool_args": {
+        "metric": "error_rate",
+        "service": "product-catalog-service"
+      }
+    }
+  ],
+  "final_status": "completed",
+  "grounding_result": {
+    "grounding_contract_version": "ARGUS_CAUSAL_GROUNDING_V2",
+    "grounding_errors": [],
+    "grounding_valid": true,
+    "ran_under_current_grounding_contract": true,
+    "structured_causal_status": "ok"
+  },
+  "incident_id": "REAL-INC-005",
+  "log_excerpts": [
+    {
+      "lines": [
+        "INFO:     127.0.0.1:47784 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:47792 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:48578 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:48590 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:48604 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:59166 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:59176 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:59188 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:38144 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:38150 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:38164 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:48460 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:48472 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:48478 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:48484 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     127.0.0.1:48492 - \"GET /incidents/REAL-INC-005 HTTP/1.1\" 200 OK",
+        "INFO:     Shutting down",
+        "INFO:     Waiting for application shutdown.",
+        "INFO:     Application shutdown complete.",
+        "INFO:     Finished server process [260890]"
+      ],
+      "source": "argus_api"
+    },
+    {
+      "lines": [
+        "11:32:52: Starting worker for 1 functions: run_investigation_job",
+        "11:32:52: redis_version=8.4.0 mem_usage=23.19M clients_connected=2 db_keys=6652",
+        "11:33:03:   0.71s \u2192 investigation:REAL-INC-005:run_investigation_job('REAL-INC-005')",
+        "11:35:21: 137.44s \u2190 investigation:REAL-INC-005:run_investigation_job \u25cf ",
+        "11:36:25: shutdown on SIGTERM \u25c6 1 jobs complete \u25c6 0 failed \u25c6 0 retries \u25c6 0 ongoing to cancel"
+      ],
+      "source": "argus_worker"
+    }
+  ],
+  "process_separation": {
+    "api_pid": 260890,
+    "worker_pid": 262163
+  },
+  "provider_mode": {
+    "log_provider": "structured",
+    "metrics_provider": "prometheus",
+    "prometheus_url": "http://localhost:9090",
+    "testbed_log_source": "/workspaces/Argus/testbed"
+  },
+  "provider_source_summary": {
+    "all_real_no_mock": true,
+    "contains_mock_evidence": false,
+    "has_prometheus_metric_evidence": true,
+    "has_structured_log_evidence": true,
+    "query_metrics_provider_sources": [
+      "prometheus"
+    ],
+    "query_provenance_present_for_real_evidence": true,
+    "search_logs_provider_sources": [
+      "structured",
+      "structured",
+      "structured"
+    ]
+  },
+  "restoration_result": {
+    "fault_restoration_attempted": true,
+    "fault_restoration_succeeded": true,
+    "preflight_after_pass": true,
+    "preflight_before_pass": true
+  },
+  "retrieved_context_trace": [
+    {
+      "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+      "score": 0.4444444444444444,
+      "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "text_excerpt": "Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.\nSynchronous dependency graph (who calls whom on the critical path):\n- checkout-service -> payment-service (charge), product-catalog-service (price validation), shipping-service (rate calculation)\n- cart-service -> product-catalog-service (price validation, with a local fallback to last-known cached price on catalog unavailability)\n- payment-service -> external PayFlow gateway\n- shipping-service -> external ShipRight carrier-rate API\n- product-catalog-service -> internal orders/products DB, in-memory cache layer\n- support-assistant-service -> checkout-service (order lookup), Groq LLM (primary) / OpenAI (fallback), its own support-KB vector index (separate from Argus's own investigation knowledge base \u2014 see design doc SS11)\n\nCircuit breaker coverage: checkout-service has a circuit breaker configured on its call to payment-service (5 consecutive timeouts, 30s cooldown). No other synchronous dependency in this system currently has a circuit breaker configured \u2014 this is a known gap tracked for future hardening. When investigating a cross-service slowdown, check each hop in this dependency graph for the actual bottleneck rather than assuming the service that fired the alert is the one with the root cause.",
+      "text_truncated": false
+    },
+    {
+      "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+      "score": 0.33333333333333337,
+      "section": "product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "text_excerpt": "Cache Layer Failure / Thundering Herd\nproduct-catalog-service's in-memory cache is cleared periodically by a scheduled job. If that job clears the entire cache at once rather than incrementally, the resulting flood of uncached DB queries (a \"thundering herd\") can exhaust the DB connection pool. Because checkout-service and cart-service both call product-catalog-service synchronously for pricing with no local caching, a cache-layer failure here tends to cascade outward \u2014 multi-service latency spikes with cache hit rate near 0% point directly at this root cause.",
+      "text_truncated": false
+    },
+    {
+      "evidence_id": "retrieval:chunk-d402cc6bd3a9db5e",
+      "score": 0.2222222222222222,
+      "section": "product-catalog-service: Search Feature CPU Exhaustion",
+      "text_excerpt": "Search Feature CPU Exhaustion\nSearch-related features must use the dedicated search index rather than doing in-process matching against the full catalog on each request \u2014 in-process fuzzy matching at catalog scale is expensive enough to exhaust available CPU under normal peak traffic, degrading latency on the entire service since CPU is shared across all request handling on a pod.",
+      "text_truncated": false
+    }
+  ],
+  "run_id": "run-20260709T113208Z-c260e439",
+  "safe_error_classifications": [],
+  "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "scenario_id": "chaos-003",
+  "started_at": "2026-07-09T11:32:08.656837+00:00",
+  "structured_causal_hypothesis": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-0",
+          "rationale": "The alert is for product-catalog-service latency",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "product-catalog-service"
+    },
+    "alternative_hypotheses": [
+      {
+        "evidence_references": [
+          {
+            "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-7",
+            "rationale": "No evidence of search feature CPU exhaustion",
+            "relationship": "contradicts"
+          }
+        ],
+        "uncertainty": null,
+        "value": "Search Feature CPU Exhaustion"
+      }
+    ],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+          "rationale": "The latency is elevated",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "elevated latency"
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-1",
+          "rationale": "The cache layer failure can cause a thundering herd",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Cache Layer Failure / Thundering Herd"
+    },
+    "triggering_change_or_condition": null,
+    "unresolved_questions": [
+      "What is the root cause of the cache layer failure?"
+    ]
+  },
+  "structured_causal_hypothesis_v3": {
+    "affected_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+          "rationale": "The latency of product-catalog-service is elevated",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "product-catalog-service"
+    },
+    "alternative_hypotheses": [
+      {
+        "evidence_references": [
+          {
+            "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-1",
+            "rationale": "The search feature CPU exhaustion could be a cause of the elevated latency",
+            "relationship": "contradicts"
+          }
+        ],
+        "uncertainty": "Low",
+        "value": "Search Feature CPU Exhaustion"
+      }
+    ],
+    "causal_consequence": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+          "rationale": "The elevated latency is a consequence of the cache layer failure",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Elevated latency"
+    },
+    "dependency_or_resource": null,
+    "failure_mechanism": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-0",
+          "rationale": "The cache layer failure could cause a thundering herd effect",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "Cache Layer Failure / Thundering Herd"
+    },
+    "root_cause_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+          "rationale": "The latency of product-catalog-service is elevated",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "product-catalog-service"
+    },
+    "symptom_component": {
+      "evidence_references": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+          "rationale": "The alert was raised for product-catalog-service",
+          "relationship": "supports"
+        }
+      ],
+      "uncertainty": null,
+      "value": "product-catalog-service"
+    },
+    "triggering_change_or_condition": null,
+    "unresolved_questions": []
+  },
+  "structured_causal_status_v3": "ok"
+}

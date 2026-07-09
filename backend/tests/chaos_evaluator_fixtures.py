@@ -121,6 +121,65 @@ def make_incorrect_chaos_001_hypothesis() -> dict:
     }
 
 
+def make_correct_chaos_002_hypothesis() -> dict:
+    """M9.6: an operational hypothesis that satisfies evaluations.chaos.
+    rules.SCENARIO_CAUSAL_RULES["chaos-002"] on every dimension -- payment
+    keyword + latency keyword + checkout keyword in failure_mechanism, both
+    checkout and latency keywords in causal_consequence."""
+    return {
+        "affected_component": {"value": "payment-service", "evidence_references": [], "uncertainty": None},
+        "failure_mechanism": {
+            "value": "payment-service latency exceeded checkout-service's own dependency timeout, so the "
+            "checkout call was timed out rather than waiting for a slow response",
+            "evidence_references": [],
+            "uncertainty": None,
+        },
+        "dependency_or_resource": {
+            "value": "checkout-service's dependency timeout configuration for calls to payment-service",
+            "evidence_references": [],
+            "uncertainty": None,
+        },
+        "causal_consequence": {
+            "value": "checkout-service reported elevated latency and timeout errors on its checkout flow",
+            "evidence_references": [],
+            "uncertainty": None,
+        },
+        "triggering_change_or_condition": None,
+        "alternative_hypotheses": [],
+        "unresolved_questions": [],
+    }
+
+
+def make_correct_chaos_003_hypothesis() -> dict:
+    """M9.6: an operational hypothesis that satisfies evaluations.chaos.
+    rules.SCENARIO_CAUSAL_RULES["chaos-003"] on every dimension -- catalog
+    keyword + resource keyword in failure_mechanism, resource keyword in
+    dependency_or_resource, catalog and latency keywords in
+    causal_consequence."""
+    return {
+        "affected_component": {"value": "product-catalog-service", "evidence_references": [], "uncertainty": None},
+        "failure_mechanism": {
+            "value": "product-catalog-service experienced bounded CPU resource pressure that slowed its own "
+            "request handling",
+            "evidence_references": [],
+            "uncertainty": None,
+        },
+        "dependency_or_resource": {
+            "value": "product-catalog-service's own container CPU resource allocation",
+            "evidence_references": [],
+            "uncertainty": None,
+        },
+        "causal_consequence": {
+            "value": "product-catalog-service's own request latency increased under the CPU load",
+            "evidence_references": [],
+            "uncertainty": None,
+        },
+        "triggering_change_or_condition": None,
+        "alternative_hypotheses": [],
+        "unresolved_questions": [],
+    }
+
+
 def make_real_incident_run(**overrides) -> RealIncidentRunArtifact:
     defaults = dict(
         run_id="run-fixture",

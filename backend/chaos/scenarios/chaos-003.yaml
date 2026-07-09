@@ -17,12 +17,50 @@ ground_truth_causal_dimensions:
   dependency_or_resource: "product-catalog-service's own container CPU allocation (a self-contained resource-pressure scenario, not a downstream dependency)"
   causal_consequence: "product-catalog-service's own request latency and error rate degrade proportionally to the bounded CPU pressure and self-resolve once the pressure is released"
 expected_observable_signals:
+  # M9.6 repair: M8.4's real live run against this exact testbed (ROADMAP.md
+  # M8.4 entry) confirmed stress-ng genuinely runs and auto-restores, but the
+  # compose stack's baseline ~1req/s serial load only produced sub-100ms
+  # scheduling jitter against a sub-millisecond in-memory dict lookup -- at
+  # that request rate no queueing backlog ever accumulates, regardless of
+  # CPU contention, so an overall endpoint-latency threshold of >=1500ms was
+  # never reachable. The fix (Phase D/E "preferred: A, heavier bounded
+  # concurrent load profile") is a NEW, additive, bounded
+  # supplemental_load_profile (below) that runs a fixed number of
+  # concurrent GET requests directly against product-catalog-service for the
+  # duration of the fault window (chaos.controller.load_amplifier) -- dense
+  # concurrent arrivals against a CPU-starved 0.5-vCPU-limited container
+  # produce a real queueing-delay effect a single slow request never would.
+  # The fault mechanism itself (stress-ng, safety_cap_percent) is completely
+  # unchanged from the already-validated M8.4 configuration -- only the
+  # OBSERVED LOAD changed (an additive concurrent client load, not the fault).
+  #
+  # M9.6 fresh live characterization (this milestone, real testbed, real
+  # stress-ng injection, sampled every 5s -- see docs/progress-notes.md's
+  # M9.6 entry for the full trajectory): with the supplemental_load_profile's
+  # 40 concurrent clients running and NO fault, product-catalog-service's
+  # windowed average latency stabilizes at ~35ms (vs ~1ms with zero
+  # supplemental load) -- concurrency alone measurably raises latency, but a
+  # meaningfully separate step. With the SAME 40-concurrent load AND the
+  # bounded CPU-pressure fault injected, latency rises further to a steady
+  # state of ~68-72ms within ~15-20s. The chosen threshold (50ms) sits
+  # clearly above the load-only baseline (~35ms, so concurrency alone can
+  # never satisfy it) and clearly below the load+fault steady state
+  # (~68-72ms, comfortable margin for run-to-run variance) -- isolating the
+  # CPU-pressure fault's own marginal contribution, not just the load
+  # amplifier's presence. (A materially higher concurrency was considered and
+  # rejected for this milestone: chaos.controller.load_amplifier's hardcoded
+  # ABSOLUTE_MAX_CONCURRENCY=40 ceiling was deliberately not raised past its
+  # already-characterized value merely to chase a bigger number.)
   - observed_on_service: product-catalog-service
     metric_semantic: latency
     comparison: greater_than_or_equal
-    threshold_value: 1500.0
+    threshold_value: 50.0
     threshold_unit: milliseconds
-    human_alert_description: "PagerDuty: product-catalog-service p95 latency on GET /products above 1.5s (baseline ~150ms) -- service: product-catalog-service, env: chaos-testbed"
+    human_alert_description: "PagerDuty: product-catalog-service average latency on GET /products above 50ms (real measured baseline ~1ms unloaded / ~35ms under equivalent concurrent load without CPU pressure) -- service: product-catalog-service, env: chaos-testbed"
+supplemental_load_profile:
+  target_path: "/products/sku-001"
+  concurrency: 40
+  request_timeout_seconds: 2.0
 recovery_spec:
   recovery_metric_semantic: latency
   comparison: less_than_or_equal

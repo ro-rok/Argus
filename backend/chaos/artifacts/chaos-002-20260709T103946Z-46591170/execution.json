@@ -1,0 +1,507 @@
+{
+  "agent_visible_alert": {
+    "alerting_service": "checkout-service",
+    "human_alert_description": "PagerDuty: checkout-service average latency on POST /checkout above 700ms (real measured baseline ~25-30ms) -- service: checkout-service, env: chaos-testbed; PagerDuty: checkout-service error rate on POST /checkout above 20% (baseline ~0%) -- service: checkout-service, env: chaos-testbed",
+    "scenario_id": "chaos-002"
+  },
+  "alert_ready_at": "2026-07-09T10:41:18.331001+00:00",
+  "baseline_signal_summary": {
+    "observations": [
+      {
+        "comparison": "greater_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:39:47.247505+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 160.74906731252625,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 700.0
+      },
+      {
+        "comparison": "greater_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-09T10:39:47.287283+00:00",
+        "observed_unit": "percent",
+        "observed_value": 4.687500000000002,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 20.0
+      }
+    ],
+    "satisfied": false,
+    "timed_out": true,
+    "waited_seconds": 0.13052950300016164
+  },
+  "cleanup_succeeded": true,
+  "completed_at": "2026-07-09T10:43:04.443486+00:00",
+  "contract_version": "ARGUS_CHAOS_EXECUTION_RECORD_V1",
+  "dry_run": false,
+  "execution_id": "chaos-002-20260709T103946Z-46591170",
+  "fault_action_status": {
+    "action": "inject",
+    "attempted": true,
+    "error_classification": null,
+    "fault_type": "latency_injection",
+    "succeeded": true
+  },
+  "fault_injected_at": "2026-07-09T10:39:47.466591+00:00",
+  "fault_removed_at": "2026-07-09T10:41:18.429166+00:00",
+  "fault_signal_summary": {
+    "observations": [
+      {
+        "comparison": "greater_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:18.297374+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 750.0465362906949,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 700.0
+      },
+      {
+        "comparison": "greater_than_or_equal",
+        "metric_semantic": "error_rate",
+        "observed_at": "2026-07-09T10:41:18.330870+00:00",
+        "observed_unit": "percent",
+        "observed_value": 24.418604651162788,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "percent",
+        "threshold_value": 20.0
+      }
+    ],
+    "satisfied": true,
+    "timed_out": false,
+    "waited_seconds": 90.86420911100004
+  },
+  "fault_type": "latency_injection",
+  "final_status": "completed",
+  "ground_truth_causal_dimensions": {
+    "affected_component": "payment-service's POST /charge endpoint",
+    "causal_consequence": "checkout-service reports elevated p95 latency and timeout errors on its own checkout flow, even though payment-service would eventually have returned a valid response",
+    "dependency_or_resource": "checkout-service's HTTP client timeout configuration for calls to payment-service",
+    "failure_mechanism": "Injected latency on payment-service /charge responses exceeds checkout-service's configured client timeout, so checkout-service's HTTP client aborts the call as a timeout rather than waiting for a slow-but-valid response",
+    "triggering_change_or_condition": "Chaos controller injects a fixed 9000ms added latency on all payment-service /charge responses at experiment start"
+  },
+  "injection_spec_summary": {
+    "duration_seconds": 180,
+    "fault_type": "latency_injection",
+    "injected_latency_ms": 9000,
+    "target_operation": "POST /charge"
+  },
+  "log_excerpts": [
+    {
+      "lines": [
+        "INFO payment-service: http_request {\"duration_ms\": 0.43, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.49, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 1.91, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.8, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.82, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.43, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.82, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 1.69, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.74, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.8, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.78, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.75, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.39, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.82, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 2.57, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.75, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.82, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.76, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 0.76, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+        "INFO payment-service: http_request {\"duration_ms\": 5.64, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}"
+      ],
+      "service": "payment-service"
+    },
+    {
+      "lines": [
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 3022.11, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"timeout\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 3023.12, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 504}",
+        "INFO checkout-service: http_request {\"duration_ms\": 0.42, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO checkout-service: http_request {\"duration_ms\": 3.33, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 3026.82, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"timeout\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 3028.1, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 504}",
+        "INFO checkout-service: http_request {\"duration_ms\": 39.8, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO checkout-service: http_request {\"duration_ms\": 0.43, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 3018.15, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"timeout\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 3019.24, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 504}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 22.19, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"200\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 23.22, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 200}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 24.51, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"200\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 25.5, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 200}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 22.51, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"200\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 23.58, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 200}",
+        "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 21.57, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"200\", \"url\": \"http://payment-service:8080/charge\"}",
+        "INFO checkout-service: http_request {\"duration_ms\": 22.57, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 200}",
+        "INFO checkout-service: http_request {\"duration_ms\": 1.78, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+        "INFO checkout-service: http_request {\"duration_ms\": 0.38, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}"
+      ],
+      "service": "checkout-service"
+    }
+  ],
+  "max_duration_seconds": 300,
+  "observed_alert_service": "checkout-service",
+  "phases": [
+    {
+      "detail": "preexisting_fault_cleaned=False",
+      "ended_at": "2026-07-09T10:39:47.115313+00:00",
+      "phase": "prepare",
+      "started_at": "2026-07-09T10:39:46.991251+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-09T10:39:47.156749+00:00",
+      "phase": "verify_healthy_baseline",
+      "started_at": "2026-07-09T10:39:47.115337+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "load-generator runs continuously as part of the M8.2 compose stack; not managed by this controller",
+      "ended_at": "2026-07-09T10:39:47.156780+00:00",
+      "phase": "start_load",
+      "started_at": "2026-07-09T10:39:47.156773+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-09T10:39:47.287366+00:00",
+      "phase": "capture_baseline_signals",
+      "started_at": "2026-07-09T10:39:47.156785+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-09T10:39:47.466676+00:00",
+      "phase": "inject_fault",
+      "started_at": "2026-07-09T10:39:47.287373+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-09T10:41:18.330979+00:00",
+      "phase": "wait_for_expected_signal",
+      "started_at": "2026-07-09T10:39:47.466694+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "no on_alert_ready hook provided",
+      "ended_at": "2026-07-09T10:41:18.331023+00:00",
+      "phase": "mark_alert_ready",
+      "started_at": "2026-07-09T10:41:18.330993+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-09T10:41:18.429235+00:00",
+      "phase": "restore",
+      "started_at": "2026-07-09T10:41:18.331033+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-09T10:43:03.970816+00:00",
+      "phase": "verify_recovery",
+      "started_at": "2026-07-09T10:41:18.429251+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-09T10:43:04.443492+00:00",
+      "phase": "complete",
+      "started_at": "2026-07-09T10:43:04.443469+00:00",
+      "status": "succeeded"
+    }
+  ],
+  "recovery_signal_summary": {
+    "observations": [
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:18.449989+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 750.0465362906949,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:23.470166+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 784.2461144999921,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:28.491128+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 802.0472596785697,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:33.525970+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 792.7896621411705,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:38.546708+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 792.9042230117589,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:43.567085+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 791.9288253411704,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:48.588544+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 716.4918613666589,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:53.611252+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 662.3898808924695,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:41:58.637386+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 611.7089389062377,
+        "provider_source": "prometheus",
+        "satisfied": false,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:03.657602+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 558.9965463499902,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:08.678273+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 494.68962404949195,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:13.721796+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 448.87969244760995,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:18.742842+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 409.6466636666492,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:23.777140+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 369.1801767410457,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:28.797510+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 334.23389098259423,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:33.827841+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 275.41881151693303,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:38.857920+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 245.05062703304077,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:43.878717+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 214.8112786799866,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:48.899064+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 187.21926644530737,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:53.921119+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 161.9111560307689,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:42:58.949995+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 114.77929981060699,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-09T10:43:03.970697+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 90.25654375001162,
+        "provider_source": "prometheus",
+        "satisfied": true,
+        "service": "checkout-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 600.0
+      }
+    ],
+    "satisfied": true,
+    "timed_out": false,
+    "waited_seconds": 105.5414862040002
+  },
+  "restoration_status": {
+    "attempted": true,
+    "error_classification": null,
+    "succeeded": true
+  },
+  "safe_error_classifications": [],
+  "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "scenario_id": "chaos-002",
+  "started_at": "2026-07-09T10:39:46.991180+00:00",
+  "supplemental_load_summary": null,
+  "target_service": "payment-service"
+}

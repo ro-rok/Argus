@@ -1,7 +1,7 @@
 {
   "contract_version": "ARGUS_PHASE_B_CORPUS_MANIFEST_V1",
-  "corpus_content_hash": "1e660e142b5db4c24e899d138d65c0c094bbba931759dfa6d79951676e1e9f5b",
-  "document_count": 13,
+  "corpus_content_hash": "882d74718540d80b2830fc4f619dfcd9eece20e2af7c0e2ae7ba6d3cdbf88c40",
+  "document_count": 18,
   "documents": [
     {
       "body_length_chars": 1839,
@@ -38,6 +38,25 @@
       "retrieval_exclusion_reason": null,
       "service_scope": "shared",
       "source_provenance": "Authored for the M9 Phase B corpus from testbed service source (main.py dependency URLs/timeouts) and the existing M6 synthetic architecture chunk (data/synthetic/runbooks.json, arch-service-map).",
+      "trust_status": "trusted",
+      "version": "v1"
+    },
+    {
+      "body_length_chars": 3112,
+      "body_sha256": "b7de88ae3b323bcfd13dc60979294759cc208b9a36afb57713a01a5567bf8612",
+      "chunk_id": "phase-b-chunk-b6b2d510a3a7f583",
+      "created_at": "2026-07-09",
+      "derived_from_incident_id": null,
+      "doc_id": "phase-b-dependency-timeout-and-client-deadline-guide",
+      "document_type": "observability_guide",
+      "knowledge_category": "static_operational",
+      "knowledge_source_type": "runbook",
+      "knowledge_time_scope": "timeless",
+      "relative_path": "runbooks/dependency-timeout-and-client-deadline-guide.md",
+      "retrieval_eligible": true,
+      "retrieval_exclusion_reason": null,
+      "service_scope": "shared",
+      "source_provenance": "Authored for the M9.6 Phase B corpus as general architecture/operational guidance on client-side timeout semantics common to every synchronous HTTP dependency call in this system (see testbed/common/observability.py's call_dependency helper) -- not derived from any specific incident.",
       "trust_status": "trusted",
       "version": "v1"
     },
@@ -99,6 +118,25 @@
       "version": "v1"
     },
     {
+      "body_length_chars": 3313,
+      "body_sha256": "45e7862a662e40a8fc1cfd148490aa178b7057bc9ec9672611554607a57084ca",
+      "chunk_id": "phase-b-chunk-657c6deb74274f99",
+      "created_at": "2026-07-09",
+      "derived_from_incident_id": null,
+      "doc_id": "phase-b-payment-latency-troubleshooting",
+      "document_type": "runbook",
+      "knowledge_category": "static_operational",
+      "knowledge_source_type": "runbook",
+      "knowledge_time_scope": "timeless",
+      "relative_path": "runbooks/payment-latency-troubleshooting.md",
+      "retrieval_eligible": true,
+      "retrieval_exclusion_reason": null,
+      "service_scope": "payment-service",
+      "source_provenance": "Authored for the M9.6 Phase B corpus from testbed/payment_service's documented POST /charge contract and testbed/checkout_service/main.py's client-timeout configuration -- general operational guidance, not derived from any specific incident.",
+      "trust_status": "trusted",
+      "version": "v1"
+    },
+    {
       "body_length_chars": 1965,
       "body_sha256": "84260df6f171ab5e1623e3ef788d612d85b7c34672e2a5795c4ac8375ea21d80",
       "chunk_id": "phase-b-chunk-53e08a5c35be633a",
@@ -114,6 +152,25 @@
       "retrieval_exclusion_reason": null,
       "service_scope": "payment-service",
       "source_provenance": "Authored for the M9 Phase B corpus from testbed/payment_service/main.py and the documented external-gateway dependency boundary.",
+      "trust_status": "trusted",
+      "version": "v1"
+    },
+    {
+      "body_length_chars": 3122,
+      "body_sha256": "97e82378a30630c3ad1228ca4859452651d7bbcbcce197b1e33f138a50700a74",
+      "chunk_id": "phase-b-chunk-6e55fcb0aaeb9449",
+      "created_at": "2026-07-09",
+      "derived_from_incident_id": null,
+      "doc_id": "phase-b-product-catalog-resource-saturation-runbook",
+      "document_type": "runbook",
+      "knowledge_category": "static_operational",
+      "knowledge_source_type": "runbook",
+      "knowledge_time_scope": "timeless",
+      "relative_path": "runbooks/product-catalog-resource-saturation-runbook.md",
+      "retrieval_eligible": true,
+      "retrieval_exclusion_reason": null,
+      "service_scope": "product-catalog-service",
+      "source_provenance": "Authored for the M9.6 Phase B corpus from testbed/catalog_service/main.py's request-handling shape and the documented per-container CPU resource limit in testbed/docker-compose.yml -- general operational guidance, not derived from any specific incident.",
       "trust_status": "trusted",
       "version": "v1"
     },
@@ -232,6 +289,44 @@
       "version": "v1"
     },
     {
+      "body_length_chars": 2640,
+      "body_sha256": "feb9933ff24eb1d5d8757db8deb5764953f7a53d72269cb220deae548572e09c",
+      "chunk_id": "phase-b-chunk-2d08ff26af6ac6d4",
+      "created_at": "2026-07-09",
+      "derived_from_incident_id": null,
+      "doc_id": "phase-b-service-slo-and-latency-budget-guide",
+      "document_type": "observability_guide",
+      "knowledge_category": "static_operational",
+      "knowledge_source_type": "runbook",
+      "knowledge_time_scope": "timeless",
+      "relative_path": "runbooks/service-slo-and-latency-budget-guide.md",
+      "retrieval_eligible": true,
+      "retrieval_exclusion_reason": null,
+      "service_scope": "shared",
+      "source_provenance": "Authored for the M9.6 Phase B corpus as general operational guidance on reading latency alerts relative to a service's own baseline -- not derived from any specific incident, and does not name any service's specific alert threshold.",
+      "trust_status": "trusted",
+      "version": "v1"
+    },
+    {
+      "body_length_chars": 3011,
+      "body_sha256": "0c71d909c3c393e86aee2618f44f81184bcf878838ff9ec65b1947588bf55ab2",
+      "chunk_id": "phase-b-chunk-09e487183ea32b45",
+      "created_at": "2026-07-09",
+      "derived_from_incident_id": null,
+      "doc_id": "phase-b-structured-log-vocabulary-guide",
+      "document_type": "observability_guide",
+      "knowledge_category": "static_operational",
+      "knowledge_source_type": "runbook",
+      "knowledge_time_scope": "timeless",
+      "relative_path": "runbooks/structured-log-vocabulary-guide.md",
+      "retrieval_eligible": true,
+      "retrieval_exclusion_reason": null,
+      "service_scope": "shared",
+      "source_provenance": "Authored for the M9.6 Phase B corpus as a supplement to phase-b-observability-guide, focused on log-search vocabulary strategy rather than the log schema itself -- not derived from any specific incident.",
+      "trust_status": "trusted",
+      "version": "v1"
+    },
+    {
       "body_length_chars": 2323,
       "body_sha256": "ac5a447f7d6d4f77645b64aaf5255ea158c680878dea731788be574260b0a665",
       "chunk_id": "phase-b-chunk-fb751b03888a7bda",
@@ -252,6 +347,6 @@
     }
   ],
   "phase_b_metadata_contract_version": "ARGUS_PHASE_B_KNOWLEDGE_DOCUMENT_V1",
-  "retrieval_eligible_count": 10,
+  "retrieval_eligible_count": 15,
   "retrieval_excluded_count": 3
 }

@@ -1,0 +1,61 @@
+[
+  {
+    "causal_diagnosis_valid": false,
+    "chaos_execution_id": "chaos-003-20260709T113251Z-ad6a7278",
+    "contract_version": "ARGUS_CHAOS_EVALUATION_V1",
+    "dimension_scores": {
+      "affected_component_correct": true,
+      "alert_contamination_absent": true,
+      "causal_consequence_correct": false,
+      "chaos_restored": true,
+      "dependency_or_resource_correct": false,
+      "evidence_ids_valid": true,
+      "failure_mechanism_correct": false,
+      "grounding_valid": true,
+      "real_provider_evidence_present": true,
+      "testbed_recovered": true
+    },
+    "evaluation_run_id": "m9-6-real-inc-005-eval-1",
+    "evidence_id_summary": {
+      "all_valid": true,
+      "invalid_count": 0,
+      "total_evidence_ids": 12,
+      "valid_count": 12
+    },
+    "evidence_pipeline_valid": true,
+    "failure_taxonomy": [
+      "real_provider_evidence_passed",
+      "grounding_passed",
+      "affected_component_match",
+      "failure_mechanism_miss",
+      "dependency_miss",
+      "consequence_miss"
+    ],
+    "grounding_summary": {
+      "grounding_contract_version": "ARGUS_CAUSAL_GROUNDING_V2",
+      "grounding_valid": true,
+      "ran_under_current_grounding_contract": true,
+      "structured_causal_status": "ok"
+    },
+    "incident_id": "REAL-INC-005",
+    "infrastructure_valid": true,
+    "live_validation_status": "live_accepted",
+    "notes": [],
+    "overall_real_incident_pass": false,
+    "provider_evidence_summary": {
+      "all_real_no_mock": true,
+      "contains_mock_evidence": false,
+      "has_prometheus_metric_evidence": true,
+      "has_structured_log_evidence": true,
+      "query_provenance_present_for_real_evidence": true
+    },
+    "real_incident_contract_version": "ARGUS_REAL_INCIDENT_RUN_V1",
+    "real_incident_run_id": "run-20260709T113208Z-c260e439",
+    "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+    "scenario_id": "chaos-003",
+    "source_artifact_paths": {
+      "execution_record": "chaos/artifacts/chaos-003-20260709T113251Z-ad6a7278/execution.json",
+      "real_incident_run": "chaos/artifacts/real-incidents/REAL-INC-005/run-20260709T113208Z-c260e439/run.json"
+    }
+  }
+]

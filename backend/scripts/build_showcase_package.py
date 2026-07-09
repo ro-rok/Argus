@@ -28,6 +28,8 @@ from evaluations.replay.build_replay import (  # noqa: E402
     build_real_inc_001_transcript,
     build_real_inc_002_transcript,
     build_real_inc_003_transcript,
+    build_real_inc_004_transcript,
+    build_real_inc_005_transcript,
 )
 from evaluations.showcase.build_package import (  # noqa: E402
     FREEZE_MANIFEST_PATH,
@@ -40,17 +42,20 @@ from evaluations.showcase.build_package import (  # noqa: E402
     build_incident_evolution_comparison,
     build_incident_summary,
     build_model_validation_sections,
+    build_multi_scenario_comparison,
 )
 from evaluations.showcase.package_schemas import PackageManifest, PackageManifestEntry
 from evaluations.showcase.limitations_schema import LimitationsDocument
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-GENERATOR_VERSION = "build_showcase_package.py@m9"
+GENERATOR_VERSION = "build_showcase_package.py@m9.6"
 
 INCIDENT_BUILDERS = {
     "REAL-INC-001": build_real_inc_001_transcript,
     "REAL-INC-002": build_real_inc_002_transcript,
     "REAL-INC-003": build_real_inc_003_transcript,
+    "REAL-INC-004": build_real_inc_004_transcript,
+    "REAL-INC-005": build_real_inc_005_transcript,
 }
 
 
@@ -100,8 +105,16 @@ def build_retrieval_section() -> None:
 
 def build_comparisons_section(transcripts: list) -> None:
     comparisons_dir = SHOWCASE_ROOT / "comparisons"
-    evolution = build_incident_evolution_comparison(transcripts)
+    # Original three-incident (chaos-001-only) evolution comparison -- scope
+    # this to REAL-INC-001/002/003 only, unchanged from M9, never mixing in
+    # the M9.6 incidents (which get their own multi-scenario comparison below).
+    original_three = [t for t in transcripts if t.incident_id in ("REAL-INC-001", "REAL-INC-002", "REAL-INC-003")]
+    evolution = build_incident_evolution_comparison(original_three)
     _write_json(comparisons_dir / "real_inc_001_002_003_evolution.json", evolution.model_dump(mode="json"))
+
+    # M9.6: multi-scenario comparison across all three distinct fault classes.
+    multi_scenario = build_multi_scenario_comparison(transcripts)
+    _write_json(comparisons_dir / "multi_scenario_real_incident_comparison.json", multi_scenario.model_dump(mode="json"))
 
     model_comparison_path = REPO_ROOT / "backend" / "evaluations" / "model_validation" / "model_comparison_by_incident.json"
     if model_comparison_path.is_file():
@@ -113,7 +126,24 @@ def build_comparisons_section(transcripts: list) -> None:
             "skip_reason": "M9.3 model/embedding validation has not been run yet in this build.",
         }
     _write_json(comparisons_dir / "model_comparison_by_incident.json", payload)
-    print("  comparisons/: real_inc_001_002_003_evolution.json, model_comparison_by_incident.json")
+
+    # M9.6 additive shadow comparison (REAL-INC-004/005 only) -- separate
+    # file, never merged into the M9.3 payload above.
+    m9_6_comparison_path = REPO_ROOT / "backend" / "evaluations" / "model_validation" / "m9_6_shadow_comparison_by_incident.json"
+    if m9_6_comparison_path.is_file():
+        m9_6_payload = json.loads(m9_6_comparison_path.read_text(encoding="utf-8"))
+    else:
+        m9_6_payload = {
+            "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+            "status": "skipped",
+            "skip_reason": "M9.6 model shadow comparison has not been run yet in this build.",
+        }
+    _write_json(comparisons_dir / "model_comparison_by_incident_m9_6.json", m9_6_payload)
+
+    print(
+        "  comparisons/: real_inc_001_002_003_evolution.json, multi_scenario_real_incident_comparison.json, "
+        "model_comparison_by_incident.json, model_comparison_by_incident_m9_6.json"
+    )
 
 
 def build_model_validation_section() -> None:
@@ -134,7 +164,30 @@ def build_model_validation_section() -> None:
             payload = section.model_dump(mode="json")
         _write_json(section_dir / output_name, payload)
     statuses = {name: section.status for name, section in sections.items()}
-    print(f"  model-validation/: {statuses}")
+
+    # M9.6 additive shadow round (REAL-INC-004/005) -- separate section,
+    # never merged into the M9.3 files above.
+    m9_6_name_map = {
+        "m9_6_shadow_results": "m9_6_shadow_results.json",
+        "m9_6_shadow_summary": "m9_6_shadow_summary.json",
+    }
+    m9_6_statuses = {}
+    for source_name, output_name in m9_6_name_map.items():
+        source_path = source_dir / f"{source_name}.json"
+        if source_path.is_file():
+            payload = json.loads(source_path.read_text(encoding="utf-8"))
+            m9_6_statuses[source_name] = "present"
+        else:
+            payload = {
+                "contract_version": "ARGUS_SHOWCASE_MODEL_VALIDATION_SECTION_V1",
+                "status": "skipped",
+                "skip_reason": "M9.6 model shadow comparison has not been run yet in this build.",
+                "demo_safe": True,
+            }
+            m9_6_statuses[source_name] = "skipped"
+        _write_json(section_dir / output_name, payload)
+
+    print(f"  model-validation/: {statuses}, m9_6: {m9_6_statuses}")
 
 
 def verify_limitations_present() -> LimitationsDocument:

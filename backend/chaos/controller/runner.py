@@ -47,6 +47,8 @@ from chaos.controller.execution_record import (
 )
 from chaos.controller.faults import FaultDriverError, get_driver
 from chaos.controller.lifecycle import LIFECYCLE_ORDER, LifecyclePhase, PhaseStatus
+from chaos.controller.load_amplifier import BoundedConcurrentLoadAmplifier
+from chaos.controller.providers import build_load_amplifier_base_url
 from chaos.controller.safety import (
     UnsafeChaosTargetError,
     UnsupportedChaosActionError,
@@ -154,6 +156,7 @@ class ChaosController:
         start_clock = clock_fn()
         run_failed = False
         restoration_status: RestorationStatus | None = None
+        load_amplifier: BoundedConcurrentLoadAmplifier | None = None
 
         try:
             try:
@@ -190,11 +193,29 @@ class ChaosController:
                     _set_phase(LifecyclePhase.VERIFY_HEALTHY_BASELINE, PhaseStatus.SUCCEEDED)
 
                 _set_phase(LifecyclePhase.START_LOAD, PhaseStatus.RUNNING)
-                _set_phase(
-                    LifecyclePhase.START_LOAD,
-                    PhaseStatus.SUCCEEDED,
-                    "load-generator runs continuously as part of the M8.2 compose stack; not managed by this controller",
-                )
+                if not dry_run and scenario.supplemental_load_profile is not None:
+                    profile = scenario.supplemental_load_profile
+                    load_amplifier = BoundedConcurrentLoadAmplifier(
+                        base_url=build_load_amplifier_base_url(scenario.target_service),
+                        path=profile.target_path,
+                        concurrency=profile.concurrency,
+                        duration_seconds=float(effective_max_duration),
+                        request_timeout_seconds=profile.request_timeout_seconds,
+                    )
+                    load_amplifier.start()
+                    _set_phase(
+                        LifecyclePhase.START_LOAD,
+                        PhaseStatus.SUCCEEDED,
+                        f"load-generator runs continuously as part of the M8.2 compose stack (not managed by this "
+                        f"controller); additionally started a bounded supplemental_load_profile "
+                        f"(concurrency={profile.concurrency}) against {scenario.target_service}",
+                    )
+                else:
+                    _set_phase(
+                        LifecyclePhase.START_LOAD,
+                        PhaseStatus.SUCCEEDED,
+                        "load-generator runs continuously as part of the M8.2 compose stack; not managed by this controller",
+                    )
 
                 _set_phase(LifecyclePhase.CAPTURE_BASELINE_SIGNALS, PhaseStatus.RUNNING)
                 if dry_run:
@@ -278,6 +299,9 @@ class ChaosController:
                     if on_alert_ready is not None:
                         on_alert_ready(scenario, record)
             finally:
+                if load_amplifier is not None:
+                    load_amplifier.stop()
+                    record.supplemental_load_summary = load_amplifier.summary()
                 _set_phase(LifecyclePhase.RESTORE, PhaseStatus.RUNNING)
                 restoration_status = RestorationStatus()
                 if dry_run:

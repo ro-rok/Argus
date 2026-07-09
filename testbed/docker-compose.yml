@@ -66,6 +66,14 @@ services:
     labels:
       argus.testbed: "true"
       argus.chaos-eligible: "true"
+    # M9.6: published so chaos.controller.load_amplifier (which runs from the
+    # controller's own host process, not inside the testbed network) can
+    # drive a bounded, concurrent supplemental load profile directly against
+    # this service for chaos-003 -- see backend/chaos/controller/
+    # load_amplifier.py and backend/chaos/scenarios/chaos-003.yaml. Read-only
+    # GET traffic only; no other scenario's behavior changes.
+    ports:
+      - "8081:8080"
     healthcheck: *python-healthcheck
     deploy:
       resources:

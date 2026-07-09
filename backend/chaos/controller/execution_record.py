@@ -133,6 +133,12 @@ class ExecutionRecord(StrictModel):
     restoration_status: RestorationStatus | None = None
     cleanup_succeeded: bool | None = None
 
+    # M9.6: set only when the scenario declares a supplemental_load_profile
+    # (chaos.controller.load_amplifier) -- None for every scenario that
+    # doesn't (chaos-001/002 are unaffected). Request/error counts only,
+    # never response bodies.
+    supplemental_load_summary: dict | None = None
+
     log_excerpts: list[LogExcerpt] = Field(default_factory=list)
     safe_error_classifications: list[ErrorClassification] = Field(default_factory=list)
 

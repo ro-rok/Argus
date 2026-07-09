@@ -16,12 +16,60 @@ ground_truth_causal_dimensions:
   dependency_or_resource: "checkout-service's HTTP client timeout configuration for calls to payment-service"
   causal_consequence: "checkout-service reports elevated p95 latency and timeout errors on its own checkout flow, even though payment-service would eventually have returned a valid response"
 expected_observable_signals:
+  # M9.6 repair: the original single signal (checkout-service overall p95
+  # latency >= 8000ms) is structurally unreachable -- checkout-service's own
+  # PAYMENT_DEPENDENCY_TIMEOUT_SECONDS=3.0 (testbed/checkout_service/main.py)
+  # caps every request's payment call at 3.0s before checkout's own httpx
+  # client aborts it, so checkout-service's own http_request_duration_seconds
+  # can never reach 8s. M8.4's real live run against this exact testbed
+  # (ROADMAP.md M8.4 entry, docs/progress-notes.md) measured, with the
+  # scenario's fault genuinely injected: checkout-service's dependency-call
+  # duration to payment-service rising from a ~35-45ms baseline to
+  # ~2.0-2.75s (capped by that same 3.0s timeout, exactly as designed) with a
+  # correlated checkout-service error-rate spike to ~27-56% (every /checkout
+  # request depends on exactly one payment-service call in this testbed, so
+  # a payment timeout becomes a checkout-service-visible failure on the same
+  # request). Both replacement signals below reuse the EXISTING, unmodified
+  # Prometheus PromQL templates for checkout-service's own overall latency
+  # and error_rate (app/providers/observability/metrics/prometheus.py) --
+  # no new provider template, no schema change. This is signal-hierarchy tier
+  # 2 (a checkout-service symptom directly and solely caused by the
+  # payment-service dependency degradation, since checkout-service's only
+  # outbound call per request is to payment-service) -- not tier 3 (a
+  # decoupled overall-latency proxy), and it avoids requiring per-dependency
+  # PromQL label support (a materially larger provider change) to reach tier
+  # 1. Both signals must hold simultaneously (expected_observable_signals is
+  # AND-ed by chaos.controller.signal_gate.wait_for_expected_signals) --
+  # multi-signal acceptance intentionally requiring both the latency
+  # consequence AND the error-rate consequence the ground truth predicts.
+  #
+  # M9.6 fresh live characterization (this milestone, real testbed, real
+  # netem injection, sampled every 5s -- see docs/progress-notes.md's M9.6
+  # entry for the full trajectory): checkout-service's Prometheus-windowed
+  # average latency rose 27ms (baseline) -> 502ms (t=70s) -> 736ms (t=91s)
+  # -> a steady state of ~1150-1200ms by t>=120s; error_rate rose 0% ->
+  # 16.0% (t=71s) -> 23.9% (t=91s) -> a steady state of ~38-39% by t>=120s.
+  # (The windowed average never approaches the naive per-request ~3000ms
+  # timeout ceiling -- Prometheus's rate()-based windowed average blends
+  # observed sample durations in a way this milestone measured empirically
+  # rather than derived analytically; the measured, reproducible steady
+  # state is what this threshold is grounded in, not a theoretical figure.)
+  # threshold_value=700 sits clearly above the existing recovery_spec's
+  # 600ms (no ambiguous overlap band) and clearly below the ~1150-1200ms
+  # steady state (comfortable margin for run-to-run variance), reached
+  # within the real testbed's own measured trajectory by ~t=90-100s.
   - observed_on_service: checkout-service
     metric_semantic: latency
     comparison: greater_than_or_equal
-    threshold_value: 8000.0
+    threshold_value: 700.0
     threshold_unit: milliseconds
-    human_alert_description: "PagerDuty: checkout-service p95 latency on POST /checkout above 8s (baseline ~400ms) -- service: checkout-service, env: chaos-testbed"
+    human_alert_description: "PagerDuty: checkout-service average latency on POST /checkout above 700ms (real measured baseline ~25-30ms) -- service: checkout-service, env: chaos-testbed"
+  - observed_on_service: checkout-service
+    metric_semantic: error_rate
+    comparison: greater_than_or_equal
+    threshold_value: 20.0
+    threshold_unit: percent
+    human_alert_description: "PagerDuty: checkout-service error rate on POST /checkout above 20% (baseline ~0%) -- service: checkout-service, env: chaos-testbed"
 recovery_spec:
   recovery_metric_semantic: latency
   comparison: less_than_or_equal

@@ -1,0 +1,107 @@
+{
+  "answers": {
+    "distinguished_slow_dependency_from_hard_outage": false,
+    "latency_language_first_appeared_in": "retrieved_context",
+    "latency_or_timeout_evidence_retrieved": true,
+    "mechanism_citation_semantically_relevant": true,
+    "rag_context_had_relevant_vocabulary_but_final_mechanism_was_vaguer": true,
+    "rag_helped_diagnosis": false,
+    "root_cause_component_correct_payment_service": true,
+    "symptom_component_correct_checkout_service": true,
+    "v3_overall_pass": false
+  },
+  "chaos_execution_id": "chaos-002-20260709T112502Z-84b92078",
+  "forensic_run_id": "m9-6-forensics-real-inc-004-1",
+  "incident_id": "REAL-INC-004",
+  "mechanism_keyword_hits": {
+    "hard_outage": [],
+    "latency_timeout": []
+  },
+  "notes": [
+    "Artifact-only analysis -- no MongoDB lookup was performed or needed for this report.",
+    "REAL-INC-001/002/003 were not re-run, read, or mutated to produce this report.",
+    "This is ARGUS's first real diagnosis of a downstream latency/timeout degradation fault class (chaos-002), distinct from chaos-001's hard dependency outage already exercised by REAL-INC-001/002/003.",
+    "root_cause_component (payment-service) and symptom_component (checkout-service) are both correct and grounding is valid. The residual gap is SPECIFICITY, not incorrectness: retrieved context ('Payment Dependency Timeout Handling', a pre-existing M9.1 runbook chunk) and the agent's own query_metrics evidence (payment-service response_time=1.36s) both carried latency/timeout-specific signal, but the final failure_mechanism text ('payment-service degradation') did not adopt that more specific vocabulary. This is reported honestly as a real finding, not smoothed over -- it does not mean RAG caused an incorrect diagnosis, since the root-cause/symptom split is unaffected.",
+    "Both search_logs queries ('payment-service timeout', 'connection pool exhausted') returned zero matches -- consistent with known limitation #1 (lexical query-vocabulary gap); the correct diagnosis was reached through query_metrics and retrieved context instead."
+  ],
+  "real_incident_run_id": "run-20260709T112408Z-3cb339e7",
+  "scenario_id": "chaos-002",
+  "search_logs_latency_hits": [
+    {
+      "evidence_id": "incident:REAL-INC-004:tool:search_logs:obs-0",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "payment-service timeout",
+        "service": "checkout-service"
+      }
+    },
+    {
+      "evidence_id": "incident:REAL-INC-004:tool:search_logs:obs-1",
+      "keyword_hit": false,
+      "matched_keywords": [],
+      "result_truncated": false,
+      "tool_args": {
+        "query": "connection pool exhausted",
+        "service": "checkout-service"
+      }
+    }
+  ],
+  "supports_reference_trace": {
+    "causal_consequence": [
+      {
+        "evidence_id": "incident:REAL-INC-004:tool:query_metrics:obs-3",
+        "excerpt": "{\"baseline\": null, \"current\": 0.7600950118764845, \"metric\": \"error_rate\", \"metric_semantic\": \"error_rate\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"ratio\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_errors_total{service=\\\"checkout-service\\\"}[30m])) / sum(rate(http_requests_total{service=\\\"checkout-service\\\"}[30m]))\"}, \"service\": \"checkout-service\", \"unit\": \"percent\", \"window_minutes\": 30}",
+        "kind": "tool",
+        "semantically_relevant_heuristic": true
+      }
+    ],
+    "dependency_or_resource": [
+      {
+        "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+        "excerpt": "Payment Dependency Timeout Handling\ncheckout-service calls payment-service synchronously on the critical path. If payment-service is degraded or down, checkout-service should fail fast via its configured circuit breaker (opens after 5 consecutive timeouts, 30s cooldown) rather than hanging. If checkout-service latency is climbing toward its own timeout ceiling with no change in its own resource metrics, check payment-service's health first \u2014 this is very likely a downstream dependency issue. A known gap: circuit breaker config can silently fail to apply if the sidecar wasn't restarted after the last deploy, so also confirm the breaker is actually active.",
+        "kind": "retrieval",
+        "semantically_relevant_heuristic": true
+      }
+    ],
+    "failure_mechanism": [
+      {
+        "evidence_id": "incident:REAL-INC-004:tool:query_metrics:obs-2",
+        "excerpt": "{\"baseline\": null, \"current\": 1.3579623052360177, \"metric\": \"response_time\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"payment-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"payment-service\\\"}[30m]))\"}, \"service\": \"payment-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+        "kind": "tool",
+        "semantically_relevant_heuristic": true
+      }
+    ],
+    "root_cause_component": [
+      {
+        "evidence_id": "incident:REAL-INC-004:tool:query_metrics:obs-2",
+        "excerpt": "{\"baseline\": null, \"current\": 1.3579623052360177, \"metric\": \"response_time\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"payment-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"payment-service\\\"}[30m]))\"}, \"service\": \"payment-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+        "kind": "tool",
+        "semantically_relevant_heuristic": true
+      }
+    ],
+    "symptom_component": [
+      {
+        "evidence_id": "incident:REAL-INC-004:tool:search_logs:obs-0",
+        "excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment-service timeout\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 187}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+        "kind": "tool",
+        "semantically_relevant_heuristic": true
+      }
+    ]
+  },
+  "v2_vs_v3_summary": {
+    "causal_contract_scored": "ARGUS_STRUCTURED_CAUSAL_V3",
+    "component_scoring_field": "root_cause_component",
+    "scoring_fallback_reason": null,
+    "v2_overall_pass": false,
+    "v3_overall_pass": false
+  },
+  "v3_observed": {
+    "causal_consequence": "checkout-service latency and error rate elevation",
+    "dependency_or_resource": "checkout-service's dependency on payment-service",
+    "failure_mechanism": "payment-service degradation",
+    "root_cause_component": "payment-service",
+    "symptom_component": "checkout-service"
+  }
+}

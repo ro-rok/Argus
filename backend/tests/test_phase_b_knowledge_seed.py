@@ -45,6 +45,21 @@ FORBIDDEN_STRINGS_IN_ELIGIBLE_DOCS = [
     "payflow_partial_gateway_outage",
     "promo_code_null_pointer",
     "affected_component_match",
+    # M9.6 additions: chaos-002/003 scenario IDs, their two new real
+    # incidents, and the specific injection mechanics/thresholds an agent
+    # should not know before diagnosis.
+    "chaos-002",
+    "chaos-003",
+    "REAL-INC-004",
+    "REAL-INC-005",
+    "netem",
+    "stress-ng",
+    "tc qdisc",
+    "9000ms",
+    "injected_latency_ms",
+    "pressure_target_percent",
+    "safety_cap_percent",
+    "supplemental_load_profile",
 ]
 
 
@@ -147,3 +162,60 @@ def test_postmortems_may_reference_incident_specifics_since_excluded(phase_b_doc
     postmortems = [doc for doc in phase_b_documents if doc.metadata.derived_from_incident_id in REAL_INCIDENT_IDS]
     for doc in postmortems:
         assert doc.metadata.derived_from_incident_id in doc.body
+
+
+# ---------------------------------------------------------------------------
+# M9.6: five new documents for the latency/resource-pressure fault classes,
+# authored and frozen before REAL-INC-004/005 run (Phase L) -- plus proof
+# REAL_INCIDENT_IDS' extension to cover them actually gates future postmortems.
+# ---------------------------------------------------------------------------
+
+M9_6_NEW_DOC_IDS = {
+    "phase-b-payment-latency-troubleshooting",
+    "phase-b-dependency-timeout-and-client-deadline-guide",
+    "phase-b-product-catalog-resource-saturation-runbook",
+    "phase-b-service-slo-and-latency-budget-guide",
+    "phase-b-structured-log-vocabulary-guide",
+}
+
+
+def test_m9_6_new_documents_are_present_and_retrieval_eligible(phase_b_documents):
+    by_id = {doc.metadata.doc_id: doc for doc in phase_b_documents}
+    for doc_id in M9_6_NEW_DOC_IDS:
+        assert doc_id in by_id, f"expected M9.6 document {doc_id!r} to exist"
+        assert by_id[doc_id].metadata.retrieval_eligible is True
+        assert by_id[doc_id].metadata.knowledge_time_scope == "timeless"
+
+
+def test_real_incident_ids_now_covers_real_inc_004_and_005():
+    """M9.6 extended the closed contamination-boundary vocabulary -- a future
+    REAL-INC-004/005 postmortem is now structurally forced to be
+    retrieval_eligible=false by PhaseBDocumentMetadata's own validator,
+    exactly like REAL-INC-001/002/003 already are."""
+    assert "REAL-INC-004" in REAL_INCIDENT_IDS
+    assert "REAL-INC-005" in REAL_INCIDENT_IDS
+
+
+def test_a_hypothetical_real_inc_004_postmortem_cannot_be_marked_eligible():
+    """Structural contamination-boundary proof, mirroring M9.1's own
+    enforcement for REAL-INC-001/002/003: constructing a post_incident
+    document derived_from_incident_id='REAL-INC-004' with
+    retrieval_eligible=True must be rejected by the schema itself."""
+    from pydantic import ValidationError
+
+    from evaluations.phase_b.metadata_schema import PhaseBDocumentMetadata
+
+    with pytest.raises(ValidationError):
+        PhaseBDocumentMetadata(
+            doc_id="phase-b-real-inc-004-postmortem",
+            document_type="postmortem",
+            service_scope="payment-service",
+            knowledge_category="trusted_postmortem",
+            trust_status="trusted",
+            version="v1",
+            created_at="2026-07-09",
+            source_provenance="test",
+            knowledge_time_scope="post_incident",
+            retrieval_eligible=True,
+            derived_from_incident_id="REAL-INC-004",
+        )

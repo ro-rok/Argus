@@ -1,10 +1,10 @@
 """M9.3: read-only scoring adapter for model-validation diagnostic outputs.
 
-No LLM judge. Suite A (REAL-INC-001/002/003, all scenario_id=chaos-001)
-reuses the existing, unmodified `evaluations.chaos.scorer_v3.
-score_causal_dimensions_v3` + `evaluations.chaos.rules.
-get_scenario_causal_rules` -- the same accepted V3 keyword-rule scorer M8
-already uses, never a new or loosened rule set.
+No LLM judge. Suite A (REAL-INC-001/002/003, all scenario_id=chaos-001;
+M9.6 additionally REAL-INC-004=chaos-002/REAL-INC-005=chaos-003) reuses the
+existing, unmodified `evaluations.chaos.scorer_v3.score_causal_dimensions_v3`
++ `evaluations.chaos.rules.get_scenario_causal_rules` -- the same accepted
+V3 keyword-rule scorer M8 already uses, never a new or loosened rule set.
 
 Suite B (frozen golden incidents) has no deterministic root-cause/mechanism
 scorer this module reuses (the frozen M7 baseline's own keyword-normalization
@@ -25,6 +25,22 @@ from evaluations.model_validation.diagnosis_schema import ModelDiagnosisOutput
 from evaluations.model_validation.input_schema import ModelValidationInput
 
 SUITE_A_SCENARIO_ID = "chaos-001"
+
+# M9.6: Suite A now spans three distinct real chaos scenarios, not just
+# chaos-001 -- this maps each real incident to the scenario whose
+# evaluations.chaos.rules keyword rules actually apply to it. Additive only;
+# REAL-INC-001/002/003 keep resolving to chaos-001 exactly as before.
+SUITE_A_SCENARIO_ID_BY_INCIDENT: dict[str, str] = {
+    "REAL-INC-001": "chaos-001",
+    "REAL-INC-002": "chaos-001",
+    "REAL-INC-003": "chaos-001",
+    "REAL-INC-004": "chaos-002",
+    "REAL-INC-005": "chaos-003",
+}
+
+
+def _resolve_suite_a_scenario_id(source_incident_id: str) -> str:
+    return SUITE_A_SCENARIO_ID_BY_INCIDENT.get(source_incident_id, SUITE_A_SCENARIO_ID)
 
 
 class StructuralComplianceScore(BaseModel):
@@ -83,12 +99,13 @@ def score_diagnosis(diagnosis: ModelDiagnosisOutput | None, model_input: ModelVa
     structural = score_structural_compliance(diagnosis, model_input)
 
     if model_input.suite == "suite_a_real_incident" and diagnosis is not None:
-        rules = get_scenario_causal_rules(SUITE_A_SCENARIO_ID)
+        scenario_id = _resolve_suite_a_scenario_id(model_input.source_incident_id)
+        rules = get_scenario_causal_rules(scenario_id)
         if rules is not None:
             dims = score_causal_dimensions_v3(_to_v3_dict(diagnosis), rules)
             return DiagnosticScore(
                 case_id=model_input.case_id,
-                scored_with="evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+                scored_with=f"evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules, scenario_id={scenario_id!r})",
                 structural=structural,
                 dimension_scores=dims,
                 all_dimensions_correct=all(dims.values()),

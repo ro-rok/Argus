@@ -11,6 +11,8 @@ from chaos.schemas import ChaosScenario
 from chaos_evaluator_fixtures import (
     make_clean_alert_payload,
     make_correct_chaos_001_hypothesis,
+    make_correct_chaos_002_hypothesis,
+    make_correct_chaos_003_hypothesis,
     make_evidence_id_summary,
     make_execution_record,
     make_grounding_result,
@@ -236,11 +238,19 @@ def test_real_infrastructure_failure_is_not_downgraded_to_benign():
 
 
 # ---------------------------------------------------------------------------
-# chaos-002 / chaos-003: blocked, not silently scored as a failed diagnosis
+# chaos-002 / chaos-003: M9.6 resolved their threshold blockers (both are now
+# live_accepted=True in evaluations.chaos.rules and absent from
+# chaos.real_incident.guard.BLOCKED_SCENARIO_IDS) -- with no real_incident_run
+# supplied at all, they still correctly report "not yet run" rather than a
+# failed diagnosis, exactly like any other live-accepted scenario would (see
+# test_chaos_001_with_no_execution_record_or_real_incident_run_* equivalents
+# for chaos-001 elsewhere in this file). This is a DIFFERENT reason than the
+# pre-M9.6 "blocked" state -- see test_real_incident_guard_m9_6_resolution.py
+# for proof the original blocker text is still preserved as history.
 # ---------------------------------------------------------------------------
 
 
-def test_chaos_002_with_no_real_incident_run_is_blocked_not_scored_as_failed_diagnosis():
+def test_chaos_002_with_no_real_incident_run_is_not_yet_run_not_scored_as_failed_diagnosis():
     record = build_evaluation_record(
         evaluation_run_id="run-1",
         scenario=_chaos_002_scenario(),
@@ -252,11 +262,12 @@ def test_chaos_002_with_no_real_incident_run_is_blocked_not_scored_as_failed_dia
     assert record.dimension_scores.failure_mechanism_correct is None
     assert record.causal_diagnosis_valid is None
     assert record.causal_diagnosis_valid is not False
-    assert "threshold_contract_blocker" in record.failure_taxonomy
+    assert "scenario_not_live_validated" in record.failure_taxonomy
+    assert "threshold_contract_blocker" not in record.failure_taxonomy
     assert record.overall_real_incident_pass is False
 
 
-def test_chaos_003_with_no_real_incident_run_is_blocked_not_scored_as_failed_diagnosis():
+def test_chaos_003_with_no_real_incident_run_is_not_yet_run_not_scored_as_failed_diagnosis():
     record = build_evaluation_record(
         evaluation_run_id="run-1",
         scenario=_chaos_003_scenario(),
@@ -265,19 +276,50 @@ def test_chaos_003_with_no_real_incident_run_is_blocked_not_scored_as_failed_dia
     )
     assert record.live_validation_status == "blocked_not_live_validated"
     assert record.causal_diagnosis_valid is None
-    assert "threshold_contract_blocker" in record.failure_taxonomy
+    assert "scenario_not_live_validated" in record.failure_taxonomy
+    assert "threshold_contract_blocker" not in record.failure_taxonomy
 
 
-def test_chaos_002_real_incident_run_supplied_anyway_still_does_not_score_diagnosis():
-    """Even if a caller mistakenly supplies a real_incident_run for a
-    not-live-accepted scenario, its causal dimensions must stay unscored
-    (None), never False."""
+def test_chaos_002_now_live_accepted_actually_scores_a_supplied_real_incident_run():
+    """Post-M9.6: unlike the pre-resolution behavior, supplying a
+    real_incident_run for chaos-002 now DOES score its causal dimensions --
+    proven here with a hypothesis that partially matches chaos-002's own
+    rules (payment-service keywords) but never mentions latency/timeout, so
+    failure_mechanism_correct/causal_consequence_correct come back False,
+    not None. This is the evaluator actually running, not silently skipping."""
     record = build_evaluation_record(
         evaluation_run_id="run-1",
         scenario=_chaos_002_scenario(),
         execution_record=None,
         real_incident_run=make_real_incident_run(scenario_id="chaos-002", structured_causal_hypothesis=make_correct_chaos_001_hypothesis()),
     )
-    assert record.live_validation_status == "blocked_not_live_validated"
-    assert record.dimension_scores.affected_component_correct is None
-    assert record.causal_diagnosis_valid is None
+    assert record.live_validation_status == "live_accepted"
+    assert record.dimension_scores.affected_component_correct is True
+    assert record.dimension_scores.failure_mechanism_correct is False
+    assert record.causal_diagnosis_valid is False
+
+
+def test_chaos_002_correct_hypothesis_passes_all_causal_dimensions():
+    record = build_evaluation_record(
+        evaluation_run_id="run-1",
+        scenario=_chaos_002_scenario(),
+        execution_record=None,
+        real_incident_run=make_real_incident_run(scenario_id="chaos-002", structured_causal_hypothesis=make_correct_chaos_002_hypothesis()),
+    )
+    assert record.live_validation_status == "live_accepted"
+    assert record.dimension_scores.affected_component_correct is True
+    assert record.dimension_scores.failure_mechanism_correct is True
+    assert record.dimension_scores.dependency_or_resource_correct is True
+    assert record.dimension_scores.causal_consequence_correct is True
+    assert record.causal_diagnosis_valid is True
+
+
+def test_chaos_003_correct_hypothesis_passes_all_causal_dimensions():
+    record = build_evaluation_record(
+        evaluation_run_id="run-1",
+        scenario=_chaos_003_scenario(),
+        execution_record=None,
+        real_incident_run=make_real_incident_run(scenario_id="chaos-003", structured_causal_hypothesis=make_correct_chaos_003_hypothesis()),
+    )
+    assert record.live_validation_status == "live_accepted"
+    assert record.causal_diagnosis_valid is True

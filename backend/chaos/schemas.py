@@ -150,6 +150,36 @@ class ExpectedObservableSignal(StrictChaosModel):
         return self
 
 
+class SupplementalLoadProfile(StrictChaosModel):
+    """M9.6: an optional, additive, bounded EXTRA concurrent HTTP load
+    profile the chaos controller may run for the duration of a scenario's
+    fault window, on top of the M8.2 compose stack's own continuous
+    ~1req/s load-generator container (never managed by the controller --
+    see chaos.controller.runner's START_LOAD phase). See
+    chaos.controller.load_amplifier's module docstring for why this exists
+    (chaos-003's bounded CPU pressure needs dense concurrent requests, not
+    just heavier CPU load, to produce an observable queueing-delay effect).
+    Absent (None) for every scenario that does not declare it -- chaos-001/
+    002 are completely unaffected by this addition. Concurrency is bounded
+    again, independently, by chaos.controller.load_amplifier's own hardcoded
+    ABSOLUTE_MAX_CONCURRENCY ceiling -- this schema-level bound is a first,
+    not the only, line of defense."""
+
+    target_path: NonEmptyText
+    concurrency: PositiveInt
+    request_timeout_seconds: float = 2.0
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "SupplementalLoadProfile":
+        if self.concurrency > 40:
+            raise ValueError(f"supplemental_load_profile.concurrency must be <= 40, got {self.concurrency}")
+        if not (0.0 < self.request_timeout_seconds <= 30.0):
+            raise ValueError(
+                f"supplemental_load_profile.request_timeout_seconds must be in (0, 30], got {self.request_timeout_seconds}"
+            )
+        return self
+
+
 class ChaosRecoverySpec(StrictChaosModel):
     recovery_metric_semantic: MetricSemantic
     comparison: ComparisonOperator
@@ -183,6 +213,8 @@ class ChaosScenario(StrictChaosModel):
     max_duration_seconds: PositiveInt
     safety_allowlisted_services: list[ServiceSlug] = Field(min_length=1)
     description: str | None = None
+    # M9.6: additive, optional. See SupplementalLoadProfile docstring.
+    supplemental_load_profile: SupplementalLoadProfile | None = None
 
     @model_validator(mode="after")
     def _scenario_id_is_machine_safe(self) -> "ChaosScenario":

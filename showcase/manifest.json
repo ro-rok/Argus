@@ -4,20 +4,32 @@
   "incident_ids": [
     "REAL-INC-001",
     "REAL-INC-002",
-    "REAL-INC-003"
+    "REAL-INC-003",
+    "REAL-INC-004",
+    "REAL-INC-005"
   ],
-  "known_limitations_count": 12,
+  "known_limitations_count": 15,
   "model_validation_status": "present",
   "package_files": [
     {
       "path": "build_metadata.json",
-      "sha256": "4a9fecca7c119051bd5ed2598deb1d9bc2ecbe1e46fdc55425a8b8868cc80b89",
-      "size_bytes": 327
+      "sha256": "28efe0259ed3cf46dc7b6a3f10863ddb910a8ddfd6b6bb5ed4da4300b099bc97",
+      "size_bytes": 329
     },
     {
       "path": "comparisons/model_comparison_by_incident.json",
       "sha256": "58aece4ac202557b9f8bcc939bb10da2aaeb933dbef610726acf608c00d8e74f",
       "size_bytes": 9136
+    },
+    {
+      "path": "comparisons/model_comparison_by_incident_m9_6.json",
+      "sha256": "fddadcc02bfe82f11141c6a08327fa6becbb32199f0441bfd3d82074c6235a71",
+      "size_bytes": 10452
+    },
+    {
+      "path": "comparisons/multi_scenario_real_incident_comparison.json",
+      "sha256": "37db729e0109467885a5cc9a50040eec319ec84046071e108e2870af1903812e",
+      "size_bytes": 4135
     },
     {
       "path": "comparisons/real_inc_001_002_003_evolution.json",
@@ -85,9 +97,49 @@
       "size_bytes": 1643
     },
     {
+      "path": "incidents/REAL-INC-004/evidence.json",
+      "sha256": "3adad078444ad740e8d6739b848ab2bca83f6fe7bd8f5ea3af3df3e2f72b620d",
+      "size_bytes": 7045
+    },
+    {
+      "path": "incidents/REAL-INC-004/forensic.json",
+      "sha256": "fe04421f593e2ef3d2a2b079631c3332c3de4439fec8aee4ac28309caa216921",
+      "size_bytes": 7638
+    },
+    {
+      "path": "incidents/REAL-INC-004/replay.json",
+      "sha256": "e5d3521d3e0b1ddb657d32871fc27df0ea675fbf03b7566cc64c050f5afee10d",
+      "size_bytes": 41734
+    },
+    {
+      "path": "incidents/REAL-INC-004/summary.json",
+      "sha256": "afe9ba8be6eb0a1536e59214e3225938cf03a2fcd3ff73c8f6073dbbb824eec5",
+      "size_bytes": 1567
+    },
+    {
+      "path": "incidents/REAL-INC-005/evidence.json",
+      "sha256": "43427b8346db6e571003020d65f54715da6c50b9baf5c0b91738e640751a44af",
+      "size_bytes": 8433
+    },
+    {
+      "path": "incidents/REAL-INC-005/forensic.json",
+      "sha256": "d8a62e306c50a86095717afb171b8ef89835161b75367d38384f159d78a9ef5a",
+      "size_bytes": 6305
+    },
+    {
+      "path": "incidents/REAL-INC-005/replay.json",
+      "sha256": "4ac8432cc95e50fae9a06500b65204dea5c19976e428e9ac22ac4e45e7faec3f",
+      "size_bytes": 45209
+    },
+    {
+      "path": "incidents/REAL-INC-005/summary.json",
+      "sha256": "6f082bb3ba5485106d483c3d55f7f519272c5ff05945d5aa6bced0780ddca454",
+      "size_bytes": 1683
+    },
+    {
       "path": "limitations.json",
-      "sha256": "7730163d09cc0bcb0eee92fa5ec3f7db8e8ffec4c0ef7f86aaad332450f2edd2",
-      "size_bytes": 18517
+      "sha256": "4ab772aeedbd5ad09481ae7ccab0fb4a518a2022f71de1275be0f4e4bbbb99b8",
+      "size_bytes": 24795
     },
     {
       "path": "model-validation/embedding_results.json",
@@ -98,6 +150,16 @@
       "path": "model-validation/embedding_summary.json",
       "sha256": "157f37119fc91a1bc631bd31ef3a30a3b27380068dfdcbb12555ff166b0843a9",
       "size_bytes": 2496
+    },
+    {
+      "path": "model-validation/m9_6_shadow_results.json",
+      "sha256": "de82aae5516fb58a20da15c120003ebe03fb649546c7693f27bc64945216d25a",
+      "size_bytes": 23324
+    },
+    {
+      "path": "model-validation/m9_6_shadow_summary.json",
+      "sha256": "3d4bb2ee3f28d267691e1059b95f4489778b1e331212ebaeb887d86d362bb699",
+      "size_bytes": 1853
     },
     {
       "path": "model-validation/results.json",
@@ -111,18 +173,18 @@
     },
     {
       "path": "retrieval/corpus_manifest.json",
-      "sha256": "fbe22dbd43aa58a5c36260196e813ffc9c5d109bbb4611b63dc6e62447234603",
+      "sha256": "accaa25184d4c6f192f3bdb93e5ff3c7b27d594456f668716bbda3f1d0574b20",
       "size_bytes": 266
     },
     {
       "path": "retrieval/phase_b_seed_manifest.json",
-      "sha256": "7de07379e4689e43ce87789c0ff56f10a5381d507b6efb080e27eebb9ef86d4c",
-      "size_bytes": 13211
+      "sha256": "b174bdf00799602e1dc0338e4b08b6212e2451dfec6e045eb87c16a6c6e9ef59",
+      "size_bytes": 18311
     },
     {
       "path": "retrieval/retrieval_examples.json",
-      "sha256": "c45a9c96958680ed09125cc22da7cda1c10b0bb3ea6982464e3bb21224067f9f",
-      "size_bytes": 20490
+      "sha256": "cb2ebf7c820ea2e16f5bc4fe385b1e7a04cb12d781dc4e6dbb6eb57aaccf8804",
+      "size_bytes": 20481
     }
   ],
   "schema_version": "ARGUS_SHOWCASE_MANIFEST_V1"
