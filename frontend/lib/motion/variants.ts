@@ -56,3 +56,24 @@ export const revealMetadata: Variants = {
     transition: { duration: motionDuration.base, delay: 0.04, ease: motionEasing.editorial },
   },
 };
+
+/**
+ * M10.4: implements the previously-reserved `drawEvidenceConnection`
+ * contract (`lib/motion/tokens.ts`) -- an SVG line-draw (via `pathLength`,
+ * motion/react's built-in stroke-dashoffset technique) from a claim to its
+ * cited evidence. Editorial-duration on first reveal ("this citation just
+ * appeared"), instrument-duration on later updates (e.g. re-selecting an
+ * already-drawn edge), matching the reserved contract's own description. */
+export function drawEvidenceConnection(firstReveal: boolean): Variants {
+  return {
+    hidden: { pathLength: 0, opacity: 0 },
+    visible: {
+      pathLength: 1,
+      opacity: 1,
+      transition: {
+        duration: firstReveal ? motionDuration.editorial : motionDuration.instrument,
+        ease: motionEasing.instrument,
+      },
+    },
+  };
+}

@@ -45,6 +45,10 @@ describe("resolveSemanticRole", () => {
   it("fails safe for empty string input", () => {
     expect(resolveSemanticRole("")).toBe("unavailable");
   });
+
+  it("resolves the real ARGUS_CAUSAL_GROUNDING_V3 'insufficient_evidence' literal to the insufficient (amber) role, not the unavailable (gray) fallback", () => {
+    expect(resolveSemanticRole("insufficient_evidence")).toBe("insufficient");
+  });
 });
 
 describe("isActiveStatus", () => {

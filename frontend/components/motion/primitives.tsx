@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  drawEvidenceConnection,
   fadeInNewData,
   resolveStatusBadge,
   revealMetadata,
@@ -87,6 +88,47 @@ export function SlideWorkspaceChange({ children, className, motionKey }: MotionP
         {children}
       </motion.div>
     </AnimatePresence>
+  );
+}
+
+/** Evidence Graph (M10.4): an SVG line from a claim to one cited evidence
+ * node. `firstReveal` should be false once the same claim/evidence pair has
+ * already been drawn once in this view (e.g. re-selecting a claim), per the
+ * reserved contract's "editorial on first reveal, instrument on later
+ * updates" intent. Reduced motion draws the full line immediately. */
+export function DrawEvidenceConnection({
+  x1,
+  y1,
+  x2,
+  y2,
+  className,
+  motionKey,
+  firstReveal = true,
+  strokeWidth = 1.5,
+}: {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  className?: string;
+  motionKey?: string | number;
+  firstReveal?: boolean;
+  strokeWidth?: number;
+}) {
+  const shouldReduceMotion = useReducedMotion();
+  return (
+    <motion.line
+      key={motionKey}
+      x1={x1}
+      y1={y1}
+      x2={x2}
+      y2={y2}
+      strokeWidth={strokeWidth}
+      className={className}
+      initial={shouldReduceMotion ? "visible" : "hidden"}
+      animate="visible"
+      variants={drawEvidenceConnection(firstReveal)}
+    />
   );
 }
 

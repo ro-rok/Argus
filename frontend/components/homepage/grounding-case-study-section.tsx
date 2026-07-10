@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useShowcaseIncident } from "@/lib/hooks/use-showcase-incident";
 import { useRealInc005Falsification } from "@/lib/hooks/use-showcase-comparisons";
 import { buildGroundingCaseStudy } from "@/lib/homepage/grounding-case-study";
+import { STRUCTURAL_GROUNDING_STATUS_LABELS } from "@/lib/investigation/structural-grounding";
 import { StatusBadge } from "@/components/status/status-badge";
 import { MetaLabel, Caption } from "@/components/primitives/typography";
 import { Button } from "@/components/ui/button";
@@ -19,16 +20,6 @@ const STEP_ACTION_LABEL: Record<Exclude<Step, "semantic">, string> = {
   claim: "Show cited evidence",
   citation: "Run structural check (V2)",
   structural: "Run semantic check (V3)",
-};
-
-/** Display labels keyed by the canonical status VALUE (never by incident),
- * so the label always tracks whatever `structuralGroundingStatusValue`
- * actually resolves to -- if the underlying data ever changed to "failed",
- * this label changes with it instead of silently staying "grounded". */
-const STRUCTURAL_STATUS_LABELS: Partial<Record<string, string>> = {
-  supported: "Structurally grounded",
-  failed: "Structurally invalid",
-  unavailable: "Structural grounding not assessable",
 };
 
 /** "A valid citation is not proof" -- the REAL-INC-005 semantic-grounding
@@ -84,7 +75,7 @@ export function GroundingCaseStudySection() {
                 <ResolveStatusBadge motionKey="v2">
                   <StatusBadge
                     status={study.structuralGroundingStatusValue}
-                    label={STRUCTURAL_STATUS_LABELS[study.structuralGroundingStatusValue]}
+                    label={STRUCTURAL_GROUNDING_STATUS_LABELS[study.structuralGroundingStatusValue]}
                   />
                 </ResolveStatusBadge>
               </div>

@@ -6,8 +6,10 @@ import { UnavailableState } from "@/components/status/unavailable-state";
 import { useIncident } from "@/lib/hooks/use-incident";
 import { useInvestigationEventStream } from "@/lib/hooks/use-investigation-event-stream";
 import { useApproveIncident } from "@/lib/hooks/use-approve-incident";
+import { useEvidenceGraphUrlState } from "@/lib/hooks/use-evidence-graph-url-state";
 import { isApiBaseUrlConfigured } from "@/lib/env/client";
 import { projectFromEvents, projectLiveWindow } from "@/lib/investigation/event-reducer";
+import { buildEvidenceGraphFromLiveProjection } from "@/lib/investigation/evidence-graph-projection";
 import { InvestigationApiError } from "@/lib/api/investigations";
 import { useInvestigationTheaterStore } from "@/stores/investigation-theater";
 import { InvestigationTheater } from "./investigation-theater";
@@ -23,6 +25,7 @@ export function LiveInvestigationTheater({ incidentId }: { incidentId: string })
   useEffect(() => {
     setActiveIncident(incidentId);
   }, [incidentId, setActiveIncident]);
+  useEvidenceGraphUrlState(incidentId);
 
   const approveMutation = useApproveIncident(incidentId);
 
@@ -35,6 +38,8 @@ export function LiveInvestigationTheater({ incidentId }: { incidentId: string })
     () => projectLiveWindow(events, cursorIndex, { snapshot: incidentQuery.data, incidentId }),
     [events, cursorIndex, incidentQuery.data, incidentId],
   );
+
+  const evidenceGraph = useMemo(() => buildEvidenceGraphFromLiveProjection(projection), [projection]);
 
   if (!isApiBaseUrlConfigured()) {
     return <UnavailableState reason="The ARGUS backend is not configured for this deployment, so live investigations cannot be loaded." />;
@@ -62,6 +67,7 @@ export function LiveInvestigationTheater({ incidentId }: { incidentId: string })
       projection={projection}
       headerLifecycleStatus={headerLifecycleStatus}
       connectionState={connectionState}
+      evidenceGraph={evidenceGraph}
       approvalMutation={{
         onApprove: (decision, reason) => approveMutation.mutate({ decision, reason }),
         isPending: approveMutation.isPending,

@@ -6009,3 +6009,145 @@ environment (no browser tool available) -- validated via `next build`/
 own non-goals list), plus folding the two new semantic-grounding
 artifacts into `build_showcase_package.py`'s official generation step so
 they're no longer a manually-tracked exception.
+
+## M10.4 -- Evidence Graph + Semantic Safety Visualization
+
+The Investigation Theater gained a second view --
+`[ Investigation ] [ Evidence Graph ]` -- that makes ARGUS's core thesis
+("a valid citation is not proof") inspectable on real incidents: select a
+causal claim (e.g. `failure_mechanism`), see exactly what it cites, and
+trace citation -> structural validity (V2) -> semantic support (V3) ->
+remediation-safety consequence, all from already-accepted artifacts.
+Zero backend files touched. The existing Theater (timeline, node graph,
+evidence/reasoning/approval/completion panels, live SSE adapter,
+showcase replay adapter, both reducers) was not redesigned -- only
+extended.
+
+**Source-authority audit before writing any UI.** Read the real backend
+contracts (`causal_schemas.py`, `causal_grounding.py`,
+`semantic_grounding.py`, `evidence_identity.py`, `nodes.py`) and the raw
+REAL-INC-001/003/005 artifacts directly rather than assuming shapes from
+filenames. Two load-bearing findings shaped the whole design: (1) the
+backend's real `EvidenceReference.relationship` literal
+(`supports`/`contradicts`/`context`) is dropped by
+`backend/evaluations/replay/build_replay.py` before it ever reaches a
+bundled showcase artifact -- only `evidence_id` survives into
+`causal_fields` -- so the graph's edges are honestly typed as `"cites"`
+only, never a fabricated `supports`/`contradicts` distinction the
+frontend cannot actually prove; (2) the live event stream's
+`node.completed` payload for `hypothesis_generator`
+(`event_payloads.py`'s `_hypothesis_generator_summary`) carries only
+aggregate `structured_causal_status`/`structured_causal_status_v3`
+strings and grounding-error *counts*, never per-assertion evidence_ids --
+so a live investigation structurally cannot support a claim-level graph
+today, and the feature says so honestly instead of inventing one.
+
+**Projection model, not a new reducer.** Added
+`lib/investigation/evidence-graph-types.ts` (`EvidenceGraphProjection`:
+claims/evidence/edges/groundingResults/safetyDecisions) and
+`evidence-graph-projection.ts`'s two pure builders,
+`buildEvidenceGraphFromReplay`/`buildEvidenceGraphFromLiveProjection` --
+both derive from data the existing adapters already fetch (the replay
+transcript, its evidence appendix, and, only for REAL-INC-005, the V3
+falsification report), never a third data pipeline. The replay builder
+picks the single authoritative claim event (latest agent-authored
+`causal_hypothesis_v3` event, falling back to `causal_hypothesis_v2` only
+when no v3 event exists) and explicitly excludes the evaluator-verdict
+events sharing the same `phase` (`presentation_role: null`,
+`causal_fields` holding dimension-match booleans, not assertions) --
+proven by a regression test against REAL-INC-001's real `evt-11`/`evt-12`
+pair. REAL-INC-005's V3 falsification data is gated on `incident_id ===
+"REAL-INC-005"` (the only incident with a bundled per-incident V3
+artifact) and further refuses to apply if the report's asserted
+`failure_mechanism` text disagrees with the replay transcript's own claim
+text -- failing the *whole* incident's semantic grounding closed, not
+just one field, matching the Data Integrity Law's "never silently
+reconcile mismatched artifacts" rule.
+
+**Structural normalizer unified, one real bug fixed along the way.**
+Extracted M10.3's private `deriveStructuralStatusValue`/
+`STRUCTURAL_STATUS_LABELS` out of `lib/homepage/grounding-case-study.ts`
+into a shared `lib/investigation/structural-grounding.ts` so the homepage
+and the Evidence Graph read the exact same V2 `valid`/`invalid` parsing
+rule instead of maintaining two interpretations of one backend encoding
+-- the homepage's existing tests still pass unchanged against the
+extracted function. While auditing `lib/design/semantics.ts`'s
+`StatusValue` vocabulary against the backend's real
+`SemanticSupportStatus` literal, found it was missing
+`insufficient_evidence` (only had `insufficient`) -- a real V3
+`"insufficient_evidence"` verdict was silently resolving to the gray
+"Unavailable" role instead of amber "Insufficient evidence." Fixed as an
+additive alias (new literal, same `insufficient` role/label), with a
+regression test.
+
+**Remediation safety gate: three concepts kept explicitly separate.**
+`EvidenceGraphSafetyDecision` never collapses "what actually happened,"
+"what current policy would decide," and "unavailable" into one value.
+`historicalDecision` is always `unavailable` for REAL-INC-001..005 --
+confirmed from `docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md`
+that none of the five real incidents were produced with
+`ARGUS_CAUSAL_GROUNDING_V3` live in the remediation loop
+(`semantic_grounding_v3_enabled` defaults `False`). `policyEvaluation` is
+a deterministic frontend mirror of the backend's own
+`semantic_grounding_remediation_block_reason`
+(`nodes.py:510-538`/`REMEDIATION_GATING_SEMANTIC_FIELDS`), reproducing
+its exact fail-closed rule (only `"supported"` passes) and its exact
+reason-string shape, explicitly labeled "current policy evaluation" --
+never "historical decision." Only computed for `root_cause_component`/
+`failure_mechanism`, mirroring the backend's own gating field set.
+
+**UI: two rails and a fixed connector, not a generic graph canvas.**
+`components/theater/evidence-graph/` renders a claim rail and a
+deduplicated evidence rail (both real `<button>`s, keyboard-focusable,
+`aria-pressed`), with a bounded two-row SVG connector (positions measured
+via refs, recomputed on selection/resize -- never a force-directed
+layout) drawn through a new `DrawEvidenceConnection` motion primitive
+that finally implements the M10.1-reserved `drawEvidenceConnection`
+contract (editorial-duration first reveal, instrument-duration on later
+updates, full line drawn immediately under reduced motion). Selecting a
+claim reveals its cited evidence and the full V2/V3/safety chain;
+selecting an evidence node shows which claim(s) cite it -- proven against
+REAL-INC-005's real `query_metrics:obs-2`, which is genuinely cited by
+both `root_cause_component` and `causal_consequence`. Story and
+Engineering mode read identical source truth (the `Unsupported` verdict
+is never hidden in Story mode); Engineering adds `sourceEventId`,
+`validatorProvenance`, and raw tool arguments only. A `?view=evidence-
+graph&claim=failure_mechanism` deep link hydrates the existing
+`useInvestigationTheaterStore`'s new `view`/`selectedClaimField` fields
+from `next/navigation`'s `useSearchParams`/`useRouter` (one-directional
+URL->store on incident mount, store->URL after) -- evidence selection
+reuses the pre-existing `selectedEvidenceId` field instead of adding a
+second selection model.
+
+**Validation.** 30 new tests (18 projection tests against the real
+bundled REAL-INC-001/003/005 artifacts, including the REAL-INC-005
+regression proving claim/evidence/match_count/V2/V3/judge-reason/safety-
+gate all resolve correctly and fail-closed mismatch/missing-data cases; 8
+component tests for selection, Story/Engineering parity, and reduced
+motion; 4 for the extracted normalizer), plus 2 existing test files
+extended for the new store fields and the `insufficient_evidence` fix.
+**Typecheck clean, lint clean, full suite 246/246 passing (up from 208),
+production build succeeds** with the same 15-route topology. `next dev`
+smoke: `/incidents/REAL-INC-003` and `/incidents/REAL-INC-005` return
+200 and every underlying showcase JSON asset the client fetches
+(manifest, replay, evidence, falsification) is reachable; no server
+error. No real-browser interaction was performed (no Playwright/
+Puppeteer in this repo) -- curl only observes the pre-hydration SSR
+shell, since all showcase data fetching is client-side React Query, the
+same existing pattern as the rest of the app; actual selection/rendering
+behavior is validated by the jsdom component tests instead.
+
+**Known limitations.** Live incidents render an honest degraded Evidence
+Graph (real evidence list from the projection, no claim/edge data) --
+this is a genuine backend event-payload gap, not a deferred choice; a
+future milestone could close it by additively emitting
+`causal_fields`/`evidence_ids` on the live `node.completed` payload.
+REAL-INC-001/002/004 have no bundled per-incident V3 falsification
+artifact, so their Evidence Graph shows V2 only, honestly. No real-browser
+visual/motion QA was performed in this environment, same constraint as
+M10.3.
+
+**Recommendation for M10.5:** ARGUS Lab (per the original roadmap
+sequencing), or, if live claim-level graphs are wanted first, an
+additive backend event-payload change exposing `causal_fields` on the
+live hypothesis-generator event -- documented here, not made in M10.4.

@@ -9,6 +9,8 @@ function resetStore() {
     playbackSpeed: 1,
     selectedEvidenceId: null,
     expandedPanels: {},
+    view: "investigation",
+    selectedClaimField: null,
   });
 }
 
@@ -106,5 +108,31 @@ describe("useInvestigationTheaterStore", () => {
     expect(useInvestigationTheaterStore.getState().expandedPanels.timeline).toBeUndefined();
     useInvestigationTheaterStore.getState().togglePanel("evidence");
     expect(useInvestigationTheaterStore.getState().expandedPanels.evidence).toBe(false);
+  });
+
+  it("setView switches between investigation and evidence_graph", () => {
+    expect(useInvestigationTheaterStore.getState().view).toBe("investigation");
+    useInvestigationTheaterStore.getState().setView("evidence_graph");
+    expect(useInvestigationTheaterStore.getState().view).toBe("evidence_graph");
+  });
+
+  it("selectClaim sets/clears the selected claim field independently of selectedEvidenceId", () => {
+    useInvestigationTheaterStore.getState().selectEvidence("ev-1");
+    useInvestigationTheaterStore.getState().selectClaim("failure_mechanism");
+    const state = useInvestigationTheaterStore.getState();
+    expect(state.selectedClaimField).toBe("failure_mechanism");
+    expect(state.selectedEvidenceId).toBe("ev-1");
+  });
+
+  it("changing the active incident resets view and selectedClaimField along with the rest of the UI state (M10.4)", () => {
+    useInvestigationTheaterStore.getState().setActiveIncident("inc-a");
+    useInvestigationTheaterStore.getState().setView("evidence_graph");
+    useInvestigationTheaterStore.getState().selectClaim("failure_mechanism");
+
+    useInvestigationTheaterStore.getState().setActiveIncident("inc-c");
+
+    const state = useInvestigationTheaterStore.getState();
+    expect(state.view).toBe("investigation");
+    expect(state.selectedClaimField).toBeNull();
   });
 });

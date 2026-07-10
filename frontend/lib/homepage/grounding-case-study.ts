@@ -13,6 +13,7 @@ import type { ReplayTranscript, ShowcaseEvidenceAppendix } from "@/lib/investiga
 import type { RealInc005Falsification } from "@/lib/investigation/comparison-types";
 import { available, unavailable, type Maybe } from "@/lib/investigation/projection-types";
 import type { StatusValue } from "@/lib/design/semantics";
+import { deriveStructuralGroundingStatusValue } from "@/lib/investigation/structural-grounding";
 
 export interface GroundingCaseStudy {
   claimValue: string;
@@ -45,21 +46,6 @@ export interface GroundingCaseStudy {
 const FAILURE_MECHANISM_EVENT_ID = "evt-16";
 const CITED_EVIDENCE_ID = "incident:REAL-INC-005:tool:search_logs:obs-0";
 const SEMANTIC_JUDGE_REASON_PREFIX = "semantic_judge_reason:";
-
-/**
- * `grounding_status` is always constructed by the backend as
- * `f"{'valid' if grounding_valid else 'invalid'} (...)"` (confirmed against
- * `backend/evaluations/replay/build_replay.py`) -- so checking the leading
- * token is reading a real, stable backend encoding, not guessing. An
- * unrecognized prefix (or a missing field) fails safe to `"unavailable"`
- * (gray) -- never a positive-looking default.
- */
-function deriveStructuralStatusValue(rawGroundingStatus: string): StatusValue {
-  const normalized = rawGroundingStatus.trim().toLowerCase();
-  if (normalized.startsWith("valid")) return "supported";
-  if (normalized.startsWith("invalid")) return "failed";
-  return "unavailable";
-}
 
 export function buildGroundingCaseStudy(
   replay: ReplayTranscript,
@@ -101,7 +87,7 @@ export function buildGroundingCaseStudy(
     citationArgs: citation.tool_args_scrubbed,
     citationMatchCount,
     structuralGroundingStatusRaw,
-    structuralGroundingStatusValue: deriveStructuralStatusValue(structuralGroundingStatusRaw),
+    structuralGroundingStatusValue: deriveStructuralGroundingStatusValue(structuralGroundingStatusRaw),
     semanticSupportStatus: falsification.failure_mechanism.v3_semantic_support_status,
     semanticJudgeReason: reasonCode ? reasonCode.slice(SEMANTIC_JUDGE_REASON_PREFIX.length) : null,
     validatorProvenance: falsification.failure_mechanism.v3_validator_provenance,

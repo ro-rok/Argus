@@ -33,6 +33,13 @@ export const STATUS_VOCABULARY = [
   "supported",
   "verified",
   "insufficient",
+  /** ARGUS_CAUSAL_GROUNDING_V3's real `SemanticSupportStatus` literal
+   * (`backend/app/agent/investigation/semantic_grounding.py`) -- an alias
+   * of the `insufficient` role, not a new color, so a real V3
+   * "insufficient_evidence" verdict resolves to amber instead of silently
+   * falling back to gray "Unavailable" via `resolveSemanticRole`'s
+   * unknown-status fail-safe. */
+  "insufficient_evidence",
   "pending_human",
   "failed",
   "contradicted",
@@ -61,6 +68,7 @@ const STATUS_TO_SEMANTIC_ROLE: Record<StatusValue, SemanticRole> = {
   verified: "supported",
   completed: "supported",
   insufficient: "insufficient",
+  insufficient_evidence: "insufficient",
   pending_human: "human",
   failed: "failed",
   contradicted: "failed",
@@ -160,6 +168,7 @@ export const STATUS_LABELS: Record<StatusValue, string> = {
   supported: "Supported",
   verified: "Verified",
   insufficient: "Insufficient evidence",
+  insufficient_evidence: "Insufficient evidence",
   pending_human: "Pending human decision",
   failed: "Failed",
   contradicted: "Contradicted",

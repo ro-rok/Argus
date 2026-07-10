@@ -17,6 +17,12 @@ import { create } from "zustand";
 export const PLAYBACK_SPEEDS = [1, 2, 4, 8] as const;
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 
+/** M10.4: which top-level Theater surface is active for the current
+ * incident. Still PURE UI state -- both views are derived from the same
+ * canonical presentation/graph projections, never a second data model. */
+export const THEATER_VIEWS = ["investigation", "evidence_graph"] as const;
+export type TheaterView = (typeof THEATER_VIEWS)[number];
+
 type TheaterUIState = {
   activeIncidentId: string | null;
   /** `null` means "the live tip" -- render every timeline entry currently
@@ -27,6 +33,11 @@ type TheaterUIState = {
   playbackSpeed: PlaybackSpeed;
   selectedEvidenceId: string | null;
   expandedPanels: Record<string, boolean>;
+  view: TheaterView;
+  /** M10.4 Evidence Graph: the selected causal-assertion field (e.g.
+   * "failure_mechanism"), shared with `selectedEvidenceId` for bidirectional
+   * claim<->evidence highlighting rather than a second selection model. */
+  selectedClaimField: string | null;
 
   setActiveIncident: (incidentId: string) => void;
   setCursorIndex: (index: number | null) => void;
@@ -40,6 +51,8 @@ type TheaterUIState = {
   setPlaybackSpeed: (speed: PlaybackSpeed) => void;
   selectEvidence: (evidenceId: string | null) => void;
   togglePanel: (panelId: string) => void;
+  setView: (view: TheaterView) => void;
+  selectClaim: (assertionField: string | null) => void;
 };
 
 const INITIAL_UI_STATE = {
@@ -48,6 +61,8 @@ const INITIAL_UI_STATE = {
   playbackSpeed: 1 as PlaybackSpeed,
   selectedEvidenceId: null as string | null,
   expandedPanels: {} as Record<string, boolean>,
+  view: "investigation" as TheaterView,
+  selectedClaimField: null as string | null,
 };
 
 export const useInvestigationTheaterStore = create<TheaterUIState>()((set, get) => ({
@@ -99,4 +114,7 @@ export const useInvestigationTheaterStore = create<TheaterUIState>()((set, get) 
     set((state) => ({
       expandedPanels: { ...state.expandedPanels, [panelId]: !state.expandedPanels[panelId] },
     })),
+
+  setView: (view) => set({ view }),
+  selectClaim: (assertionField) => set({ selectedClaimField: assertionField }),
 }));
