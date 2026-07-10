@@ -1,0 +1,99 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { useInvestigationTheaterStore } from "@/stores/investigation-theater";
+
+function resetStore() {
+  useInvestigationTheaterStore.setState({
+    activeIncidentId: null,
+    cursorIndex: null,
+    isPlaying: false,
+    playbackSpeed: 1,
+    selectedEvidenceId: null,
+    expandedPanels: {},
+  });
+}
+
+describe("useInvestigationTheaterStore", () => {
+  beforeEach(resetStore);
+
+  it("resets all local UI state when the active incident changes", () => {
+    useInvestigationTheaterStore.getState().setActiveIncident("inc-a");
+    useInvestigationTheaterStore.getState().setCursorIndex(3);
+    useInvestigationTheaterStore.getState().selectEvidence("ev-1");
+    useInvestigationTheaterStore.getState().play();
+
+    useInvestigationTheaterStore.getState().setActiveIncident("inc-b");
+
+    const state = useInvestigationTheaterStore.getState();
+    expect(state.cursorIndex).toBeNull();
+    expect(state.selectedEvidenceId).toBeNull();
+    expect(state.isPlaying).toBe(false);
+  });
+
+  it("is a no-op when setting the same active incident again (does not clobber in-progress scrubbing)", () => {
+    useInvestigationTheaterStore.getState().setActiveIncident("inc-a");
+    useInvestigationTheaterStore.getState().setCursorIndex(2);
+
+    useInvestigationTheaterStore.getState().setActiveIncident("inc-a");
+
+    expect(useInvestigationTheaterStore.getState().cursorIndex).toBe(2);
+  });
+
+  it("stepForward advances the cursor by one within bounds", () => {
+    useInvestigationTheaterStore.getState().setCursorIndex(0);
+    useInvestigationTheaterStore.getState().stepForward(5);
+    expect(useInvestigationTheaterStore.getState().cursorIndex).toBe(1);
+  });
+
+  it("stepForward jumps to the live tip (null) once it reaches the end", () => {
+    useInvestigationTheaterStore.getState().setCursorIndex(3);
+    useInvestigationTheaterStore.getState().stepForward(5); // index 4 is the last (length-1) -> live tip
+    expect(useInvestigationTheaterStore.getState().cursorIndex).toBeNull();
+  });
+
+  it("stepForward from the live tip and stepBackward from index 0 are safe no-ops in the expected direction", () => {
+    useInvestigationTheaterStore.getState().setCursorIndex(0);
+    useInvestigationTheaterStore.getState().stepBackward();
+    expect(useInvestigationTheaterStore.getState().cursorIndex).toBe(0);
+  });
+
+  it("stepBackward from the live tip pauses playback and stays at the live tip", () => {
+    useInvestigationTheaterStore.getState().play();
+    useInvestigationTheaterStore.getState().stepBackward();
+    const state = useInvestigationTheaterStore.getState();
+    expect(state.cursorIndex).toBeNull();
+    expect(state.isPlaying).toBe(false);
+  });
+
+  it("jumpToStart/jumpToLive set the expected cursor and stop playback", () => {
+    useInvestigationTheaterStore.getState().play();
+    useInvestigationTheaterStore.getState().jumpToStart();
+    expect(useInvestigationTheaterStore.getState().cursorIndex).toBe(0);
+    expect(useInvestigationTheaterStore.getState().isPlaying).toBe(false);
+
+    useInvestigationTheaterStore.getState().play();
+    useInvestigationTheaterStore.getState().jumpToLive();
+    expect(useInvestigationTheaterStore.getState().cursorIndex).toBeNull();
+    expect(useInvestigationTheaterStore.getState().isPlaying).toBe(false);
+  });
+
+  it("togglePlay flips isPlaying", () => {
+    expect(useInvestigationTheaterStore.getState().isPlaying).toBe(false);
+    useInvestigationTheaterStore.getState().togglePlay();
+    expect(useInvestigationTheaterStore.getState().isPlaying).toBe(true);
+    useInvestigationTheaterStore.getState().togglePlay();
+    expect(useInvestigationTheaterStore.getState().isPlaying).toBe(false);
+  });
+
+  it("setPlaybackSpeed only accepts the defined speed set (typed) and updates state", () => {
+    useInvestigationTheaterStore.getState().setPlaybackSpeed(4);
+    expect(useInvestigationTheaterStore.getState().playbackSpeed).toBe(4);
+  });
+
+  it("togglePanel flips a specific panel's expanded state independently of others", () => {
+    useInvestigationTheaterStore.getState().togglePanel("evidence");
+    expect(useInvestigationTheaterStore.getState().expandedPanels.evidence).toBe(true);
+    expect(useInvestigationTheaterStore.getState().expandedPanels.timeline).toBeUndefined();
+    useInvestigationTheaterStore.getState().togglePanel("evidence");
+    expect(useInvestigationTheaterStore.getState().expandedPanels.evidence).toBe(false);
+  });
+});

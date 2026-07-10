@@ -329,5 +329,70 @@ Evidence-backed limitations ARGUS knowingly accepts as of Milestone 9 (Showcase 
 
 **Relevant artifacts:**
 - `backend/app/repositories/investigation_events.py`
+
+## 21. Live SSE/approval flow is validated by mocked tests, not a real running backend
+
+**Limitation:** M10.2's Investigation Theater consumes the real `GET /incidents/{id}/events` SSE stream and the real `POST /incidents/{id}/approve` mutation, but this was verified with a fake `EventSource` double, a stubbed `fetch`, and a `next start` production-build smoke test run with NO backend process present (confirming honest "backend unavailable" states) -- not against a real, credentialed, running FastAPI+ARQ+Mongo+Redis+Groq/OpenAI backend end to end.
+
+**Evidence:** The sandboxed environment this milestone was built in has no installed Python backend dependencies (`ModuleNotFoundError: No module named 'fastapi'`) and no Groq/OpenAI/MongoDB/Redis credentials configured.
+
+**Current mitigation:** `frontend/tests/event-stream.test.ts` exercises every connection-state transition (`unavailable`/`connecting`/`open`/`error`/`closed`) and malformed-event rejection against a realistic fake `EventSource`; `frontend/tests/api-proxy.test.ts` proves the same-origin proxy layer forwards `Last-Event-ID`/`after_sequence` correctly and never fabricates a response when the backend is unreachable.
+
+**Why accepted:** Reproducing M5/M8.5/M10.0's own live-distributed-validation standard requires real provider credentials and a running Mongo/Redis/backend topology this session does not have -- reporting the gap honestly is preferable to claiming an unverified live pass.
+
+**Future engineering path:** Run `backend/scripts/m10_0_event_stream_smoke.py`-style validation with the frontend proxy layer in front of it: submit a real alert, watch the SSE stream populate the Theater live, approve through the real UI control, and confirm the completion panel reflects the real terminal event -- ideally with the worker process killed mid-investigation, mirroring M10.0's own resume proof.
+
+**Relevant artifacts:**
+- `frontend/lib/investigation/event-stream.ts`
+- `frontend/lib/api/proxy.ts`
+- `backend/scripts/m10_0_event_stream_smoke.py`
+
+## 22. Bundled showcase assets are a synced copy, not a build-time-generated artifact
+
+**Limitation:** `frontend/public/showcase/` is populated by manually running `pnpm sync:showcase` (`frontend/scripts/sync-showcase-assets.mjs`), a byte-for-byte copy of the backend-generated, hash-verified `showcase/` package. `next build` does not run this script automatically, so a future regeneration of `showcase/` (e.g. a new REAL-INC-006) will not appear in the frontend until someone re-runs the sync script and commits the result.
+
+**Evidence:** `frontend/scripts/sync-showcase-assets.mjs`'s own docstring; `package.json`'s `sync:showcase` script is a manual step, not wired into `build`/`predev`.
+
+**Current mitigation:** The copy is byte-for-byte, never transformed, so `backend/scripts/validate_showcase_package.py`'s hash checks against the canonical `showcase/` directory remain the source of truth for whether the backend package itself is intact; a stale frontend copy is a sync problem, not a corruption problem, and is always detectable by diffing against `showcase/manifest.json`.
+
+**Why accepted:** Wiring the sync into the Next.js build pipeline would couple a frontend build to the presence of the sibling `showcase/` source directory (not guaranteed in every deployment checkout, e.g. a frontend-only Vercel deploy from a monorepo subpath) -- a manual, documented sync step is simpler and more robust for a rarely-changing, already-frozen asset set.
+
+**Future engineering path:** If showcase incidents start changing frequently, add a CI check that fails the build when `frontend/public/showcase/manifest.json`'s hashes don't match `showcase/manifest.json`'s, rather than silently drifting.
+
+**Relevant artifacts:**
+- `frontend/scripts/sync-showcase-assets.mjs`
+- `backend/scripts/validate_showcase_package.py`
+
+## 23. Human-approval reason text is not recoverable from the current API contract
+
+**Limitation:** `POST /incidents/{id}/approve`'s `reason` field is real user input, but `InvestigationService.approve()` only ever emits `has_reason: bool` onto the durable event log (`approval.resolved`'s payload), and `IncidentRecord`/`incident_to_dict()` never persists the reason text at all. The Investigation Theater's `ApprovalPanel` therefore can never display WHY a human approved or rejected an action, even immediately after they typed it in the same session, unless the browser tab that submitted it is still open.
+
+**Evidence:** `backend/app/services/investigation.py::approve()`'s `_emit(..., payload={"decision": decision, "has_reason": bool(reason)})`; `IncidentRecord` (`backend/app/repositories/incidents.py`) has no `approval_reason`-equivalent field alongside `approval_decision`.
+
+**Current mitigation:** `ApprovalPanel` renders an explicit "Reason text is not exposed by the current API contract" message rather than silently omitting the field or showing a stale/guessed value.
+
+**Why accepted:** This is a real, pre-existing backend contract gap M10.2's instructions explicitly forbid closing unilaterally ("keep them additive... explain why the frontend cannot reasonably avoid the change" -- here the frontend CAN reasonably avoid it, by being honest about the gap, so no backend change was made).
+
+**Future engineering path:** If a future milestone wants reason text surfaced, add an `approval_reason: str` field to `IncidentRecord`/`incident_to_dict()` (mirroring the existing `escalation_reason` field's pattern) and include it (bounded) in the `approval.resolved` event payload -- a small, additive backend change with an obvious frontend consumer already built to receive it.
+
+**Relevant artifacts:**
+- `backend/app/services/investigation.py`
+- `frontend/components/theater/approval-panel.tsx`
+
+## 24. Per-node execution status is unavailable for showcase replay by design
+
+**Limitation:** The Investigation Theater's execution-graph panel (`NodeGraphPanel`) shows the real 14-node lifecycle for live investigations, but always renders an explicit unavailable state for the five REAL-INC-001..005 showcase incidents -- there is no node-by-node view for replayed history, only the curated timeline.
+
+**Evidence:** `ARGUS_INVESTIGATION_REPLAY_V1`'s `ReplayEvent.phase` vocabulary (`backend/evaluations/replay/contract.py`) does not map 1:1 onto the real 14-node graph order (e.g. a `tool_result` phase entry could belong to any of up to three `gather_evidence` rounds, and several phases like `forensic_result` have no corresponding graph node at all).
+
+**Current mitigation:** `lib/investigation/showcase-reducer.ts` returns `nodes: unavailable(...)` unconditionally rather than guessing a per-node status list from the phase timeline.
+
+**Why accepted:** Inferring node-by-node status from a curated narrative timeline is exactly the "synthesize historical transitions" this milestone's instructions forbid -- an honest, visible fidelity gap between the two sources is preferable to a plausible-looking but unverifiable reconstruction.
+
+**Future engineering path:** None planned -- this is a structural property of the two different backend contracts (event log vs. curated transcript), not a defect. It would only be closable by re-running these five historical incidents through the M10.0 event-emission path, which is out of scope (they are frozen, hash-anchored historical artifacts).
+
+**Relevant artifacts:**
+- `frontend/lib/investigation/showcase-reducer.ts`
+- `backend/evaluations/replay/contract.py`
 - `backend/tests/test_investigation_event_repository.py`
 - `backend/scripts/m10_0_event_stream_smoke.py`

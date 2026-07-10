@@ -1,0 +1,853 @@
+{
+  "contract_version": "ARGUS_INVESTIGATION_REPLAY_V1",
+  "demo_safe": true,
+  "evaluation_summary": {
+    "contract_version": "ARGUS_CHAOS_EVALUATION_V1:ARGUS_STRUCTURED_CAUSAL_V3",
+    "dimension_matches": {
+      "causal_consequence_correct": false,
+      "dependency_or_resource_correct": true,
+      "failure_mechanism_correct": false,
+      "root_cause_component_correct": true,
+      "symptom_component_correct": true
+    },
+    "grounding_valid": true,
+    "notes": [
+      "The chaos ExecutionRecord reported final_status=failed solely because its own post-restore sustained-recovery polling window timed out; restoration and the independent post-run preflight both succeeded, so this is classified as a benign polling-window edge case, not a real chaos-execution failure.",
+      "The agent named the symptom service (checkout-service) as the affected component instead of the actual failed dependency (payment-service).",
+      "The agent described the failure mechanism as a timeout rather than chaos-001's actual mechanism: immediate payment-service unavailability (connection-refused/reset from a killed process, not a slow response)."
+    ],
+    "overall_real_incident_pass": false
+  },
+  "final_state": {
+    "argus_incident_final_status": "completed",
+    "chaos_match_summary": {
+      "affected_component_match": false,
+      "causal_consequence_match": true,
+      "dependency_match": true,
+      "failure_mechanism_match": false,
+      "grounding_valid": true,
+      "overall_real_incident_pass": false
+    },
+    "final_status": "completed"
+  },
+  "forensic_summary": {
+    "forensic_run_id": "m8-9-forensics-real-inc-002-1",
+    "forensic_source_paths": [
+      "backend/evaluations/chaos/forensics/REAL-INC-002/findings.json"
+    ],
+    "key_answers": {
+      "boolean_style_query_used": true,
+      "connection_failure_evidence_returned": false,
+      "failure_mechanism_correct": false,
+      "failure_mechanism_says_timeout": false,
+      "root_cause_component_correct": true,
+      "symptom_component_correct": true,
+      "timeout_first_appeared_in": "retrieved_context",
+      "v3_grounding_valid": true
+    },
+    "likely_failure_mode": null,
+    "recommendation": "M8.10 -- Agent Tool Query Contract V2",
+    "residual_failure_classification": [
+      "schema_ambiguity_resolved",
+      "tool_query_contract_mismatch",
+      "missing_evidence",
+      "semantic_grounding_gap"
+    ]
+  },
+  "generated_at": null,
+  "historical_limitations": [
+    "Raw LLM prompt text is never persisted -- only sha256 hash + byte length (causal_prompt_trace).",
+    "No numeric confidence score was emitted for any assertion.",
+    "action_decision node output is not persisted in this schema version."
+  ],
+  "incident_id": "REAL-INC-002",
+  "known_limitations": [
+    "Lexical query-vocabulary gap against literal-substring log search (see docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md, item 1).",
+    "Structural grounding does not fully prove semantic entailment (item 2)."
+  ],
+  "model_comparison_summary": {
+    "contract_version": "ARGUS_MODEL_COMPARISON_BY_INCIDENT_V1",
+    "rows": [
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "retrieval:chunk-59e63d5d57a5b5ee"
+        ],
+        "failure_mechanism": "downstream dependency issue",
+        "latency_ms": 1004.3471859999045,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "production",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "incident:REAL-INC-002:tool:list_recent_deploys:obs-3",
+          "incident:REAL-INC-002:tool:list_recent_deploys:obs-4",
+          "incident:REAL-INC-002:tool:search_logs:obs-0"
+        ],
+        "failure_mechanism": "payment-service response latency increased (\u22483\u202fs) causing checkout-service calls to time\u2011out and return 5xx errors",
+        "latency_ms": 2979.7967539998353,
+        "model_id": "openai/gpt-oss-120b",
+        "provider": "groq",
+        "requested_role": "gpt_oss",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "incident:REAL-INC-002:tool:search_logs:obs-0",
+          "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "retrieval:chunk-59e63d5d57a5b5ee",
+          "retrieval:chunk-c60609a3d4c519cd"
+        ],
+        "failure_mechanism": "Payment calls on the checkout critical path are failing or being treated as failed by checkout-service, causing checkout requests to fail with 5xx responses; the exact failure mode is not confirmed by the current logs/metrics.",
+        "latency_ms": 21352.90007599997,
+        "model_id": "gpt-5.5",
+        "provider": "openai",
+        "requested_role": "frontier",
+        "root_cause_component": "payment-service dependency path",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": null,
+        "availability_status": "skipped",
+        "evidence_ids_used": null,
+        "failure_mechanism": null,
+        "latency_ms": null,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "llama_secondary",
+        "root_cause_component": null,
+        "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+        "status": "skipped"
+      }
+    ],
+    "shadow_label": "Model validation shadow result -- not a new M7 baseline."
+  },
+  "narrative_summary": "After M8.8 introduced Causal Contract V3 (splitting affected_component into symptom_component/root_cause_component), REAL-INC-002 shows the fix working: both fields are correct. failure_mechanism is still wrong, because one search_logs call used boolean-style phrasing ('A OR B') against a literal-substring-only provider, guaranteeing zero matches. No connection-failure evidence ever reached either hypothesis. This directly motivated M8.10's tool-query syntax contract, exercised next in REAL-INC-003.",
+  "replay_id": "replay-real-inc-002-v1",
+  "scenario_id": "chaos-001",
+  "services": [
+    "checkout-service",
+    "payment-service"
+  ],
+  "source_artifacts": [
+    "backend/chaos/artifacts/real-incidents/REAL-INC-002/run-20260708T170507Z-4826ef46/run.json",
+    "backend/evaluations/chaos/forensics/REAL-INC-002/findings.json",
+    "backend/evaluations/chaos/causal_contract_comparisons/m8-9-real-inc-002-comparison-1/comparison.json"
+  ],
+  "source_hashes": {
+    "causal_contract_comparison": "09d7af7409f7d37eaf9637ea61315c8d41885dfb05aedef8c196443f90068b74",
+    "forensic_findings": "ed9a9ef1b951839975a45b095bfb89af7f184b33853e9f91c2d8953746d536a9",
+    "run": "6f02eb561cf4664e056ec2e83e2ad03e4bc5819c6080371cd95ce65b5d6d7035"
+  },
+  "subtitle": "Causal Contract V3 resolves affected_component ambiguity; a boolean-style search_logs query still hides connection-failure evidence.",
+  "tags": [
+    "real-incident",
+    "causal-contract-v3",
+    "boolean-query-gap",
+    "m8.8",
+    "m8.9"
+  ],
+  "timeline_events": [
+    {
+      "actor": "pagerduty",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "Symptoms reported: checkout-service 5xx/error rate increased, checkout-service payment dependency calls failing, customer checkout requests failing",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-0",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "alert_received",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 0,
+      "source_node": "alert_ingest",
+      "status": "received",
+      "summary": "PagerDuty P1: Checkout error rate exceeded 20% over the recent window; payment dependency failures observed. PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
+      "timestamp_relative_ms": 0,
+      "title": "P1 alert: checkout-service error rate spike",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": null,
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-1",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": "TriageResult is not persisted in the real-incident run artifact schema; M8.9's forensic pass is artifact-only and did not reconstruct it.",
+      "phase": "triage",
+      "presentation_role": null,
+      "provenance_class": "historical_unavailable",
+      "retrieved_doc_ids": [],
+      "sequence_index": 1,
+      "source_node": null,
+      "status": "historical_event_unavailable",
+      "summary": "TriageResult is not a field on ARGUS_REAL_INCIDENT_RUN_V1.",
+      "timestamp_relative_ms": null,
+      "title": "Triage output not persisted",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "Payment Dependency Timeout Handling\ncheckout-service calls payment-service synchronously on the critical path. If payment-service is degraded or down, checkout-service should fail fast via its configured circuit breaker (opens after 5 consecutive timeouts, 30s cooldown) rather than hanging. If checkout-service latency is climbing toward its own timeout ceiling with no change in its own resource me",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-2",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "context_retrieved",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [
+        "retrieval:chunk-59e63d5d57a5b5ee"
+      ],
+      "sequence_index": 2,
+      "source_node": "retrieve_context_node",
+      "status": "ok",
+      "summary": "score=0.875",
+      "timestamp_relative_ms": null,
+      "title": "Retrieved: checkout-service: Payment Dependency Timeout Handling",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.\nSynchronous dependency graph (who calls whom on the critical path):\n- checkout-service -> payment-service (charge), product-catalog-service (price validation), shipping-service (rate calculation)\n- cart-service -> product-catalog-service (price validation, with a local f",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-3",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "context_retrieved",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [
+        "retrieval:chunk-c60609a3d4c519cd"
+      ],
+      "sequence_index": 3,
+      "source_node": "retrieve_context_node",
+      "status": "ok",
+      "summary": "score=0.875",
+      "timestamp_relative_ms": null,
+      "title": "Retrieved: shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "DB Connection Pool Exhaustion\ncheckout-service's order database connection pool is sized for average traffic, and there is no autoscaling policy configured on this deployment. Symptoms: \"connection pool exhausted\" errors with otherwise-healthy DB metrics. During known high-traffic periods, manually scale checkout-service pod count ahead of time rather than waiting for autoscaling that isn't config",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-4",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "context_retrieved",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [
+        "retrieval:chunk-f9a6308bcaa26810"
+      ],
+      "sequence_index": 4,
+      "source_node": "retrieve_context_node",
+      "status": "ok",
+      "summary": "score=0.5",
+      "timestamp_relative_ms": null,
+      "title": "Retrieved: checkout-service: DB Connection Pool Exhaustion",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": null,
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-5",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": "No run artifact field persists the plan_investigation_node output text for REAL-INC-002.",
+      "phase": "investigation_planned",
+      "presentation_role": null,
+      "provenance_class": "historical_unavailable",
+      "retrieved_doc_ids": [],
+      "sequence_index": 5,
+      "source_node": null,
+      "status": "historical_event_unavailable",
+      "summary": "plan_investigation_node's exact plan text is not captured as a first-class artifact for this run; only the downstream hypothesis-generation prompt's hash/length is (causal_prompt_trace).",
+      "timestamp_relative_ms": null,
+      "title": "Investigation plan text not persisted",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": {
+        "note": "Boolean-style 'A OR B' phrasing against a literal-substring-only provider; structurally guaranteed to return zero matches. ARGUS_TOOL_QUERY_CONTRACT_V2 (M8.10) had not yet been introduced when this incident ran; search_logs queries were sent to the provider exactly as constructed, with no pre-invocation syntax validation."
+      },
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment dependency failures OR circuit breaker activations OR connection pool exhausted\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 153}, \"service\": \"checkout-service\", \"window_minutes\": 60}",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-6",
+      "evidence_ids": [
+        "incident:REAL-INC-002:tool:search_logs:obs-0"
+      ],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "tool_result",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 6,
+      "source_node": null,
+      "status": "ok",
+      "summary": "status=ok, provider_source=structured",
+      "timestamp_relative_ms": null,
+      "title": "search_logs: {\"minutes_back\": 60, \"query\": \"payment dependency failures OR circuit breaker activations OR connection pool exhausted\", \"service\": \"checkout-service\"}",
+      "tool_args_scrubbed": {
+        "minutes_back": 60,
+        "query": "payment dependency failures OR circuit breaker activations OR connection pool exhausted",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs",
+      "tool_result_summary": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment dependency failures OR circuit breaker activations OR connection pool exhausted\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 153}, \"service\": \"checkout-service\", \"window_minutes\": 60}"
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "{\"baseline\": null, \"current\": 27.48374418211379, \"metric\": \"error_rate\", \"metric_semantic\": \"error_rate\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"ratio\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_errors_total{service=\\\"checkout-service\\\"}[60m])) / sum(rate(http_requests_total{service=\\\"checkout-service\\\"}[60m]))\"}, \"service\": \"checkout-service\", \"unit\": \"percent\", \"window_minutes\": 60}",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-7",
+      "evidence_ids": [
+        "incident:REAL-INC-002:tool:query_metrics:obs-1"
+      ],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "tool_result",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 7,
+      "source_node": null,
+      "status": "ok",
+      "summary": "status=ok, provider_source=prometheus",
+      "timestamp_relative_ms": null,
+      "title": "query_metrics: {\"metric\": \"error_rate\", \"minutes_back\": 60, \"service\": \"checkout-service\"}",
+      "tool_args_scrubbed": {
+        "metric": "error_rate",
+        "minutes_back": 60,
+        "service": "checkout-service"
+      },
+      "tool_name": "query_metrics",
+      "tool_result_summary": "{\"baseline\": null, \"current\": 27.48374418211379, \"metric\": \"error_rate\", \"metric_semantic\": \"error_rate\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"ratio\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_errors_total{service=\\\"checkout-service\\\"}[60m])) / sum(rate(http_requests_total{service=\\\"checkout-service\\\"}[60m]))\"}, \"service\": \"checkout-service\", \"unit\": \"percent\", \"window_minutes\": 60}"
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "{\"baseline\": null, \"current\": 3.0113011506921183, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"payment-service\\\"}[60m])) / sum(rate(http_request_duration_seconds_count{service=\\\"payment-service\\\"}[60m]))\"}, \"service\": \"payment-service\", \"unit\": \"milliseconds\", \"window_minutes\": 60}",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-8",
+      "evidence_ids": [
+        "incident:REAL-INC-002:tool:query_metrics:obs-2"
+      ],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "tool_result",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 8,
+      "source_node": null,
+      "status": "ok",
+      "summary": "status=ok, provider_source=prometheus",
+      "timestamp_relative_ms": null,
+      "title": "query_metrics: {\"metric\": \"latency\", \"minutes_back\": 60, \"service\": \"payment-service\"}",
+      "tool_args_scrubbed": {
+        "metric": "latency",
+        "minutes_back": 60,
+        "service": "payment-service"
+      },
+      "tool_name": "query_metrics",
+      "tool_result_summary": "{\"baseline\": null, \"current\": 3.0113011506921183, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"payment-service\\\"}[60m])) / sum(rate(http_request_duration_seconds_count{service=\\\"payment-service\\\"}[60m]))\"}, \"service\": \"payment-service\", \"unit\": \"milliseconds\", \"window_minutes\": 60}"
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "{\"deploys\": [{\"author\": \"priya.n\", \"commit_message\": \"refactor(checkout): promo-code lookup migrated to new cache layer\", \"timestamp_utc\": \"2026-07-03T09:40:00Z\", \"version\": \"v2.14.0\"}, {\"author\": \"devon.k\", \"commit_message\": \"fix(checkout): retry logic for cart-service timeouts\", \"timestamp_utc\": \"2026-07-01T16:05:00Z\", \"version\": \"v2.13.4\"}], \"service\": \"checkout-service\", \"window_hours\": 12}",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-9",
+      "evidence_ids": [
+        "incident:REAL-INC-002:tool:list_recent_deploys:obs-3"
+      ],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "tool_result",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 9,
+      "source_node": null,
+      "status": "ok",
+      "summary": "status=ok, provider_source=None",
+      "timestamp_relative_ms": null,
+      "title": "list_recent_deploys: {\"hours_back\": 12, \"service\": \"checkout-service\"}",
+      "tool_args_scrubbed": {
+        "hours_back": 12,
+        "service": "checkout-service"
+      },
+      "tool_name": "list_recent_deploys",
+      "tool_result_summary": "{\"deploys\": [{\"author\": \"priya.n\", \"commit_message\": \"refactor(checkout): promo-code lookup migrated to new cache layer\", \"timestamp_utc\": \"2026-07-03T09:40:00Z\", \"version\": \"v2.14.0\"}, {\"author\": \"devon.k\", \"commit_message\": \"fix(checkout): retry logic for cart-service timeouts\", \"timestamp_utc\": \"2026-07-01T16:05:00Z\", \"version\": \"v2.13.4\"}], \"service\": \"checkout-service\", \"window_hours\": 12}"
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "{\"deploys\": [{\"author\": \"mateo.r\", \"commit_message\": \"chore(payment): bump PayFlow SDK to 3.8.0\", \"timestamp_utc\": \"2026-07-02T11:20:00Z\", \"version\": \"v5.2.1\"}], \"service\": \"payment-service\", \"window_hours\": 12}",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-10",
+      "evidence_ids": [
+        "incident:REAL-INC-002:tool:list_recent_deploys:obs-4"
+      ],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "tool_result",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 10,
+      "source_node": null,
+      "status": "ok",
+      "summary": "status=ok, provider_source=None",
+      "timestamp_relative_ms": null,
+      "title": "list_recent_deploys: {\"hours_back\": 12, \"service\": \"payment-service\"}",
+      "tool_args_scrubbed": {
+        "hours_back": 12,
+        "service": "payment-service"
+      },
+      "tool_name": "list_recent_deploys",
+      "tool_result_summary": "{\"deploys\": [{\"author\": \"mateo.r\", \"commit_message\": \"chore(payment): bump PayFlow SDK to 3.8.0\", \"timestamp_utc\": \"2026-07-02T11:20:00Z\", \"version\": \"v5.2.1\"}], \"service\": \"payment-service\", \"window_hours\": 12}"
+    },
+    {
+      "actor": "system",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": null,
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-11",
+      "evidence_ids": [],
+      "forensic_source": "backend/evaluations/chaos/forensics/REAL-INC-002/findings.json",
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "evidence_gap",
+      "presentation_role": null,
+      "provenance_class": "forensic_inference",
+      "retrieved_doc_ids": [],
+      "sequence_index": 11,
+      "source_node": null,
+      "status": "gap_identified",
+      "summary": "connection_failure_evidence_returned=False, boolean_style_query_used=True",
+      "timestamp_relative_ms": null,
+      "title": "Connection-failure evidence not returned; boolean query used",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": {
+        "affected_component": {
+          "evidence_ids": [
+            "incident:REAL-INC-002:tool:query_metrics:obs-1"
+          ],
+          "uncertainty": null,
+          "value": "checkout-service"
+        },
+        "causal_consequence": {
+          "evidence_ids": [
+            "incident:REAL-INC-002:tool:query_metrics:obs-1"
+          ],
+          "uncertainty": null,
+          "value": "checkout error rate exceeded 20%"
+        },
+        "dependency_or_resource": {
+          "evidence_ids": [
+            "incident:REAL-INC-002:tool:query_metrics:obs-2"
+          ],
+          "uncertainty": null,
+          "value": "payment-service"
+        },
+        "failure_mechanism": {
+          "evidence_ids": [
+            "incident:REAL-INC-002:tool:search_logs:obs-0"
+          ],
+          "uncertainty": null,
+          "value": "payment dependency failures"
+        }
+      },
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "prompt_sha256=e7fe5e6d2603609d7f79e31deb9a3e6f70171ffcf6ee9b04ebb958e2a450e016, prompt_length_bytes=7004 (hash/length only -- raw prompt text is never persisted).",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-12",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": "valid (ARGUS_CAUSAL_GROUNDING_V2)",
+      "historical_unavailable_reason": null,
+      "phase": "causal_hypothesis_v2",
+      "presentation_role": "agent_said",
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 12,
+      "source_node": null,
+      "status": "ok",
+      "summary": "affected_component='checkout-service', failure_mechanism='payment dependency failures'",
+      "timestamp_relative_ms": null,
+      "title": "Structured Causal Hypothesis V2 (ARGUS_STRUCTURED_CAUSAL_V2)",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": {
+        "causal_consequence": {
+          "evidence_ids": [
+            "incident:REAL-INC-002:tool:query_metrics:obs-1"
+          ],
+          "uncertainty": null,
+          "value": "5xx spike"
+        },
+        "dependency_or_resource": {
+          "evidence_ids": [
+            "retrieval:chunk-59e63d5d57a5b5ee"
+          ],
+          "uncertainty": null,
+          "value": "checkout-service's dependency on payment-service"
+        },
+        "failure_mechanism": {
+          "evidence_ids": [
+            "incident:REAL-INC-002:tool:query_metrics:obs-2"
+          ],
+          "uncertainty": null,
+          "value": "unreachable or erroring"
+        },
+        "root_cause_component": {
+          "evidence_ids": [
+            "incident:REAL-INC-002:tool:query_metrics:obs-2"
+          ],
+          "uncertainty": null,
+          "value": "payment-service"
+        },
+        "symptom_component": {
+          "evidence_ids": [
+            "incident:REAL-INC-002:tool:query_metrics:obs-1"
+          ],
+          "uncertainty": null,
+          "value": "checkout-service"
+        }
+      },
+      "comparison_annotations": {
+        "vs_real_inc_001": "affected_component ambiguity (V2) is resolved by symptom_component/root_cause_component (V3); failure_mechanism remains wrong in both incidents, for the same underlying reason (no connection-failure evidence returned)."
+      },
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "prompt_sha256=f714fa36cd59f66f61173b74e810def6f2516029639b7a016262670fe77d1978, prompt_length_bytes=8232. The symptom/root_cause split (introduced after REAL-INC-001's forensic finding) resolved the affected_component ambiguity: symptom_component_correct=True, root_cause_component_correct=True. failure_mechanism_correct=False -- the mechanism was still wrong because no connection-failure evidence was ever returned (see evidence_gap).",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-13",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": "valid (ARGUS_CAUSAL_GROUNDING_V2 applied to V3 fields)",
+      "historical_unavailable_reason": null,
+      "phase": "causal_hypothesis_v3",
+      "presentation_role": "agent_said",
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 13,
+      "source_node": null,
+      "status": "ok",
+      "summary": "symptom_component='checkout-service', root_cause_component='payment-service', failure_mechanism='unreachable or erroring'",
+      "timestamp_relative_ms": null,
+      "title": "Structured Causal Hypothesis V3 (ARGUS_STRUCTURED_CAUSAL_V3)",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "evaluator",
+      "causal_fields": {
+        "v2_dimension_scores": {
+          "affected_component_correct": false,
+          "alert_contamination_absent": true,
+          "causal_consequence_correct": true,
+          "chaos_restored": true,
+          "dependency_or_resource_correct": true,
+          "evidence_ids_valid": true,
+          "failure_mechanism_correct": false,
+          "grounding_valid": true,
+          "real_provider_evidence_present": true,
+          "testbed_recovered": true
+        },
+        "v3_dimension_scores": {
+          "causal_consequence_correct": false,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        }
+      },
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "The chaos ExecutionRecord reported final_status=failed solely because its own post-restore sustained-recovery polling window timed out; restoration and the independent post-run preflight both succeeded, so this is classified as a benign polling-window edge case, not a real chaos-execution failure. The agent named the symptom service (checkout-service) as the affected component instead of the actual failed dependency (payment-service). The agent described the failure mechanism as a timeout rather than chaos-001's actual mechanism: immediate payment-service unavailability (connection-refused/reset from a killed process, not a slow response).",
+      "display_hints": null,
+      "evaluator_contract": "ARGUS_CHAOS_EVALUATION_V1:ARGUS_STRUCTURED_CAUSAL_V3",
+      "event_id": "evt-14",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "causal_hypothesis_v3",
+      "presentation_role": null,
+      "provenance_class": "evaluator_result",
+      "retrieved_doc_ids": [],
+      "sequence_index": 14,
+      "source_node": null,
+      "status": "scored",
+      "summary": "v2_overall_pass=False, v3_overall_pass=False, failure_taxonomy_v3=['symptom_component_match', 'root_cause_component_match', 'failure_mechanism_miss', 'dependency_match', 'consequence_miss', 'grounding_passed']",
+      "timestamp_relative_ms": null,
+      "title": "Evaluator verdict: V2 vs V3 comparison (M8.9)",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": null,
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-15",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": "ActionDecision node output is not a field on ARGUS_REAL_INCIDENT_RUN_V1 and no forensic database read was performed for REAL-INC-002 to recover it.",
+      "phase": "action_decision",
+      "presentation_role": null,
+      "provenance_class": "historical_unavailable",
+      "retrieved_doc_ids": [],
+      "sequence_index": 15,
+      "source_node": null,
+      "status": "historical_event_unavailable",
+      "summary": "No action_decision node output is captured as a field on this run artifact, and M8.9's forensic pass is artifact-only.",
+      "timestamp_relative_ms": null,
+      "title": "Action-decision output not persisted",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "operator",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": null,
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-16",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "approval_or_escalation",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 16,
+      "source_node": null,
+      "status": "approved",
+      "summary": "decision=approved, reason=safe_simulated_execution_only",
+      "timestamp_relative_ms": null,
+      "title": "Simulated remediation approved",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "chaos_controller",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": null,
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-17",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "recovery",
+      "presentation_role": null,
+      "provenance_class": "artifact_derived",
+      "retrieved_doc_ids": [],
+      "sequence_index": 17,
+      "source_node": null,
+      "status": "recovered",
+      "summary": "fault_restoration_attempted=True, fault_restoration_succeeded=True; pre/post-restoration preflight both passed.",
+      "timestamp_relative_ms": 272982,
+      "title": "Chaos fault restored",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "argus_agent",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": null,
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-18",
+      "evidence_ids": [],
+      "forensic_source": null,
+      "grounding_status": null,
+      "historical_unavailable_reason": "The run artifact schema does not persist a postmortem-node text field, and M8.9's forensic pass did not reconstruct one (artifact-only analysis).",
+      "phase": "postmortem",
+      "presentation_role": null,
+      "provenance_class": "historical_unavailable",
+      "retrieved_doc_ids": [],
+      "sequence_index": 18,
+      "source_node": null,
+      "status": "historical_event_unavailable",
+      "summary": "No postmortem-node free-text output is captured in ARGUS_REAL_INCIDENT_RUN_V1.",
+      "timestamp_relative_ms": null,
+      "title": "Free-text postmortem not persisted",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    },
+    {
+      "actor": "forensic_analysis",
+      "causal_fields": null,
+      "comparison_annotations": null,
+      "confidence_snapshot": null,
+      "contract_events": null,
+      "detail": "root_cause_component is correct, failure_mechanism is wrong, search_logs returned zero matches, and boolean-style query text ('A OR B') was observed -- StructuredLogProvider.search_logs() does plain literal substring matching, so this query phrasing can structurally never match. The next narrow fix is the agent's own tool-query construction contract, not the causal schema/prompt.",
+      "display_hints": null,
+      "evaluator_contract": null,
+      "event_id": "evt-19",
+      "evidence_ids": [],
+      "forensic_source": "backend/evaluations/chaos/forensics/REAL-INC-002/findings.json",
+      "grounding_status": null,
+      "historical_unavailable_reason": null,
+      "phase": "forensic_result",
+      "presentation_role": "forensics_concluded",
+      "provenance_class": "forensic_inference",
+      "retrieved_doc_ids": [],
+      "sequence_index": 19,
+      "source_node": null,
+      "status": "concluded",
+      "summary": "M8.10 -- Agent Tool Query Contract V2",
+      "timestamp_relative_ms": null,
+      "title": "M8.9 recommendation: Agent Tool Query Contract V2",
+      "tool_args_scrubbed": null,
+      "tool_name": null,
+      "tool_result_summary": null
+    }
+  ],
+  "title": "REAL-INC-002: The symptom/root-cause split lands, the query contract doesn't exist yet"
+}

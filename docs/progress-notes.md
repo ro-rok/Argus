@@ -5460,3 +5460,286 @@ intentionally coarse (process-reachable vs. not, never subsystem-level).
 `StaticReplayAdapter`, and `LiveSSEAdapter` on top of this foundation --
 every primitive here (status, evidence, motion, states) was designed with
 that consumption in mind but deliberately not wired to it yet.
+
+## M10.2 -- Investigation Theater
+
+Built the real Investigation Theater directly on M10.1's foundation and
+M10.0's backend event contract. Zero backend files touched (`git diff
+--stat backend/` empty) and zero backend behavior changes -- every gap this
+milestone hit was resolved on the frontend side, extending a pattern M10.1
+had already established rather than inventing a new one.
+
+**Phase A -- architectural audit.** Read (not inferred) the full backend
+investigation surface: `app/domain/events.py` (`ARGUS_INVESTIGATION_EVENT_V1`,
+15-type closed vocabulary, deterministic `event_id`, per-incident atomic
+sequence), `app/repositories/investigation_events.py` (durable Mongo/
+in-memory log, sync-native for the graph-execution thread), `app/api/
+routes/events.py` (resumable read-only SSE, `after_sequence`/
+`Last-Event-ID` precedence, heartbeats, terminal-status stream closure),
+`app/agent/investigation/event_payloads.py` (bounded per-node/per-tool
+payload builders -- the exact shape every reducer field below is derived
+from), `app/services/investigation.py` (`InvestigationService`, the
+`approval.required`/`approval.resolved`/`investigation.*` service-layer
+emission boundary, and the real `approve()` mutation), `app/repositories/
+incidents.py` (`IncidentRecord`/`incident_to_dict()`, the snapshot shape),
+`app/agent/investigation/graph.py` (the real 14-node graph wiring and
+conditional branches), and `app/agent/investigation/state.py`. Separately,
+and just as load-bearing: `backend/evaluations/replay/contract.py`
+(`ARGUS_INVESTIGATION_REPLAY_V1`, a SEPARATE, already-built, Pydantic-
+validated, hash-anchored static transcript contract for the five
+REAL-INC-001..005 real chaos incidents from M8/M9, sitting unshipped in
+`showcase/`) and `backend/evaluations/showcase/package_schemas.py`.
+
+**Phase A.1 -- transport decision.** The repository does not have a single
+transport model -- it has two, each independently satisfying MODEL 1
+("canonical event history sufficient to reconstruct presentation state")
+in its own domain, for two structurally different investigation
+populations:
+
+  - **Live investigations** (created via `POST /alerts/ingest` from M10.0
+    onward): MODEL 1 via `ARGUS_INVESTIGATION_EVENT_V1`, the durable,
+    strictly-ordered, per-incident event log exposed through the resumable
+    SSE endpoint.
+  - **The five REAL-INC-001..005 showcase incidents** (M8/M9 chaos runs,
+    all of which predate M10.0 and therefore have NO
+    `investigation_events` history at all): MODEL 1 via
+    `ARGUS_INVESTIGATION_REPLAY_V1`, a separately validated, dense-ordered
+    (`sequence_index` 0..N-1, no gaps), hash-anchored static transcript
+    that was *already built* by M9.2's `build_replay.py` and had simply
+    never been wired to a frontend.
+
+Neither is a MODEL 2/3/4 situation -- both are real, sufficient, ordered,
+backend-confirmed histories. Forcing them into one shared frontend event
+type would violate the milestone's own "never introduce parallel frontend
+event types that reinterpret backend truth" rule, since they are
+genuinely different backend truths (different schemas, different
+producers, different eras). So M10.2 built two adapters and two pure
+reducers (`lib/investigation/event-reducer.ts`,
+`lib/investigation/showcase-reducer.ts`), both feeding the SAME canonical
+`IncidentPresentationProjection` (Phase B) so the Theater components never
+branch on source. Decision and evidence recorded here per the milestone's
+own requirement.
+
+**Phase A.2 -- a real, necessary frontend-only architectural addition
+(no backend change).** `backend/app/main.py` has no CORS middleware (M10.1
+already found and documented this for the health probe). M10.1 resolved
+it for ONE read-only endpoint with a same-origin Next.js Route Handler
+proxy, explicitly preferring that over a backend CORS change. M10.2 needs
+five more real backend calls a live Investigation Theater cannot function
+without: list/get incidents, submit an alert, approve a decision, and --
+critically -- open an `EventSource` for the SSE stream, which is a genuine
+browser-enforced cross-origin read the health-check precedent had not yet
+covered. Rather than add `CORSMiddleware` to the backend (a wider blast
+radius, touching every route for every origin, and a backend change this
+milestone's instructions require justifying), M10.2 extended the EXACT
+existing pattern: `app/api/argus/{incidents,incidents/[id],incidents/[id]/
+approve,incidents/[id]/events,alerts/ingest}/route.ts`, all built on one
+shared `lib/api/proxy.ts` helper (`proxyJson`/`proxySse`) that relays the
+backend's real status code and body verbatim (never fabricates a success)
+and streams the SSE body through byte-for-byte, including forwarding the
+`Last-Event-ID` header and `after_sequence` query param the resume
+contract depends on. This is the one thing a frontend-only adaptation
+could not skip -- without it, every live-investigation call in this
+milestone would fail with a browser CORS error in any real deployment
+(and even across localhost ports in local dev) -- but it required zero
+backend files to change.
+
+**Phase B -- canonical projection.** `lib/investigation/projection-types.ts`:
+one `IncidentPresentationProjection` type, `Maybe<T>` (`available`/
+`unavailable` with a mandatory reason, no third option) as the sole
+honesty mechanism for every field that might not be derivable. Lifecycle
+vocabulary extends the required idle/starting/running/completed/failed/
+cancelled/unknown set with a real, backend-confirmed `escalated` status
+(`IncidentRecord.status` can literally be `"escalated"`, a genuine
+`InvestigationService._terminal_status()` outcome distinct from completed/
+failed) -- `cancelled` is kept in the type only because the spec requires
+it in the vocabulary; no backend concept of cancellation exists anywhere
+in this codebase, and neither reducer ever produces it. React Query owns
+all remote/server state (incident snapshots, showcase JSON, mutations);
+Zustand (`stores/investigation-theater.ts`) owns ONLY local UI state --
+scrub cursor, play/pause, speed, selected evidence, expanded panels --
+and is reset (not synchronized) via `setActiveIncident()` when the active
+incident changes. No investigation data is ever copied into Zustand.
+
+**Phase C -- API layer.** `lib/api/investigations.ts` (typed
+list/get/start/approve + the SSE stream URL builder) and
+`lib/api/showcase.ts` (typed static-asset fetchers), both funneling
+through the `app/api/argus/*` proxies from Phase A.2. Shared error
+handling: every failure becomes a typed `InvestigationApiError`/
+`ShowcaseAssetError` carrying the backend's real status/detail, never a
+generic message. `lib/hooks/use-*.ts` wraps these in React Query --
+`useIncident()` polls only while the incident is non-terminal (Phase M:
+"no unnecessary polling"), stopping the moment a completed/escalated/
+failed status is observed.
+
+**Phase D/E -- replay and live adapters.** `lib/investigation/event-
+reducer.ts`'s `projectLiveWindow()` and `lib/investigation/showcase-
+reducer.ts`'s `projectShowcaseWindow()` are the SAME mechanism applied to
+two sources: re-run the underlying pure reducer over a prefix of the
+sorted event/timeline array. `cursorIndex === null` means "the live tip";
+any other index means "reconstruct state as of exactly that point," with
+the live reducer's snapshot enrichment deliberately withheld for any
+non-tip cursor so a past scrub position can never leak current/future-only
+fields. This is what makes replay reconstruct "identical investigation
+state" on every call (proven directly in tests) and what makes a single
+`EventSource` double as both live tailing and full-history replay for any
+backend-tracked incident (connecting with no cursor replays the whole
+durable log from sequence 1, then keeps tailing). The Live Adapter
+(`lib/investigation/event-stream.ts`, `lib/hooks/use-investigation-event-
+stream.ts`) opens a real `EventSource` against the Phase A.2 SSE proxy,
+deduplicates by `event_id` (delivery is at-least-once, never exactly-once
+-- matches the backend's own documented guarantee), and reports one of
+five honest connection states (`unavailable`/`connecting`/`open`/`closed`/
+`error`) -- it fabricates neither a stream nor a fake reconnect. The
+Showcase Adapter (`lib/hooks/use-showcase-incident.ts`) is a set of plain
+`fetch()` calls against `public/showcase/*.json` -- genuinely zero
+backend calls for the demo track, exactly as the original M9 "Demo &
+Showcase" roadmap prompt specified, finally wired to a frontend three
+milestones later.
+
+**Phase F/H/I/J -- Investigation Theater.** `components/theater/`:
+`investigation-theater.tsx` composes a header (title, lifecycle badge,
+live connection state), `timeline-panel.tsx` (scrubbable, click-to-seek,
+Engineering-mode-only raw metadata reveal via M10.1's `FadeInNewData`),
+`playback-controls.tsx` (step/jump/play-pause/1-2-4-8x speed, all
+delegating to the Zustand store), `node-graph-panel.tsx` (the 14-node
+execution graph for live sources; an honest, explicit `Maybe`-unavailable
+state for showcase sources -- see Phase G), `evidence-panel.tsx` (reuses
+M10.1's `EvidenceCard` unmodified, both `tool_observation`/
+`retrieved_context` variants), `reasoning-panel.tsx` (hypothesis +
+confidence, M10.1's `MetricValue`/`UnavailableState`), `approval-panel.tsx`
+(the human-approval safety contract -- see below), and
+`completion-panel.tsx` (final state/recovery). Story vs. Engineering mode
+is the existing M10.1 `usePresentationMode()` hook -- both modes render
+from the identical `IncidentPresentationProjection`; only the timeline's
+metadata row and one unavailable-detail banner are mode-gated. Motion
+uses only the four M10.1 primitives (`FadeInNewData`,
+`ResolveStatusBadge` via `StatusBadge`, reduced-motion respected
+throughout) -- no new animation was introduced.
+
+**Human approval safety (explicit requirement).** `useApproveIncident()`
+is the ONLY code path that can change approval state, and it never
+optimistically flips local state before the backend confirms -- no
+`onMutate` handler is registered; success invalidates and re-reads the
+real incident snapshot. `ApprovalPanel` renders Approve/Reject controls
+only when `capabilities.approvalMutationSupported` is true (live only) AND
+a decision is genuinely pending (`required && !resolved`); for showcase
+replay it renders the historical decision read-only with an explicit
+"Approval mutation is not available in this view (read-only historical
+replay)" message rather than a disabled-looking button that could imply
+mutation almost worked. A related honesty finding: the backend's
+`approval.resolved` event and `IncidentRecord` both persist only a
+`has_reason: bool`, never the reason TEXT -- so `ApprovalPresentation.reason`
+is correctly `null` even when a reason was genuinely given, with an
+explicit "Reason text is not exposed by the current API contract" message
+rather than silently omitting the field. No frontend code path can mark an
+investigation approved/rejected without a confirmed `200` from
+`POST /incidents/{id}/approve`.
+
+**Phase G -- reducers.** Both `projectFromEvents()`
+(`lib/investigation/event-reducer.ts`) and `projectFromReplayTranscript()`
+(`lib/investigation/showcase-reducer.ts`) are pure functions: sort/dedupe
+input, no side effects, no `Date.now()`/randomness. Node lifecycle
+(live only) is reconstructed by walking `node.started`/`node.completed`/
+`node.failed`/`node.skipped` events in order -- a node untouched by any
+event is `"pending"`, never guessed as running or silently omitted; a
+node started more than once (the evidence-gathering loop, up to 3 rounds)
+correctly reports its `startCount`. Per-node execution status is
+deliberately left `unavailable` (with an explicit reason) for showcase
+replay -- the `ReplayEvent.phase` vocabulary does not map 1:1 onto the
+14-node graph (e.g. `tool_result` could belong to any `gather_evidence`
+round), and inferring a node-by-node status list from a curated narrative
+timeline would be exactly the "synthesize historical transitions" this
+milestone forbids. A real bug was found and fixed by the showcase
+reducer's own test against the REAL bundled REAL-INC-001 transcript (not
+a synthetic fixture): the showcase contract's `phase` field groups a
+topic's events together, including an `evaluator_result` entry
+(`causal_hypothesis_v2`'s "Evaluator verdict") that shares its `phase`
+with the agent's own hypothesis entry -- the first reducer implementation
+picked "the latest event with this phase" and briefly surfaced the
+evaluator's verdict text as if it were the agent's hypothesis. Fixed by
+filtering on `presentation_role === "agent_said"`, the exact field the
+replay contract itself defines for this distinction.
+
+**Phase K -- empty/error/unavailable states.** `LiveInvestigationTheater`
+distinguishes "backend not configured" (`UnavailableState`), "loading,"
+"investigation not found" (a real backend 404, `ErrorState` with the
+specific ID), and a generic load failure -- never one blanket error
+message. `ShowcaseInvestigationTheater` reports a specific "no showcase
+replay is bundled for this ID" rather than a generic failure.
+`IncidentDetailRouter` resolves live-vs-showcase by checking real
+manifest membership (`useShowcaseManifest()`), never a hardcoded ID-prefix
+guess, falling back to the live adapter (which itself honestly 404s)
+if the manifest can't load.
+
+**Phase L -- tests.** 75 new tests across 9 files (131 total, up from
+M10.1's 56): `event-reducer.test.ts` (24 -- determinism/idempotency,
+input-order insensitivity, event_id deduplication, node lifecycle
+including re-run counts and failure-reason propagation, all seven
+lifecycle-status derivations, evidence kind/status mapping, the
+`has_reason`-without-reason-text honesty case, scrub-cursor
+reconstruction never leaking future state); `showcase-reducer.test.ts`
+(12 -- against the REAL bundled REAL-INC-001 `replay.json`/`evidence.json`,
+not a synthetic fixture, including the node-unavailable-by-design
+assertion and the evaluator/agent_said bug fix above);
+`investigation-theater-store.test.ts` (11 -- reset-on-incident-change,
+idempotent same-incident no-op, step/jump/play/pause/speed/panel-toggle
+semantics); `event-stream.test.ts` (6 -- a fake `EventSource` double
+proving the five honest connection states, malformed-event silent
+rejection, and no-`EventSource`-available handling); `api-investigations.
+test.ts` (6) and `api-proxy.test.ts` (4 -- backend error/network-failure
+passthrough, header/query forwarding for SSE resume); `timeline-panel.
+test.tsx` (5), `approval-panel.test.tsx` (4 -- including the
+mutation-controls-never-render-when-unsupported case), `node-graph-panel.
+test.tsx` (3). No flaky tests -- no real timers/network in any test
+(fake `EventSource`, stubbed `fetch`).
+
+**Phase N -- validation.** Typecheck clean, lint clean (one real ESLint
+`react-hooks/set-state-in-effect` violation was found and fixed in
+`use-investigation-event-stream.ts` by deriving initial connection state
+lazily from props instead of resetting it synchronously inside the
+effect body, with callers now keying the owning Theater component by
+`incidentId` so a real incident change still gets a clean remount), 131/131
+tests passing, production build succeeds (`next build`: all five new
+`/api/argus/*` routes compile as dynamic; `/investigate/[incidentId]` and
+`/incidents/[incidentId]` compile as dynamic; `/incidents` and
+`/investigate` remain static). `next start` smoke-verified with NO
+backend process running: `/incidents`, `/incidents/REAL-INC-001`, and
+`/investigate` all return `200`; `GET /api/argus/incidents` honestly
+returns `503 {"detail": "Backend API base URL is not configured."}`
+rather than a fabricated empty success; `/showcase/manifest.json` serves
+the real bundled manifest.
+
+**Known limitations.** Live SSE/approval-mutation flow was validated via
+mocked unit/integration tests (a fake `EventSource`, stubbed `fetch`) and
+a `next start` smoke test with the backend absent, but NOT against a real
+running backend process end to end -- this sandboxed environment has no
+installed Python backend dependencies and no Groq/OpenAI/Mongo/Redis
+credentials, so a live distributed run (mirroring M5/M8.5/M10.0's own
+live-validation precedent) is explicitly deferred, not silently skipped.
+`frontend/public/showcase/` is a byte-for-byte copy of `showcase/`
+(`scripts/sync-showcase-assets.mjs`), not a build-time-generated symlink
+-- re-run the sync script after any future showcase-package regeneration;
+drift would be caught by `validate_showcase_package.py`'s hashes not
+matching, not by anything in this milestone. `approval.resolved`'s reason
+TEXT is genuinely unrecoverable from the current backend contract (only
+`has_reason: bool` is persisted) -- reported honestly rather than worked
+around. Per-node status for showcase replay is `unavailable` by design
+(see Phase G); this is a real fidelity gap between the two sources, not a
+bug. `useIncident()`'s snapshot-only fields (e.g. the full untruncated
+hypothesis, `confidence_components`) are only shown when at the live
+tip -- a scrubbed-to-history cursor sees the bounded event-derived excerpt
+only, which is the more conservative, honest choice but is a real,
+noticeable behavior difference an engineering-mode user might notice.
+
+**Recommended M10.3 scope:** a real, credentialed, distributed live smoke
+test of the full `/investigate` -> SSE tail -> approve -> completion path
+(mirroring M10.0's own live-validation script,
+`backend/scripts/m10_0_event_stream_smoke.py`) against a real deployed or
+locally-run backend; an Evidence Graph view binding the still-reserved
+`drawEvidenceConnection` motion contract to real `causal_fields`/
+`evidence_references` once a citation-to-evidence visual mapping is
+designed; and deciding whether `/lab` (still an unwired M10.1 placeholder)
+becomes a home for cross-incident/model-comparison views now that the
+showcase package's `model_comparison_summary` data is already bundled and
+reachable.

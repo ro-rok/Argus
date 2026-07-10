@@ -1,0 +1,202 @@
+{
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "entries": [
+    {
+      "detail": "Payment Dependency Timeout Handling\ncheckout-service calls payment-service synchronously on the critical path. If payment-service is degraded or down, checkout-service should fail fast via its configured circuit breaker (opens after 5 consecutive timeouts, 30s cooldown) rather than hanging. If checkout-service latency is climbing toward its own timeout ceiling with no change in its own resource me",
+      "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+      "kind": "retrieved_context",
+      "provenance_class": "artifact_derived",
+      "summary": "Retrieved: checkout-service: Payment Dependency Timeout Handling",
+      "tool_args_scrubbed": null,
+      "tool_name": null
+    },
+    {
+      "detail": "Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.\nSynchronous dependency graph (who calls whom on the critical path):\n- checkout-service -> payment-service (charge), product-catalog-service (price validation), shipping-service (rate calculation)\n- cart-service -> product-catalog-service (price validation, with a local f",
+      "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+      "kind": "retrieved_context",
+      "provenance_class": "artifact_derived",
+      "summary": "Retrieved: shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "tool_args_scrubbed": null,
+      "tool_name": null
+    },
+    {
+      "detail": "DB Connection Pool Exhaustion\ncheckout-service's order database connection pool is sized for average traffic, and there is no autoscaling policy configured on this deployment. Symptoms: \"connection pool exhausted\" errors with otherwise-healthy DB metrics. During known high-traffic periods, manually scale checkout-service pod count ahead of time rather than waiting for autoscaling that isn't config",
+      "evidence_id": "retrieval:chunk-f9a6308bcaa26810",
+      "kind": "retrieved_context",
+      "provenance_class": "artifact_derived",
+      "summary": "Retrieved: checkout-service: DB Connection Pool Exhaustion",
+      "tool_args_scrubbed": null,
+      "tool_name": null
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment dependency failure\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 125}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-0",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "payment dependency failure",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"circuit breaker activation\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 125}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-1",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "circuit breaker activation",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"DB connection pool exhausted\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 125}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-2",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "DB connection pool exhausted",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"baseline\": null, \"current\": 38.85619031349164, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"checkout-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"checkout-service\\\"}[30m]))\"}, \"service\": \"checkout-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-3",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=prometheus",
+      "tool_args_scrubbed": {
+        "metric": "latency",
+        "service": "checkout-service"
+      },
+      "tool_name": "query_metrics"
+    },
+    {
+      "detail": "{\"baseline\": null, \"current\": 39.6101367620531, \"metric\": \"error rate\", \"metric_semantic\": \"error_rate\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"ratio\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_errors_total{service=\\\"checkout-service\\\"}[30m])) / sum(rate(http_requests_total{service=\\\"checkout-service\\\"}[30m]))\"}, \"service\": \"checkout-service\", \"unit\": \"percent\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-4",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=prometheus",
+      "tool_args_scrubbed": {
+        "metric": "error rate",
+        "service": "checkout-service"
+      },
+      "tool_name": "query_metrics"
+    },
+    {
+      "detail": "{\"deploys\": [{\"author\": \"priya.n\", \"commit_message\": \"refactor(checkout): promo-code lookup migrated to new cache layer\", \"timestamp_utc\": \"2026-07-03T09:40:00Z\", \"version\": \"v2.14.0\"}, {\"author\": \"devon.k\", \"commit_message\": \"fix(checkout): retry logic for cart-service timeouts\", \"timestamp_utc\": \"2026-07-01T16:05:00Z\", \"version\": \"v2.13.4\"}], \"service\": \"checkout-service\", \"window_hours\": 6}",
+      "evidence_id": "incident:REAL-INC-003:tool:list_recent_deploys:obs-5",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=None",
+      "tool_args_scrubbed": {
+        "service": "checkout-service"
+      },
+      "tool_name": "list_recent_deploys"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment service unavailable\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-6",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "payment service unavailable",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment service timeout\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-7",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "payment service timeout",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"connection pool exhausted\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-8",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "connection pool exhausted",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"circuit breaker opened\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-9",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "circuit breaker opened",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"circuit breaker tripped\", \"query_provenance\": {\"container\": \"checkout-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 182}, \"service\": \"checkout-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-10",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "circuit breaker tripped",
+        "service": "checkout-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"payment service error\", \"query_provenance\": {\"container\": \"payment-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 56}, \"service\": \"payment-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-11",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "payment service error",
+        "service": "payment-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"error\": \"no data returned for query='sum(rate(http_request_errors_total{service=\\\"payment-service\\\"}[30m])) / sum(rate(http_requests_total{service=\\\"payment-service\\\"}[30m]))'\"}",
+      "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-12",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=failed, provider_source=None",
+      "tool_args_scrubbed": {
+        "metric": "error rate",
+        "service": "payment-service"
+      },
+      "tool_name": "query_metrics"
+    },
+    {
+      "detail": "{\"baseline\": null, \"current\": 0.8000060882242158, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"payment-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"payment-service\\\"}[30m]))\"}, \"service\": \"payment-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-13",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=prometheus",
+      "tool_args_scrubbed": {
+        "metric": "latency",
+        "service": "payment-service"
+      },
+      "tool_name": "query_metrics"
+    }
+  ],
+  "incident_id": "REAL-INC-003",
+  "schema_version": "ARGUS_SHOWCASE_EVIDENCE_APPENDIX_V1"
+}

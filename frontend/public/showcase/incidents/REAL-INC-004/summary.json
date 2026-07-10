@@ -1,0 +1,39 @@
+{
+  "argus_incident_final_status": "completed",
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "dimension_matches": {
+    "causal_consequence_correct": true,
+    "dependency_or_resource_correct": true,
+    "failure_mechanism_correct": false,
+    "root_cause_component_correct": true,
+    "symptom_component_correct": true
+  },
+  "final_status": "completed",
+  "incident_id": "REAL-INC-004",
+  "known_limitations": [
+    "Lexical query-vocabulary gap against literal-substring log search (see docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md, item 1).",
+    "Structural grounding does not fully prove semantic entailment (item 2)."
+  ],
+  "overall_pass": false,
+  "scenario_id": "chaos-002",
+  "schema_version": "ARGUS_SHOWCASE_INCIDENT_SUMMARY_V1",
+  "services": [
+    "checkout-service",
+    "payment-service"
+  ],
+  "source_hashes": {
+    "causal_contract_comparison": "be8fa50b0a392cd1abd3af3006dc93394740379bcc3dd8ad35587828164cc292",
+    "forensic_findings": "62cacedd0015365bad4227bb6c7712686b3d68e7e874f4876ad0993616c4323d",
+    "run": "2734b43bba7e3a7259c12e9bfce35e7a5cd7617ee9d07219a3cf9b598797d91f"
+  },
+  "subtitle": "ARGUS's first real diagnosis of downstream latency/timeout degradation (chaos-002) -- symptom/root-cause split generalizes correctly; failure_mechanism wording lags the evidence.",
+  "tags": [
+    "real-incident",
+    "causal-contract-v3",
+    "m9.6",
+    "latency-timeout-degradation",
+    "new-fault-class"
+  ],
+  "title": "REAL-INC-004: A new fault class, a correct root cause, an imprecise mechanism"
+}

@@ -665,6 +665,42 @@ replay engine, no `IncidentPresentationEvent`, no SSE consumption, no live
 investigation submission, and zero backend files touched. See
 `docs/progress-notes.md`'s M10.1 entry for the full breakdown.
 
+**M10.2 -- Investigation Theater (COMPLETE).** Built the real Investigation
+Theater on top of M10.1's foundation and M10.0's event contract: a
+canonical `IncidentPresentationProjection` view-model fed by two
+independent, backend-confirmed sources -- a deterministic reducer over the
+real `ARGUS_INVESTIGATION_EVENT_V1` SSE stream for live investigations
+(`GET/POST /alerts/ingest`, `/incidents/{id}`, `/incidents/{id}/approve`,
+`/incidents/{id}/events`), and a second reducer over the already-built,
+hash-verified `ARGUS_INVESTIGATION_REPLAY_V1` transcripts for the five
+REAL-INC-001..005 demo incidents, bundled as static assets
+(`frontend/public/showcase/`, zero backend calls, per the original M9 "Demo
+& Showcase" architecture). Both reducers are pure and idempotent, share one
+scrub-cursor mechanism (re-running the same reducer over a prefix of the
+sorted event/timeline array), and feed the same Theater
+components -- timeline, execution graph, evidence (M10.1's `EvidenceCard`
+reused, not duplicated), reasoning/hypothesis, human approval, and
+completion/outcome panels -- so no component branches on live-vs-replay.
+Zero backend files touched: a same-origin Next.js proxy layer
+(`app/api/argus/*`) extends M10.1's own health-check CORS-avoidance
+pattern to the five additional backend endpoints M10.2 needed (list/get/
+approve/ingest/SSE), since the backend has no CORS middleware and a direct
+cross-origin `EventSource`/`fetch` would otherwise fail in any real
+deployment. Human approval is a real backend mutation (`useApproveIncident`
+invalidates React Query state on confirmed success only, no optimistic
+local flip); showcase replay renders approval read-only with an explicit
+"mutation not available" message. 75 new frontend tests (131 total, up
+from M10.1's 56), including reducer determinism/idempotency proofs against
+both synthetic live-event fixtures and the real bundled REAL-INC-001
+transcript (which caught and fixed a real hypothesis-derivation bug: an
+evaluator-verdict event sharing a `phase` with the agent's own hypothesis
+was briefly conflated with it). Typecheck/lint/tests/production build all
+clean; `next start` smoke-verified against all new routes with no backend
+running, confirming honest "backend unavailable"/"loading" states rather
+than fabricated data. See `docs/progress-notes.md`'s M10.2 entry for the
+full architecture decision, the transport-model audit, and known
+limitations.
+
 ---
 
 After M10, the eval harness (§13) and the resume-bullet placeholders (§23 of the

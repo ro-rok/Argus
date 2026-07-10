@@ -1,0 +1,142 @@
+{
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "entries": [
+    {
+      "detail": "Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.\nSynchronous dependency graph (who calls whom on the critical path):\n- checkout-service -> payment-service (charge), product-catalog-service (price validation), shipping-service (rate calculation)\n- cart-service -> product-catalog-service (price validation, with a local f",
+      "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+      "kind": "retrieved_context",
+      "provenance_class": "artifact_derived",
+      "summary": "Retrieved: shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+      "tool_args_scrubbed": null,
+      "tool_name": null
+    },
+    {
+      "detail": "Cache Layer Failure / Thundering Herd\nproduct-catalog-service's in-memory cache is cleared periodically by a scheduled job. If that job clears the entire cache at once rather than incrementally, the resulting flood of uncached DB queries (a \"thundering herd\") can exhaust the DB connection pool. Because checkout-service and cart-service both call product-catalog-service synchronously for pricing wi",
+      "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+      "kind": "retrieved_context",
+      "provenance_class": "artifact_derived",
+      "summary": "Retrieved: product-catalog-service: Cache Layer Failure / Thundering Herd",
+      "tool_args_scrubbed": null,
+      "tool_name": null
+    },
+    {
+      "detail": "Search Feature CPU Exhaustion\nSearch-related features must use the dedicated search index rather than doing in-process matching against the full catalog on each request \u2014 in-process fuzzy matching at catalog scale is expensive enough to exhaust available CPU under normal peak traffic, degrading latency on the entire service since CPU is shared across all request handling on a pod.",
+      "evidence_id": "retrieval:chunk-d402cc6bd3a9db5e",
+      "kind": "retrieved_context",
+      "provenance_class": "artifact_derived",
+      "summary": "Retrieved: product-catalog-service: Search Feature CPU Exhaustion",
+      "tool_args_scrubbed": null,
+      "tool_name": null
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"DB connection pool exhausted\", \"query_provenance\": {\"container\": \"product-catalog-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 6382}, \"service\": \"product-catalog-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-0",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "DB connection pool exhausted",
+        "service": "product-catalog-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"cache layer failure\", \"query_provenance\": {\"container\": \"product-catalog-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 6513}, \"service\": \"product-catalog-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-1",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "cache layer failure",
+        "service": "product-catalog-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"error\": \"Prometheus provider does not support metric_semantic=None (inferred from metric_name='cache hit rate'); supported: ['error_count', 'error_rate', 'latency', 'utilization']\"}",
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=failed, provider_source=None",
+      "tool_args_scrubbed": {
+        "metric": "cache hit rate",
+        "service": "product-catalog-service"
+      },
+      "tool_name": "query_metrics"
+    },
+    {
+      "detail": "{\"error\": \"Prometheus provider does not support metric_semantic=None (inferred from metric_name='CPU utilization'); supported: ['error_count', 'error_rate', 'latency', 'utilization']\"}",
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-3",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=failed, provider_source=None",
+      "tool_args_scrubbed": {
+        "metric": "CPU utilization",
+        "service": "product-catalog-service"
+      },
+      "tool_name": "query_metrics"
+    },
+    {
+      "detail": "{\"deploys\": [{\"author\": \"mateo.r\", \"commit_message\": \"feat(catalog): schema migration for variant pricing\", \"timestamp_utc\": \"2026-06-30T13:45:00Z\", \"version\": \"v4.1.0\"}], \"service\": \"product-catalog-service\", \"window_hours\": 6}",
+      "evidence_id": "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=None",
+      "tool_args_scrubbed": {
+        "service": "product-catalog-service"
+      },
+      "tool_name": "list_recent_deploys"
+    },
+    {
+      "detail": "{\"baseline\": null, \"current\": 40.20679207084249, \"metric\": \"latency\", \"metric_semantic\": \"latency\", \"provider_source\": \"prometheus\", \"query_provenance\": {\"native_unit\": \"seconds\", \"prometheus_url\": \"http://localhost:9090\", \"promql\": \"sum(rate(http_request_duration_seconds_sum{service=\\\"product-catalog-service\\\"}[30m])) / sum(rate(http_request_duration_seconds_count{service=\\\"product-catalog-service\\\"}[30m]))\"}, \"service\": \"product-catalog-service\", \"unit\": \"milliseconds\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-5",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=prometheus",
+      "tool_args_scrubbed": {
+        "metric": "latency",
+        "service": "product-catalog-service"
+      },
+      "tool_name": "query_metrics"
+    },
+    {
+      "detail": "{\"error\": \"Prometheus provider does not support metric_semantic=None (inferred from metric_name='utilization'); supported: ['error_count', 'error_rate', 'latency', 'utilization']\"}",
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-6",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=failed, provider_source=None",
+      "tool_args_scrubbed": {
+        "metric": "utilization",
+        "service": "product-catalog-service"
+      },
+      "tool_name": "query_metrics"
+    },
+    {
+      "detail": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"cache miss\", \"query_provenance\": {\"container\": \"product-catalog-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 33389}, \"service\": \"product-catalog-service\", \"window_minutes\": 30}",
+      "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-7",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=ok, provider_source=structured",
+      "tool_args_scrubbed": {
+        "query": "cache miss",
+        "service": "product-catalog-service"
+      },
+      "tool_name": "search_logs"
+    },
+    {
+      "detail": "{\"error\": \"no data returned for query='sum(rate(http_request_errors_total{service=\\\"product-catalog-service\\\"}[30m])) / sum(rate(http_requests_total{service=\\\"product-catalog-service\\\"}[30m]))'\"}",
+      "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-8",
+      "kind": "tool_evidence",
+      "provenance_class": "artifact_derived",
+      "summary": "status=failed, provider_source=None",
+      "tool_args_scrubbed": {
+        "metric": "error_rate",
+        "service": "product-catalog-service"
+      },
+      "tool_name": "query_metrics"
+    }
+  ],
+  "incident_id": "REAL-INC-005",
+  "schema_version": "ARGUS_SHOWCASE_EVIDENCE_APPENDIX_V1"
+}

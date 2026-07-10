@@ -1,0 +1,40 @@
+{
+  "argus_incident_final_status": "escalated",
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "dimension_matches": {
+    "causal_consequence_correct": true,
+    "dependency_or_resource_correct": true,
+    "failure_mechanism_correct": true,
+    "root_cause_component_correct": true,
+    "symptom_component_correct": true
+  },
+  "final_status": "completed",
+  "incident_id": "REAL-INC-003",
+  "known_limitations": [
+    "Lexical query-vocabulary gap against literal-substring log search (see docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md, item 1) -- this incident is the primary evidence source for that limitation.",
+    "Legacy V2 vs V3 evaluator contracts differ and are not expected to agree on affected_component (item 10)."
+  ],
+  "overall_pass": true,
+  "scenario_id": "chaos-001",
+  "schema_version": "ARGUS_SHOWCASE_INCIDENT_SUMMARY_V1",
+  "services": [
+    "checkout-service",
+    "payment-service"
+  ],
+  "source_hashes": {
+    "forensic_findings": "e34574ab47a0ddf965e1ab9ad2937ff6f9a6cc5b49a2b7f2341d20daafc573f7",
+    "forensic_report": "06abd2cd91ecb6642875a8543aacbc5830e645a11b1d43c110ad202f70295ad8",
+    "run": "68c963b5a92d2fa8b91742799da321cf73d0345cb0b370af330eaf5989d594c8"
+  },
+  "subtitle": "Nine literal single-concept search_logs queries, zero contract violations, full V3 diagnosis -- with a residual lexical-vocabulary gap.",
+  "tags": [
+    "real-incident",
+    "causal-contract-v3",
+    "tool-query-contract-v2",
+    "m8.10",
+    "milestone-8-closure",
+    "vocabulary-gap"
+  ],
+  "title": "REAL-INC-003: Contract-compliant querying, diagnosis fully passes, Milestone 8 closes"
+}
