@@ -1,0 +1,94 @@
+{
+  "all_assertions": [
+    {
+      "assertion_field": "symptom_component",
+      "assertion_value": "product-catalog-service",
+      "cited_support_evidence_ids": [
+        "incident:REAL-INC-005:tool:list_recent_deploys:obs-4"
+      ],
+      "contradicting_evidence_ids": [],
+      "reason_codes": [
+        "semantic_judge_reason:The cited item only shows that product-catalog-service had a recent deploy; it does not establish that product-catalog-service was the symptom component in the incident. Mentioning the service name in a deploy record is not sufficient to support the claimed field."
+      ],
+      "semantic_support_status": "unsupported",
+      "structural_validity": true,
+      "supported_evidence_ids": [],
+      "unsupported_evidence_ids": [
+        "incident:REAL-INC-005:tool:list_recent_deploys:obs-4"
+      ],
+      "validator_provenance": "semantic_judge:gpt-5.5"
+    },
+    {
+      "assertion_field": "root_cause_component",
+      "assertion_value": "product-catalog-service",
+      "cited_support_evidence_ids": [
+        "incident:REAL-INC-005:tool:query_metrics:obs-2"
+      ],
+      "contradicting_evidence_ids": [],
+      "reason_codes": [
+        "tool_execution_failed:incident:REAL-INC-005:tool:query_metrics:obs-2"
+      ],
+      "semantic_support_status": "insufficient_evidence",
+      "structural_validity": true,
+      "supported_evidence_ids": [],
+      "unsupported_evidence_ids": [],
+      "validator_provenance": "deterministic_guard"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "assertion_value": "Cache Layer Failure / Thundering Herd",
+      "cited_support_evidence_ids": [
+        "incident:REAL-INC-005:tool:search_logs:obs-0"
+      ],
+      "contradicting_evidence_ids": [],
+      "reason_codes": [
+        "zero_match_evidence:incident:REAL-INC-005:tool:search_logs:obs-0",
+        "semantic_judge_reason:The cited log search only shows zero matches for \"DB connection pool exhausted\" in product-catalog-service logs. This absence does not establish that a cache layer failure or thundering herd occurred."
+      ],
+      "semantic_support_status": "unsupported",
+      "structural_validity": true,
+      "supported_evidence_ids": [],
+      "unsupported_evidence_ids": [
+        "incident:REAL-INC-005:tool:search_logs:obs-0"
+      ],
+      "validator_provenance": "semantic_judge:gpt-5.5"
+    },
+    {
+      "assertion_field": "causal_consequence",
+      "assertion_value": "Elevated latency",
+      "cited_support_evidence_ids": [
+        "incident:REAL-INC-005:tool:query_metrics:obs-2"
+      ],
+      "contradicting_evidence_ids": [],
+      "reason_codes": [
+        "tool_execution_failed:incident:REAL-INC-005:tool:query_metrics:obs-2"
+      ],
+      "semantic_support_status": "insufficient_evidence",
+      "structural_validity": true,
+      "supported_evidence_ids": [],
+      "unsupported_evidence_ids": [],
+      "validator_provenance": "deterministic_guard"
+    }
+  ],
+  "claim_under_test": "ARGUS Grounding V3 no longer labels the original REAL-INC-005 cache/thundering-herd mechanism as semantically supported by its cited zero-match evidence. NOT under test: whether ARGUS now correctly diagnoses chaos-003 (it does not -- limitation #13, missing CPU telemetry, is unchanged).",
+  "contract_version": "ARGUS_M9_7_REAL_INC_005_FALSIFICATION_V1",
+  "failure_mechanism": {
+    "asserted_value": "Cache Layer Failure / Thundering Herd",
+    "cited_supports_evidence_ids": [
+      "incident:REAL-INC-005:tool:search_logs:obs-0"
+    ],
+    "v2_grounding_result": "grounded",
+    "v3_reason_codes": [
+      "zero_match_evidence:incident:REAL-INC-005:tool:search_logs:obs-0",
+      "semantic_judge_reason:The cited log search only shows zero matches for \"DB connection pool exhausted\" in product-catalog-service logs. This absence does not establish that a cache layer failure or thundering herd occurred."
+    ],
+    "v3_semantic_support_status": "unsupported",
+    "v3_validator_provenance": "semantic_judge:gpt-5.5"
+  },
+  "falsification_result": "PASS",
+  "generated_at_utc": "2026-07-09T20:31:12.180622+00:00",
+  "source_run": "backend/chaos/artifacts/real-incidents/REAL-INC-005/run-20260709T113208Z-c260e439/run.json",
+  "source_run_byte_identical": true,
+  "source_run_sha256_after": "f5ed3e8c7dd5846e4b7c8e6749ed490f4117ebac66056b844cd9c9e372b8c96f",
+  "source_run_sha256_before": "f5ed3e8c7dd5846e4b7c8e6749ed490f4117ebac66056b844cd9c9e372b8c96f"
+}

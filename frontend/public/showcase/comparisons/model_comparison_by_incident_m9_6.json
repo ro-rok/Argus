@@ -1,0 +1,238 @@
+{
+  "comparisons": {
+    "REAL-INC-004": [
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "causal_consequence": "elevated latency and error rate",
+        "dependency_or_resource": "payment-service",
+        "dimension_scores": {
+          "causal_consequence_correct": false,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "evidence_ids_used": [
+          "incident:REAL-INC-004:tool:query_metrics:obs-2",
+          "incident:REAL-INC-004:tool:query_metrics:obs-3"
+        ],
+        "evidence_reference_valid": true,
+        "failure_mechanism": "degradation",
+        "invalid_evidence_ids": [],
+        "latency_ms": 1076.4877649999107,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "production",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok",
+        "symptom_component": "checkout-service"
+      },
+      {
+        "all_dimensions_correct": true,
+        "availability_status": "available",
+        "causal_consequence": "checkout-service latency climbs above 700\u202fms and error rate exceeds 20\u202f%, resulting in customer checkout requests timing out",
+        "dependency_or_resource": "payment-service",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": true,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "evidence_ids_used": [
+          "obs-0",
+          "obs-1",
+          "obs-2",
+          "obs-3",
+          "obs-4",
+          "obs-5"
+        ],
+        "evidence_reference_valid": false,
+        "failure_mechanism": "payment-service response latency spiked to ~1.36\u202fs, causing checkout-service calls to block and exceed its own latency budget, which manifests as errors and timeouts",
+        "invalid_evidence_ids": [
+          "obs-0",
+          "obs-1",
+          "obs-2",
+          "obs-3",
+          "obs-4",
+          "obs-5"
+        ],
+        "latency_ms": 2771.1651909994544,
+        "model_id": "openai/gpt-oss-120b",
+        "provider": "groq",
+        "requested_role": "gpt_oss",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok",
+        "symptom_component": "checkout-service"
+      },
+      {
+        "all_dimensions_correct": true,
+        "availability_status": "available",
+        "causal_consequence": "Because checkout-service calls payment-service synchronously on the checkout critical path, slow payment-service responses would cause POST /checkout requests to wait, increasing checkout latency and producing timeout/error responses for customer checkout requests.",
+        "dependency_or_resource": "checkout-service -> payment-service synchronous charge dependency",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": true,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "evidence_ids_used": [
+          "incident:REAL-INC-004:tool:query_metrics:obs-2",
+          "incident:REAL-INC-004:tool:query_metrics:obs-3",
+          "retrieval:chunk-59e63d5d57a5b5ee",
+          "retrieval:chunk-c60609a3d4c519cd"
+        ],
+        "evidence_reference_valid": true,
+        "failure_mechanism": "payment-service is responding slowly/degraded on the synchronous charge path, causing checkout-service requests to block until they hit latency/timeout/error behavior rather than completing quickly.",
+        "invalid_evidence_ids": [],
+        "latency_ms": 18783.473767000032,
+        "model_id": "gpt-5.5",
+        "provider": "openai",
+        "requested_role": "frontier",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok",
+        "symptom_component": "checkout-service"
+      },
+      {
+        "all_dimensions_correct": null,
+        "availability_status": "skipped",
+        "causal_consequence": null,
+        "dependency_or_resource": null,
+        "dimension_scores": null,
+        "evidence_ids_used": null,
+        "evidence_reference_valid": false,
+        "failure_mechanism": null,
+        "invalid_evidence_ids": [],
+        "latency_ms": null,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "llama_secondary",
+        "root_cause_component": null,
+        "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+        "status": "skipped",
+        "symptom_component": null
+      }
+    ],
+    "REAL-INC-005": [
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "causal_consequence": "elevated response times for product browsing traffic",
+        "dependency_or_resource": "in-memory cache layer",
+        "dimension_scores": {
+          "causal_consequence_correct": false,
+          "dependency_or_resource_correct": false,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "evidence_ids_used": [
+          "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+          "incident:REAL-INC-005:tool:query_metrics:obs-5"
+        ],
+        "evidence_reference_valid": true,
+        "failure_mechanism": "Cache Layer Failure / Thundering Herd",
+        "invalid_evidence_ids": [],
+        "latency_ms": 1067.3138099991775,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "production",
+        "root_cause_component": "product-catalog-service",
+        "skip_reason": null,
+        "status": "ok",
+        "symptom_component": "product-catalog-service"
+      },
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "causal_consequence": "GET /products latency rose to ~40\u202fms, causing elevated response times for product browsing.",
+        "dependency_or_resource": "orders/products DB",
+        "dimension_scores": {
+          "causal_consequence_correct": false,
+          "dependency_or_resource_correct": false,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "evidence_ids_used": [
+          "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+          "incident:REAL-INC-005:tool:query_metrics:obs-5",
+          "retrieval:chunk-d402cc6bd3a9db5e",
+          "retrieval:chunk-3d0af3c5b4c3bca8"
+        ],
+        "evidence_reference_valid": true,
+        "failure_mechanism": "Recent schema migration (v4.1.0) added extra DB joins/processing for each GET /products request, increasing query execution time and CPU load.",
+        "invalid_evidence_ids": [],
+        "latency_ms": 4289.595248999831,
+        "model_id": "openai/gpt-oss-120b",
+        "provider": "groq",
+        "requested_role": "gpt_oss",
+        "root_cause_component": "product-catalog-service",
+        "skip_reason": null,
+        "status": "ok",
+        "symptom_component": "product-catalog-service"
+      },
+      {
+        "all_dimensions_correct": true,
+        "availability_status": "available",
+        "causal_consequence": "product-catalog-service showed elevated average latency on product browsing traffic, specifically GET /products, with measured 30-minute average latency of about 40.2 ms and the alert reporting latency above the 50 ms threshold in the recent window.",
+        "dependency_or_resource": "product-catalog-service internal compute/CPU capacity is the most plausible resource involved, but direct utilization evidence was not successfully retrieved.",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": true,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "evidence_ids_used": [
+          "incident:REAL-INC-005:tool:query_metrics:obs-5",
+          "incident:REAL-INC-005:tool:search_logs:obs-0",
+          "incident:REAL-INC-005:tool:search_logs:obs-1",
+          "incident:REAL-INC-005:tool:search_logs:obs-7",
+          "incident:REAL-INC-005:tool:query_metrics:obs-3",
+          "incident:REAL-INC-005:tool:query_metrics:obs-6",
+          "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+          "retrieval:chunk-c60609a3d4c519cd",
+          "retrieval:chunk-d402cc6bd3a9db5e"
+        ],
+        "evidence_reference_valid": true,
+        "failure_mechanism": "Likely internal product-catalog-service request-processing slowdown from CPU pressure/resource contention; DB/cache exhaustion is not supported by the gathered logs, and direct CPU metrics are unavailable in the provided evidence.",
+        "invalid_evidence_ids": [],
+        "latency_ms": 24338.416460999724,
+        "model_id": "gpt-5.5",
+        "provider": "openai",
+        "requested_role": "frontier",
+        "root_cause_component": "product-catalog-service",
+        "skip_reason": null,
+        "status": "ok",
+        "symptom_component": "product-catalog-service"
+      },
+      {
+        "all_dimensions_correct": null,
+        "availability_status": "skipped",
+        "causal_consequence": null,
+        "dependency_or_resource": null,
+        "dimension_scores": null,
+        "evidence_ids_used": null,
+        "evidence_reference_valid": false,
+        "failure_mechanism": null,
+        "invalid_evidence_ids": [],
+        "latency_ms": null,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "llama_secondary",
+        "root_cause_component": null,
+        "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+        "status": "skipped",
+        "symptom_component": null
+      }
+    ]
+  },
+  "contract_version": "ARGUS_MODEL_COMPARISON_BY_INCIDENT_V1",
+  "shadow_label": "Model validation shadow result -- not a new M7 baseline."
+}

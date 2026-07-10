@@ -1,0 +1,75 @@
+/**
+ * M10.3: "A valid citation is not proof" -- the REAL-INC-005 semantic-
+ * grounding centerpiece. Every field is read verbatim from three real,
+ * already-accepted artifacts (the bundled replay transcript, its evidence
+ * appendix, and the REAL-INC-005 falsification report); none is inferred or
+ * relabeled here. If the artifacts ever disagree on the asserted claim text,
+ * this fails closed to `unavailable` rather than picking one -- per the
+ * Data Integrity Law, two accepted artifacts must never be silently
+ * reconciled in the more favorable direction.
+ */
+
+import type { ReplayTranscript, ShowcaseEvidenceAppendix } from "@/lib/investigation/replay-types";
+import type { RealInc005Falsification } from "@/lib/investigation/comparison-types";
+import { available, unavailable, type Maybe } from "@/lib/investigation/projection-types";
+
+export interface GroundingCaseStudy {
+  claimValue: string;
+  claimEvidenceIds: string[];
+  citationToolName: string;
+  citationArgs: Record<string, unknown>;
+  citationMatchCount: number | null;
+  structuralGroundingStatus: string;
+  semanticSupportStatus: string;
+  semanticJudgeReason: string | null;
+  validatorProvenance: string;
+}
+
+const FAILURE_MECHANISM_EVENT_ID = "evt-16";
+const CITED_EVIDENCE_ID = "incident:REAL-INC-005:tool:search_logs:obs-0";
+const SEMANTIC_JUDGE_REASON_PREFIX = "semantic_judge_reason:";
+
+export function buildGroundingCaseStudy(
+  replay: ReplayTranscript,
+  evidence: ShowcaseEvidenceAppendix,
+  falsification: RealInc005Falsification,
+): Maybe<GroundingCaseStudy> {
+  const claimEvent = replay.timeline_events.find((event) => event.event_id === FAILURE_MECHANISM_EVENT_ID);
+  const claim = claimEvent?.causal_fields?.failure_mechanism;
+  if (!claimEvent || !claim || typeof claim.value !== "string") {
+    return unavailable(`REAL-INC-005's failure_mechanism causal field was not found at ${FAILURE_MECHANISM_EVENT_ID} in the bundled replay transcript.`);
+  }
+
+  const citation = evidence.entries.find((entry) => entry.evidence_id === CITED_EVIDENCE_ID);
+  if (!citation || !citation.tool_name || !citation.tool_args_scrubbed) {
+    return unavailable("The cited search_logs evidence entry was not found in the bundled REAL-INC-005 evidence appendix.");
+  }
+
+  if (falsification.failure_mechanism.asserted_value !== claim.value) {
+    return unavailable("The falsification report's asserted failure_mechanism value does not match the replay transcript's causal field -- refusing to combine mismatched records.");
+  }
+
+  let citationMatchCount: number | null = null;
+  if (citation.detail) {
+    try {
+      const parsed = JSON.parse(citation.detail) as { match_count?: unknown };
+      citationMatchCount = typeof parsed.match_count === "number" ? parsed.match_count : null;
+    } catch {
+      citationMatchCount = null;
+    }
+  }
+
+  const reasonCode = falsification.failure_mechanism.v3_reason_codes.find((code) => code.startsWith(SEMANTIC_JUDGE_REASON_PREFIX));
+
+  return available({
+    claimValue: claim.value,
+    claimEvidenceIds: claim.evidence_ids,
+    citationToolName: citation.tool_name,
+    citationArgs: citation.tool_args_scrubbed,
+    citationMatchCount,
+    structuralGroundingStatus: claimEvent.grounding_status ?? "unknown",
+    semanticSupportStatus: falsification.failure_mechanism.v3_semantic_support_status,
+    semanticJudgeReason: reasonCode ? reasonCode.slice(SEMANTIC_JUDGE_REASON_PREFIX.length) : null,
+    validatorProvenance: falsification.failure_mechanism.v3_validator_provenance,
+  });
+}

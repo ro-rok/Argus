@@ -47,7 +47,12 @@ describe("TopNavigation", () => {
 
   it("renders a visible Start Investigation call to action", () => {
     renderWithQueryClient(<TopNavigation />);
-    expect(screen.getAllByRole("link", { name: /start investigation/i }).length).toBeGreaterThan(0);
+    // Rendered as a Base UI Button with `render={<Link .../>}` and
+    // `nativeButton={false}` (an anchor acting as a button, not a native
+    // <button>) -- Base UI reports this as role="button", not "link".
+    const cta = screen.getAllByRole("button", { name: /start investigation/i });
+    expect(cta.length).toBeGreaterThan(0);
+    expect(cta[0]).toHaveAttribute("href", "/investigate");
   });
 
   it("renders the mobile navigation trigger with an accessible label", () => {

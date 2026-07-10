@@ -1,0 +1,35 @@
+{
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "entries": [
+    {
+      "causal_contract_version": "ARGUS_REAL_INCIDENT_RUN_V1:chaos_match_summary",
+      "connection_failure_evidence_returned": null,
+      "failure_mechanism_correct": false,
+      "incident_id": "REAL-INC-001",
+      "overall_pass": false,
+      "root_cause_component_correct": false,
+      "tool_query_contract_status": "predates_tool_query_contract"
+    },
+    {
+      "causal_contract_version": "ARGUS_CHAOS_EVALUATION_V1:ARGUS_STRUCTURED_CAUSAL_V3",
+      "connection_failure_evidence_returned": false,
+      "failure_mechanism_correct": false,
+      "incident_id": "REAL-INC-002",
+      "overall_pass": false,
+      "root_cause_component_correct": true,
+      "tool_query_contract_status": "boolean_style_query_invoked_pre_contract"
+    },
+    {
+      "causal_contract_version": "ARGUS_STRUCTURED_CAUSAL_V3 (forensic-scored, M8.10)",
+      "connection_failure_evidence_returned": false,
+      "failure_mechanism_correct": true,
+      "incident_id": "REAL-INC-003",
+      "overall_pass": true,
+      "root_cause_component_correct": true,
+      "tool_query_contract_status": "fully_compliant_zero_rejections"
+    }
+  ],
+  "narrative": "REAL-INC-001 exposed an ambiguous affected_component field (schema fix -> Causal Contract V3, M8.8). REAL-INC-002 showed V3's symptom/root_cause split working, but a boolean-style search_logs query still hid connection-failure evidence (fix -> Tool Query Contract V2, M8.10). REAL-INC-003 showed the tool-query contract working (zero violations, nine compliant literal queries) and a full V3 diagnosis pass, closing Milestone 8 -- with a residual lexical-vocabulary gap (connection-failure evidence still not returned) documented as an open limitation rather than declared solved.",
+  "schema_version": "ARGUS_SHOWCASE_COMPARISON_V1"
+}

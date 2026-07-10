@@ -1,0 +1,218 @@
+{
+  "comparisons": {
+    "REAL-INC-001": [
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-001:tool:list_recent_deploys:obs-5"
+        ],
+        "failure_mechanism": "recent deploy of payment-service with a bump of the PayFlow SDK caused compatibility issues",
+        "latency_ms": 1357.4184199997035,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "production",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-001:tool:query_metrics:obs-1",
+          "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+          "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+          "incident:REAL-INC-001:tool:search_logs:obs-0",
+          "incident:REAL-INC-001:tool:search_logs:obs-4"
+        ],
+        "failure_mechanism": "The recent PayFlow SDK bump introduced a regression that causes request timeouts or malformed responses when checkout-service calls payment-service, leading to failed calls.",
+        "latency_ms": 3053.76816099988,
+        "model_id": "openai/gpt-oss-120b",
+        "provider": "groq",
+        "requested_role": "gpt_oss",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-001:tool:query_metrics:obs-1",
+          "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+          "incident:REAL-INC-001:tool:search_logs:obs-0",
+          "incident:REAL-INC-001:tool:search_logs:obs-4"
+        ],
+        "failure_mechanism": "payment-service payment processing path likely began failing or degrading after the PayFlow SDK bump, causing checkout-service payment dependency calls to fail and propagate as checkout 5xx responses.",
+        "latency_ms": 13150.728926999818,
+        "model_id": "gpt-5.5",
+        "provider": "openai",
+        "requested_role": "frontier",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": null,
+        "availability_status": "skipped",
+        "evidence_ids_used": null,
+        "failure_mechanism": null,
+        "latency_ms": null,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "llama_secondary",
+        "root_cause_component": null,
+        "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+        "status": "skipped"
+      }
+    ],
+    "REAL-INC-002": [
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "retrieval:chunk-59e63d5d57a5b5ee"
+        ],
+        "failure_mechanism": "downstream dependency issue",
+        "latency_ms": 1004.3471859999045,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "production",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "incident:REAL-INC-002:tool:list_recent_deploys:obs-3",
+          "incident:REAL-INC-002:tool:list_recent_deploys:obs-4",
+          "incident:REAL-INC-002:tool:search_logs:obs-0"
+        ],
+        "failure_mechanism": "payment-service response latency increased (\u22483\u202fs) causing checkout-service calls to time\u2011out and return 5xx errors",
+        "latency_ms": 2979.7967539998353,
+        "model_id": "openai/gpt-oss-120b",
+        "provider": "groq",
+        "requested_role": "gpt_oss",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "incident:REAL-INC-002:tool:search_logs:obs-0",
+          "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "retrieval:chunk-59e63d5d57a5b5ee",
+          "retrieval:chunk-c60609a3d4c519cd"
+        ],
+        "failure_mechanism": "Payment calls on the checkout critical path are failing or being treated as failed by checkout-service, causing checkout requests to fail with 5xx responses; the exact failure mode is not confirmed by the current logs/metrics.",
+        "latency_ms": 21352.90007599997,
+        "model_id": "gpt-5.5",
+        "provider": "openai",
+        "requested_role": "frontier",
+        "root_cause_component": "payment-service dependency path",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": null,
+        "availability_status": "skipped",
+        "evidence_ids_used": null,
+        "failure_mechanism": null,
+        "latency_ms": null,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "llama_secondary",
+        "root_cause_component": null,
+        "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+        "status": "skipped"
+      }
+    ],
+    "REAL-INC-003": [
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-003:tool:query_metrics:obs-4",
+          "incident:REAL-INC-003:tool:query_metrics:obs-13"
+        ],
+        "failure_mechanism": "downstream dependency issue",
+        "latency_ms": 1041.9971989999794,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "production",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": true,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "obs-4",
+          "obs-3",
+          "obs-12",
+          "obs-13",
+          "obs-5"
+        ],
+        "failure_mechanism": "payment-service became unavailable or unresponsive, causing timeouts for checkout-service calls",
+        "latency_ms": 2962.2646339998937,
+        "model_id": "openai/gpt-oss-120b",
+        "provider": "groq",
+        "requested_role": "gpt_oss",
+        "root_cause_component": "payment-service",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": false,
+        "availability_status": "available",
+        "evidence_ids_used": [
+          "incident:REAL-INC-003:tool:query_metrics:obs-4",
+          "incident:REAL-INC-003:tool:query_metrics:obs-3",
+          "incident:REAL-INC-003:tool:search_logs:obs-6",
+          "incident:REAL-INC-003:tool:search_logs:obs-7",
+          "incident:REAL-INC-003:tool:search_logs:obs-9",
+          "incident:REAL-INC-003:tool:search_logs:obs-10",
+          "incident:REAL-INC-003:tool:search_logs:obs-11",
+          "incident:REAL-INC-003:tool:query_metrics:obs-12",
+          "incident:REAL-INC-003:tool:query_metrics:obs-13",
+          "retrieval:chunk-59e63d5d57a5b5ee",
+          "retrieval:chunk-c60609a3d4c519cd"
+        ],
+        "failure_mechanism": "Payment dependency calls from checkout-service are failing on the critical path, but the available evidence does not determine whether the actual mechanism is payment-service degradation, missing payment-service error telemetry, or checkout-side payment client/circuit-breaker behavior.",
+        "latency_ms": 24127.128575999905,
+        "model_id": "gpt-5.5",
+        "provider": "openai",
+        "requested_role": "frontier",
+        "root_cause_component": "checkout-service payment dependency path / payment-service, not conclusively isolated",
+        "skip_reason": null,
+        "status": "ok"
+      },
+      {
+        "all_dimensions_correct": null,
+        "availability_status": "skipped",
+        "evidence_ids_used": null,
+        "failure_mechanism": null,
+        "latency_ms": null,
+        "model_id": "llama-3.3-70b-versatile",
+        "provider": "groq",
+        "requested_role": "llama_secondary",
+        "root_cause_component": null,
+        "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+        "status": "skipped"
+      }
+    ]
+  },
+  "contract_version": "ARGUS_MODEL_COMPARISON_BY_INCIDENT_V1",
+  "shadow_label": "Model validation shadow result -- not a new M7 baseline."
+}

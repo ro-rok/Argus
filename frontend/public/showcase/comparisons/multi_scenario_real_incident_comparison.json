@@ -1,0 +1,93 @@
+{
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "entries": [
+    {
+      "evidence_coverage": {
+        "context_retrieved_events": 1,
+        "tool_result_events": 5,
+        "total_timeline_events": 19
+      },
+      "failure_mechanism": "Payment dependency timeout",
+      "fault_class": "hard_dependency_outage",
+      "grounding_result": true,
+      "incident_id": "REAL-INC-001",
+      "production_model": "groq/llama-3.3-70b-versatile",
+      "replay_path": "incidents/REAL-INC-001/replay.json",
+      "root_cause_component": "checkout-service",
+      "scenario_id": "chaos-001",
+      "symptom_component": "checkout-service",
+      "v3_overall_result": false
+    },
+    {
+      "evidence_coverage": {
+        "context_retrieved_events": 3,
+        "tool_result_events": 5,
+        "total_timeline_events": 20
+      },
+      "failure_mechanism": "unreachable or erroring",
+      "fault_class": "hard_dependency_outage",
+      "grounding_result": true,
+      "incident_id": "REAL-INC-002",
+      "production_model": "groq/llama-3.3-70b-versatile",
+      "replay_path": "incidents/REAL-INC-002/replay.json",
+      "root_cause_component": "payment-service",
+      "scenario_id": "chaos-001",
+      "symptom_component": "checkout-service",
+      "v3_overall_result": false
+    },
+    {
+      "evidence_coverage": {
+        "context_retrieved_events": 3,
+        "tool_result_events": 14,
+        "total_timeline_events": 30
+      },
+      "failure_mechanism": "payment-service is unreachable or erroring",
+      "fault_class": "hard_dependency_outage",
+      "grounding_result": true,
+      "incident_id": "REAL-INC-003",
+      "production_model": "groq/llama-3.3-70b-versatile",
+      "replay_path": "incidents/REAL-INC-003/replay.json",
+      "root_cause_component": "payment-service",
+      "scenario_id": "chaos-001",
+      "symptom_component": "checkout-service",
+      "v3_overall_result": true
+    },
+    {
+      "evidence_coverage": {
+        "context_retrieved_events": 3,
+        "tool_result_events": 6,
+        "total_timeline_events": 21
+      },
+      "failure_mechanism": "payment-service degradation",
+      "fault_class": "downstream_latency_timeout_degradation",
+      "grounding_result": true,
+      "incident_id": "REAL-INC-004",
+      "production_model": "groq/llama-3.3-70b-versatile",
+      "replay_path": "incidents/REAL-INC-004/replay.json",
+      "root_cause_component": "payment-service",
+      "scenario_id": "chaos-002",
+      "symptom_component": "checkout-service",
+      "v3_overall_result": false
+    },
+    {
+      "evidence_coverage": {
+        "context_retrieved_events": 3,
+        "tool_result_events": 9,
+        "total_timeline_events": 22
+      },
+      "failure_mechanism": "Cache Layer Failure / Thundering Herd",
+      "fault_class": "resource_pressure_saturation",
+      "grounding_result": true,
+      "incident_id": "REAL-INC-005",
+      "production_model": "groq/llama-3.3-70b-versatile",
+      "replay_path": "incidents/REAL-INC-005/replay.json",
+      "root_cause_component": "product-catalog-service",
+      "scenario_id": "chaos-003",
+      "symptom_component": "product-catalog-service",
+      "v3_overall_result": false
+    }
+  ],
+  "narrative": "Three meaningfully distinct real fault classes, each with an accepted real-incident acceptance run against the real M8.2 testbed: (1) hard dependency outage (chaos-001, payment-service SIGKILL -- REAL-INC-001/002/003, tracing the schema-ambiguity -> tool-query-contract engineering arc across M8.5-M8.10); (2) downstream latency/timeout degradation (chaos-002, payment-service latency exceeding checkout-service's own dependency timeout -- REAL-INC-004, M9.6); (3) resource pressure/saturation (chaos-003, bounded CPU pressure on product-catalog-service with an additive bounded concurrent-load profile -- REAL-INC-005, M9.6). All five incidents used the real production Groq Llama path, real Prometheus metrics, and real structured testbed logs; no evaluator/scorer/retrieval-ranking behavior was loosened to produce these results.",
+  "schema_version": "ARGUS_SHOWCASE_MULTI_SCENARIO_COMPARISON_V1"
+}

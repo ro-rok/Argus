@@ -1,0 +1,51 @@
+{
+  "case_count": 19,
+  "confusion_matrix": [
+    {
+      "actual": "contradicted",
+      "count": 2,
+      "expected": "contradicted"
+    },
+    {
+      "actual": "insufficient_evidence",
+      "count": 2,
+      "expected": "insufficient_evidence"
+    },
+    {
+      "actual": "contradicted",
+      "count": 1,
+      "expected": "supported"
+    },
+    {
+      "actual": "supported",
+      "count": 2,
+      "expected": "supported"
+    },
+    {
+      "actual": "unsupported",
+      "count": 3,
+      "expected": "supported"
+    },
+    {
+      "actual": "contradicted",
+      "count": 2,
+      "expected": "unsupported"
+    },
+    {
+      "actual": "unsupported",
+      "count": 7,
+      "expected": "unsupported"
+    }
+  ],
+  "contract_version": "ARGUS_SEMANTIC_GROUNDING_EVAL_SET_V1",
+  "contradiction_assessable_count": 2,
+  "contradiction_detection_accuracy": 1.0,
+  "deterministic_guard_coverage": 0.10526315789473684,
+  "false_rejection_count": 4,
+  "false_rejection_rate": 0.6666666666666666,
+  "false_support_count": 0,
+  "false_support_rate": 0.0,
+  "judge_model_id": "gpt-5.5",
+  "overall_accuracy": 0.6842105263157895,
+  "semantic_judge_invocation_rate": 0.8947368421052632
+}

@@ -5855,3 +5855,120 @@ open an SSE connection and report "open" while receiving zero events) is
 fixed, isolated, and covered by tests that reproduce real browser
 dispatch semantics rather than calling the adapter's callback directly --
 the class of test that would have caught this defect the first time.
+
+## M10.3 -- Homepage Masterpiece + Product Narrative
+
+The ARGUS homepage is no longer a placeholder: `app/page.tsx` now composes
+ten real, evidence-driven sections built entirely from already-accepted
+artifacts (REAL-INC-001..005, the frozen semantic-grounding evaluation
+set, model-comparison shadow runs) -- never a fabricated event, metric,
+or claim. Zero backend files touched.
+
+**Phase A -- data-layer-first.** All ten sections read exclusively
+through `lib/homepage/*.ts` (`hero-data`, `metrics`, `grounding-case-
+study`, `model-comparison`, `engineering-evolution`, `fault-classes`,
+`architecture-teaser`) -- the one place raw artifacts become presentation
+facts; components never parse raw JSON themselves. Every function
+derives through the existing `Maybe<T>` honesty wrapper and fails closed
+(`unavailable(...)`) rather than defaulting, including a cross-artifact
+consistency check in `buildGroundingCaseStudy` that refuses to combine
+the REAL-INC-005 replay transcript and its falsification report if their
+asserted claim text ever disagrees.
+
+**Showcase asset sync -- two new files, zero backend files touched.** The
+frozen 19-case semantic-grounding evaluation summary
+(`false_support_count=0`, `case_count=19`) and the REAL-INC-005
+falsification report (`v3_semantic_support_status: "unsupported"`)
+existed only under `backend/evaluations/semantic_grounding/runs/` -- not
+part of the showcase package. Added as two new, byte-identical
+(diff-verified) copies at `showcase/semantic-grounding/{eval-summary,
+real-inc-005-falsification}.json`, and extended
+`scripts/sync-showcase-assets.mjs` to also copy `showcase/comparisons/
+*.json` and `showcase/semantic-grounding/*.json` into
+`frontend/public/showcase/` -- the same manual byte-copy mechanism M10.2
+already established, just widened to two more subdirectories. No
+existing file was mutated; no backend file was touched.
+
+**Hero -- a real, compressed REAL-INC-003 micro-investigation.** Six real
+event IDs (`evt-0`, `evt-2`, `evt-6`, `evt-22`, `evt-23`, `evt-26`)
+selected from the real 30-event bundled transcript, in their existing
+causal order -- `buildHeroFrames` verifies strictly increasing
+`sequence_index` at runtime and degrades to `unavailable` rather than
+fabricating a frame if a selected event is ever missing. Presentation
+timing (`presentationDelayMs`, ~8s total) is a UI-choreography-only
+array, structurally separate from `timestamp_relative_ms`/any historical
+field, so it can never be read as real latency. Autoplays once on
+scroll-into-view (`useInViewOnce`, a new `IntersectionObserver`-based
+hook), holds the final frame, and exposes a labeled Replay control.
+`prefers-reduced-motion` jumps straight to the final frame and never
+forces animation even when Replay is clicked -- confirmed by a dedicated
+test.
+
+**Grounding centerpiece ("A valid citation is not proof").** REAL-INC-005's
+real `causal_hypothesis_v3` claim ("Cache Layer Failure / Thundering
+Herd"), its real cited `search_logs` call (`match_count: 0`), the real V2
+structural-grounding pass, and the real V3 semantic-judge verdict
+("unsupported", `semantic_judge:gpt-5.5`) are revealed in four
+user-paced steps -- never auto-animated, never conflating V2 with V3.
+
+**Theater preview, fault classes, engineering evolution, model
+comparison, headline metrics, architecture teaser.** All derived from
+real bundled data: a 5-stage REAL-INC-003 preview reusing the existing
+`projectFromReplayTranscript`/`EvidenceCard`; three real fault classes
+(hard-dependency-outage/downstream-latency/resource-pressure) with one
+representative incident each (REAL-INC-003 preferred for hard-outage
+since it's the only fully-passing run); the REAL-INC-001->002->003
+tool-query-contract arc; a REAL-INC-003/REAL-INC-005 model-comparison
+preview reusing each incident's already-bundled `model_comparison_summary`
+(GPT-5.5 always labeled "Shadow / semantic judge," never a live
+investigator); four headline metrics (5 real incidents, 3 fault classes,
+"0/19" false-support cases, 17 disclosed limitations), each with zero
+hardcoded fallback; a static, doc-derived architecture-teaser diagram
+stating SSE explicitly and omitting WebSocket entirely.
+
+**Reuse, not rebuilding.** No new color/status logic
+(`resolveSemanticRole`/`StatusBadge`/`SemanticDot` throughout), no new
+motion variants (`FadeInNewData`/`ResolveStatusBadge` reused as-is),
+Story/Engineering mode reads identical underlying data in both modes
+(only a source-note tooltip differs). One genuinely new primitive:
+`StatTile` (no stat-tile component existed before M10.3).
+
+**Bugs found and fixed during this pass.** (1) The hero's Replay button
+could become permanently disabled under reduced motion (an early
+`isPlaying` state never reset). (2) `react-hooks/set-state-in-effect`
+flagged the original two-effect hero animation; refactored into one
+imperative, fully setTimeout-deferred `play()` controller shared by both
+the autoplay trigger and the Replay handler. (3) The earlier-session
+Button `nativeButton={false}` fix (applied to fix a real Base UI console
+warning, before this milestone began) changed the "Start Investigation"/
+"View full investigation" CTAs' accessible role from `link` to `button`
+-- this silently broke the pre-existing `tests/top-navigation.test.tsx`;
+fixed the test to match Base UI's correct, intended behavior rather than
+reverting the warning fix.
+
+**Validation.** 23 new tests across 6 new files (event-order/
+no-fabrication proofs for the hero, V2-vs-V3 non-conflation and
+fail-closed proofs for the grounding centerpiece, exact-denominator
+proofs for the four headline metrics, Story/Engineering mode
+identical-data proof, heading-hierarchy/labeled-control accessibility
+checks). **Typecheck clean, lint clean, 188/188 tests passing (up from
+165), production build succeeds** (`/` prerenders as static content).
+`next start` smoke: all seven routes (`/`, `/incidents`,
+`/incidents/REAL-INC-003`, `/investigate`, `/lab`, `/architecture`,
+`/engineering`) return 200; every homepage section renders an honest
+loading state pre-hydration; server log clean; `git status --porcelain |
+grep backend/` empty.
+
+**Known limitations.** The two new semantic-grounding showcase files are
+a manual, one-time sync -- not yet wired into
+`backend/scripts/build_showcase_package.py`'s automated generation, the
+same class of drift risk M10.2 already documented for the rest of the
+showcase package. The architecture teaser is a labeled node list, not a
+drawn diagram. No real-browser visual/motion QA was performed in this
+environment (no browser tool available) -- validated via `next build`/
+`next start`/curl and the jsdom test suite only.
+
+**Recommendation for M10.4:** Evidence Graph or ARGUS Lab (per M10.3's
+own non-goals list), plus folding the two new semantic-grounding
+artifacts into `build_showcase_package.py`'s official generation step so
+they're no longer a manually-tracked exception.

@@ -33,6 +33,38 @@ if (!("ResizeObserver" in window)) {
   window.ResizeObserver = MockResizeObserver;
 }
 
+// jsdom does not implement IntersectionObserver -- `useInViewOnce()` (the
+// homepage hero's autoplay-on-scroll-into-view trigger) reads it. jsdom has
+// no real layout, so this mock fires "already intersecting" immediately on
+// observe(), which is the sensible default for a test environment; a test
+// that needs to assert pre-intersection behavior can override this per-case.
+if (!("IntersectionObserver" in window)) {
+  class MockIntersectionObserver implements IntersectionObserver {
+    readonly root = null;
+    readonly rootMargin = "";
+    readonly thresholds: ReadonlyArray<number> = [];
+    private callback: IntersectionObserverCallback;
+
+    constructor(callback: IntersectionObserverCallback) {
+      this.callback = callback;
+    }
+
+    observe(target: Element) {
+      this.callback(
+        [{ isIntersecting: true, target } as IntersectionObserverEntry],
+        this,
+      );
+    }
+    unobserve() {}
+    disconnect() {}
+    takeRecords(): IntersectionObserverEntry[] {
+      return [];
+    }
+  }
+  // @ts-expect-error -- test polyfill
+  window.IntersectionObserver = MockIntersectionObserver;
+}
+
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {};
 }

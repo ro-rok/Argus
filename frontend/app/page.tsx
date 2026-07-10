@@ -1,63 +1,95 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { PageContainer } from "@/components/shell/page-container";
 import { Section } from "@/components/shell/section";
-import { Display, Body, MetaLabel } from "@/components/primitives/typography";
-import { Button } from "@/components/ui/button";
-import { BackendHealthBadge } from "@/components/shell/backend-health-badge";
+import { SectionBoundary } from "@/components/homepage/section-boundary";
+import { HeroSection } from "@/components/homepage/hero-section";
+import { TheaterPreviewSection } from "@/components/homepage/theater-preview-section";
+import { GroundingCaseStudySection } from "@/components/homepage/grounding-case-study-section";
+import { CapabilityPillarsSection } from "@/components/homepage/capability-pillars-section";
+import { FaultClassSection } from "@/components/homepage/fault-class-section";
+import { EngineeringEvolutionSection } from "@/components/homepage/engineering-evolution-section";
+import { ModelComparisonSection } from "@/components/homepage/model-comparison-section";
+import { HeadlineMetricsSection } from "@/components/homepage/headline-metrics-section";
+import { ArchitectureTeaserSection } from "@/components/homepage/architecture-teaser-section";
+import { FinalCtaSection } from "@/components/homepage/final-cta-section";
 
 /**
- * Homepage foundation (Phase N). Establishes the final hero structure,
- * typography, and CTA hierarchy -- the full M10.3 homepage (a real
- * REAL-INC-003 micro-investigation preview, headline metrics, etc.) is
- * explicitly out of scope here. The reserved panel below uses an honest,
- * abstract placeholder, never fabricated data.
+ * M10.3: the ARGUS homepage -- an editorial, evidence-driven product
+ * narrative built entirely from real, already-accepted incident and
+ * evaluation artifacts (REAL-INC-001..005, semantic-grounding evaluation
+ * results, model-comparison shadow runs). See lib/homepage/* for the
+ * provenance of every presented fact. Each section is wrapped in its own
+ * `SectionBoundary` so one section failing to render never takes down the
+ * rest of the page (Phase R).
  */
 export default function HomePage() {
   return (
-    <PageContainer size="prose">
-      <Section className="items-start text-left">
-        <MetaLabel>AI incident investigation, made inspectable</MetaLabel>
-        <Display className="max-w-3xl">
-          A valid citation
-          <br />
-          is not proof.
-        </Display>
-        <Body className="max-w-xl text-base">
-          ARGUS investigates operational incidents the way a careful engineer would: gathering
-          evidence, forming a hypothesis, checking whether the evidence actually supports it, and
-          refusing to act when it doesn&rsquo;t. Every node is inspectable. Every claim is
-          traceable. Every failure is honest.
-        </Body>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Button size="lg" nativeButton={false} render={<Link href="/investigate" />}>
-            Start Investigation
-            <ArrowRight className="size-4" />
-          </Button>
-          <Button size="lg" variant="outline" nativeButton={false} render={<Link href="/incidents" />}>
-            Explore Incidents
-          </Button>
-        </div>
-        <BackendHealthBadge className="mt-2" />
-      </Section>
+    <PageContainer size="wide">
+      <SectionBoundary sectionLabel="Hero">
+        <HeroSection />
+      </SectionBoundary>
 
-      <Section
-        heading="See ARGUS investigate"
-        description="A live walkthrough of a real ARGUS investigation, from alert to verified recovery, is arriving here."
-      >
-        <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border-subtle bg-bg-elevated px-6 py-16 text-center">
-          <div className="grid grid-cols-6 gap-2 opacity-40" aria-hidden="true">
-            {Array.from({ length: 18 }).map((_, index) => (
-              <span key={index} className="size-1.5 rounded-full bg-text-muted" />
-            ))}
-          </div>
-          <p className="text-sm font-medium text-text-secondary">Investigation preview</p>
-          <p className="max-w-sm text-sm text-text-muted">
-            A real, replayed ARGUS investigation will appear in this space once the presentation
-            layer is built.
-          </p>
-        </div>
-      </Section>
+      <SectionBoundary sectionLabel="Investigation Theater preview">
+        <Section
+          heading="Every stage is inspectable"
+          description="A restrained preview of the real Investigation Theater -- click a stage to see what REAL-INC-003 actually observed."
+        >
+          <TheaterPreviewSection />
+        </Section>
+      </SectionBoundary>
+
+      <SectionBoundary sectionLabel="Semantic grounding case study">
+        <Section heading="A valid citation is not proof">
+          <GroundingCaseStudySection />
+        </Section>
+      </SectionBoundary>
+
+      <SectionBoundary sectionLabel="Capability pillars">
+        <Section heading="Observe. Reason. Control.">
+          <CapabilityPillarsSection />
+        </Section>
+      </SectionBoundary>
+
+      <SectionBoundary sectionLabel="Fault-class breadth">
+        <Section
+          heading="Three real fault classes"
+          description="Each backed by a live chaos-engineering acceptance run against a real testbed."
+        >
+          <FaultClassSection />
+        </Section>
+      </SectionBoundary>
+
+      <SectionBoundary sectionLabel="Engineering evolution">
+        <Section heading="An engineering arc, not a demo">
+          <EngineeringEvolutionSection />
+        </Section>
+      </SectionBoundary>
+
+      <SectionBoundary sectionLabel="Model comparison">
+        <Section
+          heading="Same evidence. Different models."
+          description="Production diagnosis runs on Llama 3.3 70B. gpt-oss-120b and GPT-5.5 appear only in bounded shadow-comparison and semantic-judge roles."
+        >
+          <ModelComparisonSection />
+        </Section>
+      </SectionBoundary>
+
+      <SectionBoundary sectionLabel="Headline metrics">
+        <Section heading="In numbers">
+          <HeadlineMetricsSection />
+        </Section>
+      </SectionBoundary>
+
+      <SectionBoundary sectionLabel="Architecture teaser">
+        <Section heading="How an investigation actually runs">
+          <ArchitectureTeaserSection />
+        </Section>
+      </SectionBoundary>
+
+      <SectionBoundary sectionLabel="Final call to action">
+        <Section>
+          <FinalCtaSection />
+        </Section>
+      </SectionBoundary>
     </PageContainer>
   );
 }

@@ -8,6 +8,17 @@
  * them as static frontend assets" architecture the original M9 roadmap
  * prompt specified.
  *
+ * M10.3: also copies `showcase/comparisons/*.json` (multi-scenario fault-class
+ * breadth, REAL-INC-001->002->003 engineering evolution) and
+ * `showcase/semantic-grounding/*.json` (the frozen 19-case V2-vs-V3 eval
+ * summary and the REAL-INC-005 falsification report) so the homepage's
+ * fault-class, engineering-evolution, headline-metric, and semantic-grounding
+ * sections can read real accepted artifacts with zero backend calls. These
+ * two semantic-grounding files are themselves verbatim copies of
+ * `backend/evaluations/semantic_grounding/runs/.../summary.json` and
+ * `.../report.json` -- placed under `showcase/` so this one script remains
+ * the single sync point into the frontend bundle.
+ *
  * This is a byte-for-byte copy, never a transform: `showcase/` is generated
  * and hash-anchored by `backend/scripts/build_showcase_package.py` and is
  * not re-derived here. Re-run this script after any future showcase
@@ -26,6 +37,17 @@ const SOURCE_DIR = join(REPO_ROOT, "showcase");
 const TARGET_DIR = join(__dirname, "..", "public", "showcase");
 
 const INCIDENT_FILES = ["summary.json", "replay.json", "evidence.json"];
+const OPTIONAL_SUBDIR_COPIES = ["comparisons", "semantic-grounding"];
+
+function copyJsonFilesInDir(sourceDir, targetDir) {
+  if (!existsSync(sourceDir)) return 0;
+  mkdirSync(targetDir, { recursive: true });
+  const files = readdirSync(sourceDir).filter((name) => name.endsWith(".json"));
+  for (const file of files) {
+    copyFileSync(join(sourceDir, file), join(targetDir, file));
+  }
+  return files.length;
+}
 
 function main() {
   if (!existsSync(SOURCE_DIR)) {
@@ -49,6 +71,11 @@ function main() {
   }
 
   console.log(`Synced ${incidentIds.length} showcase incident(s) into ${TARGET_DIR}`);
+
+  for (const subdir of OPTIONAL_SUBDIR_COPIES) {
+    const count = copyJsonFilesInDir(join(SOURCE_DIR, subdir), join(TARGET_DIR, subdir));
+    if (count > 0) console.log(`Synced ${count} file(s) from showcase/${subdir}/ into ${TARGET_DIR}/${subdir}/`);
+  }
 }
 
 main();
