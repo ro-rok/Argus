@@ -42,14 +42,17 @@ REQUIRED_SLUGS = {
     "chaos-testbed-lacks-cpu-utilization-metric",
     "gpt-oss-live-mode-experimental",
     "gpt-5-5-shadow-only",
+    # M9.7 additions
+    "semantic-grounding-v3-opt-in-only",
+    "semantic-judge-false-rejection-and-provider-dependency",
 }
 
 
 def test_document_validates():
     document = build_limitations_document()
     assert document.contract_version == LIMITATIONS_CONTRACT_VERSION
-    assert document.limitation_count == 15
-    assert len(document.limitations) == 15
+    assert document.limitation_count == 17
+    assert len(document.limitations) == 17
 
 
 def test_all_required_topics_present():

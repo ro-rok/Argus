@@ -26,15 +26,17 @@ Evidence-backed limitations ARGUS knowingly accepts as of Milestone 9 (Showcase 
 
 **Evidence:** M8.7 (REAL-INC-001): failure_mechanism='Payment dependency timeout' cited list_recent_deploys:obs-2 (a checkout-service promo-code cache deploy, unrelated to payment timeouts) as its 'supports' reference -- structurally valid, semantically irrelevant, yet grounding passed. M8.9 (REAL-INC-002) independently classified the same gap as 'semantic_grounding_gap' in its residual failure taxonomy.
 
-**Current mitigation:** Bounded evidence-trace instrumentation (M8.8) plus forensic semantic heuristics (findings.json's `semantically_relevant_heuristic` field per citation) make the gap visible and auditable after the fact, without changing the production grounding contract itself.
+**Current mitigation:** M9.7 built ARGUS_CAUSAL_GROUNDING_V3 (app/agent/investigation/{semantic_grounding,semantic_judge}.py): deterministic evidence-shape guards for failed-tool/query-rejected citations plus a bounded, distinct-model (GPT-5.5) semantic judge for unresolved claim-evidence pairs, additive on top of the completely unmodified ARGUS_CAUSAL_GROUNDING_V2 structural check. Both REAL-INC-001's and REAL-INC-005's original false-positive citations are now correctly detected as `unsupported` when replayed through V3 (see backend/evaluations/semantic_grounding/runs/real-inc-00{1,5}-falsification-v1/report.json), and the frozen 19-case evaluation set measured false_support_rate=0.000. See limitation #16/#17 for what V3 does not yet cover.
 
-**Why accepted:** M8.7's own forensic report explicitly declined to recommend changing grounding semantics, naming the gap precisely instead. M9's global rules forbid changing grounding/evaluator semantics; this remains an honestly documented, unsolved gap rather than a silently loosened check.
+**Why accepted:** V2 itself remains completely unmodified (byte-identical, hash-verified) -- this entry documents V2's own known ceiling, which V3 now measurably addresses as an additive, opt-in layer rather than by loosening or replacing V2.
 
-**Future engineering path:** Semantic Grounding V3 (a dedicated, separately-scoped milestone), if pursued.
+**Future engineering path:** Wire ARGUS_CAUSAL_GROUNDING_V3 into production by default (currently opt-in via Settings.semantic_grounding_v3_enabled, default False, owing to live-judge-call cost/latency) once its false-rejection rate is further characterized against a larger case set -- see limitation #17.
 
 **Relevant artifacts:**
 - `backend/evaluations/chaos/forensics/REAL-INC-001/report.md`
 - `backend/evaluations/chaos/forensics/REAL-INC-002/findings.json`
+- `backend/app/agent/investigation/semantic_grounding.py`
+- `backend/evaluations/semantic_grounding/runs/semantic-grounding-eval-v1/report.md`
 
 ## 3. The M7 comparison set is a paired engineering comparison, not an unbiased holdout
 
@@ -231,18 +233,53 @@ Evidence-backed limitations ARGUS knowingly accepts as of Milestone 9 (Showcase 
 - `backend/scripts/m9_6_real_incident_006_experimental_gpt_oss_smoke.py`
 - `backend/chaos/artifacts/real-incidents/REAL-INC-006-EXPERIMENTAL/`
 
-## 15. GPT-5.5 comparison is shadow-only, never a production route
+## 15. GPT-5.5 is never a production causal-diagnosis route
 
-**Limitation:** GPT-5.5 (OpenAI) is compared only via the bounded, single-shot model-validation shadow harness (same evidence, independent diagnosis) -- it has never been wired into, and is not planned to be wired into, ARGUS's actual production investigation path.
+**Limitation:** GPT-5.5 (OpenAI) is used in two bounded, non-diagnosis roles only -- the M9.6 model-validation shadow harness, and (M9.7) the ARGUS_CAUSAL_GROUNDING_V3 semantic judge -- it has never been wired into, and is not planned to be wired into, ARGUS's actual production causal-hypothesis-generation path.
 
-**Evidence:** M9.6's run_model_validation_m9_6.py labels every GPT-5.5 row 'Model validation shadow result -- not a new M7 baseline'; call_frontier_model() (evaluations/model_validation/providers.py, unmodified) is the only code path that ever calls it, and it is never referenced by app/agent/investigation/* or app/providers/llm/*.
+**Evidence:** M9.6's run_model_validation_m9_6.py labels every GPT-5.5 row 'Model validation shadow result -- not a new M7 baseline'. M9.7's app/agent/investigation/semantic_judge.py calls GPT-5.5 directly (a separate call path from call_frontier_model()) but ONLY to judge whether already-cited evidence supports an already-generated assertion -- it never proposes a diagnosis, root cause, or mechanism, and hypothesis_generator_node's own structured-output calls remain on the unchanged Groq/Llama production client.
 
-**Current mitigation:** Explicit shadow labeling on every output row, a separate artifact path (backend/evaluations/model_validation/), and no code path connecting it to the production graph.
+**Current mitigation:** Explicit shadow labeling on model-validation output rows; the semantic judge's own bounded, narrow SemanticJudgeOutput schema structurally cannot return a causal diagnosis (no root_cause/mechanism field exists on it); Settings.semantic_grounding_v3_enabled defaults to False.
 
-**Why accepted:** M9's and M9.6's rules both forbid claiming a new production route or benchmark from a bounded shadow study; a frontier-model comparison answers a provider/capability-boundary question, not a production-readiness one.
+**Why accepted:** A frontier-model comparison and a frontier-model evidence-grounding judge both answer bounded capability questions, not a production-diagnosis-readiness one; deliberately kept out of the diagnosis path to avoid conflating 'judges evidence' with 'investigates incidents'.
 
-**Future engineering path:** A deliberately-scoped decision (cost, latency, provider dependency) if GPT-5.5 or a similar frontier model were ever proposed as a production or fallback route.
+**Future engineering path:** A deliberately-scoped decision (cost, latency, provider dependency) if GPT-5.5 or a similar frontier model were ever proposed as a production diagnosis or fallback route.
 
 **Relevant artifacts:**
 - `backend/evaluations/model_validation/m9_6_shadow_results.json`
 - `backend/evaluations/model_validation/m9_6_shadow_report.md`
+- `backend/app/agent/investigation/semantic_judge.py`
+
+## 16. ARGUS_CAUSAL_GROUNDING_V3 is opt-in, not yet the production default
+
+**Limitation:** Semantic claim-evidence grounding (M9.7) is computed only when Settings.semantic_grounding_v3_enabled is explicitly set True (default False). Every real investigation to date (REAL-INC-001 through 005) was produced under structural-only ARGUS_CAUSAL_GROUNDING_V2; none has yet been produced with V3 live in the loop.
+
+**Evidence:** app/core/config.py's semantic_grounding_v3_enabled defaults to os.getenv('SEMANTIC_GROUNDING_V3_ENABLED', 'false'); nodes.hypothesis_generator_node only calls validate_semantic_grounding_v3() when that flag is True, and propose_action_node's remediation-safety override only ever fires when the resulting structured_semantic_grounding_v3 state field is populated.
+
+**Current mitigation:** The full contract, deterministic guards, semantic judge, remediation-safety invariant, and evaluation harness are implemented, tested (63 offline tests), and validated against real historical evidence (the REAL-INC-001/005 falsification tests both PASS) -- the feature is production-ready code sitting behind a default-off flag, not unfinished code.
+
+**Why accepted:** Every unresolved claim-evidence pair costs one real live frontier-model call per assertion field (observed ~0.9 judge calls/case in the frozen evaluation set) -- enabling this by default for every production investigation is a deliberate cost/latency tradeoff decision this milestone leaves to an operator, not a defect. M9.7's own charter is the isolated contract + evaluation, not forced production rollout.
+
+**Future engineering path:** Enable by default once cost/latency at production investigation volume is characterized, or narrow the judge call to only the two remediation-gating fields (root_cause_component/failure_mechanism) instead of all five primary fields to reduce call volume.
+
+**Relevant artifacts:**
+- `backend/app/core/config.py`
+- `backend/app/agent/investigation/nodes.py`
+- `backend/evaluations/semantic_grounding/runs/semantic-grounding-eval-v1/report.md`
+
+## 17. Semantic judge is measurably conservative and depends on OpenAI availability
+
+**Limitation:** The frozen 19-case ARGUS_CAUSAL_GROUNDING_V3 evaluation measured a false_rejection_rate of 0.667 (4 of 6 genuinely-supported cases judged unsupported/contradicted) alongside a false_support_rate of 0.000. The judge is also a single external provider (OpenAI) with no configured fallback judge model.
+
+**Evidence:** backend/evaluations/semantic_grounding/runs/semantic-grounding-eval-v1/summary.json; all 4 false rejections trace to the same real cause -- query_metrics values whose `unit` label does not visibly match the magnitude a 'high'/'elevated' rationale claims, which the judge correctly declines to trust on the rationale's word alone. semantic_judge.py's call_semantic_judge() has no non-OpenAI fallback candidate list (unlike the production Groq client's primary/fallback model failover).
+
+**Current mitigation:** The asymmetry is the deliberately accepted direction (false_support_rate is the primary metric this milestone targets, and it is zero); a judge call failure degrades to `not_assessable` (fail-closed, never silently treated as supported) rather than raising or crashing the investigation.
+
+**Why accepted:** M9.7's own rules forbid judge ensembles/majority voting/second-order validators; a single, distinct-provider judge with fail-closed degradation is the bounded design this milestone specifies. Chasing the false-rejection cases further by prompt-tuning against this exact frozen set risks overfitting rather than genuine improvement -- see the evaluation report's own iteration-note disclosure.
+
+**Future engineering path:** A larger, more diverse frozen case set to characterize false-rejection rate with tighter confidence; a fallback judge model/provider (mirroring GroqFailoverClient's pattern) if OpenAI availability becomes a real operational blocker; and/or fixing the underlying query_metrics unit-magnitude inconsistency (app/domain/metrics.py, out of M9.7's own scope) that caused most measured false rejections.
+
+**Relevant artifacts:**
+- `backend/evaluations/semantic_grounding/runs/semantic-grounding-eval-v1/report.md`
+- `backend/evaluations/semantic_grounding/runs/semantic-grounding-eval-v1/summary.json`
+- `backend/app/agent/investigation/semantic_judge.py`

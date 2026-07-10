@@ -567,6 +567,49 @@ roadmap preference.
 > Trigger' button, rate-limited per session, that runs a real investigation
 > instead."
 
+**M9.6 — Multi-Scenario Real Chaos Expansion + Model Comparison Overlays
+(COMPLETE).** Expanded from one real chaos scenario to three fault classes
+(chaos-001/002/003, five real incidents REAL-INC-001–005) and ran
+same-evidence shadow comparisons against gpt-oss-120b and GPT-5.5. Surfaced,
+independently, a second real instance of a known correctness gap: structural
+citation validity does not imply semantic entailment (REAL-INC-001's
+unrelated-deploy citation, REAL-INC-005's zero-match-log citation for a
+"Cache Layer Failure / Thundering Herd" diagnosis). See `docs/progress-
+notes.md`'s M9.6 entry for the full breakdown.
+
+**M9.7 — Semantic Grounding V3: Claim–Evidence Entailment Validation
+(COMPLETE — narrow correctness milestone, final one before M10).** Built
+`ARGUS_CAUSAL_GROUNDING_V3` (`backend/app/agent/investigation/{semantic_
+grounding,semantic_judge}.py`): deterministic evidence-shape guards (a
+failed tool call or a query-contract-rejected call can never positively
+support a claim; a zero-match log search is deliberately left unresolved,
+not globally declared useless, since it can genuinely support an explicitly
+negative assertion) plus a bounded, distinct-model (GPT-5.5, chosen to avoid
+correlated error with the production Llama diagnosis model) semantic judge
+for evidence unresolved by structure alone — strictly additive on top of
+the completely unmodified `ARGUS_CAUSAL_GROUNDING_V2` structural contract.
+A frozen 19-case evaluation set (`backend/evaluations/semantic_grounding/`)
+measured **false_support_rate=0.000** (the primary metric this milestone
+targets) at overall_accuracy=68.4%. Both REAL-INC-001's and REAL-INC-005's
+original false-positive citations, replayed unmodified through V3, are
+correctly detected as `unsupported` (historical falsification: PASS on
+both, byte-identical source artifacts verified before/after). Production
+integration is additive and **opt-in** (`Settings.semantic_grounding_v3_
+enabled`, default `False`, owing to live-judge-call cost/latency) with a
+fail-closed remediation-safety invariant: an unsupported/contradicted/
+insufficiently-evidenced root-cause or mechanism assertion can never
+positively justify an automated remediation action when the feature is
+enabled. 65 new offline tests (zero live-provider calls); full suite 1748
+passed, 1 pre-existing skip, zero regressions. No REAL-INC-001–005 artifact,
+frozen M7 baseline, or existing evaluator/scorer was touched (hash-verified,
+79 protected sources). See `docs/progress-notes.md`'s M9.7 entry for the
+full breakdown, including the two real defects found and fixed during
+evaluation (a missing `service` field in the judge's bounded evidence view,
+and an under-specified judge prompt rule) before the frozen numbers above.
+
+**Milestone 9 (Demo & Showcase + the backend/AI-correctness track) is now
+CLOSED.** Next: M10 (frontend + deployment).
+
 ### M10 — Deploy
 > **Prompt:** "Set up deployment per §18 of the design doc: a `render.yaml`
 > Blueprint defining the FastAPI web service and the ARQ background worker, a

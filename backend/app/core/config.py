@@ -27,6 +27,12 @@ class Settings:
     log_provider: str = field(default_factory=lambda: os.getenv("LOG_PROVIDER", "mock"))
     prometheus_url: str = field(default_factory=lambda: os.getenv("PROMETHEUS_URL", "http://localhost:9090"))
     testbed_log_source: str = field(default_factory=lambda: os.getenv("TESTBED_LOG_SOURCE", "testbed"))
+    # M9.7: ARGUS_CAUSAL_GROUNDING_V3 (semantic claim-evidence grounding).
+    # Default OFF -- byte-identical production behavior for every existing
+    # caller/test unless an operator explicitly opts in. See
+    # app/agent/investigation/semantic_grounding.py and nodes.hypothesis_
+    # generator_node's gated call site.
+    semantic_grounding_v3_enabled: bool = field(default_factory=lambda: os.getenv("SEMANTIC_GROUNDING_V3_ENABLED", "false").lower() in ("1", "true", "yes"))
 
 
 @lru_cache

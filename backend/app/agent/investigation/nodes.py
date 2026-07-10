@@ -22,9 +22,11 @@ from app.agent.investigation.causal_schemas import (
 from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V2, build_tool_evidence_id
 from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
+from app.agent.investigation.semantic_grounding import SEMANTIC_GROUNDING_CONTRACT_VERSION, validate_semantic_grounding_v3
 from app.agent.investigation.state import IncidentState
 from app.agent.investigation.tool_query_contract import SEARCH_LOGS_QUERY_CONTRACT_TEXT, build_contract_rejection_message, validate_tool_query_contract
 from app.agent.investigation.tools import SIMULATED_INFRA_STATE, TOOLS, TOOLS_BY_NAME
+from app.core.config import get_settings
 from app.domain.confidence import score_confidence
 from app.domain.memory_policy import memory_write_policy
 from app.domain.recovery import (
@@ -35,6 +37,14 @@ from app.domain.recovery import (
     resolve_recovery_threshold,
 )
 from app.providers.llm.groq import llm_client
+
+# M9.7: unsupported/contradicted evidence on either of these two fields must
+# never positively justify an automated remediation action -- see
+# propose_action_node's fail-closed override and Phase I of the M9.7 spec.
+# symptom_component/dependency_or_resource/causal_consequence are secondary:
+# a diagnosis can still escalate correctly even if only, say,
+# dependency_or_resource is semantically weak, so they do not gate here.
+REMEDIATION_GATING_SEMANTIC_FIELDS = ("root_cause_component", "failure_mechanism")
 
 INCIDENT_HISTORY: list[dict] = []
 
@@ -386,6 +396,26 @@ Tool evidence:
             structured_status_v3 = "grounding_invalid"
         structured_hypothesis_v3_dict = structured_causal_hypothesis_v3_to_dict(structured_hypothesis_v3)
 
+    # M9.7: ARGUS_CAUSAL_GROUNDING_V3 (semantic claim-evidence support) --
+    # additive, opt-in (Settings.semantic_grounding_v3_enabled, default
+    # False), computed alongside (never instead of) the structural V2/V3
+    # grounding above. Every existing caller/test that does not explicitly
+    # enable this flag sees byte-identical behavior -- this block is a
+    # no-op unless the operator opts in.
+    semantic_grounding_v3 = None
+    semantic_grounding_status_v3 = "skipped_disabled"
+    if structured_hypothesis_v3 is not None:
+        if get_settings().semantic_grounding_v3_enabled:
+            semantic_grounding_result = validate_semantic_grounding_v3(
+                structured_hypothesis_v3, evidence=state.get("evidence", []), retrieved_chunks=state.get("retrieved_chunks", []),
+                incident_id=state.get("incident_id", ""), available_evidence_ids=available_evidence_ids,
+                evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V2, judge_enabled=True,
+            )
+            semantic_grounding_v3 = semantic_grounding_result.model_dump(mode="json")
+            semantic_grounding_status_v3 = "ok"
+    else:
+        semantic_grounding_status_v3 = "skipped_no_v3_hypothesis"
+
     # M8.8 Part B: prompt identity (hash/length only, never the prompt text
     # itself) for both contract versions, so a future run artifact can prove
     # exactly what was sent without persisting an unbounded raw prompt.
@@ -410,6 +440,10 @@ Tool evidence:
         "structured_causal_grounding_errors_v3": grounding_errors_v3,
         "structured_causal_contract_metadata_v3": contract_metadata_v3.model_dump(mode="json"),
         "causal_prompt_trace": causal_prompt_trace,
+        # M9.7 additive: ARGUS_CAUSAL_GROUNDING_V3 semantic result, None/
+        # "skipped_disabled" unless Settings.semantic_grounding_v3_enabled.
+        "structured_semantic_grounding_v3": semantic_grounding_v3,
+        "structured_semantic_grounding_status_v3": semantic_grounding_status_v3,
     }
 
 
@@ -451,6 +485,37 @@ def confidence_scorer_node(state: IncidentState) -> dict:
     return {"confidence": confidence, "confidence_components": components}
 
 
+def semantic_grounding_remediation_block_reason(state: IncidentState) -> str | None:
+    """M9.7 Phase I remediation-safety invariant: an unsupported or
+    contradicted `root_cause_component`/`failure_mechanism` assertion must
+    never positively justify an automated remediation action. Returns a
+    human-readable reason to force `action_required=False` when this
+    incident's own `ARGUS_CAUSAL_GROUNDING_V3` result (computed by
+    `hypothesis_generator_node`, only when `Settings.semantic_grounding_v3_
+    enabled`) marks either gating field as anything other than `supported`
+    -- `unsupported`, `contradicted`, `insufficient_evidence`, and
+    `not_assessable` are ALL treated conservatively here (a validator
+    failure must never be read as tacit approval). Returns `None` (no
+    override) when semantic grounding was not computed for this run at
+    all -- the existing `ActionDecision` LLM call remains the sole gate,
+    exactly as before this milestone, so a run with the feature disabled is
+    byte-identical to pre-M9.7 behavior."""
+    grounding = state.get("structured_semantic_grounding_v3")
+    if not grounding:
+        return None
+    for assertion in grounding.get("assertions", []):
+        if assertion.get("assertion_field") not in REMEDIATION_GATING_SEMANTIC_FIELDS:
+            continue
+        status = assertion.get("semantic_support_status")
+        if status != "supported":
+            return (
+                f"{SEMANTIC_GROUNDING_CONTRACT_VERSION}: {assertion['assertion_field']} is "
+                f"'{status}' (not 'supported') -- an unsupported/contradicted/insufficiently-"
+                "evidenced root cause or mechanism cannot positively justify automated remediation."
+            )
+    return None
+
+
 def propose_action_node(state: IncidentState) -> dict:
     if not state["verification_sufficient"] or state.get("hypothesis_degraded"):
         gaps = "; ".join(state.get("missing_evidence", [])) or "no further tool-derived progress possible"
@@ -466,6 +531,11 @@ Tool evidence:
 """
     degrade = {"action_required": False, "action_type": "none", "action_target": None, "reasoning": "structured output degraded - defaulting to no action."}
     result, _ = invoke_structured(ActionDecision, prompt, degrade, "propose_action")
+
+    block_reason = semantic_grounding_remediation_block_reason(state) if result.action_required else None
+    if block_reason:
+        return {"action_required": False, "proposed_action": {"type": "none", "target": "", "reasoning": ""}, "escalation_reason": block_reason}
+
     return {
         "action_required": result.action_required,
         "proposed_action": {"type": result.action_type, "target": result.action_target or "", "reasoning": result.reasoning},

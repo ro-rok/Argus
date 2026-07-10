@@ -8,12 +8,12 @@
     "REAL-INC-004",
     "REAL-INC-005"
   ],
-  "known_limitations_count": 15,
+  "known_limitations_count": 17,
   "model_validation_status": "present",
   "package_files": [
     {
       "path": "build_metadata.json",
-      "sha256": "28efe0259ed3cf46dc7b6a3f10863ddb910a8ddfd6b6bb5ed4da4300b099bc97",
+      "sha256": "eac45075b7a8a4277a6efef1437d22e0645e9db01634def37fc9bf35d4669a12",
       "size_bytes": 329
     },
     {
@@ -138,8 +138,8 @@
     },
     {
       "path": "limitations.json",
-      "sha256": "4ab772aeedbd5ad09481ae7ccab0fb4a518a2022f71de1275be0f4e4bbbb99b8",
-      "size_bytes": 24795
+      "sha256": "debe9b21f674fa5bf9875d557ae98255818fe989e2f64341caf2bc914a59270a",
+      "size_bytes": 30724
     },
     {
       "path": "model-validation/embedding_results.json",

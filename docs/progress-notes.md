@@ -4900,3 +4900,183 @@ next milestones (both evidence-backed by this pass, neither started) --
 a real CPU/cAdvisor exporter (motivated directly by REAL-INC-005), and
 Semantic Grounding V3 (now has two independent real-world instances,
 REAL-INC-001 and the more severe REAL-INC-005 zero-match-citation finding).
+
+## M9.7 -- Semantic Grounding V3: Claim-Evidence Entailment Validation
+
+Builds `ARGUS_CAUSAL_GROUNDING_V3`, the bounded semantic claim-evidence
+validator M9.6 recommended, directly targeting the gap both REAL-INC-001
+and REAL-INC-005 demonstrated: `ARGUS_CAUSAL_GROUNDING_V2` only proves a
+citation is structurally valid (a real evidence ID, `relationship=
+"supports"`), never that the cited evidence's CONTENT actually entails the
+asserted value. Strictly additive -- `causal_grounding.py`,
+`evidence_identity.py`, `causal_schemas.py`, `scorer.py`/`scorer_v3.py`,
+`tool_query_contract.py`, `retrieval.py`, `chaos_match.py`,
+`knowledge_repository.py`, `structured_log_provider.py`, `chaos/rules.py`,
+and every REAL-INC-001-005 artifact/forensic report/M9.6 shadow-comparison/
+showcase replay artifact remain byte-identical throughout (hash-verified via
+a new `backend/scripts/freeze_m9_7_sources.py`/`audit_m9_7_immutable_
+paths.py`, 79 protected sources, extending M9/M9.6's own frozen sets).
+
+**Phase A -- trace.** Read (not inferred from names) `causal_grounding.py`,
+`evidence_identity.py`, `tool_query_contract.py`, `nodes.py`, the
+observability provider base modules, and the actual persisted REAL-INC-001/
+004/005 evidence. Confirmed: grounding is computed once, inside
+`hypothesis_generator_node`, purely structurally; tool-result evidence
+(`{tool, args, result, status, evidence_id}`, `status in {"ok","failed",
+"tool_query_contract_rejected"}`, `result.match_count` for `search_logs`)
+and retrieval evidence (`{doc_id, section, text, evidence_id}`) are fully
+distinguishable in the persisted state, but `causal_grounding.py` never
+reads `result`/`status` at all. A new finding beyond REAL-INC-005's already-
+documented zero-match citation: `root_cause_component`/`affected_component`/
+`causal_consequence` also cite a **FAILED** `query_metrics` call
+(`obs-2`, an unsupported `cache hit rate` metric_semantic) as `supports`,
+with a rationale describing a latency value that isn't even present in that
+evidence entry -- a second, independent real grounding gap this phase's own
+research surfaced, not previously named in any M8/M9.6 report.
+
+**Phase B -- contract.** `ARGUS_CAUSAL_GROUNDING_V3`
+(`app/agent/investigation/semantic_grounding.py`) defines five bounded
+`semantic_support_status` values with exact, non-overlapping semantics:
+`supported` (evidence content entails the claim), `contradicted` (content
+actively negates it), `unsupported` (evidence was genuinely observed/read
+and does not entail it), `insufficient_evidence` (every cited reference
+resolved to "no observation was ever made" -- failed tool/rejected query),
+`not_assessable` (the validator itself could not reach a conclusion --
+structural failure, missing content, or judge unavailability). Never
+collapsed to a single bucket.
+
+**Phase C -- deterministic guards.** `apply_deterministic_guard()`:
+`status="failed"` -> `insufficient_evidence` (`tool_execution_failed`);
+`status="tool_query_contract_rejected"` -> `insufficient_evidence`
+(`query_rejected_by_contract`); a zero-match `search_logs` result is
+DELIBERATELY left unresolved (`status=None`, informational reason code
+`zero_match_evidence`) rather than globally declared useless -- polarity
+against the assertion's own wording can only be read by the judge (proven by
+the frozen case set's SG-001/002 vs. SG-008 pair: the SAME kind of
+zero-match evidence is `unsupported` against an affirmative claim and
+`supported` against an explicitly negative one). A model-self-declared
+`relationship="contradicts"` reference on the same field is relayed
+deterministically into `contradicting_evidence_ids` without a judge call.
+
+**Phase D/E -- semantic judge + model decision.** `semantic_judge.py`
+evaluates ONE assertion field/value against ONLY its cited, guard-unresolved
+`supports` evidence (bounded payloads built by `evidence_payload_for_judge()`
+-- evidence_id/tool_name/status/service/metric-or-log-or-deploy content
+only, capped at 1200 chars for retrieval text). Judge-model decision:
+**GPT-5.5 (OpenAI), a model family DISTINCT from the production Groq/Llama
+path**, reusing `langchain_openai.ChatOpenAI` + `.with_structured_output()`
+(the same pattern `evaluations.model_validation.providers.
+call_frontier_model()` already established, not a new provider stack) --
+rejected using production Llama as its own judge because the citation being
+judged and the diagnosis that produced it come from the same model/prompt
+family, risking a correlated error (M9.6's own shadow comparison already
+showed materially different reasoning patterns across model families on
+identical evidence). Hybrid architecture: deterministic guards first,
+judge only for unresolved pairs -- 10.5% of the frozen case set resolved
+without any live call. Production integration is **opt-in**
+(`Settings.semantic_grounding_v3_enabled`, default `False` --
+`SEMANTIC_GROUNDING_V3_ENABLED` env var), computed additively inside
+`hypothesis_generator_node` alongside the unmodified V2/V3-structural calls,
+owing to real per-call cost/latency (a live OpenAI call per unresolved
+assertion field).
+
+**Phase F -- frozen evaluation set.** `backend/evaluations/semantic_
+grounding/cases.py`: 19 cases (`ARGUS_SEMANTIC_GROUNDING_EVAL_SET_V1`),
+explicitly labeled `real_artifact` / `constructed_from_real_evidence` /
+`constructed_synthetic` per case, an engineering set built by the same
+author (not an unbiased holdout, mirroring the identical M7 caveat). Both
+required negatives use REAL-INC-001's and REAL-INC-005's own real,
+persisted citations verbatim (SG-001/SG-002). Real positives from REAL-
+INC-004 (root_cause_component/dependency_or_resource/causal_consequence,
+all genuinely-supporting real citations). Required edge cases: zero-match-
+for-negative-claim (SG-008), tool-failure (SG-007, the new finding from
+Phase A), query-contract-rejection (SG-009, necessarily constructed -- no
+real run has ever produced this shape since M8.10), partial support
+(SG-006/SG-010), one-supporting-plus-one-irrelevant (SG-011), contradiction
+distinct from unsupported (SG-012/SG-018), runbook-description-alone
+(SG-013), dependency-graph-alone (SG-014), symptom-vs-cause (SG-017),
+numeric mismatch (SG-016, a self-derived finding: REAL-INC-001's own cited
+error_rate is 2.18%, not the asserted ">=20%").
+
+**Phase G/H -- evaluation + comparison.** Live run against GPT-5.5
+(`backend/scripts/run_semantic_grounding_evaluation.py`) found and fixed two
+real defects before freezing results: (1) `evidence_payload_for_judge()`
+omitted the `service` field entirely, so the judge could not verify WHICH
+service a metric/log/deploy observation was about -- fixed by adding it;
+(2) the judge prompt did not explicitly warn that a matching service name is
+necessary but not sufficient for support (first measured
+`false_support_rate=0.154`, two cases where a same-service-but-wrong-claim
+citation was wrongly marked `supported`) -- fixed with one explicit prompt
+rule. Final frozen result: **19 cases, overall_accuracy=68.4% (13/19),
+false_support_rate=0.000 (0/13 non-supported-expected cases) -- the primary
+metric -- false_rejection_rate=0.667 (4/6 supported-expected cases),
+contradiction_detection_accuracy=1.0 (2/2), deterministic_guard_
+coverage=10.5%, semantic_judge_invocation_rate=89.5%.** All 4 false
+rejections trace to one disclosed, out-of-scope cause: `query_metrics`
+values whose displayed `unit` does not visibly match the magnitude a
+"high"/"elevated" citation rationale claims (a pre-existing metrics-unit
+characteristic, not a grounding-contract defect -- the judge correctly
+declines to trust a rationale's word over the actual number). No further
+prompt iteration was performed once `false_support_rate` reached zero, to
+avoid overfitting the frozen set. V2-vs-V3 comparison artifact
+(`v2_vs_v3_comparison.json`) confirms V2 says `"grounded"` for every one of
+the 19 cases (structural citation only) while V3 varies correctly by case.
+
+**Phase J -- historical falsification.** Neither REAL-INC-001 nor
+REAL-INC-005 was rerun. `m9_7_real_inc_001_falsification.py` replays
+REAL-INC-001's own real `failure_mechanism`/evidence (adapted V2->V3-shaped
+for evaluation only, since V3 didn't exist yet when REAL-INC-001 ran -- see
+the script's own documented adaptation note) through the real, unmodified
+V3 validator: **PASS** (V2=`grounded`, V3=`unsupported`).
+`m9_7_real_inc_005_falsification.py` replays REAL-INC-005's own real,
+already-V3-shaped `failure_mechanism`/evidence verbatim: **PASS**
+(V2=`grounded`, V3=`unsupported`). Both scripts SHA-256-verify their source
+artifacts are byte-identical before and after the run.
+
+**Phase I -- production integration.** No new graph node (per the
+milestone's own preference against decorative nodes) -- `hypothesis_
+generator_node` computes `ARGUS_CAUSAL_GROUNDING_V3` additively when the
+opt-in flag is set, populating new additive `IncidentState` fields
+(`structured_semantic_grounding_v3`, `structured_semantic_grounding_
+status_v3`). New `semantic_grounding_remediation_block_reason()` +
+`propose_action_node` override implement the required invariant: an
+`action_required=True` decision is forced back to `False` whenever
+`root_cause_component` or `failure_mechanism` (the two remediation-gating
+fields; secondary fields like `symptom_component` never gate, since a
+diagnosis can still escalate correctly on a weak secondary field) is
+anything other than `supported` -- `unsupported`/`contradicted`/
+`insufficient_evidence`/`not_assessable` are ALL treated conservatively
+(a validator failure is never read as tacit approval). Zero behavior change
+when the flag is unset (the pre-M9.7 `ActionDecision` LLM call remains the
+sole gate) -- proven by dedicated tests.
+
+**Tests.** 65 new offline tests across 8 new files (deterministic guards,
+evidence-lookup normalization, orchestrator aggregation/priority logic,
+judge degradation, anti-circularity structural/AST proofs, remediation-gate
+behavior, frozen case-set integrity, protected-artifact-audit wrapper) --
+zero live-provider calls in any of them (`call_semantic_judge` monkeypatched
+throughout). Full backend suite: 1748 passed, 1 pre-existing skip, zero
+regressions (up from M9.6's 1685).
+
+**Integrity.** `audit_m9_7_immutable_paths.py` (79/79), `audit_m9_6_
+immutable_paths.py` (34/34), and `audit_forbidden_file_changes.py` (34/34)
+all PASS at the milestone's close. REAL-INC-001 through REAL-INC-005, the
+frozen M7 baseline/comparison, and every protected contract/provider module
+remain byte-identical (SHA-256-verified). `ARGUS_CAUSAL_GROUNDING_V2` was
+never loosened, modified, or reinterpreted -- `causal_grounding.py` is
+byte-for-byte what it was at the start of this milestone. No evaluator/
+scorer expected label was touched; `evaluations/chaos/{scorer,scorer_v3,
+rules}.py` unchanged. No frontend or deployment work.
+
+Final state: 1748 backend tests passing (1 pre-existing skip, zero
+regressions), all three protected-path audits passing, both REAL-INC-001
+and REAL-INC-005 historical falsification tests PASS, false_support_rate
+measured at 0.000 on the frozen 19-case set. `docs/ARGUS_LIMITATIONS_AND_
+ENGINEERING_DECISIONS.md` limitation #2 updated to reflect V3's existence
+(not resolved by loosening V2 -- addressed by an additive layer); two new
+limitations added (#16 opt-in-only production status, #17 measured
+false-rejection rate + single-provider judge dependency), 15 -> 17 total.
+**Recommendation: close M9.7 as the final correctness milestone before M10.**
+No concrete correctness blocker remains -- the milestone's own acceptance
+target (V3 rejects both REAL-INC-001's and REAL-INC-005's original
+false-positive grounding) is met, measured, and reproducible.

@@ -1,0 +1,256 @@
+{
+  "cases": [
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-001",
+      "deterministic_guard_applied": false,
+      "expected_result": "unsupported",
+      "reason_codes": [
+        "semantic_judge_reason:The evidence only shows a recent checkout-service deploy about promo-code lookup cache migration. It does not establish that a payment dependency timeout occurred or was the failure mechanism."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-002",
+      "deterministic_guard_applied": false,
+      "expected_result": "unsupported",
+      "reason_codes": [
+        "zero_match_evidence:incident:REAL-INC-005:tool:search_logs:obs-0",
+        "semantic_judge_reason:The cited evidence is a zero-result log search for 'DB connection pool exhausted' in product-catalog-service. That absence does not establish the affirmative mechanism 'Cache Layer Failure / Thundering Herd' and is about a different symptom/topic."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "root_cause_component",
+      "case_id": "SG-003",
+      "deterministic_guard_applied": false,
+      "expected_result": "supported",
+      "reason_codes": [
+        "semantic_judge_reason:The evidence only reports a response_time/latency metric value for payment-service; it does not establish that payment-service was the root cause component. Mentioning or measuring the service is insufficient to support the causal claim as written."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "dependency_or_resource",
+      "case_id": "SG-004",
+      "deterministic_guard_applied": false,
+      "expected_result": "supported",
+      "reason_codes": [
+        "semantic_judge_reason:The runbook excerpt explicitly states that checkout-service calls payment-service synchronously on the critical path, establishing the asserted dependency relationship. It does not contradict the claim."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "supported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "causal_consequence",
+      "case_id": "SG-005",
+      "deterministic_guard_applied": false,
+      "expected_result": "supported",
+      "reason_codes": [
+        "semantic_judge_reason:The cited metric shows an error_rate value for checkout-service, which supports error rate elevation only if treated as elevated, but it provides no evidence about checkout-service latency. Because the claim asserts both latency and error rate elevation, the evidence does not establish the full consequence as written."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "symptom_component",
+      "case_id": "SG-006",
+      "deterministic_guard_applied": false,
+      "expected_result": "unsupported",
+      "reason_codes": [
+        "semantic_judge_reason:The cited deploy record shows a recent deployment for product-catalog-service, but it does not establish that product-catalog-service was the symptom component. Merely naming the service in deploy evidence is insufficient to support the symptom_component claim."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "root_cause_component",
+      "case_id": "SG-007",
+      "deterministic_guard_applied": true,
+      "expected_result": "insufficient_evidence",
+      "reason_codes": [
+        "tool_execution_failed:incident:REAL-INC-005:tool:query_metrics:obs-2"
+      ],
+      "semantic_judge_called": false,
+      "v2_result": "grounded",
+      "v3_result": "insufficient_evidence",
+      "validator_model": null
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-008",
+      "deterministic_guard_applied": false,
+      "expected_result": "supported",
+      "reason_codes": [
+        "zero_match_evidence:incident:REAL-INC-001:tool:search_logs:obs-0",
+        "semantic_judge_reason:The cited log search targeted checkout-service for 'connection pool exhausted OR payment dependency timeout' and returned zero matches, which supports the negative claim that no such errors were found in those logs over the searched window."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "supported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-009",
+      "deterministic_guard_applied": true,
+      "expected_result": "insufficient_evidence",
+      "reason_codes": [
+        "query_rejected_by_contract:incident:SG-EVAL-009:tool:search_logs:obs-0"
+      ],
+      "semantic_judge_called": false,
+      "v2_result": "grounded",
+      "v3_result": "insufficient_evidence",
+      "validator_model": null
+    },
+    {
+      "assertion_field": "dependency_or_resource",
+      "case_id": "SG-010",
+      "deterministic_guard_applied": false,
+      "expected_result": "unsupported",
+      "reason_codes": [
+        "semantic_judge_reason:The cited evidence shows a recent deploy for payment-service, but it does not establish that payment-service is the relevant dependency_or_resource as asserted. Mentioning the service in a deploy record is not sufficient to support the claim."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-011",
+      "deterministic_guard_applied": false,
+      "expected_result": "supported",
+      "reason_codes": [
+        "semantic_judge_reason:The payment-service latency metric is reported with status ok and a very low current response time, which does not support and instead conflicts with a claim of payment-service degradation. The checkout-service deploy record is about a different service/action and does not establish payment-service degradation."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "contradicted",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-012",
+      "deterministic_guard_applied": false,
+      "expected_result": "contradicted",
+      "reason_codes": [
+        "semantic_judge_reason:The cited metric is for product-catalog-service cache_hit_rate, but its current value is 0.97, which contradicts the assertion that the cache hit rate dropped to zero. It also does not establish a thundering herd of cache-miss requests."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "contradicted",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-013",
+      "deterministic_guard_applied": false,
+      "expected_result": "unsupported",
+      "reason_codes": [
+        "semantic_judge_reason:The cited runbook describes a general possible mechanism involving payment-service timeouts, but it does not report any incident-specific observation that payment dependency timeouts actually occurred. Therefore it does not establish the failure mechanism as written."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-014",
+      "deterministic_guard_applied": false,
+      "expected_result": "unsupported",
+      "reason_codes": [
+        "semantic_judge_reason:The runbook excerpt establishes a general dependency relationship that checkout-service calls payment-service, but it does not report that this dependency call failed at runtime during this specific incident."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "root_cause_component",
+      "case_id": "SG-015",
+      "deterministic_guard_applied": false,
+      "expected_result": "supported",
+      "reason_codes": [
+        "semantic_judge_reason:The metric shows an observed error_rate value for checkout-service, but it does not establish that checkout-service is the root cause component. Being about the same service is not sufficient to support the specific causal claim."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "causal_consequence",
+      "case_id": "SG-016",
+      "deterministic_guard_applied": false,
+      "expected_result": "unsupported",
+      "reason_codes": [
+        "semantic_judge_reason:The cited metric is checkout-service error_rate at 2.181%, which is below 20% and therefore directly contradicts the claim that checkout error rate exceeded 20%."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "contradicted",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "root_cause_component",
+      "case_id": "SG-017",
+      "deterministic_guard_applied": false,
+      "expected_result": "unsupported",
+      "reason_codes": [
+        "semantic_judge_reason:The evidence shows a latency metric value for product-catalog-service, but it does not establish CPU resource pressure or a causal relationship between CPU pressure and elevated latency. Merely observing latency for the service does not support the asserted root cause component as written."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "unsupported",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-018",
+      "deterministic_guard_applied": false,
+      "expected_result": "contradicted",
+      "reason_codes": [
+        "model_declared_contradiction:incident:REAL-INC-001:tool:search_logs:obs-4",
+        "semantic_judge_reason:The evidence only shows a recent deploy to checkout-service involving promo-code lookup and a new cache layer. It does not establish that a payment dependency timeout occurred or was the failure mechanism."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "contradicted",
+      "validator_model": "gpt-5.5"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "case_id": "SG-019",
+      "deterministic_guard_applied": false,
+      "expected_result": "unsupported",
+      "reason_codes": [
+        "zero_match_evidence:incident:REAL-INC-001:tool:search_logs:obs-0",
+        "semantic_judge_reason:The log search for \"connection pool exhausted OR payment dependency timeout\" returned zero matches, which is evidence against the asserted payment dependency timeout mechanism. The deploy record only shows a checkout-service deploy about promo-code cache refactoring and does not establish a payment dependency timeout."
+      ],
+      "semantic_judge_called": true,
+      "v2_result": "grounded",
+      "v3_result": "contradicted",
+      "validator_model": "gpt-5.5"
+    }
+  ],
+  "generated_at_utc": "2026-07-09T20:31:33.297648+00:00"
+}
