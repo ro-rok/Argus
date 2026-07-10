@@ -37,7 +37,7 @@ export function MobileNavigation() {
         </nav>
         <div className="mt-4 flex flex-col gap-4 border-t border-border-subtle px-4 pt-4">
           <ModeToggle />
-          <Button onClick={() => setOpen(false)} render={<Link href="/investigate" />}>
+          <Button onClick={() => setOpen(false)} nativeButton={false} render={<Link href="/investigate" />}>
             Start Investigation
           </Button>
         </div>

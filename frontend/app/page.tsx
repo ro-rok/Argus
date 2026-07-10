@@ -30,11 +30,11 @@ export default function HomePage() {
           traceable. Every failure is honest.
         </Body>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Button size="lg" render={<Link href="/investigate" />}>
+          <Button size="lg" nativeButton={false} render={<Link href="/investigate" />}>
             Start Investigation
             <ArrowRight className="size-4" />
           </Button>
-          <Button size="lg" variant="outline" render={<Link href="/incidents" />}>
+          <Button size="lg" variant="outline" nativeButton={false} render={<Link href="/incidents" />}>
             Explore Incidents
           </Button>
         </div>

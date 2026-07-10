@@ -36,7 +36,10 @@ export default function RootLayout({
       lang="en"
       className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-bg-base text-text-primary">
+      <body
+        className="flex min-h-full flex-col bg-bg-base text-text-primary"
+        suppressHydrationWarning
+      >
         <SkipToContent />
         <AppProviders>
           <AppShell>{children}</AppShell>

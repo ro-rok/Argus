@@ -37,7 +37,12 @@ export function TopNavigation() {
           <CommandPalette />
           <BackendHealthBadge className="hidden lg:inline-flex" />
           <ModeToggle className="hidden md:flex" />
-          <Button size="sm" className="hidden sm:inline-flex" render={<Link href="/investigate" />}>
+          <Button
+            size="sm"
+            className="hidden sm:inline-flex"
+            nativeButton={false}
+            render={<Link href="/investigate" />}
+          >
             Start Investigation
           </Button>
           <MobileNavigation />

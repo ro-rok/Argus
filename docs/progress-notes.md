@@ -5743,3 +5743,115 @@ designed; and deciding whether `/lab` (still an unwired M10.1 placeholder)
 becomes a home for cross-incident/model-comparison views now that the
 showcase package's `model_comparison_summary` data is already bundled and
 reachable.
+
+## M10.2 -- SSE Protocol-Correctness Correction
+
+A narrow, targeted correction pass on top of the M10.2 Investigation
+Theater, not a reopening of it: a real browser-semantic defect was found
+in the Live Adapter before this milestone could be treated as closed.
+Zero backend files touched, zero replay/showcase/proxy/reducer-contract
+changes, zero new routes.
+
+**Root cause (confirmed from source, not assumed).**
+`backend/app/api/routes/events.py::format_sse_event()` always writes an
+explicit `event: <event_type>` field -- `f"id: {event.sequence}\nevent:
+{event.event_type}\ndata: {data}\n\n"` -- for every one of the 15 closed
+`ARGUS_INVESTIGATION_EVENT_V1` types; it never emits an unnamed
+default-type (`message`) frame for a real investigation event. Per the
+SSE spec, a frame with an explicit `event:` field dispatches through
+`EventSource.addEventListener(type, ...)`, never through
+`EventSource.onmessage` (which fires only for frames with no `event:`
+field). `frontend/lib/investigation/event-stream.ts` registered only
+`source.onmessage`. Net effect: `openInvestigationEventStream()` opened a
+real connection successfully (`onopen` fired, `connectionState` reported
+`"open"`) while silently receiving ZERO investigation events from a real
+backend -- every named frame was dispatched to a listener that was never
+registered. The bug was invisible to the M10.2 test suite because its
+fake `EventSource` auto-routed every emitted frame through `onmessage`,
+which is not how a real browser behaves for a named `event:` field --
+the fake was validating the bug, not the fix.
+
+**Fix.** `event-stream.ts` now loops `for (const eventType of
+INVESTIGATION_EVENT_TYPES) source.addEventListener(eventType,
+handleNamedEvent)` -- one listener per member of the existing canonical
+vocabulary (`lib/investigation/event-types.ts`'s `INVESTIGATION_EVENT_TYPES`,
+reused, never duplicated) -- and no longer sets `onmessage` at all, since
+the backend never emits the frame shape that would reach it. `close()` is
+now idempotent (a `closed` guard) and removes all 15 named listeners via
+`removeEventListener` before closing the underlying `EventSource`, so a
+stale/late frame after `close()` can never reach `onEvent` and remounting
+the Theater for a different incident cannot leak listeners from the old
+one.
+
+**Test double correction.** The fake `EventSource`
+(`tests/fixtures/fake-event-source.ts`, extracted from the old inline
+class so both the transport-level and hook-level test files share one
+accurate double) now implements real `addEventListener`/
+`removeEventListener`/named-dispatch semantics: `emitNamedEvent(type,
+data)` dispatches only to listeners registered for that exact type;
+`emitMessage(data)` dispatches only to `onmessage`; the two paths are
+provably disjoint (`"named event dispatch does not automatically call
+onmessage"`). A dedicated regression test
+(`"REGRESSION: delivers a real named SSE event... this is the exact
+defect this correction pass fixes"`) asserts `emitMessage()` on a real
+event payload delivers nothing (proving the OLD code's failure mode is
+reproducible) and `emitNamedEvent()` delivers correctly against the
+fixed code.
+
+**Coverage added.** A parameterized test
+(`it.each(INVESTIGATION_EVENT_TYPES)`) proves all 15 closed event types
+dispatch correctly, each exactly once. A new integration test file
+(`tests/use-investigation-event-stream.test.ts`) drives the full real
+pipeline -- named SSE event -> `openInvestigationEventStream` ->
+`useInvestigationEventStream` -> `projectFromEvents` -- with a minimal
+realistic sequence (`investigation.started`, `node.started`/
+`node.completed` for `gather_evidence`, `evidence.recorded`) and asserts
+the resulting presentation state (`lifecycleStatus: "running"`,
+`gather_evidence` node `"completed"`, 1 evidence entry, 4 timeline
+entries), never bypassing the real reducer. Duplicate-delivery
+(`event_id` redelivery -> deduplicated to one), same-sequence-distinct-
+`event_id` (both retained -- dedup key is `event_id`, never `sequence`,
+per the existing M10.0 contract), out-of-order arrival (3, 1, 2 ->
+presented as 1, 2, 3), and valid sequence gaps (1, 3, 4, never
+synthesizing a missing 2) are each tested at both the hook level and
+`sortAndDedupeEvents` level. 34 new/changed tests; full suite 165 passing
+(up from 131), zero regressions, zero flaky tests (no real timers/network
+anywhere -- the fake `EventSource` and stubbed `fetch` only).
+
+**Secondary playback fix (in scope per the correction pass's own
+allowance).** `stepBackward()` from the live tip (`cursorIndex === null`)
+was a silent no-op even though its control is not disabled there (only
+`cursorIndex === 0` disables "Step backward" in `playback-controls.tsx`)
+-- a real, local, testable UX defect (an apparently-enabled control that
+visibly does nothing), not a stylistic preference. `stepBackward` now
+takes `timelineLength` (mirroring `stepForward`'s existing signature) and
+moves from the live tip to the second-to-last timeline entry. Scoped
+strictly to the store + its one call site; no other Theater UI-state
+boundary changed.
+
+**Validation.** Typecheck clean, lint clean, 165/165 tests passing,
+production build succeeds with the identical route topology as the prior
+M10.2 report (no new routes, no removed routes). `git status --porcelain
+| grep backend/` -- empty; zero backend files touched.
+
+**Real distributed smoke: not run, by explicit user decision.** Unlike
+the original M10.2 pass, `GROQ_API_KEY`/`OPENAI_API_KEY`/`MONGODB_URI`/
+`REDIS_URL` were all found present in this environment (Python backend
+dependencies were not installed). Rather than silently spend real LLM API
+credits and write to whatever MongoDB Atlas/Redis those credentials point
+at, the tradeoff was surfaced to the user directly; the user chose to
+rely on the offline suite rather than authorize a real spend. What the
+offline tests prove: the exact backend wire format is now correctly
+consumed end-to-end through the real reducer, for all 15 event types,
+with correct dedup/ordering/gap-tolerance and listener lifecycle. What
+remains unproven: genuine network/proxy timing behavior (real chunked
+SSE framing through the `app/api/argus/*` proxy, real browser reconnect
+timing, a real approval-resume race) -- the same disclosed limitation the
+original M10.2 report already carried (limitation #21), now narrowed
+specifically to network/timing behavior rather than protocol correctness.
+
+**M10.2 is now closed.** The blocking defect (a live investigation could
+open an SSE connection and report "open" while receiving zero events) is
+fixed, isolated, and covered by tests that reproduce real browser
+dispatch semantics rather than calling the adapter's callback directly --
+the class of test that would have caught this defect the first time.
