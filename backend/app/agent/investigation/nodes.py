@@ -20,6 +20,7 @@ from app.agent.investigation.causal_schemas import (
     structured_causal_hypothesis_v3_to_dict,
 )
 from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V2, build_tool_evidence_id
+from app.agent.investigation.event_payloads import get_event_emitter
 from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.semantic_grounding import SEMANTIC_GROUNDING_CONTRACT_VERSION, validate_semantic_grounding_v3
@@ -87,7 +88,7 @@ Classify this incident with severity, alert_type, and key_entities.
     return {"severity": result.severity, "entities": {"alert_type": result.alert_type, "key_entities": result.key_entities}}
 
 
-def retrieve_context_node(state: IncidentState) -> dict:
+def retrieve_context_node(state: IncidentState, config=None) -> dict:
     query = state["alert_text"] + "\n" + "\n".join(state["symptoms"])
     chunks = retrieve_relevant_chunks_hybrid(query, service=state["service"], k=3)
     # M7.4B: a stable evidence ID for each retrieved chunk, derived from its
@@ -96,6 +97,19 @@ def retrieve_context_node(state: IncidentState) -> dict:
     # since `doc_id` already does.
     for chunk in chunks:
         chunk["evidence_id"] = f"retrieval:{chunk.get('doc_id', '')}"
+    # M10.0: retrieval is a real evidence source alongside tool calls -- each
+    # retrieved chunk gets its own evidence.recorded event, a no-op unless
+    # `config` carries a real event repository (see get_event_emitter()).
+    emitter = get_event_emitter(config)
+    for chunk in chunks:
+        emitter.emit_evidence_recorded(
+            evidence_id=chunk["evidence_id"],
+            evidence_kind="retrieval",
+            source_name=chunk.get("section", ""),
+            status="ok",
+            safe_summary=chunk.get("section"),
+            node_name="retrieve_context",
+        )
     return {"retrieved_chunks": chunks}
 
 
@@ -127,10 +141,11 @@ Relevant runbook context:
     return {"investigation_plan": response.content, "messages": [system, human]}
 
 
-def gather_evidence_node(state: IncidentState) -> dict:
+def gather_evidence_node(state: IncidentState, config=None) -> dict:
     round_num = state.get("evidence_rounds", 0)
     if round_num >= 3:
         return {}
+    emitter = get_event_emitter(config)
 
     new_messages = []
     if round_num == 0:
@@ -160,6 +175,7 @@ def gather_evidence_node(state: IncidentState) -> dict:
             continue
         evidence_id = build_tool_evidence_id(state["incident_id"], call["name"], next_observation_index)
         next_observation_index += 1
+        emitter.emit_tool_call_started(call["name"], call["args"])
 
         # M8.10: deterministic ARGUS_TOOL_QUERY_CONTRACT_V2 enforcement,
         # immediately before provider invocation. A syntactically invalid
@@ -193,16 +209,22 @@ def gather_evidence_node(state: IncidentState) -> dict:
                 "evidence_id": evidence_id,
             })
             new_messages.append(ToolMessage(content=json.dumps(rejection_result), tool_call_id=call["id"]))
+            emitter.emit_tool_call_rejected(call["name"], call["args"], contract_result, evidence_id)
+            emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "tool_query_contract_rejected", rejection_result["message"])
             continue
 
         try:
             result = TOOLS_BY_NAME[call["name"]].invoke(call["args"])
             new_evidence.append({"tool": call["name"], "args": call["args"], "result": result, "status": "ok", "evidence_id": evidence_id})
             new_messages.append(ToolMessage(content=json.dumps(result), tool_call_id=call["id"]))
+            emitter.emit_tool_call_completed(call["name"], call["args"], result, evidence_id)
+            emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "ok", f"{call['name']} completed")
         except Exception as error:
             error_result = {"error": str(error)}
             new_evidence.append({"tool": call["name"], "args": call["args"], "result": error_result, "status": "failed", "evidence_id": evidence_id})
             new_messages.append(ToolMessage(content=json.dumps(error_result), tool_call_id=call["id"]))
+            emitter.emit_tool_call_failed(call["name"], call["args"], error, evidence_id)
+            emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "failed", str(error))
 
     return {"messages": new_messages, "evidence": state.get("evidence", []) + new_evidence, "evidence_rounds": round_num + 1}
 

@@ -1,8 +1,10 @@
 import os
 
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.errors import GraphInterrupt
 from langgraph.graph import END, START, StateGraph
 
+from app.agent.investigation.event_payloads import get_event_emitter
 from app.agent.investigation.nodes import (
     confidence_scorer_node,
     define_recovery_criteria_node,
@@ -21,6 +23,74 @@ from app.agent.investigation.nodes import (
 )
 from app.agent.investigation.routing import route_after_action_proposal, route_after_confidence, route_after_recovery_criteria
 from app.agent.investigation.state import IncidentState
+
+# M10.0: nodes that need `config` forwarded into the node body itself (not
+# just the generic instrument_node() wrapper below) because they emit their
+# own sub-node events -- gather_evidence emits tool.call.*/evidence.recorded
+# for each tool call, retrieve_context emits evidence.recorded for each
+# retrieved chunk. See app/agent/investigation/event_payloads.py.
+_FORWARD_CONFIG_NODE_NAMES = frozenset({"gather_evidence", "retrieve_context"})
+
+
+def instrument_node(node_name: str, fn):
+    """Wraps a real node function with node.started/node.completed/node.failed
+    event emission at the actual execution boundary, without changing the
+    node function's own behavior or return value. A no-op (NullEventEmitter)
+    when the caller's config carries no event repository -- see
+    event_payloads.get_event_emitter()'s byte-identical-by-default guarantee.
+
+    `GraphInterrupt` (raised internally by `langgraph.types.interrupt()`,
+    e.g. inside human_approval_gate_node) is explicitly passed through
+    WITHOUT emitting node.failed or node.completed -- it is LangGraph's own
+    pause-for-approval control flow, not a node failure. On resume,
+    LangGraph re-invokes the node function from its start, so node.started
+    legitimately fires a second time for a node that was interrupted and
+    later resumed; no node.completed/failed is ever emitted for the paused
+    attempt. This is documented, honest behavior, not a bug -- see the
+    M10.0 entry in docs/progress-notes.md.
+    """
+
+    forward_config = node_name in _FORWARD_CONFIG_NODE_NAMES
+
+    def wrapped(state, config=None):
+        emitter = get_event_emitter(config)
+        emitter.emit_node_started(node_name, state)
+        try:
+            result = fn(state, config) if forward_config else fn(state)
+        except GraphInterrupt:
+            raise
+        except Exception as error:
+            emitter.emit_node_failed(node_name, error)
+            raise
+        emitter.emit_node_completed(node_name, state, result)
+        return result
+
+    wrapped.__name__ = node_name
+    return wrapped
+
+
+def route_after_action_proposal_instrumented(state, config=None):
+    """M10.0: route_after_action_proposal (routing.py, unmodified) plus a
+    single node.skipped emission for the one meaningful forward branch not
+    taken -- define_recovery_criteria is never reached when no remediation
+    action is required. route_after_confidence is deliberately NOT
+    instrumented this way: its "gather_evidence" branch is a loop-continue
+    decision, not a skip (gather_evidence may already have run 1-3 times),
+    and emitting node.skipped there would misleadingly imply it never ran."""
+    destination = route_after_action_proposal(state)
+    if destination == "execute_report":
+        get_event_emitter(config).emit_node_skipped("define_recovery_criteria", "action_not_required")
+    return destination
+
+
+def route_after_recovery_criteria_instrumented(state, config=None):
+    """M10.0: route_after_recovery_criteria (routing.py, unmodified) plus a
+    single node.skipped emission -- human_approval is never reached when the
+    recovery baseline/threshold could not be resolved."""
+    destination = route_after_recovery_criteria(state)
+    if destination == "execute_report":
+        get_event_emitter(config).emit_node_skipped("human_approval", "recovery_baseline_capture_failed")
+    return destination
 
 _checkpoint_context = None
 
@@ -82,20 +152,20 @@ APPROVED_CONDITIONAL_EDGES = {
 
 def build_graph():
     builder = StateGraph(IncidentState)
-    builder.add_node("triage", triage_node)
-    builder.add_node("retrieve_context", retrieve_context_node)
-    builder.add_node("plan_investigation", plan_investigation_node)
-    builder.add_node("gather_evidence", gather_evidence_node)
-    builder.add_node("hypothesis_generator", hypothesis_generator_node)
-    builder.add_node("evidence_validator", evidence_validator_node)
-    builder.add_node("confidence_scorer", confidence_scorer_node)
-    builder.add_node("propose_action", propose_action_node)
-    builder.add_node("define_recovery_criteria", define_recovery_criteria_node)
-    builder.add_node("human_approval", human_approval_gate_node)
-    builder.add_node("execute_report", execute_report_node)
-    builder.add_node("verify_recovery", verify_recovery_node)
-    builder.add_node("draft_postmortem", draft_postmortem_node)
-    builder.add_node("update_knowledge_base", update_knowledge_base_node)
+    builder.add_node("triage", instrument_node("triage", triage_node))
+    builder.add_node("retrieve_context", instrument_node("retrieve_context", retrieve_context_node))
+    builder.add_node("plan_investigation", instrument_node("plan_investigation", plan_investigation_node))
+    builder.add_node("gather_evidence", instrument_node("gather_evidence", gather_evidence_node))
+    builder.add_node("hypothesis_generator", instrument_node("hypothesis_generator", hypothesis_generator_node))
+    builder.add_node("evidence_validator", instrument_node("evidence_validator", evidence_validator_node))
+    builder.add_node("confidence_scorer", instrument_node("confidence_scorer", confidence_scorer_node))
+    builder.add_node("propose_action", instrument_node("propose_action", propose_action_node))
+    builder.add_node("define_recovery_criteria", instrument_node("define_recovery_criteria", define_recovery_criteria_node))
+    builder.add_node("human_approval", instrument_node("human_approval", human_approval_gate_node))
+    builder.add_node("execute_report", instrument_node("execute_report", execute_report_node))
+    builder.add_node("verify_recovery", instrument_node("verify_recovery", verify_recovery_node))
+    builder.add_node("draft_postmortem", instrument_node("draft_postmortem", draft_postmortem_node))
+    builder.add_node("update_knowledge_base", instrument_node("update_knowledge_base", update_knowledge_base_node))
 
     builder.add_edge(START, "triage")
     builder.add_edge("triage", "retrieve_context")
@@ -105,8 +175,12 @@ def build_graph():
     builder.add_edge("hypothesis_generator", "evidence_validator")
     builder.add_edge("evidence_validator", "confidence_scorer")
     builder.add_conditional_edges("confidence_scorer", route_after_confidence, {"gather_evidence": "gather_evidence", "propose_action": "propose_action"})
-    builder.add_conditional_edges("propose_action", route_after_action_proposal, {"define_recovery_criteria": "define_recovery_criteria", "execute_report": "execute_report"})
-    builder.add_conditional_edges("define_recovery_criteria", route_after_recovery_criteria, {"human_approval": "human_approval", "execute_report": "execute_report"})
+    builder.add_conditional_edges(
+        "propose_action", route_after_action_proposal_instrumented, {"define_recovery_criteria": "define_recovery_criteria", "execute_report": "execute_report"}
+    )
+    builder.add_conditional_edges(
+        "define_recovery_criteria", route_after_recovery_criteria_instrumented, {"human_approval": "human_approval", "execute_report": "execute_report"}
+    )
     builder.add_edge("human_approval", "execute_report")
     builder.add_edge("execute_report", "verify_recovery")
     builder.add_edge("verify_recovery", "draft_postmortem")

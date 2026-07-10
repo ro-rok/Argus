@@ -283,3 +283,51 @@ Evidence-backed limitations ARGUS knowingly accepts as of Milestone 9 (Showcase 
 - `backend/evaluations/semantic_grounding/runs/semantic-grounding-eval-v1/report.md`
 - `backend/evaluations/semantic_grounding/runs/semantic-grounding-eval-v1/summary.json`
 - `backend/app/agent/investigation/semantic_judge.py`
+
+## 18. Investigation-event granularity is per-node/per-tool-call, not per-LLM-call
+
+**Limitation:** `hypothesis_generator_node` makes up to four real LLM calls internally (V2 structured causal hypothesis, V3 structured causal hypothesis, an optional semantic-grounding judge call per unresolved assertion field) but emits exactly one `node.started`/`node.completed` pair. A live Investigation Theater cannot show "generating V3 hypothesis..." as a distinct sub-step from the single `node.completed` event's bounded summary.
+
+**Evidence:** `app/agent/investigation/graph.py`'s `instrument_node()` wraps whole node functions only; `nodes.hypothesis_generator_node()` (`backend/app/agent/investigation/nodes.py`) makes its V2/V3/semantic-grounding calls internally between the wrapper's single started/completed pair, with no intermediate event emission.
+
+**Current mitigation:** `node.completed`'s bounded summary for `hypothesis_generator` (`event_payloads._hypothesis_generator_summary()`) surfaces `structured_causal_status`/`structured_causal_status_v3`/grounding-error counts as a single post-hoc snapshot, so the eventual outcome is fully observable even though the intermediate sub-calls are not.
+
+**Why accepted:** M10.0's own Law 3 explicitly forbids manufacturing a new event type/node per intermediate LLM call without a proven frontend need (`causal_hypothesis.generated`, `grounding.completed`, etc. are named directly as examples NOT to add speculatively). The node-boundary granularity this milestone ships is the minimum sufficient surface; finer-grained sub-node timing is deferred until a real M10.2 frontend need is demonstrated.
+
+**Future engineering path:** If M10.2's Investigation Theater genuinely needs sub-node progress indication, add a narrowly-scoped intermediate event (e.g. `node.progress`) at that specific call site only, following the same bounded-payload discipline -- not a blanket per-LLM-call instrumentation pass.
+
+**Relevant artifacts:**
+- `backend/app/agent/investigation/graph.py`
+- `backend/app/agent/investigation/nodes.py`
+- `backend/app/agent/investigation/event_payloads.py`
+
+## 19. Recovery-baseline and post-execution verification tool calls are not tool.call.*-instrumented
+
+**Limitation:** `tool.call.started/completed/failed/rejected` and the tool-sourced `evidence.recorded` events are emitted only inside `gather_evidence_node`'s LLM-driven tool-calling loop. The read-only metric calls `define_recovery_criteria_node` and `verify_recovery_node` make directly against `TOOLS_BY_NAME[...]` (baseline capture, post-execution recovery check) are visible only through those two nodes' own `node.completed` bounded summaries (`tool_name`/`comparison`/`baseline_capture_failed`, and `outcome`/`resolution_status`/`trust_level` respectively) -- not as discrete tool-call events.
+
+**Evidence:** `backend/app/agent/investigation/nodes.py::define_recovery_criteria_node()`/`verify_recovery_node()` call `TOOLS_BY_NAME[...].invoke(...)` directly, with no `get_event_emitter()`/`config` plumbing at those call sites (unlike `gather_evidence_node`, which received `config` specifically for this purpose -- see Phase G/H of the M10.0 spec).
+
+**Why accepted:** These two calls are deterministic, single, read-only, non-agent-chosen observations (the tool/args are fixed by `RecoveryCriteria`/the incident's own recorded criteria, not selected by the LLM in a loop) -- the M10.0 spec's own event-vocabulary discipline (Law 3) reserves `tool.call.*` for the agentic tool-selection loop it was designed to make observable, not every internal tool invocation in the codebase.
+
+**Future engineering path:** If a future milestone's frontend wants to show the live recovery-verification poll as its own timeline entry, extend `define_recovery_criteria_node`/`verify_recovery_node` with the same `config`-forwarding pattern `gather_evidence_node` already uses -- a small, mechanical, additive change.
+
+**Relevant artifacts:**
+- `backend/app/agent/investigation/nodes.py`
+- `backend/app/agent/investigation/event_payloads.py`
+
+## 20. Sequence gaps are a designed property, not yet observed in a live run
+
+**Limitation:** `InvestigationEventRepository` explicitly allows and documents permanent sequence gaps (a process can allocate a sequence and crash before inserting the event). The M10.0 live distributed smoke test (`backend/scripts/m10_0_event_stream_smoke.py`) exercised producer-process termination but not a crash mid-allocation, so a real gap has been proven possible by design and by targeted offline/concurrency tests, not observed end-to-end against live MongoDB Atlas.
+
+**Evidence:** `backend/app/repositories/investigation_events.py`'s module docstring; `backend/tests/test_investigation_event_repository.py::test_mongo_repository_gap_is_representable_and_tolerated` simulates the crash window directly against a fake Mongo boundary, not real Atlas.
+
+**Current mitigation:** The contract (`app/domain/events.py`) is explicit that gaps are valid and must never be treated as corruption by a consumer; `list_events()`/the SSE projection never assume contiguity.
+
+**Why accepted:** Deliberately forcing a real mid-allocation process crash against production Atlas to observe a live gap is itself a risky, low-value action (per the M10.0 spec's own chaos-testing non-goals, this milestone does not rerun/extend chaos scenarios) -- the offline concurrency/gap tests plus the honest documented crash window are sufficient evidence of correctness without deliberately corrupting a live run.
+
+**Future engineering path:** If gap frequency in production ever needs measuring, add a lightweight counter/metric comparing `get_latest_sequence()` to `len(list_events())` per incident -- no schema change required.
+
+**Relevant artifacts:**
+- `backend/app/repositories/investigation_events.py`
+- `backend/tests/test_investigation_event_repository.py`
+- `backend/scripts/m10_0_event_stream_smoke.py`

@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.api.dependencies import get_incident_repository
+from app.api.dependencies import get_incident_repository, get_investigation_event_repository
 from app.repositories.incidents import IncidentRepository
+from app.repositories.investigation_events import InvestigationEventRepository
 from app.services.investigation import InvestigationService, incident_to_dict
 
 router = APIRouter(prefix="/incidents", tags=["incidents"])
@@ -31,10 +32,11 @@ async def approve_incident(
     incident_id: str,
     request: ApprovalRequest,
     repository: IncidentRepository = Depends(get_incident_repository),
+    event_repository: InvestigationEventRepository = Depends(get_investigation_event_repository),
 ):
     if request.decision not in ("approved", "rejected"):
         raise HTTPException(status_code=422, detail="decision must be 'approved' or 'rejected'")
-    service = InvestigationService(repository)
+    service = InvestigationService(repository, event_repository)
     record = await service.approve(incident_id, decision=request.decision, reason=request.reason)
     if record is None:
         raise HTTPException(status_code=404, detail="Incident not found")

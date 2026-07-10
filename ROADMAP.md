@@ -610,6 +610,31 @@ and an under-specified judge prompt rule) before the frozen numbers above.
 **Milestone 9 (Demo & Showcase + the backend/AI-correctness track) is now
 CLOSED.** Next: M10 (frontend + deployment).
 
+**M10.0 -- Durable Investigation Event Stream + SSE Backend Readiness
+(COMPLETE).** Backend-readiness infrastructure for the M10 frontend, built
+before any UI work: a versioned event contract
+(`ARGUS_INVESTIGATION_EVENT_V1`, `backend/app/domain/events.py`), a durable
+per-incident event log (`InvestigationEventRepository`, Mongo + in-memory,
+`backend/app/repositories/investigation_events.py`) with atomic per-incident
+sequence allocation (a dedicated `investigation_event_sequences` counter
+collection, `find_one_and_update($inc)`) and explicitly-allowed sequence
+gaps, real emission at actual LangGraph node/tool/evidence/approval/terminal
+execution boundaries (a generic `instrument_node()` wrapper in `graph.py`
+plus narrow tool-runtime instrumentation inside `gather_evidence_node`/
+`retrieve_context_node`), and a resumable, read-only SSE projection
+(`GET /incidents/{incident_id}/events`) supporting both `after_sequence` and
+`Last-Event-ID` resume. Zero process-local event transport -- the durable
+Mongo/in-memory log is the sole source of truth; the SSE endpoint never
+appends. Live-validated against real MongoDB Atlas/Redis/Groq/OpenAI with
+the API and ARQ worker as genuinely separate OS processes, including
+terminating the worker mid-investigation and proving the durable event
+history survives and the API process alone completes the approval-resume
+path. 63 new offline tests (1811 total, up from M9.7's 1748, zero
+regressions); all three protected-artifact audits (M9/M9.6/M9.7) still
+PASS. No frontend, no new AI-correctness work, Semantic Grounding V3
+untouched. See `docs/progress-notes.md`'s M10.0 entry for the full
+breakdown.
+
 ### M10 — Deploy
 > **Prompt:** "Set up deployment per §18 of the design doc: a `render.yaml`
 > Blueprint defining the FastAPI web service and the ARQ background worker, a

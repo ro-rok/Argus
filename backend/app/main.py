@@ -6,6 +6,7 @@ from pymongo import AsyncMongoClient
 from app.core.config import get_settings
 from app.api.router import api_router
 from app.repositories.incidents import InMemoryIncidentRepository, MongoIncidentRepository
+from app.repositories.investigation_events import InMemoryInvestigationEventRepository, build_mongo_investigation_event_repository
 from app.services.jobs import ArqInvestigationQueue, NoopInvestigationQueue
 
 
@@ -31,12 +32,20 @@ async def lifespan(app: FastAPI):
         mongo_client = AsyncMongoClient(settings.mongodb_uri)
         repository = MongoIncidentRepository(mongo_client[settings.mongodb_database])
         await repository.ensure_indexes()
+        # M10.0: a separate, sync-native pymongo.MongoClient -- see
+        # app/repositories/investigation_events.py's module docstring for
+        # why the durable event log uses its own driver instead of the
+        # AsyncMongoClient above.
+        event_repository = build_mongo_investigation_event_repository(settings.mongodb_uri, settings.mongodb_database)
+        await event_repository.ensure_indexes()
     else:
         repository = InMemoryIncidentRepository()
+        event_repository = InMemoryInvestigationEventRepository()
 
     investigation_queue = await build_investigation_queue(settings.redis_url)
     app.state.mongo_client = mongo_client
     app.state.incident_repository = repository
+    app.state.investigation_event_repository = event_repository
     app.state.investigation_queue = investigation_queue
 
     try:

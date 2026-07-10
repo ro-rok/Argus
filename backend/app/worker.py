@@ -2,6 +2,7 @@ from pymongo import AsyncMongoClient
 
 from app.core.config import get_settings
 from app.repositories.incidents import MongoIncidentRepository
+from app.repositories.investigation_events import build_mongo_investigation_event_repository
 from app.services.investigation import InvestigationService
 
 try:
@@ -17,8 +18,13 @@ async def startup(ctx):
     mongo_client = AsyncMongoClient(settings.mongodb_uri)
     repository = MongoIncidentRepository(mongo_client[settings.mongodb_database])
     await repository.ensure_indexes()
+    # M10.0: separate sync-native driver -- see app/repositories/
+    # investigation_events.py's module docstring.
+    event_repository = build_mongo_investigation_event_repository(settings.mongodb_uri, settings.mongodb_database)
+    await event_repository.ensure_indexes()
     ctx["mongo_client"] = mongo_client
     ctx["incident_repository"] = repository
+    ctx["investigation_event_repository"] = event_repository
 
 
 async def shutdown(ctx):
@@ -28,7 +34,7 @@ async def shutdown(ctx):
 
 
 async def run_investigation_job(ctx, incident_id: str):
-    service = InvestigationService(ctx["incident_repository"])
+    service = InvestigationService(ctx["incident_repository"], ctx.get("investigation_event_repository"))
     await service.run_investigation(incident_id)
 
 

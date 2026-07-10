@@ -3,8 +3,9 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.api.dependencies import get_incident_repository, get_investigation_queue
+from app.api.dependencies import get_incident_repository, get_investigation_event_repository, get_investigation_queue
 from app.repositories.incidents import DuplicateIncidentError, IncidentRepository
+from app.repositories.investigation_events import InvestigationEventRepository
 from app.services.investigation import InvestigationService
 from app.services.jobs import InvestigationQueue
 
@@ -25,8 +26,9 @@ async def ingest_alert(
     request: AlertIngestRequest,
     repository: IncidentRepository = Depends(get_incident_repository),
     investigation_queue: InvestigationQueue = Depends(get_investigation_queue),
+    event_repository: InvestigationEventRepository = Depends(get_investigation_event_repository),
 ):
-    service = InvestigationService(repository)
+    service = InvestigationService(repository, event_repository)
     try:
         record = await service.create_queued_investigation(
             alert_text=request.alert_text,
@@ -41,7 +43,7 @@ async def ingest_alert(
         await investigation_queue.enqueue_investigation(record.incident_id)
     except Exception as exc:
         logger.exception("Investigation enqueue failed", extra={"incident_id": record.incident_id})
-        await service.mark_failed(record, "investigation_enqueue_failed")
+        await service.mark_failed(record, "investigation_enqueue_failed", producer="api")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Failed to enqueue investigation",

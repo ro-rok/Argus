@@ -5080,3 +5080,248 @@ false-rejection rate + single-provider judge dependency), 15 -> 17 total.
 No concrete correctness blocker remains -- the milestone's own acceptance
 target (V3 rejects both REAL-INC-001's and REAL-INC-005's original
 false-positive grounding) is met, measured, and reproducible.
+
+## M10.0 -- Durable Investigation Event Stream + SSE Backend Readiness
+
+Backend-readiness infrastructure for the M10 frontend, built before any UI
+work exists: a versioned, closed-vocabulary investigation-event contract, a
+durable per-incident event log that is the sole source of truth, and a
+read-only resumable SSE projection over it. No frontend, no Next.js, no
+WebSockets, no new AI-correctness work -- Semantic Grounding V3
+(`causal_grounding.py`/`evidence_identity.py`/`semantic_grounding.py`/
+`semantic_judge.py`) is completely untouched throughout.
+
+**Phase A -- freeze.** Ran all three existing protected-artifact audits
+before touching anything: `audit_forbidden_file_changes.py` (34/34 PASS),
+`audit_m9_6_immutable_paths.py` (34/34 PASS), `audit_m9_7_immutable_paths.py`
+(79/79 PASS). Baseline offline suite: **1748 passed, 1 pre-existing skip**
+(run from the repo root -- `test_parity.py` resolves `data/synthetic/
+incidents.json` relative to CWD, not `backend/`, an existing pre-M10.0
+convention, not a defect this milestone introduced). No new M10.0-specific
+freeze manifest was created -- the existing three audits already cover
+every historically-protected path this milestone must not touch, and
+M10.0 adds no new historical artifact of its own to protect.
+
+**Phase B -- execution-boundary trace.** Read (not inferred from names)
+`graph.py`, `nodes.py`, `state.py`, `routing.py`, `services/investigation.py`,
+`services/jobs.py`, `repositories/incidents.py`, `api/routes/{alerts,
+incidents}.py`, `api/dependencies.py`, `main.py`, `worker.py`. Confirmed the
+real 14-node graph (`triage -> retrieve_context -> plan_investigation ->
+gather_evidence <-> hypothesis_generator -> evidence_validator ->
+confidence_scorer -> propose_action -> [define_recovery_criteria ->]
+[human_approval ->] execute_report -> verify_recovery -> draft_postmortem ->
+update_knowledge_base`), the exact `graph.invoke(state_or_Command, config)`
+call shape (`config={"configurable": {"thread_id": ...}}`, already
+extensible -- confirmed by direct experiment against installed LangGraph
+1.2.8 that both node functions AND conditional-edge routing functions
+receive an injected `config` argument when their own signature declares
+one), and the critical fact that the ENTIRE graph runs inside
+`asyncio.to_thread(graph.invoke, ...)` -- meaning every node/tool/evidence
+event this milestone emits fires from a plain OS thread with NO running
+asyncio event loop. That single fact drove the sync-native repository
+design in Phase D. Also confirmed `langgraph.types.interrupt()` raises
+`GraphInterrupt` (`langgraph.errors`) internally, which a naive blanket
+`except Exception` in a generic node wrapper would misreport as
+`node.failed` -- verified directly against the installed LangGraph source
+before writing the wrapper, not assumed.
+
+**Phase C -- contract.** `ARGUS_INVESTIGATION_EVENT_V1`
+(`backend/app/domain/events.py`): a frozen, `extra="forbid"` Pydantic model
+(`event_id`, `incident_id`, `sequence` (`>0`), `event_type` (closed 15-value
+Literal), `occurred_at` (UTC-aware-only), `producer` (`api`/`worker`/
+`graph`/`tool-runtime`), `node_name` (optional), `payload`,
+`schema_version`). `event_id` is deterministic
+(`incident:<incident_id>:event:<sequence>`, `build_event_id()`) rather than
+a UUID -- `sequence` is already unique per incident by construction and
+`incident_id` is unique across incidents, so the composite needs no second
+identity mechanism; `occurred_at` is never used as identity or ordering.
+`producer` names an architectural layer (which subsystem emitted the
+event), not necessarily an OS process ID -- `node.*`/`tool.*`/
+`evidence.recorded` are always `graph`/`tool-runtime` regardless of which
+process is currently executing `graph.invoke()`, while
+`investigation.*`/`approval.*` genuinely are `worker` (`run_investigation()`)
+or `api` (`approve()`) since those two `InvestigationService` methods really
+do run in different processes in the real topology.
+
+**Phase D/E -- durable repository.** `InvestigationEventRepository`
+(`backend/app/repositories/investigation_events.py`): `InMemory` (a
+`threading.Lock`-guarded dict, safe when called from a raw OS thread) and
+`Mongo` implementations. The Mongo implementation is deliberately
+**sync-native** (`pymongo.MongoClient`, not the `AsyncMongoClient`
+`IncidentRepository` uses) -- built specifically because of the Phase B
+finding that node/tool events fire from a thread with no event loop;
+`append_event_sync()`/`list_events_sync()`/`get_latest_sequence_sync()` are
+the primitives, with thin `asyncio.to_thread()`-wrapped `async def` methods
+satisfying the shared Protocol for the SSE endpoint's reads and
+`InvestigationService`'s own `investigation.*`/`approval.*` writes (which
+DO run in the event loop). One implementation, two entry points, no
+cross-loop coordination. Sequence allocation is atomic via a dedicated
+`investigation_event_sequences` counter collection
+(`find_one_and_update({_id: incident_id}, {$inc: {seq: 1}}, upsert=True)`)
+-- the only place a sequence is ever produced, never a caller-side
+read-latest/increment/write. Allocation and event insertion remain two
+separate durable operations, honestly documented: a process can allocate
+sequence N and crash before inserting it, leaving N permanently gap -- the
+contract promises strict ordering and per-incident uniqueness, not
+gaplessness. `append_event()`/`append_event_sync()` are never described as
+atomic across those two steps.
+
+**Phase F -- bounded payloads.** `backend/app/agent/investigation/
+event_payloads.py`: a generic `bound_json_value()`/`bound_text()`
+truncator (500-char strings, 10-item lists, depth-3) plus an EXPLICIT
+per-node `node.completed` summary builder for all 14 nodes (never a blind
+state dump) -- e.g. `gather_evidence`'s summary diffs `state["evidence"]`
+before/after to report only newly-produced evidence IDs, never the full
+evidence list; `hypothesis_generator`'s summary reports status/error counts
+and a bounded hypothesis excerpt, never the raw structured hypothesis or
+any prompt text. `messages` (the closest thing this codebase has to a
+chain-of-thought carrier) is never read by any builder. A generic
+`default_node_summary()` fallback (bounded top-level key list only) covers
+any node added later without a dedicated builder.
+
+**Phase G/H -- node/tool emission.** `graph.py`'s `instrument_node()`
+wraps every node registration with `node.started`/`node.completed`/
+`node.failed` around the real (unmodified) node function call, explicitly
+re-raising `GraphInterrupt` without emitting completed/failed -- a node
+paused for approval is neither "completed" nor "failed"; LangGraph replays
+the node function on resume, so `human_approval`'s `node.started` fires
+twice (paused attempt, then resumed attempt) with exactly one
+`node.completed`, for the resumed attempt only. This is documented,
+observed, honest behavior (verified end-to-end in
+`test_approve_resumes_and_completes_stream_with_continuous_sequence`), not
+a bug. Two conditional-edge routing functions
+(`route_after_action_proposal`/`route_after_recovery_criteria`) got a thin
+instrumented wrapper emitting `node.skipped` for the one meaningful forward
+branch not taken (`define_recovery_criteria`/`human_approval`
+respectively) -- `route_after_confidence`'s loop-continue branch is
+deliberately NOT instrumented as a skip, since `gather_evidence` may
+already have run 1-3 times and a `node.skipped` there would misleadingly
+imply it never ran. `gather_evidence_node`/`retrieve_context_node` gained
+an optional `config` parameter (default `None`, fully backward-compatible
+with every existing direct unit-test call site) purely to reach the
+per-tool-call/per-chunk emission points inside their existing loops --
+`tool.call.started/completed/failed/rejected` around each real tool
+invocation (including the M8.10 query-contract-rejection path, which
+explicitly marks `provider_invoked=false`), and `evidence.recorded` for
+every tool AND retrieval evidence entry. Existing tool semantics, query
+contract behavior, evidence IDs, and provider behavior are all byte-for-byte
+unchanged -- only additive emission calls were inserted.
+
+**Phase I/J -- approval + terminal events.** Deliberately NOT emitted from
+inside `human_approval_gate_node` (which would double-fire on the
+interrupt/resume replay) -- `approval.required` fires from
+`InvestigationService._apply_graph_result()` exactly once, when
+`result["__interrupt__"]` is first observed truthy, using the interrupt's
+own already-bounded payload (`hypothesis`/`confidence`/`proposed_action`/
+`recovery_criteria` -- built by `human_approval_gate_node`'s existing
+`interrupt()` call, further bounded here). `approval.resolved` fires from
+`approve()` the instant a real incident record is found, before the graph
+resume is attempted -- the human decision is resolved independent of
+whatever the subsequent graph execution does. Terminal mapping
+(`investigation.completed`/`escalated`/`failed`) reuses the existing,
+unmodified `_terminal_status()`/`mark_failed()` logic exactly as before;
+`mark_failed()`'s `safe_failure_reason` payload is always the existing
+short reason code (`"investigation_failed"`, `"approval_resume_failed"`,
+`"investigation_enqueue_failed"`), never the raw exception text -- proven
+by a dedicated test monkeypatching `graph.invoke` to raise with a message
+containing the literal string `"secret internal traceback detail"` and
+asserting it never appears in the persisted event. `InvestigationService`
+takes an optional `event_repository=None` -- every pre-M10.0 caller
+constructing it with one positional argument (routes, worker, and every
+existing test) observes zero event emission and zero new I/O; wired to a
+real repository only in `main.py`'s lifespan and `worker.py`'s `startup()`
+(Mongo-backed when `MONGODB_URI` is set, in-memory otherwise -- mirroring
+`IncidentRepository`'s own selection logic exactly).
+
+**Phase K/L/M -- SSE endpoint.** `GET /incidents/{incident_id}/events`
+(`backend/app/api/routes/events.py`): a plain read-only poll-and-tail loop
+over `InvestigationEventRepository.list_events()` -- never appends, proven
+by a dedicated test reading the same stream twice and asserting the event
+count/IDs never change. SSE `id:` carries the bare `sequence` integer (not
+the `event_id` string), so a browser's automatic `Last-Event-ID` echo is
+directly usable as the resume cursor with no parsing. Resume precedence:
+an explicit `?after_sequence=` query param wins if present, else
+`Last-Event-ID`, else stream from the beginning -- tested explicitly,
+including the precedence case. Unknown incident -> 404. A terminal
+incident with all events drained closes the connection cleanly instead of
+polling forever (`TERMINAL_INCIDENT_STATUSES`); a non-terminal incident
+with no new events sends raw `: heartbeat` SSE COMMENT lines (never a
+persisted event) every 15s and is hard-bounded at 30 minutes
+(`MAX_STREAM_SECONDS`) to bound server resource use per connection.
+Delivery is documented as at-least-once-compatible, duplicate-safe via
+stable `event_id`/`sequence` -- never claimed exactly-once.
+
+**Phase N -- distributed validation.** New, narrowly-scoped
+`backend/scripts/m10_0_event_stream_smoke.py` (adapts M5's process-
+orchestration shape; does not modify `m5_smoke_test.py` or reuse M8's
+chaos-testbed infrastructure -- a synthetic alert, same shape as M5's
+INC-001 payload, is sufficient to exercise every event boundary). **Live
+result against real MongoDB Atlas, Redis, Groq, and OpenAI, API and ARQ
+worker as genuinely separate OS processes: PASS end to end.** Observed
+`investigation.started`, `node.*`, `tool.call.*`, `evidence.recorded`, and
+`approval.required` on the live SSE stream while the worker was still
+running (36 events, strictly increasing, unique sequences 1-36); terminated
+the worker process; a FRESH SSE connection re-read all 36 events
+identically from MongoDB Atlas alone, with no worker process alive --
+direct proof durable storage, not producer-process memory, is the source
+of truth; approved through the API process only, resuming the existing
+Redis-backed LangGraph checkpoint exactly as M5 proved for approval resume
+generally; resumed the SSE stream from `after_sequence=36` and received
+only the 12 new events (`approval.resolved` through
+`investigation.completed`); full 48-event history end to end remained
+strictly increasing and unique with exactly one terminal event, last in the
+stream.
+
+**Phase O -- offline tests.** 63 new tests across four files, zero external
+calls (in-memory repository + conftest.py's existing faked LLM client):
+`test_investigation_event_contract.py` (13 -- valid event, closed
+vocabulary, unknown type/extra fields rejected, non-empty ID requirements,
+positive sequence, UTC-aware timestamp requirement, producer taxonomy,
+deterministic `event_id`, frozen model); `test_investigation_event_
+repository.py` (18 -- unique increasing sequence, per-incident isolation, a
+32-thread concurrent-append race test asserting zero duplicate/skipped
+sequences for BOTH the in-memory repo and a fake-sync-Mongo-boundary
+double, ascending order + `after_sequence` filtering, a simulated crash-gap
+test for both backends, async/sync parity); `test_investigation_event_
+payloads.py` (16 -- truncation/depth-bounding, per-node summary builders
+never leak `messages`/full state, null-emitter-by-default, bounded tool
+failure/rejection payloads); `test_investigation_event_emission.py` (11 --
+drives the REAL compiled graph end to end through `InvestigationService`,
+not a mocked `graph.invoke()`: strictly increasing sequence across BOTH the
+initial run and the later resume call, every node started-then-completed
+in order, the human_approval double-start/single-complete interrupt
+behavior, tool/evidence event counts matching the 3 real tool calls,
+retrieval evidence, bounded `approval.required` payload, both `node.skipped`
+branches via targeted monkeypatches, failure-path traceback non-leakage,
+and full backward compatibility with `event_repository=None`);
+`test_investigation_events_sse.py` (10 -- 404, content-type, ascending
+replay, empty-terminal-stream closes cleanly, both resume mechanisms plus
+precedence, duplicate-safe IDs across reconnects, read-only-never-appends,
+no full-state/messages leakage in the wire payload). Full suite: **1811
+passed, 1 pre-existing skip, zero regressions** (up from M9.7's 1748).
+
+**Phase P -- historical integrity.** All three protected-artifact audits
+re-run after implementation: `audit_forbidden_file_changes.py` (34/34
+PASS), `audit_m9_6_immutable_paths.py` (34/34 PASS),
+`audit_m9_7_immutable_paths.py` (79/79 PASS) -- byte-identical before and
+after. No REAL-INC-001-005 artifact, frozen M7 baseline/comparison, M8/M9/
+M9.6/M9.7 forensic report, evaluator, scorer, retrieval-ranking module, tool
+query contract, or causal/semantic-grounding contract was touched. M9.7
+remains closed; no M9.7 work was reopened.
+
+**Known limitations** (`docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md`
+#18-20, 17 -> 20 total): event granularity is per-node/per-tool-call, not
+per-LLM-call (`hypothesis_generator_node`'s internal V2/V3/semantic-judge
+calls are not separately observable); the read-only recovery-baseline/
+verification tool calls inside `define_recovery_criteria_node`/
+`verify_recovery_node` are not `tool.call.*`-instrumented (only the
+LLM-driven `gather_evidence` tool-selection loop is, by design); sequence
+gaps are a proven-by-design, offline-tested property, not yet observed in
+a live Atlas run (deliberately not force-crashed against production data).
+
+**Recommendation for M10.1/M10.2:** M10.0 is closed. M10.1/M10.2 should
+build the frontend `IncidentPresentationEvent` contract and a
+`LiveSSEAdapter` consuming this milestone's `ARGUS_INVESTIGATION_EVENT_V1`
+stream, per the M10.0 spec's own explicitly-deferred future-architecture
+diagram -- no backend change to this milestone's contract should be needed
+to start that work.

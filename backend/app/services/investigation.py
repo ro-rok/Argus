@@ -5,16 +5,31 @@ from typing import Any
 from fastapi.encoders import jsonable_encoder
 from langgraph.types import Command
 
+from app.agent.investigation.event_payloads import bound_json_value, bound_text
 from app.agent.investigation.graph import graph
 from app.agent.investigation.state import initial_state
 from app.repositories.incidents import GRAPH_STATE_FIELDS, IncidentRecord, IncidentRepository
+from app.repositories.investigation_events import InvestigationEventRepository
 
 logger = logging.getLogger(__name__)
 
 
 class InvestigationService:
-    def __init__(self, repository: IncidentRepository):
+    """M10.0: `event_repository` is optional (default `None`) so every
+    pre-M10.0 caller/test that constructs `InvestigationService(repository)`
+    with one positional argument keeps byte-identical behavior -- zero event
+    emission, zero new I/O -- unless a caller explicitly wires one in (see
+    `app/main.py`'s lifespan and `app/worker.py`'s startup for the real
+    wiring). Emits the service-layer event types this milestone assigns to
+    the service boundary (Phase G/I/J of the M10.0 spec):
+    investigation.started/completed/failed/escalated, approval.required,
+    approval.resolved. Node/tool/evidence events are emitted deeper inside
+    graph execution itself -- see app/agent/investigation/{graph,nodes}.py.
+    """
+
+    def __init__(self, repository: IncidentRepository, event_repository: InvestigationEventRepository | None = None):
         self.repository = repository
+        self.event_repository = event_repository
 
     async def create_queued_investigation(self, *, alert_text: str, service: str, symptoms: list[str], incident_id: str | None = None) -> IncidentRecord:
         return await self.repository.create(
@@ -30,49 +45,81 @@ class InvestigationService:
         if record is None:
             return None
         await self.repository.update(incident_id, {"status": "investigating"})
+        await self._emit(incident_id, "investigation.started", "worker", payload={"service": record.service})
         try:
             result = await asyncio.to_thread(
                 graph.invoke,
                 initial_state(record.alert_text, record.service, record.symptoms, incident_id=record.incident_id),
                 self._config(record),
             )
-            self._apply_graph_result(record, result)
+            await self._apply_graph_result(record, result, producer="worker")
             return await self.repository.save(record)
         except Exception:
             logger.exception("Investigation failed", extra={"incident_id": incident_id})
-            return await self.mark_failed(record, "investigation_failed")
+            return await self.mark_failed(record, "investigation_failed", producer="worker")
 
     async def approve(self, incident_id: str, *, decision: str, reason: str = "") -> IncidentRecord | None:
         record = await self.repository.get_by_id(incident_id)
         if record is None:
             return None
+        # The human decision is resolved the moment this API request is
+        # processed, independent of whatever the subsequent graph resume
+        # does -- exactly one approval.resolved per approve() call that
+        # finds a real record.
+        await self._emit(incident_id, "approval.resolved", "api", payload={"decision": decision, "has_reason": bool(reason)})
         try:
             result = await asyncio.to_thread(
                 graph.invoke,
                 Command(resume={"decision": decision, "reason": reason}),
                 self._config(record),
             )
-            self._apply_graph_result(record, result)
+            await self._apply_graph_result(record, result, producer="api")
             return await self.repository.save(record)
         except Exception:
             logger.exception("Approval resume failed", extra={"incident_id": incident_id})
-            return await self.mark_failed(record, "approval_resume_failed")
+            return await self.mark_failed(record, "approval_resume_failed", producer="api")
 
     def _config(self, record: IncidentRecord) -> dict[str, Any]:
-        return {"configurable": {"thread_id": record.thread_id}}
+        configurable: dict[str, Any] = {"thread_id": record.thread_id, "incident_id": record.incident_id}
+        if self.event_repository is not None:
+            configurable["event_repository"] = self.event_repository
+        return {"configurable": configurable}
 
-    def _apply_graph_result(self, record: IncidentRecord, result: dict[str, Any]):
+    async def _apply_graph_result(self, record: IncidentRecord, result: dict[str, Any], *, producer: str):
         interrupt = result.get("__interrupt__")
         if interrupt:
             record.status = "pending_approval"
             record.interrupt = jsonable_encoder(interrupt[0].value)
             record.state = self._sanitize_state({key: value for key, value in result.items() if key != "__interrupt__"})
             self._sync_top_level_fields(record)
+            await self._emit(record.incident_id, "approval.required", producer, payload=self._approval_required_payload(record))
             return
         record.interrupt = None
         record.state = self._sanitize_state(result)
         self._sync_top_level_fields(record)
         record.status = self._terminal_status(record)
+        await self._emit_terminal_event(record, producer)
+
+    def _approval_required_payload(self, record: IncidentRecord) -> dict[str, Any]:
+        interrupt = record.interrupt or {}
+        return {
+            "hypothesis_excerpt": bound_text(interrupt.get("hypothesis", "")),
+            "confidence": interrupt.get("confidence"),
+            "proposed_action": bound_json_value(interrupt.get("proposed_action", {})),
+            "recovery_criteria": bound_json_value(interrupt.get("recovery_criteria", {})),
+        }
+
+    async def _emit_terminal_event(self, record: IncidentRecord, producer: str):
+        if record.status == "escalated":
+            reason = record.escalation_reason or str((record.execution_result or {}).get("detail", ""))
+            await self._emit(record.incident_id, "investigation.escalated", producer, payload={"reason": bound_text(reason)})
+        else:
+            await self._emit(
+                record.incident_id,
+                "investigation.completed",
+                producer,
+                payload={"final_status": record.status, "resolution_status": record.resolution_status, "trust_level": record.trust_level},
+            )
 
     def _sync_top_level_fields(self, record: IncidentRecord):
         for field_name in GRAPH_STATE_FIELDS:
@@ -85,7 +132,7 @@ class InvestigationService:
             return "escalated"
         return "completed"
 
-    async def mark_failed(self, record: IncidentRecord, reason: str) -> IncidentRecord:
+    async def mark_failed(self, record: IncidentRecord, reason: str, *, producer: str = "worker") -> IncidentRecord:
         record.status = "failed"
         record.interrupt = None
         record.execution_result = {"status": "failed", "reason": reason}
@@ -95,12 +142,19 @@ class InvestigationService:
             "resolution_status": record.resolution_status,
             "trust_level": record.trust_level,
         }
-        return await self.repository.save(record)
+        saved = await self.repository.save(record)
+        await self._emit(record.incident_id, "investigation.failed", producer, payload={"safe_failure_reason": bound_text(reason, 200)})
+        return saved
 
     def _sanitize_state(self, state: dict[str, Any]) -> dict[str, Any]:
         sanitized = dict(state)
         sanitized.pop("messages", None)
         return jsonable_encoder(sanitized)
+
+    async def _emit(self, incident_id: str, event_type: str, producer: str, *, payload: dict[str, Any] | None = None):
+        if self.event_repository is None:
+            return
+        await self.event_repository.append_event(incident_id=incident_id, event_type=event_type, producer=producer, payload=payload or {})
 
 
 def incident_to_dict(record: IncidentRecord) -> dict[str, Any]:

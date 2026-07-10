@@ -113,6 +113,8 @@ Golden dataset is now 25 incidents across 6 services: the original 20 balanced a
 
 **Why this shape:** the agent orchestrator and the request path are decoupled via a task queue — investigations run as background jobs with a WebSocket streaming updates back to the frontend, so a slow tool call or an LLM retry never blocks the HTTP request. The model router sits underneath the single agent (not as a second agent) and tries Groq models in sequence before ever reaching OpenAI, which is the single biggest lever for staying inside the free tier (see §20).
 
+**M10.0 addendum (durable event log, actual implementation):** live progress is not streamed directly from the LangGraph orchestrator to a transport layer. Both the ARQ worker (running the graph) and the FastAPI process (resuming an approval) write bounded, versioned `ARGUS_INVESTIGATION_EVENT_V1` events through a shared `InvestigationEventRepository` into a durable per-incident event log (MongoDB) with an atomically-allocated, strictly increasing, gap-tolerant sequence. `GET /incidents/{id}/events` (§15) is a read-only, resumable SSE projection over that log, not a second source of truth — see `docs/progress-notes.md`'s M10.0 entry for the full design and `docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md` for its known limitations.
+
 ---
 
 ## 8. AI Pipeline
@@ -360,7 +362,11 @@ GET    /incidents                      # list/filter incidents
 GET    /incidents/{id}                 # get incident status + timeline
 POST   /incidents/{id}/approve         # human approval for a gated action
 POST   /incidents/{id}/chat            # follow-up Q&A during/after incident
-WS     /ws/incidents/{id}              # stream live investigation updates
+WS     /ws/incidents/{id}              # (superseded -- see M10.0 below) stream live investigation updates
+GET    /incidents/{id}/events          # M10.0: resumable SSE stream of durable ARGUS_INVESTIGATION_EVENT_V1
+                                        # events (after_sequence / Last-Event-ID resume). Chosen over the
+                                        # WebSocket line above -- one-way server push is all a durable,
+                                        # replayable event log needs; see docs/progress-notes.md's M10.0 entry.
 POST   /knowledge-base/upload          # ingest a new runbook/postmortem
 GET    /knowledge-base/search          # direct retrieval debug endpoint
 GET    /evaluations/run                # trigger the eval suite (admin only)
