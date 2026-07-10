@@ -221,4 +221,25 @@ describe("sortAndDedupeEvents", () => {
     const result = sortAndDedupeEvents([SAMPLE_EVENTS[2], SAMPLE_EVENTS[0], SAMPLE_EVENTS[0], SAMPLE_EVENTS[1]]);
     expect(result.map((e) => e.sequence)).toEqual([1, 2, 3]);
   });
+
+  it("dedups strictly by event_id, never by sequence -- two distinct event_ids sharing a sequence are both retained", () => {
+    const eventA = { ...SAMPLE_EVENTS[0], event_id: "incident:inc-test:event:1-a" };
+    const eventB = { ...SAMPLE_EVENTS[0], event_id: "incident:inc-test:event:1-b" };
+    const result = sortAndDedupeEvents([eventA, eventB]);
+    expect(result).toHaveLength(2);
+    expect(result.map((e) => e.event_id).sort()).toEqual(["incident:inc-test:event:1-a", "incident:inc-test:event:1-b"]);
+  });
+
+  it("resolves out-of-order arrival (3, 1, 2) to ascending sequence order (1, 2, 3)", () => {
+    const result = sortAndDedupeEvents([SAMPLE_EVENTS[2], SAMPLE_EVENTS[0], SAMPLE_EVENTS[1]]);
+    expect(result.map((e) => e.sequence)).toEqual([1, 2, 3]);
+  });
+
+  it("preserves a valid sequence gap (1, 3, 4) without synthesizing the missing 2", () => {
+    const one = makeEvent({ sequence: 1, event_type: "node.started", node_name: "triage" });
+    const three = makeEvent({ sequence: 3, event_type: "node.completed", node_name: "triage" });
+    const four = makeEvent({ sequence: 4, event_type: "node.started", node_name: "retrieve_context" });
+    const result = sortAndDedupeEvents([three, one, four]);
+    expect(result.map((e) => e.sequence)).toEqual([1, 3, 4]);
+  });
 });

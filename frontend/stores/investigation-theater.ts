@@ -31,7 +31,7 @@ type TheaterUIState = {
   setActiveIncident: (incidentId: string) => void;
   setCursorIndex: (index: number | null) => void;
   stepForward: (timelineLength: number) => void;
-  stepBackward: () => void;
+  stepBackward: (timelineLength: number) => void;
   jumpToStart: () => void;
   jumpToLive: () => void;
   play: () => void;
@@ -71,11 +71,19 @@ export const useInvestigationTheaterStore = create<TheaterUIState>()((set, get) 
       return { cursorIndex: next };
     }),
 
-  stepBackward: () =>
+  // M10.2 SSE-correction pass (secondary playback review): "Previous" from
+  // the live tip (`cursorIndex === null`) used to be a silent no-op even
+  // though the control is not disabled there (only `atStart` disables it,
+  // in `playback-controls.tsx`) -- clicking a visibly-enabled button and
+  // seeing nothing happen is a real, local UX defect, not a stylistic
+  // preference. It now steps back to the second-to-last timeline entry
+  // (`timelineLength - 2`), i.e. one step behind the live tip, exactly
+  // mirroring `stepForward`'s existing `timelineLength`-aware signature.
+  stepBackward: (timelineLength: number) =>
     set((state) => {
-      const current = state.cursorIndex;
-      if (current === null) return { cursorIndex: null, isPlaying: false };
-      return { cursorIndex: Math.max(0, current - 1), isPlaying: false };
+      const current = state.cursorIndex ?? timelineLength - 1;
+      if (current <= 0) return { cursorIndex: 0, isPlaying: false };
+      return { cursorIndex: current - 1, isPlaying: false };
     }),
 
   jumpToStart: () => set({ cursorIndex: 0, isPlaying: false }),

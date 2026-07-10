@@ -25,7 +25,7 @@ export function PlaybackControls({ timelineLength, className }: { timelineLength
       <Button variant="ghost" size="icon-sm" disabled={disabled || atStart} onClick={jumpToStart} aria-label="Jump to start">
         <ChevronsLeft />
       </Button>
-      <Button variant="ghost" size="icon-sm" disabled={disabled || atStart} onClick={stepBackward} aria-label="Step backward">
+      <Button variant="ghost" size="icon-sm" disabled={disabled || atStart} onClick={() => stepBackward(timelineLength)} aria-label="Step backward">
         <ChevronLeft />
       </Button>
       <Button

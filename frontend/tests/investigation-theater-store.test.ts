@@ -50,17 +50,28 @@ describe("useInvestigationTheaterStore", () => {
     expect(useInvestigationTheaterStore.getState().cursorIndex).toBeNull();
   });
 
-  it("stepForward from the live tip and stepBackward from index 0 are safe no-ops in the expected direction", () => {
+  it("stepBackward from index 0 is a safe no-op (stays at the start)", () => {
     useInvestigationTheaterStore.getState().setCursorIndex(0);
-    useInvestigationTheaterStore.getState().stepBackward();
+    useInvestigationTheaterStore.getState().stepBackward(5);
     expect(useInvestigationTheaterStore.getState().cursorIndex).toBe(0);
   });
 
-  it("stepBackward from the live tip pauses playback and stays at the live tip", () => {
+  it("stepBackward decrements the cursor by one within bounds", () => {
+    useInvestigationTheaterStore.getState().setCursorIndex(3);
+    useInvestigationTheaterStore.getState().stepBackward(5);
+    expect(useInvestigationTheaterStore.getState().cursorIndex).toBe(2);
+  });
+
+  it("stepBackward from the live tip moves to the second-to-last entry, not a no-op (secondary playback fix)", () => {
+    useInvestigationTheaterStore.getState().stepBackward(5); // cursorIndex starts null (live tip); last index is 4
+    expect(useInvestigationTheaterStore.getState().cursorIndex).toBe(3);
+  });
+
+  it("stepBackward always pauses playback, even when it moves the cursor", () => {
     useInvestigationTheaterStore.getState().play();
-    useInvestigationTheaterStore.getState().stepBackward();
+    useInvestigationTheaterStore.getState().stepBackward(5);
     const state = useInvestigationTheaterStore.getState();
-    expect(state.cursorIndex).toBeNull();
+    expect(state.cursorIndex).toBe(3);
     expect(state.isPlaying).toBe(false);
   });
 
