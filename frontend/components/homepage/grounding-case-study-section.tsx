@@ -21,6 +21,16 @@ const STEP_ACTION_LABEL: Record<Exclude<Step, "semantic">, string> = {
   structural: "Run semantic check (V3)",
 };
 
+/** Display labels keyed by the canonical status VALUE (never by incident),
+ * so the label always tracks whatever `structuralGroundingStatusValue`
+ * actually resolves to -- if the underlying data ever changed to "failed",
+ * this label changes with it instead of silently staying "grounded". */
+const STRUCTURAL_STATUS_LABELS: Partial<Record<string, string>> = {
+  supported: "Structurally grounded",
+  failed: "Structurally invalid",
+  unavailable: "Structural grounding not assessable",
+};
+
 /** "A valid citation is not proof" -- the REAL-INC-005 semantic-grounding
  * centerpiece. Each click is an explicit, user-paced state change (never a
  * forced/looping animation): claim -> citation -> V2 structural pass -> V3
@@ -72,10 +82,13 @@ export function GroundingCaseStudySection() {
               <MetaLabel>Structural grounding (V2)</MetaLabel>
               <div className="mt-2">
                 <ResolveStatusBadge motionKey="v2">
-                  <StatusBadge status="supported" label="Structurally grounded" />
+                  <StatusBadge
+                    status={study.structuralGroundingStatusValue}
+                    label={STRUCTURAL_STATUS_LABELS[study.structuralGroundingStatusValue]}
+                  />
                 </ResolveStatusBadge>
               </div>
-              <Caption className="mt-1">{study.structuralGroundingStatus}</Caption>
+              <Caption className="mt-1">{study.structuralGroundingStatusRaw}</Caption>
             </div>
           ) : null}
 
@@ -84,7 +97,7 @@ export function GroundingCaseStudySection() {
               <MetaLabel>Semantic grounding (V3)</MetaLabel>
               <div className="mt-2">
                 <ResolveStatusBadge motionKey="v3">
-                  <StatusBadge status="unsupported" label="Unsupported" />
+                  <StatusBadge status={study.semanticSupportStatus} />
                 </ResolveStatusBadge>
               </div>
               {study.semanticJudgeReason ? <Caption className="mt-1">{study.semanticJudgeReason}</Caption> : null}

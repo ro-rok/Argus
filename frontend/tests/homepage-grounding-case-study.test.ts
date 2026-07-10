@@ -21,10 +21,57 @@ describe("buildGroundingCaseStudy against the real bundled REAL-INC-005 artifact
   it("never conflates V2 structural grounding with V3 semantic grounding", () => {
     const result = buildGroundingCaseStudy(replay, evidence, falsification);
     if (!result.available) throw new Error("unreachable");
-    expect(result.value.structuralGroundingStatus).toMatch(/valid/i);
+    expect(result.value.structuralGroundingStatusRaw).toMatch(/valid/i);
     expect(result.value.semanticSupportStatus).toBe("unsupported");
     // The two must be genuinely distinct strings, not the same value relabeled.
-    expect(result.value.structuralGroundingStatus).not.toBe(result.value.semanticSupportStatus);
+    expect(result.value.structuralGroundingStatusRaw).not.toBe(result.value.semanticSupportStatus);
+  });
+
+  it("derives the current accepted case's V2 badge value as 'supported' (structurally grounded) from the real grounding_status text", () => {
+    const result = buildGroundingCaseStudy(replay, evidence, falsification);
+    if (!result.available) throw new Error("unreachable");
+    expect(result.value.structuralGroundingStatusRaw).toMatch(/^valid/i);
+    expect(result.value.structuralGroundingStatusValue).toBe("supported");
+  });
+
+  it("V3 badge value is unchanged from the real falsification report's verdict ('unsupported')", () => {
+    const result = buildGroundingCaseStudy(replay, evidence, falsification);
+    if (!result.available) throw new Error("unreachable");
+    expect(result.value.semanticSupportStatus).toBe("unsupported");
+  });
+
+  it("changing the real V2 grounding_status input to 'invalid (...)' changes the derived badge value to 'failed'", () => {
+    const invalidReplay = {
+      ...replay,
+      timeline_events: replay.timeline_events.map((event) =>
+        event.event_id === "evt-16" ? { ...event, grounding_status: "invalid (ARGUS_CAUSAL_GROUNDING_V2)" } : event,
+      ),
+    };
+    const result = buildGroundingCaseStudy(invalidReplay, evidence, falsification);
+    if (!result.available) throw new Error("unreachable");
+    expect(result.value.structuralGroundingStatusValue).toBe("failed");
+  });
+
+  it("an unrecognized grounding_status encoding fails safe to 'unavailable', never a positive-looking default", () => {
+    const garbledReplay = {
+      ...replay,
+      timeline_events: replay.timeline_events.map((event) =>
+        event.event_id === "evt-16" ? { ...event, grounding_status: "some unrecognized encoding" } : event,
+      ),
+    };
+    const result = buildGroundingCaseStudy(garbledReplay, evidence, falsification);
+    if (!result.available) throw new Error("unreachable");
+    expect(result.value.structuralGroundingStatusValue).toBe("unavailable");
+  });
+
+  it("changing the real V3 semantic_support_status input changes the rendered badge value accordingly", () => {
+    const supportedFalsification: RealInc005Falsification = {
+      ...falsification,
+      failure_mechanism: { ...falsification.failure_mechanism, v3_semantic_support_status: "supported" },
+    };
+    const result = buildGroundingCaseStudy(replay, evidence, supportedFalsification);
+    if (!result.available) throw new Error("unreachable");
+    expect(result.value.semanticSupportStatus).toBe("supported");
   });
 
   it("reports the real zero-match citation, not an invented match count", () => {

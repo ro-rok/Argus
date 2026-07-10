@@ -94,9 +94,9 @@ export function HeroSection() {
       <div className="flex flex-col items-start gap-6 text-left">
         <MetaLabel>AI incident investigation, made inspectable</MetaLabel>
         <Display className="max-w-3xl">
-          A valid citation
+          AI INCIDENT INVESTIGATION
           <br />
-          is not proof.
+          FOR DISTRIBUTED SYSTEMS
         </Display>
         <Body className="max-w-xl text-base">
           ARGUS gathers operational evidence, retrieves trusted context, builds causal hypotheses,

@@ -5922,9 +5922,16 @@ tool-query-contract arc; a REAL-INC-003/REAL-INC-005 model-comparison
 preview reusing each incident's already-bundled `model_comparison_summary`
 (GPT-5.5 always labeled "Shadow / semantic judge," never a live
 investigator); four headline metrics (5 real incidents, 3 fault classes,
-"0/19" false-support cases, 17 disclosed limitations), each with zero
-hardcoded fallback; a static, doc-derived architecture-teaser diagram
-stating SSE explicitly and omitting WebSocket entirely.
+"0/13" false-support cases -- the denominator is the count of
+`confusion_matrix` rows whose expected verdict was not "supported" (13 of
+the 19 total evaluated cases), not the total case count -- 17 disclosed
+limitations), each with zero hardcoded fallback; a static, doc-derived
+architecture-teaser diagram stating SSE explicitly and omitting WebSocket
+entirely. (Corrected post-launch: an initial pass mistakenly used the
+eval set's total `case_count` -- 19 -- as the false-support denominator;
+fixed to derive the real 13-case denominator from `confusion_matrix`
+instead, with regression tests proving the two numbers are never
+conflated.)
 
 **Reuse, not rebuilding.** No new color/status logic
 (`resolveSemanticRole`/`StatusBadge`/`SemanticDot` throughout), no new
@@ -5958,6 +5965,36 @@ checks). **Typecheck clean, lint clean, 188/188 tests passing (up from
 `/engineering`) return 200; every homepage section renders an honest
 loading state pre-hydration; server log clean; `git status --porcelain |
 grep backend/` empty.
+
+**Post-launch correction pass (same milestone).** A narrow, four-item
+follow-up fixed real correctness gaps found after the above: (1) the
+grounding centerpiece's V2/V3 badges now read `structuralGroundingStatusValue`/
+`semanticSupportStatus` from `buildGroundingCaseStudy` instead of two
+hardcoded `StatusBadge status="supported"`/`"unsupported"` literals -- the
+V2 value is derived from the real `grounding_status` text's own
+`valid`/`invalid` encoding (a stable backend contract, confirmed against
+`backend/evaluations/replay/build_replay.py`), failing safe to
+`"unavailable"` for any unrecognized encoding; (2) `computeHeadlineMetrics`
+now returns `Maybe<HeadlineMetric[]>` and fails closed unless the summary
+corpus exactly matches the manifest's incident set (set semantics -- a
+missing, extra, or duplicated incident summary now refuses to compute a
+corpus-wide fault-class count, instead of silently computing one from a
+partial corpus); (3) the false-support metric's denominator is now derived
+from `eval-summary.json`'s `confusion_matrix` (summing rows where
+`expected != "supported"`) rather than the unrelated total `case_count` --
+corrected the previously-published "0/19" to the real "0/13"; (4) the
+hero headline changed from "A valid citation / is not proof." to "AI
+INCIDENT INVESTIGATION / FOR DISTRIBUTED SYSTEMS," moving that phrase's
+job to the hero's "what is ARGUS" role while the semantic-grounding
+centerpiece keeps the original phrase for its "why is ARGUS different"
+role. 20 new regression tests added (denominator-not-hardcoded,
+denominator-not-case_count, corpus-completeness missing/extra/duplicate/
+reordered, badge-value-changes-with-input at both the data-layer and
+component level, unknown-status-fails-safe, hero-heading-content). Full
+suite now 208/208 passing, typecheck clean, lint clean, production build
+succeeds with the identical route topology. Zero backend files touched;
+zero historical artifacts mutated (only two pre-existing showcase JSON
+files were read, never written).
 
 **Known limitations.** The two new semantic-grounding showcase files are
 a manual, one-time sync -- not yet wired into

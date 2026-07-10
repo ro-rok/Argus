@@ -32,6 +32,6 @@ describe("Homepage Story vs Engineering mode", () => {
     // Same real, artifact-derived values as Story mode -- both modes read
     // identical underlying data, per Phase N.
     expect(screen.getByText("3")).toBeInTheDocument();
-    expect(screen.getByText("0 / 19")).toBeInTheDocument();
+    expect(screen.getByText("0 / 13")).toBeInTheDocument();
   });
 });

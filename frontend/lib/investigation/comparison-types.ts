@@ -81,10 +81,19 @@ export interface ModelComparisonSummary {
   rows: ModelComparisonRow[];
 }
 
+/** One row of `eval-summary.json`'s `confusion_matrix` -- how many cases
+ * whose expected verdict was `expected` were actually judged `actual`. */
+export interface SemanticGroundingConfusionMatrixEntry {
+  actual: string;
+  count: number;
+  expected: string;
+}
+
 /** Mirrors `showcase/semantic-grounding/eval-summary.json` (the frozen
  * 19-case `ARGUS_SEMANTIC_GROUNDING_EVAL_SET_V1` result). */
 export interface SemanticGroundingEvalSummary {
   case_count: number;
+  confusion_matrix: SemanticGroundingConfusionMatrixEntry[];
   overall_accuracy: number;
   false_support_count: number;
   false_support_rate: number;

@@ -43,6 +43,22 @@ describe("Homepage accessibility", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(0);
   });
 
+  it("hero h1 communicates the product category immediately", async () => {
+    renderHomepage();
+    const [heading] = await waitFor(() => screen.getAllByRole("heading", { level: 1 }));
+    expect(heading).toHaveTextContent("AI INCIDENT INVESTIGATION");
+    expect(heading).toHaveTextContent("FOR DISTRIBUTED SYSTEMS");
+  });
+
+  it("hero no longer uses 'A valid citation is not proof.' as its primary heading, but the later grounding section still does", async () => {
+    renderHomepage();
+    const headings = await waitFor(() => screen.getAllByRole("heading", { level: 1 }));
+    for (const heading of headings) {
+      expect(heading).not.toHaveTextContent("A valid citation");
+    }
+    expect(screen.getByRole("heading", { level: 2, name: "A valid citation is not proof" })).toBeInTheDocument();
+  });
+
   it("gives every interactive stage/fault-class/architecture button an accessible pressed state", async () => {
     renderHomepage();
     await waitFor(() => expect(screen.getAllByRole("button", { pressed: false }).length + screen.getAllByRole("button", { pressed: true }).length).toBeGreaterThan(0));

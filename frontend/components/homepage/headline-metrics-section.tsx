@@ -34,11 +34,15 @@ export function HeadlineMetricsSection() {
     .map((query) => query.data)
     .filter((summary): summary is ShowcaseIncidentSummary => Boolean(summary));
 
-  if (!manifestQuery.data || !groundingQuery.data || summaries.length === 0) {
+  if (!manifestQuery.data || !groundingQuery.data) {
     return <ErrorState description="Headline metrics could not be computed from the bundled artifacts right now." />;
   }
 
-  const metrics = computeHeadlineMetrics(manifestQuery.data, summaries, groundingQuery.data);
+  const metricsResult = computeHeadlineMetrics(manifestQuery.data, summaries, groundingQuery.data);
+  if (!metricsResult.available) {
+    return <ErrorState description={metricsResult.reason} />;
+  }
+  const metrics = metricsResult.value;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -12,6 +12,7 @@
 import type { ReplayTranscript, ShowcaseEvidenceAppendix } from "@/lib/investigation/replay-types";
 import type { RealInc005Falsification } from "@/lib/investigation/comparison-types";
 import { available, unavailable, type Maybe } from "@/lib/investigation/projection-types";
+import type { StatusValue } from "@/lib/design/semantics";
 
 export interface GroundingCaseStudy {
   claimValue: string;
@@ -19,7 +20,23 @@ export interface GroundingCaseStudy {
   citationToolName: string;
   citationArgs: Record<string, unknown>;
   citationMatchCount: number | null;
-  structuralGroundingStatus: string;
+  /** The raw backend-authored `grounding_status` text, e.g. "valid
+   * (ARGUS_CAUSAL_GROUNDING_V2 ...)" -- kept verbatim for display/
+   * provenance. This is NOT a `StatusBadge` status value; use
+   * `structuralGroundingStatusValue` for that. */
+  structuralGroundingStatusRaw: string;
+  /** A canonical status-vocabulary value derived from the real
+   * `grounding_status` text's own valid/invalid encoding (see
+   * `backend/evaluations/replay/build_replay.py`'s
+   * `f"{'valid' if ... else 'invalid'} (...)"` construction -- a stable,
+   * intentional backend contract, not an incidental string parse). This is
+   * what the UI passes to `StatusBadge`, reusing the centralized semantic
+   * mapping (`resolveSemanticRole`) instead of a hardcoded verdict. An
+   * unrecognized prefix fails safe to `"unavailable"`. */
+  structuralGroundingStatusValue: StatusValue;
+  /** Already a canonical status-vocabulary value from the real V3
+   * falsification report (e.g. `"unsupported"`) -- passed straight to
+   * `StatusBadge` unchanged. */
   semanticSupportStatus: string;
   semanticJudgeReason: string | null;
   validatorProvenance: string;
@@ -28,6 +45,21 @@ export interface GroundingCaseStudy {
 const FAILURE_MECHANISM_EVENT_ID = "evt-16";
 const CITED_EVIDENCE_ID = "incident:REAL-INC-005:tool:search_logs:obs-0";
 const SEMANTIC_JUDGE_REASON_PREFIX = "semantic_judge_reason:";
+
+/**
+ * `grounding_status` is always constructed by the backend as
+ * `f"{'valid' if grounding_valid else 'invalid'} (...)"` (confirmed against
+ * `backend/evaluations/replay/build_replay.py`) -- so checking the leading
+ * token is reading a real, stable backend encoding, not guessing. An
+ * unrecognized prefix (or a missing field) fails safe to `"unavailable"`
+ * (gray) -- never a positive-looking default.
+ */
+function deriveStructuralStatusValue(rawGroundingStatus: string): StatusValue {
+  const normalized = rawGroundingStatus.trim().toLowerCase();
+  if (normalized.startsWith("valid")) return "supported";
+  if (normalized.startsWith("invalid")) return "failed";
+  return "unavailable";
+}
 
 export function buildGroundingCaseStudy(
   replay: ReplayTranscript,
@@ -60,6 +92,7 @@ export function buildGroundingCaseStudy(
   }
 
   const reasonCode = falsification.failure_mechanism.v3_reason_codes.find((code) => code.startsWith(SEMANTIC_JUDGE_REASON_PREFIX));
+  const structuralGroundingStatusRaw = claimEvent.grounding_status ?? "unknown";
 
   return available({
     claimValue: claim.value,
@@ -67,7 +100,8 @@ export function buildGroundingCaseStudy(
     citationToolName: citation.tool_name,
     citationArgs: citation.tool_args_scrubbed,
     citationMatchCount,
-    structuralGroundingStatus: claimEvent.grounding_status ?? "unknown",
+    structuralGroundingStatusRaw,
+    structuralGroundingStatusValue: deriveStructuralStatusValue(structuralGroundingStatusRaw),
     semanticSupportStatus: falsification.failure_mechanism.v3_semantic_support_status,
     semanticJudgeReason: reasonCode ? reasonCode.slice(SEMANTIC_JUDGE_REASON_PREFIX.length) : null,
     validatorProvenance: falsification.failure_mechanism.v3_validator_provenance,
