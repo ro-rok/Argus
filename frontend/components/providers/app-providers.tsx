@@ -1,0 +1,45 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { bootstrapPresentationModeHydration } from "@/stores/presentation-mode";
+
+function PresentationModeHydrationGate() {
+  // Client-only, mount-time rehydration -- see stores/presentation-mode.ts's
+  // module docstring for why this (and not persist's own
+  // auto-hydration-on-store-creation default, and not a module-top-level
+  // call) is the safe place to trigger it.
+  useEffect(() => {
+    bootstrapPresentationModeHydration();
+  }, []);
+  return null;
+}
+
+export function AppProviders({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            // Foundation-phase default: no aggressive background refetching
+            // for a product with no live data sources yet. Individual
+            // queries (e.g. the backend health probe) override this.
+            staleTime: 30_000,
+            retry: 1,
+          },
+        },
+      }),
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider delay={200}>
+        <PresentationModeHydrationGate />
+        {children}
+        <Toaster theme="dark" position="bottom-right" />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}

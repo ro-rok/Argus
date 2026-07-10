@@ -642,6 +642,29 @@ breakdown.
 > lint + tests + the eval suite on every PR and deploys on merge to main, and a
 > checklist of environment variables to set in the Render/Vercel dashboards."
 
+**M10.1 -- Frontend Foundation + Visual System + Product Shell
+(COMPLETE).** The ARGUS frontend now exists (`frontend/`, Next.js 16 App
+Router + TypeScript + Tailwind v4, pnpm), built before any real incident
+data flows through it: a complete dark-theme design-token system with a
+centralized seven-role semantic color vocabulary
+(`lib/design/semantics.ts`, cyan/violet/emerald/amber/red/gold/gray, each
+meaning exactly one thing), a typography system, the application shell and
+canonical navigation, Story/Engineering mode (Zustand, an explicit
+`skipHydration` + mount-time-rehydration strategy so server and first
+client paint are byte-identical), a global `Cmd/Ctrl+K` command palette, a
+non-blocking same-origin backend health probe (no backend/CORS change
+needed), reusable evidence-card/status/motion/loading-empty-error-
+unavailable primitives that structurally enforce "never invent fabricated
+precision," and a development-only `/foundation` component gallery
+(`notFound()`-gated in production, build-verified). Two real bugs in the
+generated shadcn/Base UI scaffolding were found and fixed (a missing cmdk
+context provider in `CommandDialog`; a zustand SSR crash from calling
+`.persist.onFinishHydration()` at module scope). 56 new frontend tests
+(Vitest + React Testing Library); typecheck/lint/build all clean. No
+replay engine, no `IncidentPresentationEvent`, no SSE consumption, no live
+investigation submission, and zero backend files touched. See
+`docs/progress-notes.md`'s M10.1 entry for the full breakdown.
+
 ---
 
 After M10, the eval harness (§13) and the resume-bullet placeholders (§23 of the

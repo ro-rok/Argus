@@ -5325,3 +5325,138 @@ build the frontend `IncidentPresentationEvent` contract and a
 stream, per the M10.0 spec's own explicitly-deferred future-architecture
 diagram -- no backend change to this milestone's contract should be needed
 to start that work.
+
+## M10.1 -- Frontend Foundation + Visual System + Product Shell
+
+The ARGUS frontend now exists: `frontend/`, a Next.js 16 (App Router,
+Turbopack) + TypeScript + Tailwind v4 application with a complete dark-theme
+design-token system, typography, application shell, navigation, Story/
+Engineering mode, a global command palette, a non-blocking backend health
+probe, and reusable evidence/status/motion/state primitives -- built before
+any real incident data flows through it. Zero backend files touched
+(`git diff --stat backend/` empty).
+
+**Phase A -- inspection.** No prior frontend, no lockfile, no Vercel/CORS
+config anywhere in the repo (confirmed by search, not assumed);
+`backend/app/main.py` has no CORS middleware at all. `pnpm` chosen
+deliberately (fast, disk-efficient, first-class Vercel support) -- one
+lockfile (`pnpm-lock.yaml`), documented in `frontend/README.md`.
+
+**Phase B/C/D -- scaffold, tokens, typography.** Scaffolded via
+`create-next-app` + `shadcn init` (Base UI primitives, not Radix -- this
+generation of the shadcn CLI moved off Radix; components compose via a
+`render` prop, not `asChild`, a real breaking-change surprise caught by
+`tsc` and fixed at every call site). `app/globals.css` defines the full
+Phase C token family (`--bg-*`/`--surface-*`/`--border-*`/`--text-*`/
+`--semantic-*`/`--focus-ring`/`--shadow-*`) as the single source of truth,
+with shadcn's structural aliases (`--color-primary`, `--color-border`, etc.)
+retuned to read from it -- dark is the only theme (no light-mode branch,
+`class="dark"` on `<html>` unconditionally). Typography: Geist/Geist Mono
+(already available via `next/font/google`, no extra font package), with a
+small typography component set (`components/primitives/typography.tsx`:
+`Display`/`Headline`/`PageTitle`/`CardTitle`/`Body`/`Caption`/`MetaLabel`/
+`IdentifierLabel`) encapsulating family+size+tracking+case decisions once.
+
+**Visual Law 4 (semantic color) -- centralized.**
+`lib/design/semantics.ts` is the single canonical status -> semantic-role
+mapping (`resolveSemanticRole()`) for the frozen seven-role vocabulary
+(observation/context/supported/insufficient/failed/human/unavailable). An
+unrecognized status fails safe to `unavailable` (gray) -- never throws,
+never resolves to a positive-looking color; `not_assessable` explicitly
+never maps to `failed` (a validator that cannot decide is not a proven
+failure, mirroring M9.7's own conservative treatment). Every status
+primitive (`StatusBadge`, `SemanticDot`) and the evidence-card system read
+through this one function -- no component hand-picks a color.
+
+**Phase E/F/G/H -- shell, modes, palette, health.** `AppShell` +
+`TopNavigation` (sticky, restrained, `aria-current="page"` active-route
+semantics) + `MobileNavigation` (Sheet-based, closes on navigate). Story/
+Engineering mode (`stores/presentation-mode.ts`, Zustand + `persist`) uses
+an explicit `skipHydration: true` + client-effect-triggered
+`bootstrapPresentationModeHydration()` strategy -- store creation never
+touches `localStorage`, so server render and the client's first paint are
+byte-identical ("story"), and a dedicated mount-time effect rehydrates
+afterward. A real bug was caught here: calling `.persist.onFinishHydration()`
+at module top level crashed `next build`'s prerendering of `/_not-found`
+(`Cannot read properties of undefined (reading 'onFinishHydration')`,
+since "use client" modules still execute during SSR) -- fixed by deferring
+every `.persist.*` call into the mount-time effect, never module scope.
+`usePresentationMode()` reports "story" until `hasHydrated` is genuinely
+true, tested directly (not just the toggle action) in
+`tests/presentation-mode.test.tsx`. Command palette (`cmdk` via shadcn's
+`Command`) -- a real bug in the generated `CommandDialog` (it never wrapped
+its children in cmdk's own `<Command>` context provider, so every palette
+open threw `Cannot read properties of undefined (reading 'subscribe')`) was
+found and fixed. Backend health: a same-origin Next.js Route Handler
+(`app/api/health/route.ts`) proxies to
+`GET {backend}/incidents/__argus_health_probe__` server-side -- CORS
+resolved entirely by NOT needing any backend change (the backend has zero
+CORS headers today; a same-origin proxy sidesteps that instead of adding
+them). Any completed HTTP response (even the expected 404) proves the API
+process is live; only four honest states are ever produced
+(live/unavailable/unknown/checking) -- "waking" exists in the type but is
+never triggered, since no real backend/platform signal distinguishes a
+cold start from generic slowness.
+
+**Phase I/J/K/O -- primitives.** `StatusBadge`/`SemanticDot`/
+`MetadataLabel`/`MetricValue`/`EmptyValue`/`UnavailableState`
+(`components/status/`), an `EvidenceCard` system with `tool_observation`/
+`retrieved_context` variants (`components/evidence/`), and
+`LoadingState`/`EmptyState`/`ErrorState`/`BackendUnavailableState`/
+`HistoricalUnavailableState` (`components/primitives/states.tsx`) all
+enforce the Data Integrity Law structurally -- `MetricValue`/`EvidenceCard`
+require an explicit reason whenever a value is nullish and render that
+reason instead of a fabricated number; `ErrorState` always takes a specific
+message, never a generic default. Four motion primitives with a real
+consumer (`fadeInNewData`/`slideWorkspaceChange`/`resolveStatusBadge`/
+`revealMetadata`, `lib/motion/`) plus four reserved-but-undocumented-as-
+components future contracts (`startNode`/`completeNode`/
+`drawEvidenceConnection`/`blockPolicyGate`, documented only, per Visual Law
+3's explicit ban on speculative domain components). `StatusPulseDot`
+animates only while `active` is true (a real running/pending-human state),
+never on idle. All motion wrappers respect `prefers-reduced-motion` --
+tested directly in `tests/motion-primitives.test.tsx`.
+
+**Phase L/M/N -- routes.** `/foundation` (component gallery) is
+development-only by explicit `notFound()` gating on
+`NODE_ENV === "production"` -- not merely unlinked from navigation; build-
+and-test-verified (`pnpm build` + `pnpm start` returns a real 404;
+`tests/foundation-page.test.tsx` asserts both branches). `/investigate`,
+`/incidents`, `/lab`, `/architecture`, `/engineering` are polished,
+honest-copy placeholder shells (Visual Law 1 editorial density for
+architecture/engineering, Visual Law 2 instrument density for lab/
+incidents) -- no fake incidents, metrics, or charts anywhere. Homepage
+establishes the final hero structure/typography/CTA hierarchy and reserves
+an explicitly-labeled, abstract (non-fake-data) space for the future
+REAL-INC-003 micro-investigation preview.
+
+**Phase T -- performance.** No React Three Fiber, no charting library, no
+extra animation framework beyond `motion`; every dependency added has a
+real M10.1 consumer (`next-themes`, pulled in transitively by shadcn's
+Sonner wrapper, was removed -- ARGUS has no light/dark toggle to justify
+it). Production build: ~1.2MB of client JS across all chunks combined: no
+oversized single dependency. Each route is automatically code-split by the
+App Router; no manual dynamic imports were needed at this stage.
+
+**Phase U/V -- tests and validation.** 56 new tests across 11 files
+(Vitest + React Testing Library): semantic mapping fail-safe behavior,
+the actual hydration boundary (not just the toggle), status badges,
+evidence-card honesty, backend health's four states, command palette
+keyboard/navigation/screen-reader behavior, top/mobile navigation active-
+route and accessibility semantics, the `/foundation` production-vs-dev
+gate, and reduced-motion handling. **Typecheck clean, lint clean, 56/56
+tests passing, production build succeeds** (`next build` + `next start`
+smoke-verified: `/` -> 200, `/foundation` -> 404 in production,
+`/api/health` -> 200 with an honest `"unknown"` when no backend is
+configured).
+
+**Known limitations.** No real incident data anywhere (by design -- M10.2
+scope); `/foundation`'s exposure relies on `NODE_ENV`, which is correct for
+`next build`/Vercel but would need revisiting if a non-standard deployment
+pipeline ever sets `NODE_ENV` differently; the backend health signal is
+intentionally coarse (process-reachable vs. not, never subsystem-level).
+
+**Recommendation for M10.2:** build `IncidentPresentationEvent`,
+`StaticReplayAdapter`, and `LiveSSEAdapter` on top of this foundation --
+every primitive here (status, evidence, motion, states) was designed with
+that consumption in mind but deliberately not wired to it yet.

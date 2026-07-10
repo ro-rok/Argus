@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * ARGUS design tokens (M10.1)
+ * -----------------------------------------------------------------------
+ * Dark theme is the ONLY theme -- see docs/design-token-architecture note
+ * below and docs/progress-notes.md's M10.1 entry. There is no light-mode
+ * variant to switch to; `.dark` is applied to <html> purely so any shadcn
+ * component internals that use Tailwind's `dark:` variant continue to
+ * resolve consistently against the same values already in `:root`.
+ *
+ * Token families (Phase C):
+ *   --bg-*        page-level background layers
+ *   --surface-*   card/panel surfaces, distinct from page background
+ *   --border-*    hairline borders
+ *   --text-*      foreground text colors
+ *   --semantic-*  the frozen Visual Law 4 vocabulary -- cyan/violet/emerald/
+ *                 amber/red/gold/gray, each meaning exactly one thing. Never
+ *                 use a semantic.* color decoratively -- see
+ *                 lib/design/semantics.ts for the single canonical mapping
+ *                 from domain status -> semantic token.
+ *   --focus-ring  one dedicated, non-semantic focus color (never reuses a
+ *                 semantic hue, so a focused evidence card's cyan
+ *                 "observation" meaning is never confused with focus state)
+ *   --shadow-*    elevation
+ *
+ * Tailwind v4's opacity modifier (`bg-semantic-observation/10`) works on any
+ * theme-registered color, so no separate "-bg"/"-border" tint variants are
+ * hand-authored below -- one base hex per semantic concept is sufficient.
+ */
+
+@theme inline {
+  /* shadcn structural aliases -- retuned to the ARGUS palette below, not
+     shadcn's generic neutral defaults. Components/ui/*.tsx read these. */
+  --color-background: var(--bg-base);
+  --color-foreground: var(--text-primary);
+  --color-card: var(--surface-default);
+  --color-card-foreground: var(--text-primary);
+  --color-popover: var(--surface-default);
+  --color-popover-foreground: var(--text-primary);
+  /* Primary action color is deliberately neutral (warm white on near-black),
+     not an arbitrary brand hue -- Visual Law 4 reserves color for semantic
+     meaning; a decorative "brand blue" button would compete with the
+     observation/context/supported/etc. vocabulary. */
+  --color-primary: var(--text-primary);
+  --color-primary-foreground: var(--bg-base);
+  --color-secondary: var(--surface-hover);
+  --color-secondary-foreground: var(--text-primary);
+  --color-muted: var(--bg-subtle);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--surface-hover);
+  --color-accent-foreground: var(--text-primary);
+  --color-destructive: var(--semantic-failed);
+  --color-destructive-foreground: var(--text-primary);
+  --color-border: var(--border-subtle);
+  --color-input: var(--border-strong);
+  --color-ring: var(--focus-ring);
+
+  /* ARGUS token families, exposed as first-class Tailwind colors */
+  --color-bg-base: var(--bg-base);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-surface: var(--surface-default);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-text-inverse: var(--text-inverse);
+
+  /* Visual Law 4 -- frozen semantic vocabulary. */
+  --color-semantic-observation: var(--semantic-observation);
+  --color-semantic-context: var(--semantic-context);
+  --color-semantic-supported: var(--semantic-supported);
+  --color-semantic-insufficient: var(--semantic-insufficient);
+  --color-semantic-failed: var(--semantic-failed);
+  --color-semantic-human: var(--semantic-human);
+  --color-semantic-unavailable: var(--semantic-unavailable);
+
+  --color-focus-ring: var(--focus-ring);
+
+  /* Typography scale (Phase D). Font-family pairing + weight/tracking
+     decisions live in components/primitives/typography.tsx; these are the
+     raw sizes so ad-hoc utility usage stays on-scale. */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --text-display: 4.5rem;
+  --text-display--line-height: 1.05;
+  --text-headline: 2.75rem;
+  --text-headline--line-height: 1.1;
+  --text-page-title: 2rem;
+  --text-page-title--line-height: 1.2;
+  --text-card-title: 1.125rem;
+  --text-card-title--line-height: 1.35;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.4;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+:root {
+  --bg-base: #08090b;
+  --bg-elevated: #0e1013;
+  --bg-subtle: #0b0c0f;
+
+  --surface-default: #131519;
+  --surface-hover: #191c21;
+  --surface-selected: #1e222a;
+
+  --border-subtle: rgba(245, 244, 240, 0.08);
+  --border-strong: rgba(245, 244, 240, 0.16);
+
+  --text-primary: #f3f2ee;
+  --text-secondary: #b6b4ad;
+  --text-muted: #7d7b76;
+  --text-inverse: #08090b;
+
+  /* Visual Law 4 -- do not repurpose these decoratively. */
+  --semantic-observation: #22d3ee; /* cyan: tool evidence / observation */
+  --semantic-context: #a78bfa; /* violet: retrieved context / semantic analysis */
+  --semantic-supported: #34d399; /* emerald: supported / verified / healthy */
+  --semantic-insufficient: #f0b429; /* amber: insufficient evidence / caution */
+  --semantic-failed: #f87171; /* red: failed / contradicted / unsupported */
+  --semantic-human: #c9a24b; /* gold: human decision / approval boundary */
+  --semantic-unavailable: #8b8d94; /* gray: unavailable / skipped / not assessable */
+
+  --focus-ring: rgba(243, 242, 238, 0.55);
+
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.5);
+
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    @apply border-border-subtle outline-ring/50;
+  }
+
+  body {
+    @apply bg-bg-base text-text-primary;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--text-primary) 22%, transparent);
+  }
+}
+
+@layer utilities {
+  .shadow-subtle {
+    box-shadow: var(--shadow-subtle);
+  }
+
+  .shadow-elevated {
+    box-shadow: var(--shadow-elevated);
+  }
+}
