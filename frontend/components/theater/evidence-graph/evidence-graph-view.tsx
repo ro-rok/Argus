@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CardTitle, MetaLabel } from "@/components/primitives/typography";
 import { EmptyState } from "@/components/primitives/states";
 import { StatusBadge } from "@/components/status/status-badge";
@@ -37,6 +37,22 @@ export function EvidenceGraphView({
   const selectedEvidenceId = useInvestigationTheaterStore((state) => state.selectedEvidenceId);
   const selectClaim = useInvestigationTheaterStore((state) => state.selectClaim);
   const selectEvidence = useInvestigationTheaterStore((state) => state.selectEvidence);
+
+  // M10.6 Phase E: a `?claim=` deep link (or any other origin of
+  // `selectedClaimField`) that names a claim not actually present on this
+  // incident's graph must clear itself rather than leave the store pointing
+  // at a nonexistent selection. This never invents a claim and never fails
+  // the page; it only clears the stale selection, after which the URL
+  // sync in `useEvidenceGraphUrlState` strips `?claim=` on its own.
+  useEffect(() => {
+    if (!graph.available) return;
+    if (!graph.value.metadata.claimLevelDataAvailable) return;
+    if (!selectedClaimField) return;
+    const claimExists = graph.value.claims.some((claim) => claim.assertionField === selectedClaimField);
+    if (!claimExists) {
+      selectClaim(null);
+    }
+  }, [graph, selectedClaimField, selectClaim]);
 
   if (!graph.available) {
     return (

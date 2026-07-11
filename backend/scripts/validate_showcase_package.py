@@ -1,5 +1,5 @@
 """M9.4: validates the demo-safe static showcase package (`showcase/`)
-offline -- proves it can be loaded and trusted without a live backend.
+offline; proves it can be loaded and trusted without a live backend.
 
 Checks:
   - package loads with plain json.load only (no backend import required)
@@ -7,10 +7,20 @@ Checks:
   - no obvious secrets anywhere in the package
   - every evidence_id/retrieved_doc_id referenced by a replay.json resolves
     within that incident's evidence.json
-  - every source_hashes value traces back to the frozen source manifest
+  - every source_hashes value matches its real provenance contract: the
+    frozen showcase_source_freeze_v1.json registry for the original M9
+    incidents, or a direct hash of the real accepted source artifact for
+    incidents (M9.6's REAL-INC-004/005, and any future incident) that were
+    never part of that frozen manifest
   - all required files exist
   - model-validation optional sections are present-and-valid or explicitly skipped
   - replay.json and limitations.json schema-validate
+
+M10.6 correction pass: every deep check below covers every incident listed
+in `manifest.json`'s own `incident_ids` (currently all five accepted
+incidents, REAL-INC-001 through REAL-INC-005), not a manually maintained
+subset. REAL-INC-004/005 are never silently excluded and are never forced
+through a provenance check that does not actually apply to them.
 
 Run with:
     python backend/scripts/validate_showcase_package.py
@@ -25,6 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from evaluations.replay.build_replay import _find_single_run_path  # noqa: E402
 from evaluations.replay.contract import ReplayTranscript  # noqa: E402
 from evaluations.replay.scrub import scan_value_for_secrets  # noqa: E402
 from evaluations.showcase.limitations_schema import LimitationsDocument  # noqa: E402
@@ -39,7 +50,27 @@ REQUIRED_PER_INCIDENT_FILES = ["replay.json", "summary.json", "evidence.json", "
 REQUIRED_RETRIEVAL_FILES = ["corpus_manifest.json", "retrieval_examples.json", "phase_b_seed_manifest.json"]
 REQUIRED_COMPARISON_FILES = ["real_inc_001_002_003_evolution.json", "model_comparison_by_incident.json"]
 REQUIRED_MODEL_VALIDATION_FILES = ["results.json", "summary.json", "embedding_results.json", "embedding_summary.json"]
-INCIDENT_IDS = ["REAL-INC-001", "REAL-INC-002", "REAL-INC-003"]
+# M10.6 Phase C: the Lab's Grounding tab (frontend/components/lab/grounding-tab.tsx)
+# depends on all three of these; now produced and hashed by
+# build_showcase_package.py's build_semantic_grounding_section() instead of
+# existing on disk out of band.
+REQUIRED_SEMANTIC_GROUNDING_FILES = ["eval-summary.json", "real-inc-001-falsification.json", "real-inc-005-falsification.json"]
+
+# Fallback only: used when manifest.json itself cannot be read (e.g. it is
+# the exact file missing, which check_required_files_exist must still be
+# able to report). The manifest's own incident_ids is always preferred; see
+# _load_incident_ids().
+DEFAULT_INCIDENT_IDS = ["REAL-INC-001", "REAL-INC-002", "REAL-INC-003", "REAL-INC-004", "REAL-INC-005"]
+
+# The original M9 incidents, whose replay.json source_hashes are validated
+# against the frozen showcase_source_freeze_v1.json registry. Any accepted
+# incident NOT in this set (M9.6's REAL-INC-004/005 today, and any future
+# incident added the same way) is deliberately outside that frozen
+# manifest by design (see evaluations/showcase/build_package.py's
+# FORENSIC_FINDINGS_DIRECT_PATHS comment) and is validated instead against
+# its own real, direct-hash provenance contract in
+# check_source_hashes_are_provenance_valid().
+FROZEN_MANIFEST_SOURCE_HASH_INCIDENT_IDS = {"REAL-INC-001", "REAL-INC-002", "REAL-INC-003"}
 
 
 class ValidationFailure(Exception):
@@ -54,12 +85,54 @@ def _load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _load_incident_ids() -> list[str]:
+    """The manifest's own `incident_ids` is the single source of truth for
+    which incidents are part of the accepted package; every deep check
+    below derives its incident coverage from here rather than from a
+    second, independently maintained list. Falls back to scanning
+    `showcase/incidents/`'s directory names, then to the historical
+    five-incident default, only when manifest.json cannot itself be read."""
+    manifest_path = SHOWCASE_ROOT / "manifest.json"
+    if manifest_path.is_file():
+        try:
+            data = _load_json(manifest_path)
+            ids = data.get("incident_ids")
+            if isinstance(ids, list) and ids:
+                return sorted(ids)
+        except Exception:
+            pass
+    incidents_dir = SHOWCASE_ROOT / "incidents"
+    if incidents_dir.is_dir():
+        subdirs = sorted(p.name for p in incidents_dir.iterdir() if p.is_dir())
+        if subdirs:
+            return subdirs
+    return DEFAULT_INCIDENT_IDS
+
+
+def _direct_hash_source_paths(incident_id: str) -> dict[str, Path]:
+    """Mirrors `evaluations.replay.build_replay`'s own hardcoded direct-hash
+    source resolution for incidents outside the frozen M9 manifest (today:
+    REAL-INC-004/005; the same pattern would apply to any future incident
+    added the same way). Never re-derives the path convention
+    independently: `run` is resolved via the same `_find_single_run_path()`
+    the real builder uses, and the other two mirror its literal hardcoded
+    paths exactly."""
+    lower_id = incident_id.lower()
+    return {
+        "run": _find_single_run_path(incident_id),
+        "forensic_findings": REPO_ROOT / "backend" / "evaluations" / "chaos" / "forensics" / incident_id / "findings.json",
+        "causal_contract_comparison": (
+            REPO_ROOT / "backend" / "evaluations" / "chaos" / "causal_contract_comparisons" / f"m9-6-{lower_id}-comparison-1" / "comparison.json"
+        ),
+    }
+
+
 def check_required_files_exist() -> list[str]:
     errors = []
     for name in REQUIRED_TOP_LEVEL_FILES:
         if not (SHOWCASE_ROOT / name).is_file():
             errors.append(f"missing required file: {name}")
-    for incident_id in INCIDENT_IDS:
+    for incident_id in _load_incident_ids():
         for name in REQUIRED_PER_INCIDENT_FILES:
             if not (SHOWCASE_ROOT / "incidents" / incident_id / name).is_file():
                 errors.append(f"missing required file: incidents/{incident_id}/{name}")
@@ -72,6 +145,9 @@ def check_required_files_exist() -> list[str]:
     for name in REQUIRED_MODEL_VALIDATION_FILES:
         if not (SHOWCASE_ROOT / "model-validation" / name).is_file():
             errors.append(f"missing required file: model-validation/{name}")
+    for name in REQUIRED_SEMANTIC_GROUNDING_FILES:
+        if not (SHOWCASE_ROOT / "semantic-grounding" / name).is_file():
+            errors.append(f"missing required file: semantic-grounding/{name}")
     return errors
 
 
@@ -88,7 +164,7 @@ def check_manifest_hashes() -> list[str]:
         if actual_hash != entry.sha256:
             errors.append(f"hash mismatch for {entry.path}: manifest={entry.sha256[:12]} actual={actual_hash[:12]}")
     on_disk_files = {
-        str(p.relative_to(SHOWCASE_ROOT)) for p in SHOWCASE_ROOT.rglob("*") if p.is_file() and p.name != "manifest.json"
+        p.relative_to(SHOWCASE_ROOT).as_posix() for p in SHOWCASE_ROOT.rglob("*") if p.is_file() and p.name != "manifest.json"
     }
     manifest_files = {entry.path for entry in manifest.package_files}
     unlisted = on_disk_files - manifest_files
@@ -107,23 +183,65 @@ def check_no_secrets() -> list[str]:
     return errors
 
 
-def check_source_hashes_are_frozen() -> list[str]:
-    errors = []
+def check_source_hashes_are_provenance_valid() -> list[str]:
+    errors: list[str] = []
     freeze = _load_json(FREEZE_MANIFEST_PATH)["sources"]
     known_hashes = {entry["sha256"] for entry in freeze.values()}
-    for incident_id in INCIDENT_IDS:
-        replay = _load_json(SHOWCASE_ROOT / "incidents" / incident_id / "replay.json")
-        for label, hash_value in replay["source_hashes"].items():
-            if hash_value not in known_hashes:
-                errors.append(f"{incident_id}/replay.json source_hashes[{label}]={hash_value[:12]} not present in frozen source manifest")
+
+    for incident_id in _load_incident_ids():
+        replay_path = SHOWCASE_ROOT / "incidents" / incident_id / "replay.json"
+        if not replay_path.is_file():
+            continue  # already reported by check_required_files_exist
+        replay = _load_json(replay_path)
+        source_hashes = replay.get("source_hashes", {})
+
+        if incident_id in FROZEN_MANIFEST_SOURCE_HASH_INCIDENT_IDS:
+            for label, hash_value in source_hashes.items():
+                if hash_value not in known_hashes:
+                    errors.append(
+                        f"{incident_id}/replay.json source_hashes[{label}]={hash_value[:12]} "
+                        "not present in frozen source manifest"
+                    )
+        else:
+            # M9.6 provenance contract: this incident is deliberately not
+            # part of the untouched M9 freeze, so its source_hashes are
+            # validated against a fresh hash of its own real accepted
+            # source artifacts instead (never silently skipped, and never
+            # forced through the frozen-manifest check above, which does
+            # not describe how this incident's hashes were actually
+            # produced).
+            try:
+                direct_paths = _direct_hash_source_paths(incident_id)
+            except FileNotFoundError as error:
+                errors.append(f"{incident_id}: cannot resolve direct-hash provenance source artifacts: {error}")
+                continue
+            for label, source_path in direct_paths.items():
+                if label not in source_hashes:
+                    errors.append(
+                        f"{incident_id}/replay.json is missing source_hashes[{label}], required by its "
+                        "direct-hash provenance contract"
+                    )
+                    continue
+                if not source_path.is_file():
+                    errors.append(f"{incident_id}: direct-hash provenance source missing on disk: {source_path.relative_to(REPO_ROOT)}")
+                    continue
+                actual_hash = _sha256_of(source_path)
+                if actual_hash != source_hashes[label]:
+                    errors.append(
+                        f"{incident_id}/replay.json source_hashes[{label}]={source_hashes[label][:12]} does not "
+                        f"match its real accepted source file {source_path.relative_to(REPO_ROOT)} (actual={actual_hash[:12]})"
+                    )
     return errors
 
 
 def check_evidence_ids_resolve() -> list[str]:
     errors = []
-    for incident_id in INCIDENT_IDS:
-        replay = _load_json(SHOWCASE_ROOT / "incidents" / incident_id / "replay.json")
-        evidence = _load_json(SHOWCASE_ROOT / "incidents" / incident_id / "evidence.json")
+    for incident_id in _load_incident_ids():
+        incident_dir = SHOWCASE_ROOT / "incidents" / incident_id
+        if not (incident_dir / "replay.json").is_file() or not (incident_dir / "evidence.json").is_file():
+            continue  # already reported by check_required_files_exist
+        replay = _load_json(incident_dir / "replay.json")
+        evidence = _load_json(incident_dir / "evidence.json")
         known_ids = {entry["evidence_id"] for entry in evidence["entries"]}
         for event in replay["timeline_events"]:
             for evidence_id in event["evidence_ids"]:
@@ -137,8 +255,10 @@ def check_evidence_ids_resolve() -> list[str]:
 
 def check_replay_schema_valid() -> list[str]:
     errors = []
-    for incident_id in INCIDENT_IDS:
+    for incident_id in _load_incident_ids():
         path = SHOWCASE_ROOT / "incidents" / incident_id / "replay.json"
+        if not path.is_file():
+            continue  # already reported by check_required_files_exist
         try:
             ReplayTranscript.model_validate(_load_json(path))
         except Exception as error:
@@ -185,7 +305,7 @@ CHECKS = [
     ("required files exist", check_required_files_exist),
     ("manifest hashes match disk", check_manifest_hashes),
     ("no secrets present", check_no_secrets),
-    ("source hashes trace to frozen manifest", check_source_hashes_are_frozen),
+    ("source hashes match their real provenance contract", check_source_hashes_are_provenance_valid),
     ("evidence IDs resolve", check_evidence_ids_resolve),
     ("replay JSON schema-valid", check_replay_schema_valid),
     ("limitations JSON schema-valid", check_limitations_schema_valid),

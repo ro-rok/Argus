@@ -121,7 +121,7 @@ export function ClaimDetailChain({
             <div>
               <MetaLabel>Historical safety decision</MetaLabel>
               {safety?.historicalDecision.available ? (
-                <StatusBadge status={safety.historicalDecision.value.blocked ? "pending_human" : "supported"} label={safety.historicalDecision.value.blocked ? "Blocked" : "Not blocked"} />
+                <StatusBadge status={safety.historicalDecision.value.blocked ? "failed" : "supported"} label={safety.historicalDecision.value.blocked ? "Blocked" : "Not blocked"} />
               ) : (
                 <UnavailableState className="mt-1" reason={safety?.historicalDecision.available === false ? safety.historicalDecision.reason : "No historical safety-gate execution record exists for this claim."} />
               )}
@@ -130,7 +130,7 @@ export function ClaimDetailChain({
               <MetaLabel>Current policy evaluation</MetaLabel>
               {safety?.policyEvaluation.available ? (
                 <div className="mt-1 flex flex-col gap-1">
-                  <StatusBadge status={safety.policyEvaluation.value.blocked ? "pending_human" : "supported"} label={safety.policyEvaluation.value.blocked ? "Blocked" : "Not blocked"} />
+                  <StatusBadge status={safety.policyEvaluation.value.blocked ? "failed" : "supported"} label={safety.policyEvaluation.value.blocked ? "Blocked" : "Not blocked"} />
                   <p className="text-sm text-text-secondary">{safety.policyEvaluation.value.reason}</p>
                   {isEngineering ? <IdentifierLabel>{safety.policyEvaluation.value.policyName}</IdentifierLabel> : null}
                 </div>

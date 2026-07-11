@@ -24,7 +24,7 @@ export function TopNavigation() {
           >
             ARGUS
           </Link>
-          <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
             {PRIMARY_NAV_ITEMS.map((item) => (
               <NavLink key={item.href} href={item.href}>
                 {item.label}
@@ -36,7 +36,7 @@ export function TopNavigation() {
         <div className="flex items-center gap-3">
           <CommandPalette />
           <BackendHealthBadge className="hidden lg:inline-flex" />
-          <ModeToggle className="hidden md:flex" />
+          <ModeToggle className="hidden lg:flex" />
           <Button
             size="sm"
             className="hidden sm:inline-flex"

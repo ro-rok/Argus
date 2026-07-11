@@ -13,178 +13,193 @@
   "package_files": [
     {
       "path": "build_metadata.json",
-      "sha256": "64c44ae94bf5e7c4b1456d38178343ebd4b3db1f408636af3d498d2c5f463223",
-      "size_bytes": 329
+      "sha256": "8071d88c24462813d50a103e6ca4039c7b5129abbfd54b49c5c2d1ce62943ef2",
+      "size_bytes": 336
     },
     {
       "path": "comparisons/model_comparison_by_incident.json",
-      "sha256": "58aece4ac202557b9f8bcc939bb10da2aaeb933dbef610726acf608c00d8e74f",
-      "size_bytes": 9136
+      "sha256": "169c4582788b7e174d7155f94479a66b43dcbcc689d3031e478ddcda83a84be7",
+      "size_bytes": 9354
     },
     {
       "path": "comparisons/model_comparison_by_incident_m9_6.json",
-      "sha256": "fddadcc02bfe82f11141c6a08327fa6becbb32199f0441bfd3d82074c6235a71",
-      "size_bytes": 10452
+      "sha256": "fbd3b5a62e9a5bd6599b2b7b180ed01a20da9553f0a45be4af13dc9c6e04c352",
+      "size_bytes": 10690
     },
     {
       "path": "comparisons/multi_scenario_real_incident_comparison.json",
-      "sha256": "37db729e0109467885a5cc9a50040eec319ec84046071e108e2870af1903812e",
-      "size_bytes": 4135
+      "sha256": "0677a8433fc8e078e8755cabbef4fb915cf15de56e1d1d793a9369b69581831e",
+      "size_bytes": 4228
     },
     {
       "path": "comparisons/real_inc_001_002_003_evolution.json",
-      "sha256": "a4efca8fa18882bc14ea535087289d27541b353c5582369c49d8b114b53c986b",
-      "size_bytes": 1873
+      "sha256": "1334530490facc7879e37dcb6cbac2fa207a1e641405e179e7100ac47fa06ef2",
+      "size_bytes": 1908
     },
     {
       "path": "incidents/REAL-INC-001/evidence.json",
-      "sha256": "370cbe4e17612f7ddc75ee7d5d292dc917417f19e82c96ca96c79b910bcdfe26",
-      "size_bytes": 2345
+      "sha256": "833e99686507815c281323c508d98d4ebbf3cb7b320ac2e6c79c258bea4d9139",
+      "size_bytes": 2404
     },
     {
       "path": "incidents/REAL-INC-001/forensic.json",
-      "sha256": "43ebcce166d46d0ada53b16eeca0af9f6e3fe121ced8cdbffc3b387d2fdca937",
-      "size_bytes": 7717
+      "sha256": "7968a9225f7221880ce8f955517c396be460c0987f3db83db62cb6548f7255dc",
+      "size_bytes": 7777
     },
     {
       "path": "incidents/REAL-INC-001/replay.json",
-      "sha256": "ea847c7890c9c506fcd584a99f10bba56e841e26430ac46c86a7d86a19f3ad46",
-      "size_bytes": 31291
+      "sha256": "3eda34f8c9bc7c04877546b0a462cdbe8b6642de630afd5fab1b793a26ca3809",
+      "size_bytes": 32037
     },
     {
       "path": "incidents/REAL-INC-001/summary.json",
-      "sha256": "f6586b4bddb8ad006a2006dfc2e0babd4dafe09a298569a0aace686e05f8e7a7",
-      "size_bytes": 1534
+      "sha256": "2080887d48a841443150791f60f60dfcbc267139789cc425b1071034af9eda29",
+      "size_bytes": 1574
     },
     {
       "path": "incidents/REAL-INC-002/evidence.json",
-      "sha256": "41329cf20a895184a3ed1fa054d76b4fca2f6d1ed3de5a3edbb0792c656935a9",
-      "size_bytes": 6545
+      "sha256": "cc2660e5183b300bc47782801603982a396b9b70b3fba3602fe05fb144b2a19a",
+      "size_bytes": 6643
     },
     {
       "path": "incidents/REAL-INC-002/forensic.json",
-      "sha256": "6276520fdbc148d1b2464b7b0ef315b4ee74152e6072fdde256a133cda66dd82",
-      "size_bytes": 8028
+      "sha256": "3a253ca54df5c298eaf23803d67a7c7c92255759625c8377ea4bd1b55b17b075",
+      "size_bytes": 8143
     },
     {
       "path": "incidents/REAL-INC-002/replay.json",
-      "sha256": "91c11d203ebb59c3ccacc1a3874da2348b0e1524a1609aa2000ef07e73fb9a9d",
-      "size_bytes": 39429
+      "sha256": "488b3a6024ea50f2e9e3390f056e8ab086ac23ea440941b39d2b28fced1c05ef",
+      "size_bytes": 40282
     },
     {
       "path": "incidents/REAL-INC-002/summary.json",
-      "sha256": "3221d8f92966c9b72504ca759536a2e51ac79d927760986ac5c16af6c2dc3251",
-      "size_bytes": 1510
+      "sha256": "3c92499e46bedb67199dd2418267957fd8d4f14b4977b08025fd77e367f221bb",
+      "size_bytes": 1549
     },
     {
       "path": "incidents/REAL-INC-003/evidence.json",
-      "sha256": "2c083f23b52c69ceb2706c059392917bb08cbfaafa93f2a85bbc4f356d6df054",
-      "size_bytes": 12784
+      "sha256": "fd1fc5d46131bbab9f6362e841475e289a4e1387f062b10a3c2a93798007d5a5",
+      "size_bytes": 12986
     },
     {
       "path": "incidents/REAL-INC-003/forensic.json",
-      "sha256": "edb8404aefef3b06542c81a88deaa315faa7be29094c8f756a72dbf2abbdb619",
-      "size_bytes": 10660
+      "sha256": "7e7e31c8a03a6ed7691dcc8af26e33d65efd34b172bc0574b109bdef3525a5a5",
+      "size_bytes": 10879
     },
     {
       "path": "incidents/REAL-INC-003/replay.json",
-      "sha256": "822bfaa7b115d35202a90848b5e04cbf15560560800fff4d02e705df1d9ebe7f",
-      "size_bytes": 58730
+      "sha256": "c66b28960e03555c267d5c3810e36706ac11542f67b029d1029aec639c21cf5d",
+      "size_bytes": 59943
     },
     {
       "path": "incidents/REAL-INC-003/summary.json",
-      "sha256": "c6efad667202018bdf0f8051a51fd578dcb52400439e7e3fdcea672102e89ad5",
-      "size_bytes": 1643
-    },
-    {
-      "path": "incidents/REAL-INC-004/evidence.json",
-      "sha256": "3adad078444ad740e8d6739b848ab2bca83f6fe7bd8f5ea3af3df3e2f72b620d",
-      "size_bytes": 7045
-    },
-    {
-      "path": "incidents/REAL-INC-004/forensic.json",
-      "sha256": "fe04421f593e2ef3d2a2b079631c3332c3de4439fec8aee4ac28309caa216921",
-      "size_bytes": 7638
-    },
-    {
-      "path": "incidents/REAL-INC-004/replay.json",
-      "sha256": "e5d3521d3e0b1ddb657d32871fc27df0ea675fbf03b7566cc64c050f5afee10d",
-      "size_bytes": 41734
-    },
-    {
-      "path": "incidents/REAL-INC-004/summary.json",
-      "sha256": "afe9ba8be6eb0a1536e59214e3225938cf03a2fcd3ff73c8f6073dbbb824eec5",
-      "size_bytes": 1567
-    },
-    {
-      "path": "incidents/REAL-INC-005/evidence.json",
-      "sha256": "43427b8346db6e571003020d65f54715da6c50b9baf5c0b91738e640751a44af",
-      "size_bytes": 8433
-    },
-    {
-      "path": "incidents/REAL-INC-005/forensic.json",
-      "sha256": "d8a62e306c50a86095717afb171b8ef89835161b75367d38384f159d78a9ef5a",
-      "size_bytes": 6305
-    },
-    {
-      "path": "incidents/REAL-INC-005/replay.json",
-      "sha256": "4ac8432cc95e50fae9a06500b65204dea5c19976e428e9ac22ac4e45e7faec3f",
-      "size_bytes": 45209
-    },
-    {
-      "path": "incidents/REAL-INC-005/summary.json",
-      "sha256": "6f082bb3ba5485106d483c3d55f7f519272c5ff05945d5aa6bced0780ddca454",
+      "sha256": "1a5f3d72fe2dc51f59885e390899c6f4e57d4a69235f22aa01f3e263541e45f3",
       "size_bytes": 1683
     },
     {
+      "path": "incidents/REAL-INC-004/evidence.json",
+      "sha256": "37b564f344eb67140fa48bf61778c2961c8cd20f2c12ba383173ed5c2ac3c77f",
+      "size_bytes": 7152
+    },
+    {
+      "path": "incidents/REAL-INC-004/forensic.json",
+      "sha256": "c230dab913d4edc6674cd95d7680901eccb9a8e01882eee1146ad270b6bce7ac",
+      "size_bytes": 7754
+    },
+    {
+      "path": "incidents/REAL-INC-004/replay.json",
+      "sha256": "a865632eee805f385144e81d58ae886fe49e8da653c32cd3d5ca36f132321c90",
+      "size_bytes": 42662
+    },
+    {
+      "path": "incidents/REAL-INC-004/summary.json",
+      "sha256": "e29b5b55564a5d87754a32116f199dc4d842a0fe2b46ed3d5f8aba66dab4396f",
+      "size_bytes": 1606
+    },
+    {
+      "path": "incidents/REAL-INC-005/evidence.json",
+      "sha256": "d6d50066a5df653ecefae8229ff0c128f0ceda9b7c82c8d61b38d3c5e2246104",
+      "size_bytes": 8575
+    },
+    {
+      "path": "incidents/REAL-INC-005/forensic.json",
+      "sha256": "c6f15786696182b632521d2a22efbfca085d89e970ae84e616beefd6b4fb0379",
+      "size_bytes": 6397
+    },
+    {
+      "path": "incidents/REAL-INC-005/replay.json",
+      "sha256": "65ed6e569b2b09e895a7a360278c18e72e00223371af4606f858cec63b9cf028",
+      "size_bytes": 46173
+    },
+    {
+      "path": "incidents/REAL-INC-005/summary.json",
+      "sha256": "d6db9b6b3c5b68079cf671da32166d44146bf9ab383051462eb072d20a4b7b81",
+      "size_bytes": 1723
+    },
+    {
       "path": "limitations.json",
-      "sha256": "debe9b21f674fa5bf9875d557ae98255818fe989e2f64341caf2bc914a59270a",
-      "size_bytes": 30724
+      "sha256": "e607047214d10029a869cea5d1805b8acfab6e38613a0c1b2922a4d028fb1b88",
+      "size_bytes": 30978
     },
     {
       "path": "model-validation/embedding_results.json",
-      "sha256": "e50c227316e7edf9c901953ca0fb355e057e20402655a098da709e87b6368c3a",
-      "size_bytes": 30871
+      "sha256": "371256b6f7748ed39f66014ea91f5da5c461575e3539b475305cda31bed004fa",
+      "size_bytes": 31789
     },
     {
       "path": "model-validation/embedding_summary.json",
-      "sha256": "157f37119fc91a1bc631bd31ef3a30a3b27380068dfdcbb12555ff166b0843a9",
-      "size_bytes": 2496
+      "sha256": "f0301b9c1ee182cb9195b4114db4d84140acea8bb9e19467474d6a90857cfcdd",
+      "size_bytes": 2547
     },
     {
       "path": "model-validation/m9_6_shadow_results.json",
-      "sha256": "de82aae5516fb58a20da15c120003ebe03fb649546c7693f27bc64945216d25a",
-      "size_bytes": 23324
+      "sha256": "8fbdc845111f29a99dc0d6047749211a4c7214c769d9b5c29215e987cd0a6237",
+      "size_bytes": 23794
     },
     {
       "path": "model-validation/m9_6_shadow_summary.json",
-      "sha256": "3d4bb2ee3f28d267691e1059b95f4489778b1e331212ebaeb887d86d362bb699",
-      "size_bytes": 1853
+      "sha256": "5ea148eeb8a1fe3b698fb3d43a71c2bf7c82cd0b99ba22faa3ad7b95e3339bab",
+      "size_bytes": 1913
     },
     {
       "path": "model-validation/results.json",
-      "sha256": "a4710809404188a09a996bd128b0220472c7c7b21b505e2cd560a1010bc24dd9",
-      "size_bytes": 85681
+      "sha256": "050e76ad3ac0c27c570802cff71794ed199eb001e35177701adcf5a6369f4b4a",
+      "size_bytes": 87375
     },
     {
       "path": "model-validation/summary.json",
-      "sha256": "29f3c334d689c339fe37803da622373482bab246f65cac8e00aada2322c99629",
-      "size_bytes": 1911
+      "sha256": "a084af9f4332f6ac1baff35f5b3cb8efd0dd057f96f470cb98fd8275f7cc50c4",
+      "size_bytes": 1974
     },
     {
       "path": "retrieval/corpus_manifest.json",
-      "sha256": "accaa25184d4c6f192f3bdb93e5ff3c7b27d594456f668716bbda3f1d0574b20",
-      "size_bytes": 266
+      "sha256": "9425da480eed82d50e985748de1f53eb3649c5ad8b9345e2aca7b80959624387",
+      "size_bytes": 275
     },
     {
       "path": "retrieval/phase_b_seed_manifest.json",
-      "sha256": "b174bdf00799602e1dc0338e4b08b6212e2451dfec6e045eb87c16a6c6e9ef59",
-      "size_bytes": 18311
+      "sha256": "e52d9bb31d29a50dd505be902f2ab4638f6a77d580d425f4574b686b6456c0f6",
+      "size_bytes": 18663
     },
     {
       "path": "retrieval/retrieval_examples.json",
-      "sha256": "cb2ebf7c820ea2e16f5bc4fe385b1e7a04cb12d781dc4e6dbb6eb57aaccf8804",
-      "size_bytes": 20481
+      "sha256": "af1ccbcb75ec3215548e848b7357675386d0b73c16424a66327f15ec04438eab",
+      "size_bytes": 20994
+    },
+    {
+      "path": "semantic-grounding/eval-summary.json",
+      "sha256": "7d022a7181a96d41bbe3f91149c78fb361b8b9a312091f21af1fe44c355163fd",
+      "size_bytes": 1237
+    },
+    {
+      "path": "semantic-grounding/real-inc-001-falsification.json",
+      "sha256": "9e12b7a53b50c5a8d4195a48c6f4670b4e6bf8eec53e34ba8d01ebb8b0a375d2",
+      "size_bytes": 5778
+    },
+    {
+      "path": "semantic-grounding/real-inc-005-falsification.json",
+      "sha256": "d85e65914d6024b83f6fe9f800d818aafa56ee78b0e580251034ed9032016b76",
+      "size_bytes": 4536
     }
   ],
   "schema_version": "ARGUS_SHOWCASE_MANIFEST_V1"

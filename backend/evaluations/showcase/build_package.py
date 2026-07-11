@@ -43,6 +43,17 @@ PHASE_B_MANIFEST_PATH = REPO_ROOT / "backend" / "knowledge" / "phase_b" / "manif
 RETRIEVAL_EVIDENCE_PATH = REPO_ROOT / "backend" / "evaluations" / "retrieval" / "phase_b_retrieval_evidence.json"
 MODEL_VALIDATION_DIR = REPO_ROOT / "backend" / "evaluations" / "model_validation"
 
+# M10.6 Phase C: the M9.7 semantic-grounding evaluation artifacts these paths
+# point at were, until this milestone, copied into `showcase/semantic-grounding/`
+# out of band, never produced or hashed by `build_showcase_package.py`, so
+# `showcase/manifest.json` was stale relative to what actually shipped on
+# disk. These constants are the real, accepted source of truth; the builder
+# copies them verbatim (never transforms them) into the package.
+SEMANTIC_GROUNDING_RUNS_DIR = REPO_ROOT / "backend" / "evaluations" / "semantic_grounding" / "runs"
+SEMANTIC_GROUNDING_EVAL_SUMMARY_PATH = SEMANTIC_GROUNDING_RUNS_DIR / "semantic-grounding-eval-v1" / "summary.json"
+SEMANTIC_GROUNDING_REAL_INC_001_FALSIFICATION_PATH = SEMANTIC_GROUNDING_RUNS_DIR / "real-inc-001-falsification-v1" / "report.json"
+SEMANTIC_GROUNDING_REAL_INC_005_FALSIFICATION_PATH = SEMANTIC_GROUNDING_RUNS_DIR / "real-inc-005-falsification-v1" / "report.json"
+
 INCIDENT_BUILDERS = {
     "REAL-INC-001": build_real_inc_001_transcript,
     "REAL-INC-002": build_real_inc_002_transcript,

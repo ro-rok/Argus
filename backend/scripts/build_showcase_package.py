@@ -35,6 +35,9 @@ from evaluations.showcase.build_package import (  # noqa: E402
     FREEZE_MANIFEST_PATH,
     PHASE_B_MANIFEST_PATH,
     RETRIEVAL_EVIDENCE_PATH,
+    SEMANTIC_GROUNDING_EVAL_SUMMARY_PATH,
+    SEMANTIC_GROUNDING_REAL_INC_001_FALSIFICATION_PATH,
+    SEMANTIC_GROUNDING_REAL_INC_005_FALSIFICATION_PATH,
     SHOWCASE_ROOT,
     build_corpus_summary,
     build_evidence_appendix,
@@ -190,6 +193,44 @@ def build_model_validation_section() -> None:
     print(f"  model-validation/: {statuses}, m9_6: {m9_6_statuses}")
 
 
+def build_semantic_grounding_section() -> None:
+    """M10.6 Phase C: copy the accepted M9.7 semantic-grounding evaluation
+    artifacts into the package (verbatim, never transformed). Previously
+    these three files existed under `showcase/semantic-grounding/` only
+    because someone had copied them there by hand at some point in the
+    past; this builder never produced them, so they were absent from
+    `manifest.json`'s hash inventory. Fails closed like every other
+    section: a missing accepted source artifact is a build error, not a
+    silent skip, since the Lab's Grounding tab depends on all three.
+    """
+    _require(
+        SEMANTIC_GROUNDING_EVAL_SUMMARY_PATH,
+        f"Missing {SEMANTIC_GROUNDING_EVAL_SUMMARY_PATH.relative_to(REPO_ROOT)}; "
+        "run the M9.7 semantic-grounding evaluation first.",
+    )
+    _require(
+        SEMANTIC_GROUNDING_REAL_INC_001_FALSIFICATION_PATH,
+        f"Missing {SEMANTIC_GROUNDING_REAL_INC_001_FALSIFICATION_PATH.relative_to(REPO_ROOT)}; "
+        "run the M9.7 REAL-INC-001 falsification replay first.",
+    )
+    _require(
+        SEMANTIC_GROUNDING_REAL_INC_005_FALSIFICATION_PATH,
+        f"Missing {SEMANTIC_GROUNDING_REAL_INC_005_FALSIFICATION_PATH.relative_to(REPO_ROOT)}; "
+        "run the M9.7 REAL-INC-005 falsification replay first.",
+    )
+    section_dir = SHOWCASE_ROOT / "semantic-grounding"
+    _write_json(section_dir / "eval-summary.json", json.loads(SEMANTIC_GROUNDING_EVAL_SUMMARY_PATH.read_text(encoding="utf-8")))
+    _write_json(
+        section_dir / "real-inc-001-falsification.json",
+        json.loads(SEMANTIC_GROUNDING_REAL_INC_001_FALSIFICATION_PATH.read_text(encoding="utf-8")),
+    )
+    _write_json(
+        section_dir / "real-inc-005-falsification.json",
+        json.loads(SEMANTIC_GROUNDING_REAL_INC_005_FALSIFICATION_PATH.read_text(encoding="utf-8")),
+    )
+    print("  semantic-grounding/: eval-summary.json, real-inc-001-falsification.json, real-inc-005-falsification.json")
+
+
 def verify_limitations_present() -> LimitationsDocument:
     limitations_path = SHOWCASE_ROOT / "limitations.json"
     _require(limitations_path, f"Missing {limitations_path.relative_to(REPO_ROOT)}; run backend/scripts/build_limitations.py first.")
@@ -227,7 +268,11 @@ def write_final_manifest(transcripts, model_validation_status: str, limitations:
             continue
         package_files.append(
             PackageManifestEntry(
-                path=str(path.relative_to(SHOWCASE_ROOT)),
+                # M10.6 Phase C: always POSIX-style ("/"), never the OS-native
+                # separator; a manifest built on Windows previously emitted
+                # backslash-separated paths, which is not a valid relative
+                # path when validated or consumed on a POSIX system.
+                path=path.relative_to(SHOWCASE_ROOT).as_posix(),
                 sha256=_sha256_of(path),
                 size_bytes=path.stat().st_size,
             )
@@ -258,6 +303,9 @@ def main() -> None:
 
     print("Building showcase/model-validation/ ...")
     build_model_validation_section()
+
+    print("Building showcase/semantic-grounding/ ...")
+    build_semantic_grounding_section()
 
     print("Verifying showcase/limitations.json ...")
     limitations = verify_limitations_present()

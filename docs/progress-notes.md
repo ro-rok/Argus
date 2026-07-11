@@ -6289,3 +6289,218 @@ M10.4 (live claim-level Evidence Graph support, the `pending_human`/gold
 policy-block color, graceful invalid-`?claim=` handling), plus
 regenerating `showcase/manifest.json` via the real build script to
 formally absorb this milestone's additive artifacts.
+
+## M10.6: Architecture, Engineering Journey, Artifact Integrity, and Frontend Hardening
+
+Built the real `/architecture` and `/engineering` product experiences,
+closed the two remaining M10.4/M10.5-deferred correctness defects (the
+`pending_human`-colored policy block, the unvalidated `?claim=` deep
+link), formally absorbed the Lab's semantic-grounding artifacts into the
+official showcase package, added a real Playwright browser suite, and
+found and fixed the actual root cause of the two pre-existing intermittent
+frontend test failures. No live claim-level Evidence Graph support added,
+no backend event schema changed, no grounding semantics touched.
+
+**`/architecture`: a bounded systems map, not a generic diagram.**
+`lib/architecture/system-map.ts` is a hand-authored typed constant (same
+"documentation-derived copy, not `Maybe`-wrapped" precedent as
+`lib/homepage/architecture-teaser.ts`) covering seven real sections:
+entry/orchestration, investigation graph, evidence/retrieval, persistence/
+event delivery, human control, grounding/safety, and memory, with 24
+components, each carrying a real implementation path, runtime role, data
+owned, contract, and evidence citations, plus a separately-labeled
+`ARCHITECTURE_FUTURE_WORK` list (PagerDuty/Slack, a real CI/CD deploy
+provider, container-CPU telemetry, auth, semantic grounding V3 enabled by
+default) so nothing planned is ever presented as shipped. Confirmed via
+`backend/app/agent/investigation/tools.py` that only three tools are real
+(`query_metrics`, `search_logs`, `list_recent_deploys`) and via
+`backend/app/agent/investigation/graph.py`/`backend/app/api/routes/` that
+the graph is genuinely 14 nodes and the API surface is genuinely five
+endpoints, all confirmed before writing a single component description.
+`components/architecture/system-map-explorer.tsx` renders a 10-step flow
+rail plus the per-section component grid as real `<button>` elements
+(native keyboard reachability, `aria-pressed`), with one shared detail
+panel; Story mode shows the plain summary only, Engineering mode
+(`usePresentationMode()`) reveals the rest of the same record.
+
+**`/engineering`: nine stages, each ending in a measured number, never a
+decorative timeline.** `lib/engineering/journey.ts` covers M1 through M10
+(M4/M5 combined per the milestone's own recommended grouping) as Problem
+-> Failure observed -> Decision -> Correction -> Outcome, transcribed from
+`ROADMAP.md`/`docs/progress-notes.md`/the limitations doc: for example M1's
+Hit@2 21/25 -> 23/25 hybrid-retrieval jump, M7's 23-of-24-scored-incidents-
+at-exactly-0.55-confidence bug and its evidence-ID-linked fix, M8's
+affected_component schema ambiguity -> Causal Contract V3 -> the boolean-
+query tool-contract bug -> REAL-INC-003's first full V3 pass, and M9's
+semantic-grounding false_support_rate=0.000 result. No hidden chain-of-
+thought is reproduced anywhere; only documented findings, source behavior,
+and accepted evaluation results. `components/engineering/journey-
+explorer.tsx` mirrors the Architecture explorer's stage-rail/detail-panel
+pattern exactly (same keyboard/`aria-pressed` semantics); Engineering mode
+adds only the evidence file-path list.
+
+**Phase D: the policy-block semantic-color fix.** `evidence-graph-
+detail.tsx`'s `ClaimDetailChain` had two identical instances of
+`StatusBadge status={blocked ? "pending_human" : "supported"}` (the
+historical safety decision and the current policy evaluation); `pending_human`
+resolves to the gold "human decision" role, which is reserved for the real
+`human_approval` interrupt, not a deterministic Python policy check. Both
+now resolve `blocked` to `"failed"` (red); the visible label ternary
+(`"Blocked"`/`"Not blocked"`) was never touched. New `tests/evidence-
+graph-policy-block-color.test.tsx` constructs a synthetic
+`EvidenceGraphProjection` with both fields blocked and asserts the
+rendered badge's class list contains `text-semantic-failed` and never
+`text-semantic-human`, plus the inverse (not-blocked -> `supported`/
+emerald), a real regression proof, not just a visual check.
+
+**Phase E: invalid `?claim=` deep links now clear instead of lying.**
+`use-evidence-graph-url-state.ts` hydrates the store directly from the URL
+with no existence check (by design; it runs before the incident's real
+claim list is even loaded). The fix sits one layer up, in
+`EvidenceGraphView`: a new `useEffect` compares `selectedClaimField`
+against `graph.value.claims` once the real graph is available and calls
+`selectClaim(null)` if no match exists, never inventing a claim and never
+failing the page. The existing store -> URL sync effect then strips
+`?claim=` on its own; `setActiveIncident`'s existing `INITIAL_UI_STATE`
+reset already covered the incident-switch case. Six new tests in
+`tests/evidence-graph-invalid-claim.test.tsx` cover all four required
+cases (valid claim restores, invalid claim clears, incident switch resets
+a stale claim, a valid deep link still works after hardening), including
+two that exercise `useEvidenceGraphUrlState` directly against a mocked
+`next/navigation` router.
+
+**Phase C: the showcase package's real integrity gap, closed at the
+source, not patched around.** Confirmed via direct byte-comparison that
+`showcase/semantic-grounding/{eval-summary,real-inc-001-falsification,
+real-inc-005-falsification}.json` were byte-identical copies of
+`backend/evaluations/semantic_grounding/runs/.../summary.json` and
+`.../report.json`, but `build_showcase_package.py` never produced them,
+so they were absent from `manifest.json`'s hash inventory (35 files) even
+though the Lab's Grounding tab depends on all three. New
+`build_semantic_grounding_section()` (with matching path constants in
+`evaluations/showcase/build_package.py`) copies them from their real
+accepted source, fails closed if any is missing, and is now wired into
+`main()` between model-validation and the limitations check; the package
+now hashes 38 files. Along the way, found and fixed a real cross-platform
+bug: `write_final_manifest()`'s `str(path.relative_to(SHOWCASE_ROOT))`
+emitted OS-native (backslash) separators on Windows, which is not a valid
+relative path on a POSIX consumer; both the builder and
+`validate_showcase_package.py`'s on-disk-file comparison now use
+`.as_posix()`. Rebuilding twice consecutively produces byte-identical
+output except `build_metadata.json`'s timestamp and `manifest.json`'s
+resulting hash of it, verified directly, not assumed. Regenerating also
+surfaced genuine, pre-existing staleness unrelated to this milestone's own
+edits: REAL-INC-004/005's `replay.json`/`summary.json`/`forensic.json`
+`source_hashes` no longer matched the current frozen source manifest (a
+drift that predates this session, confirmed via `git status` showing
+zero diff for REAL-INC-001/002/003, which the same rebuild left byte-
+identical). `validate_showcase_package.py` now also requires all three
+semantic-grounding files; `scripts/sync-showcase-assets.mjs` already
+copied `semantic-grounding/*.json` via its existing `OPTIONAL_SUBDIR_
+COPIES` list (M10.5), so no frontend sync-script change was needed:
+`pnpm sync:showcase` re-synced 5 incidents, 4 comparisons, 3 semantic-
+grounding, 6 model-validation, 3 retrieval, and `limitations.json`, byte-
+identical to the official package. Four new backend tests
+(`test_showcase_package_semantic_grounding.py`) and eight new frontend
+tests (`tests/showcase-artifact-integrity.test.ts`) prove: every Lab-
+required artifact exists in the official package and the frontend copy,
+every one is in `manifest.json` with a hash that matches the real file on
+disk (never hardcoded), the frontend copy is byte-for-byte identical to
+the official package (except the deliberately-unsynced
+`build_metadata.json`), and no unexpected file is silently accepted in
+either directory.
+
+**Phase F: a real Playwright browser suite, and a real bug it found.**
+Installed `@playwright/test` (Chromium only; the "tablet"/"mobile"
+projects use Chromium-engine viewport/touch emulation rather than a
+second WebKit download, since only viewport-level responsive QA was
+needed). 45 specs across `frontend/e2e/`: homepage (one `h1`, hero, REAL-
+INC-003 link, the grounding centerpiece's real click-through-to-reveal V2/
+V3 flow), Lab overview -> five entries -> five tabs (both via click and
+direct `?tab=` URL), Investigation Theater surface switching (REAL-INC-
+003), Evidence Graph deep links (REAL-INC-005's zero-match evidence/V2
+structural/V3 unsupported/judge reason, and the invalid-claim recovery),
+backend health (default/live/unavailable states via `/api/health`
+interception, plus an explicit assertion that no "backend call count"/
+"zero dependency" transport commentary ever renders), `/architecture` and
+`/engineering` smoke plus Story/Engineering mode, and responsive/reduced-
+motion QA. Every spec installs a console-error/`pageerror` guard
+(`e2e/utils/console-guard.ts`); zero unexpected errors across all 45.
+**Found a real, measurable responsive defect while writing the tablet
+project**: at 820px width every route showed `document.scrollWidth=1137`
+against a 820px `clientWidth`. `top-navigation.tsx`'s desktop nav row
+(five links + mode toggle + CTA) switched on at `md:` (768px) while
+`BackendHealthBadge` already correctly waited for `lg:` (1024px), leaving
+a 768-1023px gap where the full desktop row didn't fit. Fixed by moving
+the primary nav, `ModeToggle`, and `MobileNavigation`'s trigger
+(`md:hidden` -> `lg:hidden`) all onto the same `lg:` breakpoint
+`BackendHealthBadge` already used, a one-breakpoint-token fix, not a
+redesign, confirmed by rerunning the existing `top-navigation.test.tsx`/
+`mobile-navigation.test.tsx`/`accessibility.test.tsx` (15/15 still pass)
+plus the new responsive spec (14/14 pass on both tablet and mobile after
+the fix, 7 failed before it).
+
+**Phase G: the two pre-existing intermittent flakes, root cause found,
+not papered over.** Reproduced both on a full-suite parallel run within
+two attempts. `foundation-page.test.tsx`: `vi.resetModules()` forces a
+cold re-transform of the entire Foundation gallery's module graph (every
+design-system primitive it showcases) on every test; under full-suite
+process contention this occasionally exceeded Vitest's default 5000ms
+test timeout on the "calls notFound() in production" test. Vitest does
+not cancel an in-flight promise on timeout; the abandoned test
+continuation kept executing in the background and, once `NODE_ENV` had
+already flipped back via the next test's `beforeEach`/`afterEach`, called
+`renderWithQueryClient(<FoundationPage />)` for real, landing a second
+`<h1>Foundation</h1>` in the DOM mid-way through test 2's own render and
+producing "Found multiple elements with the text: Foundation." Fixed by
+raising both tests' timeouts to 20s, not a sleep (nothing is delayed on
+a passing run) and not a weakened assertion, just enough real wall-clock
+room for the cold import to finish inside its own test instead of being
+abandoned. `homepage-hero-section.test.tsx`: `HeroSection` drives its
+frame playback with genuinely unfaked `setTimeout(fn, 0)` chains; RTL's
+default 1000ms `findBy*`/`waitFor` polling window was occasionally too
+short for that real macrotask under the same full-suite CPU contention.
+Fixed with an explicit 5000ms timeout on every timer-dependent assertion
+in the file, same non-sleep reasoning. **10 consecutive full-suite runs
+after both fixes: 328/328 tests passing, every run, zero flakes.** Neither
+fix touches store state, module singletons, fake timers, or test
+ordering/parallelism; the actual mechanism in both cases was Vitest's
+non-cancelling timeout interacting with genuinely slow (not broken) real
+work.
+
+**Validation.** Typecheck clean, lint clean, production build clean
+(`/architecture` and `/engineering` prerender as static routes). Frontend
+suite: 43 files, 328 tests, passing on every one of 10 consecutive full
+runs. Playwright: 45/45 across desktop/tablet/mobile. A separate one-off
+script drove the production (`next start`) build through `/`,
+`/architecture`, `/engineering`, `/lab`, `/incidents/REAL-INC-003`, and
+the REAL-INC-005 evidence-graph deep link, confirming exactly one `h1`
+and zero console errors on each, with no hydration mismatches. Backend:
+`validate_showcase_package.py` passes all nine checks; full backend suite
+1813 passed, 1 skipped, 2 failed. Both failures were confirmed via `git
+stash` to already fail identically against a completely clean checkout
+(`test_semantic_grounding_protected_artifacts.py`'s M9.7 pre-change-freeze
+audit predates a legitimate later showcase regeneration it was never
+re-frozen against; `test_chaos_m9_6_supplemental_load.py`'s concurrent-
+load-amplifier test fails deterministically in this environment,
+unrelated to anything touched this milestone), reported honestly rather
+than silently worked around, since fixing either is outside this
+milestone's charter.
+
+**Known limitations.** The two pre-existing backend test failures above
+remain open. The M9.7 protected-artifact freeze manifest
+(`backend/evaluations/manifests/m9_7_pre_change_freeze_v1.json`) needs a
+deliberate decision (re-freeze vs. retire) now that showcase regeneration
+is a normal, supported operation rather than a one-time event. No WebKit/
+Firefox browser coverage (Chromium only). The environment's disk briefly
+reached 0 bytes free mid-session (unrelated to any file this milestone
+wrote; `node_modules`/`.next`/`.venv`/the Playwright Chromium download/
+the pnpm store together total under 5GB); worth monitoring headroom
+before large build/test passes in future sessions.
+
+**Recommendation for M10.7:** re-freeze or formally retire the stale M9.7
+protected-artifact audit; investigate the concurrent-load-amplifier test
+failure; consider wiring `pnpm sync:showcase` and `validate_showcase_
+package.py` into a CI check per the M10.2-era limitation #22 so a future
+showcase regeneration can never silently drift from the frontend copy
+again.

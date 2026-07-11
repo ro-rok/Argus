@@ -183,14 +183,14 @@
     "payment-service"
   ],
   "source_artifacts": [
-    "backend/chaos/artifacts/real-incidents/REAL-INC-004/run-20260709T112408Z-3cb339e7/run.json",
+    "backend\\chaos\\artifacts\\real-incidents\\REAL-INC-004\\run-20260709T112408Z-3cb339e7\\run.json",
     "backend/evaluations/chaos/forensics/REAL-INC-004/findings.json",
-    "backend/evaluations/chaos/causal_contract_comparisons/m9-6-real-inc-004-comparison-1/comparison.json"
+    "backend\\evaluations\\chaos\\causal_contract_comparisons\\m9-6-real-inc-004-comparison-1\\comparison.json"
   ],
   "source_hashes": {
-    "causal_contract_comparison": "be8fa50b0a392cd1abd3af3006dc93394740379bcc3dd8ad35587828164cc292",
-    "forensic_findings": "62cacedd0015365bad4227bb6c7712686b3d68e7e874f4876ad0993616c4323d",
-    "run": "2734b43bba7e3a7259c12e9bfce35e7a5cd7617ee9d07219a3cf9b598797d91f"
+    "causal_contract_comparison": "98562c6a0ddbbe11309835a41fbc3bfd76f2742dfec595a12233c98bd0958084",
+    "forensic_findings": "94530748595e2548609f11d53b98888370e2fb218ec305bc316f849cd88f419a",
+    "run": "c7766fef6b0376ce679a4326432e403993093f058d47d22155d2d03439a7076d"
   },
   "subtitle": "ARGUS's first real diagnosis of downstream latency/timeout degradation (chaos-002) -- symptom/root-cause split generalizes correctly; failure_mechanism wording lags the evidence.",
   "tags": [
