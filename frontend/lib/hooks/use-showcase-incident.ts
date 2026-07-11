@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { getShowcaseEvidence, getShowcaseReplay, getShowcaseSummary, listShowcaseIncidents } from "@/lib/api/showcase";
+import { getShowcaseEvidence, getShowcaseForensic, getShowcaseReplay, getShowcaseSummary, listShowcaseIncidents } from "@/lib/api/showcase";
 
 export function useShowcaseManifest() {
   return useQuery({
@@ -32,4 +32,16 @@ export function useShowcaseIncident(incidentId: string | undefined) {
   });
 
   return { summaryQuery, replayQuery, evidenceQuery };
+}
+
+/** M10.5 (ARGUS Lab, Failure Analysis tab): the accepted forensic-inference
+ * package for a real incident. Same zero-backend-call, cache-forever pattern
+ * as the rest of the showcase fetchers. */
+export function useShowcaseForensic(incidentId: string | undefined) {
+  return useQuery({
+    queryKey: ["showcase", "forensic", incidentId],
+    queryFn: () => getShowcaseForensic(incidentId!),
+    enabled: Boolean(incidentId),
+    staleTime: Infinity,
+  });
 }

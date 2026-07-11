@@ -52,7 +52,7 @@ export function ModelComparisonSection() {
         </div>
       ))}
       <div>
-        <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/lab" />}>
+        <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/lab?tab=models" />}>
           Open Model Lab
         </Button>
       </div>

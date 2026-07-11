@@ -1,0 +1,9 @@
+{
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "m6_static_documents": 26,
+  "phase_b_eligible_documents": 15,
+  "phase_b_excluded_documents": 3,
+  "schema_version": "ARGUS_SHOWCASE_CORPUS_SUMMARY_V1",
+  "total_candidate_documents": 41
+}

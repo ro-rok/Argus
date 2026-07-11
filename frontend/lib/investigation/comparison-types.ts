@@ -136,3 +136,11 @@ export interface RealInc005Falsification {
     v3_validator_provenance: string;
   };
 }
+
+/** M10.5: `showcase/semantic-grounding/real-inc-001-falsification.json` --
+ * byte-identical contract shape to `RealInc005Falsification` (both are
+ * `ARGUS_M9_7_REAL_INC_00{1,5}_FALSIFICATION_V1`, same fields), just a
+ * different incident's falsification report. Kept as a distinct alias
+ * (rather than reusing the name `RealInc005Falsification` for both) so call
+ * sites read honestly about which incident's report they hold. */
+export type RealInc001Falsification = RealInc005Falsification;

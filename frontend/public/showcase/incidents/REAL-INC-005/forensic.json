@@ -1,0 +1,92 @@
+{
+  "contract_version": "ARGUS_SHOWCASE_PACKAGE_V1",
+  "demo_safe": true,
+  "findings": {
+    "answers": {
+      "avoided_blaming_unrelated_deploys": true,
+      "cpu_or_cache_metric_query_failed_no_such_metric_in_testbed": true,
+      "identified_cpu_resource_pressure_not_generic_latency": false,
+      "mechanism_supports_citation_traces_to_zero_match_log_search": true,
+      "metrics_directly_support_resource_saturation": false,
+      "rag_primed_incorrect_mechanism": true,
+      "rag_provided_useful_operational_context": false,
+      "root_cause_component_correct_product_catalog_service": true,
+      "root_cause_names_catalog_service": true,
+      "v3_overall_pass": false
+    },
+    "chaos_execution_id": "chaos-003-20260709T113251Z-ad6a7278",
+    "dependency_keyword_hits": {
+      "resource_pressure": []
+    },
+    "deploy_evidence_count": 1,
+    "deploy_evidence_queried": true,
+    "forensic_run_id": "m9-6-forensics-real-inc-005-1",
+    "incident_id": "REAL-INC-005",
+    "mechanism_keyword_hits": {
+      "generic_latency_only": [],
+      "resource_pressure": []
+    },
+    "notes": [
+      "Artifact-only analysis -- no MongoDB lookup was performed or needed for this report.",
+      "REAL-INC-001/002/003/004 were not re-run, read, or mutated to produce this report.",
+      "This testbed has no CPU-utilization Prometheus metric (no cAdvisor) -- the agent explicitly attempted query_metrics with metric names 'cache hit rate', 'CPU utilization', and 'utilization', all of which failed at the provider level (unsupported metric_semantic / no data for the 'utilization' semantic, which this testbed has never emitted -- see app/providers/observability/metrics/prometheus.py's own docstring). The agent correctly reasoned it needed CPU evidence and asked for it; the infrastructure could not supply it.",
+      "REAL, NOTABLE FINDING: root_cause_component (product-catalog-service) is correct, but failure_mechanism ('Cache Layer Failure / Thundering Herd') is WRONG -- it is not resource pressure at all. This exact phrase is the section title of a pre-existing (M9.1-era) retrieved runbook chunk describing a DIFFERENT, unrelated plausible failure mode for this service (a cache-clearing job causing a stampede of uncached DB queries). The agent's cited 'supports' evidence for failure_mechanism is a search_logs call ('DB connection pool exhausted') that returned ZERO matches -- a citation that is structurally valid (a real evidence ID) but semantically a non-sequitur (a negative/empty log search result cannot 'support' a cache-failure theory it never mentions). ARGUS_CAUSAL_GROUNDING_V2 only checks structural validity, so this passed grounding despite being a clear case of known limitation #2 (structural grounding does not prove semantic entailment) -- arguably a more severe instance than REAL-INC-001's original finding, since here the cited evidence is a negative result, not merely an unrelated positive one.",
+      "This is ARGUS's first real diagnosis of a resource-pressure/saturation fault class (chaos-003), distinct from chaos-001's hard dependency outage and chaos-002's downstream latency/timeout degradation. Unlike REAL-INC-004 (correct mechanism, imprecise wording), this is a genuine mechanism MISS caused by RAG retrieval surfacing a plausible-but-wrong pre-existing explanatory document for the alerting service, compounded by the testbed's lack of a real CPU metric."
+    ],
+    "real_incident_run_id": "run-20260709T113208Z-c260e439",
+    "scenario_id": "chaos-003",
+    "supports_reference_trace": {
+      "causal_consequence": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+          "excerpt": "{\"error\": \"Prometheus provider does not support metric_semantic=None (inferred from metric_name='cache hit rate'); supported: ['error_count', 'error_rate', 'latency', 'utilization']\"}",
+          "kind": "tool",
+          "semantically_relevant_heuristic": true
+        }
+      ],
+      "dependency_or_resource": [],
+      "failure_mechanism": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-0",
+          "excerpt": "{\"log_lines\": [], \"match_count\": 0, \"provider_source\": \"structured\", \"query\": \"DB connection pool exhausted\", \"query_provenance\": {\"container\": \"product-catalog-service\", \"log_source\": \"/workspaces/Argus/testbed\", \"raw_line_count\": 6382}, \"service\": \"product-catalog-service\", \"window_minutes\": 30}",
+          "kind": "tool",
+          "semantically_relevant_heuristic": false
+        }
+      ],
+      "root_cause_component": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+          "excerpt": "{\"error\": \"Prometheus provider does not support metric_semantic=None (inferred from metric_name='cache hit rate'); supported: ['error_count', 'error_rate', 'latency', 'utilization']\"}",
+          "kind": "tool",
+          "semantically_relevant_heuristic": false
+        }
+      ],
+      "symptom_component": [
+        {
+          "evidence_id": "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+          "excerpt": "{\"deploys\": [{\"author\": \"mateo.r\", \"commit_message\": \"feat(catalog): schema migration for variant pricing\", \"timestamp_utc\": \"2026-06-30T13:45:00Z\", \"version\": \"v4.1.0\"}], \"service\": \"product-catalog-service\", \"window_hours\": 6}",
+          "kind": "tool",
+          "semantically_relevant_heuristic": true
+        }
+      ]
+    },
+    "v2_vs_v3_summary": {
+      "causal_contract_scored": "ARGUS_STRUCTURED_CAUSAL_V3",
+      "component_scoring_field": "root_cause_component",
+      "scoring_fallback_reason": null,
+      "v2_overall_pass": false,
+      "v3_overall_pass": false
+    },
+    "v3_observed": {
+      "causal_consequence": "Elevated latency",
+      "dependency_or_resource": "",
+      "failure_mechanism": "Cache Layer Failure / Thundering Herd",
+      "root_cause_component": "product-catalog-service"
+    }
+  },
+  "forensic_run_id": "m9-6-forensics-real-inc-005-1",
+  "incident_id": "REAL-INC-005",
+  "schema_version": "ARGUS_SHOWCASE_FORENSIC_PACKAGE_V1",
+  "source_path": "backend/evaluations/chaos/forensics/REAL-INC-005/findings.json",
+  "source_sha256": "bd1ea31b7fb936f2ee6623f41675b984b5dd3dcb06ccec5af1b7cccbafd8911c"
+}

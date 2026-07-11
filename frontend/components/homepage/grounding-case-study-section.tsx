@@ -108,7 +108,7 @@ export function GroundingCaseStudySection() {
             Reset
           </Button>
         )}
-        <Button size="sm" variant="ghost" nativeButton={false} render={<Link href="/lab" />}>
+        <Button size="sm" variant="ghost" nativeButton={false} render={<Link href="/lab?tab=grounding" />}>
           Explore Semantic Grounding
         </Button>
       </div>

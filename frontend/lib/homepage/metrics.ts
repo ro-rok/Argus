@@ -11,6 +11,7 @@
 import type { ShowcaseIncidentSummary, ShowcaseManifest } from "@/lib/investigation/replay-types";
 import type { SemanticGroundingEvalSummary } from "@/lib/investigation/comparison-types";
 import { available, unavailable, type Maybe } from "@/lib/investigation/projection-types";
+import { deriveFalseSupportDenominator } from "@/lib/investigation/semantic-grounding-metrics";
 
 export interface HeadlineMetric {
   id: string;
@@ -18,21 +19,6 @@ export interface HeadlineMetric {
   value: string;
   caption: string;
   sourceNote: string;
-}
-
-/**
- * The false-support metric is only meaningful over cases whose EXPECTED
- * verdict was not "supported" -- a case genuinely expected to be supported
- * can never count as a "false support." `eval-summary.json`'s
- * `confusion_matrix` breaks the 19-case set down by (expected, actual)
- * pair; summing the counts of every row where `expected !== "supported"`
- * gives the real denominator (13 for the frozen set) without hardcoding it
- * and without conflating it with the unrelated total `case_count` (19).
- */
-function deriveFalseSupportDenominator(groundingSummary: SemanticGroundingEvalSummary): number {
-  return groundingSummary.confusion_matrix
-    .filter((entry) => entry.expected !== "supported")
-    .reduce((total, entry) => total + entry.count, 0);
 }
 
 /**

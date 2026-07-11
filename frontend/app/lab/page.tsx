@@ -1,17 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { PageContainer } from "@/components/shell/page-container";
 import { PageHeader } from "@/components/shell/page-header";
-import { StatusBadge } from "@/components/status/status-badge";
+import { LabShell } from "@/components/lab/lab-shell";
 
 export const metadata: Metadata = { title: "Lab" };
-
-const LAB_AREAS = [
-  { name: "Grounding", detail: "Structural and semantic claim-evidence validation." },
-  { name: "Models", detail: "Production and shadow model comparisons on identical evidence." },
-  { name: "Retrieval", detail: "Hybrid vector + keyword runbook/postmortem retrieval." },
-  { name: "Evaluation", detail: "Frozen benchmark scoring and calibration." },
-  { name: "Failure Analysis", detail: "Forensic breakdowns of real diagnostic misses." },
-];
 
 export default function LabPage() {
   return (
@@ -19,22 +12,16 @@ export default function LabPage() {
       <PageHeader
         eyebrow="ARGUS Lab"
         title="Lab"
-        description="The instrumentation surface for inspecting how ARGUS actually reasons -- grounding, model behavior, retrieval quality, evaluation, and failure analysis."
+        description="The instrumentation surface for inspecting how ARGUS actually reasons -- grounding, model behavior, retrieval quality, evaluation, and failure analysis. Every figure below is read from an accepted artifact; where data does not exist, that is shown honestly."
       />
-      <div className="grid grid-cols-1 gap-3 pb-20 sm:grid-cols-2 lg:grid-cols-3">
-        {LAB_AREAS.map((area) => (
-          <div
-            key={area.name}
-            className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4"
-          >
-            <div className="flex items-center justify-between">
-              <p className="font-mono text-sm text-text-primary">{area.name}</p>
-              <StatusBadge status="unavailable" label="Not connected" />
-            </div>
-            <p className="text-sm text-text-muted">{area.detail}</p>
-          </div>
-        ))}
-      </div>
+      {/* LabShell reads ?tab= via useSearchParams -- Next.js requires a
+          Suspense boundary around any such client component so the page can
+          still be statically prerendered (unlike /incidents/[incidentId],
+          which is dynamic by virtue of its route segment and never hits
+          this static-prerender path). */}
+      <Suspense fallback={null}>
+        <LabShell />
+      </Suspense>
     </PageContainer>
   );
 }

@@ -1,0 +1,1694 @@
+{
+  "records": [
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-001",
+      "diagnosis": {
+        "causal_consequence": "checkout-service 5xx/error rate increased, customer checkout requests failing",
+        "confidence": 0.7,
+        "dependency_or_resource": "payment dependency",
+        "evidence_ids_used": [
+          "incident:REAL-INC-001:tool:list_recent_deploys:obs-5"
+        ],
+        "explanation": "The recent deploy of payment-service with a bump of the PayFlow SDK likely caused compatibility issues, leading to payment dependency failures and increased error rates in checkout-service. This is supported by the evidence of recent deploys and high error rates observed on checkout-service.",
+        "failure_mechanism": "recent deploy of payment-service with a bump of the PayFlow SDK caused compatibility issues",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "payment-service errors after recent deploy",
+            "rationale": "to investigate potential errors in payment-service after the recent deploy",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "1e6befe3b5a8289990999e4addc805d8fa16e6dcbd3520c86960f0f2cf190123",
+      "latency_ms": 1357.4184199997035,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-001",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": false,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-001",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-001",
+      "diagnosis": {
+        "causal_consequence": "Checkout requests receive 5xx errors, raising the error rate above threshold and causing customer checkout failures.",
+        "confidence": 0.73,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "incident:REAL-INC-001:tool:query_metrics:obs-1",
+          "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+          "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+          "incident:REAL-INC-001:tool:search_logs:obs-0",
+          "incident:REAL-INC-001:tool:search_logs:obs-4"
+        ],
+        "explanation": "Alert data shows a spike in checkout-service error rate (obs-1) while logs do not show internal connection pool issues (obs-0, obs-4). A recent deploy of payment-service with a PayFlow SDK update (obs-5) aligns with the timing, suggesting the SDK change broke the payment dependency. Thus the payment-service is the likely root cause.",
+        "failure_mechanism": "The recent PayFlow SDK bump introduced a regression that causes request timeouts or malformed responses when checkout-service calls payment-service, leading to failed calls.",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "payment dependency timeout OR PayFlow SDK error",
+            "rationale": "Confirm if timeouts or SDK errors are being logged now that the SDK was updated.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "payment-service error_rate",
+            "rationale": "Check if payment-service itself shows increased errors correlating with checkout failures.",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "1e6befe3b5a8289990999e4addc805d8fa16e6dcbd3520c86960f0f2cf190123",
+      "latency_ms": 3053.76816099988,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-001",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-001",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-001",
+      "diagnosis": {
+        "causal_consequence": "checkout-service returned elevated 5xx/errors on POST /checkout and customer checkout requests failed when payment dependency calls failed.",
+        "confidence": 0.56,
+        "dependency_or_resource": "checkout-service depends on payment-service / PayFlow payment processing path",
+        "evidence_ids_used": [
+          "incident:REAL-INC-001:tool:query_metrics:obs-1",
+          "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+          "incident:REAL-INC-001:tool:search_logs:obs-0",
+          "incident:REAL-INC-001:tool:search_logs:obs-4"
+        ],
+        "explanation": "The alert and symptoms identify checkout-service as the user-visible failing service, with failures specifically on payment dependency calls. The strongest bounded evidence for a downstream cause is the recent payment-service deploy that bumped the PayFlow SDK, which plausibly aligns with payment dependency failures, while checkout-service metrics confirm high error rate. However, the available log searches found no matching checkout-service errors/timeouts, and there is also a recent checkout-service deploy, so this diagnosis is circumstantial rather than definitive.",
+        "failure_mechanism": "payment-service payment processing path likely began failing or degrading after the PayFlow SDK bump, causing checkout-service payment dependency calls to fail and propagate as checkout 5xx responses.",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "PayFlow OR SDK OR exception OR error OR failed",
+            "rationale": "Search payment-service logs around the incident window for errors introduced after the PayFlow SDK bump.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "payment-service error_rate, latency, and dependency failures around the checkout alert window",
+            "rationale": "Confirm whether payment-service itself showed elevated errors or latency concurrent with checkout-service failures.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "service=checkout-service query=\"payment-service OR payment dependency OR payment failed OR upstream\"",
+            "rationale": "Find checkout-side evidence that failures were specifically returned from the payment dependency rather than another checkout path such as promo-code lookup.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": null,
+            "rationale": "Compare recent checkout-service and payment-service deploy timestamps against the onset of the checkout error-rate spike.",
+            "tool_name": "list_recent_deploys"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "1e6befe3b5a8289990999e4addc805d8fa16e6dcbd3520c86960f0f2cf190123",
+      "latency_ms": 13150.728926999818,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-001",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-001",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-real-inc-001",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "1e6befe3b5a8289990999e4addc805d8fa16e6dcbd3520c86960f0f2cf190123",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-real-inc-001",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "REAL-INC-001",
+      "status": "skipped",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-002",
+      "diagnosis": {
+        "causal_consequence": "checkout-service 5xx/error rate increased, checkout-service payment dependency calls failing, customer checkout requests failing",
+        "confidence": 0.8,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "retrieval:chunk-59e63d5d57a5b5ee"
+        ],
+        "explanation": "The checkout-service is experiencing a high error rate and failing payment dependency calls, which is likely due to a downstream dependency issue with the payment-service. The payment-service's latency is within normal ranges, but the checkout-service's circuit breaker may not be functioning correctly, leading to a failure to fail fast and resulting in increased error rates.",
+        "failure_mechanism": "downstream dependency issue",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "payment-service errors OR circuit breaker activations",
+            "rationale": "Check for payment-service errors or circuit breaker activations",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "2bfe3bef520ca113c65608d8cce4b5df6e44631aa4159c0b892ff06b69824081",
+      "latency_ms": 1004.3471859999045,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-002",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-002",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-002",
+      "diagnosis": {
+        "causal_consequence": "checkout-service error rate rose above 20\u202f% and customer checkout requests failed",
+        "confidence": 0.73,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "incident:REAL-INC-002:tool:list_recent_deploys:obs-3",
+          "incident:REAL-INC-002:tool:list_recent_deploys:obs-4",
+          "incident:REAL-INC-002:tool:search_logs:obs-0"
+        ],
+        "explanation": "Metrics show checkout-service error_rate at 27\u202f% while payment-service latency is elevated (~3\u202fs). No logs of circuit\u2011breaker trips or connection\u2011pool exhaustion were found. A recent payment\u2011service SDK bump aligns with the latency increase, making the downstream dependency the likely source of the checkout failures.",
+        "failure_mechanism": "payment-service response latency increased (\u22483\u202fs) causing checkout-service calls to time\u2011out and return 5xx errors",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "error_rate{service=\"payment-service\"}",
+            "rationale": "Check payment-service error_rate to see if errors accompany latency spikes",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "timeout OR circuit_breaker",
+            "rationale": "Search for timeout or circuit\u2011breaker activation logs in checkout-service after the recent deploy",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "2bfe3bef520ca113c65608d8cce4b5df6e44631aa4159c0b892ff06b69824081",
+      "latency_ms": 2979.7967539998353,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-002",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-002",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-002",
+      "diagnosis": {
+        "causal_consequence": "checkout-service returned elevated 5xx responses on POST /checkout, with the measured checkout-service error rate at 27.48% over the 60-minute window.",
+        "confidence": 0.62,
+        "dependency_or_resource": "Synchronous checkout-service -> payment-service charge dependency on the checkout critical path",
+        "evidence_ids_used": [
+          "incident:REAL-INC-002:tool:query_metrics:obs-1",
+          "incident:REAL-INC-002:tool:search_logs:obs-0",
+          "incident:REAL-INC-002:tool:query_metrics:obs-2",
+          "retrieval:chunk-59e63d5d57a5b5ee",
+          "retrieval:chunk-c60609a3d4c519cd"
+        ],
+        "explanation": "The symptom is clearly in checkout-service: its error rate is 27.48%, matching the P1 checkout 5xx alert. The most supported causal path is the synchronous payment dependency, because checkout-service calls payment-service on the critical path and payment degradation/failure is documented as a likely cause of checkout failures. However, the retrieved evidence does not yet prove payment-service itself is degraded: checkout logs did not match payment timeout/circuit-breaker queries, and payment-service latency is reported as 3.01 ms with no baseline. This diagnosis should therefore be treated as a likely downstream payment-path failure, not yet isolated to payment-service versus its own PayFlow dependency.",
+        "failure_mechanism": "Payment calls on the checkout critical path are failing or being treated as failed by checkout-service, causing checkout requests to fail with 5xx responses; the exact failure mode is not confirmed by the current logs/metrics.",
+        "root_cause_component": "payment-service dependency path",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "metric=error_rate service=payment-service minutes_back=60",
+            "rationale": "Check whether payment-service itself is returning elevated errors during the same window, which would strengthen or weaken payment-service as the root cause.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "PayFlow OR gateway OR charge failed OR timeout OR 5xx OR SDK service=payment-service minutes_back=60",
+            "rationale": "Payment-service depends on the external PayFlow gateway; logs may distinguish internal payment-service failures from upstream gateway failures.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "payment-service OR payment timeout OR circuit breaker OR breaker open OR charge failed service=checkout-service minutes_back=60",
+            "rationale": "The existing checkout log query returned no matches; a broader query may reveal payment-call failures or circuit-breaker behavior under different log wording.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "metric=latency service=checkout-service minutes_back=60",
+            "rationale": "Checkout latency can show whether requests are hanging near timeout versus failing fast, which helps determine whether the payment circuit breaker is active.",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "2bfe3bef520ca113c65608d8cce4b5df6e44631aa4159c0b892ff06b69824081",
+      "latency_ms": 21352.90007599997,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-002",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-002",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-real-inc-002",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "2bfe3bef520ca113c65608d8cce4b5df6e44631aa4159c0b892ff06b69824081",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-real-inc-002",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "REAL-INC-002",
+      "status": "skipped",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-003",
+      "diagnosis": {
+        "causal_consequence": "checkout-service 5xx/error rate increased, checkout-service payment dependency calls failing, customer checkout requests failing",
+        "confidence": 0.8,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "incident:REAL-INC-003:tool:query_metrics:obs-4",
+          "incident:REAL-INC-003:tool:query_metrics:obs-13"
+        ],
+        "explanation": "The high error rate in checkout-service and the low latency in payment-service suggest that the issue is with the payment-service, which is a downstream dependency of checkout-service. The fact that there is no data returned for the error rate query in payment-service also supports this diagnosis.",
+        "failure_mechanism": "downstream dependency issue",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "payment service error",
+            "rationale": "Check for payment service errors",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "latency",
+            "rationale": "Check for payment service latency",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "d5a41e04d8e94d7ef01777fae7cdb84707878ebedd3c5c07112f9a9d83ab8000",
+      "latency_ms": 1041.9971989999794,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-003",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-003",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-003",
+      "diagnosis": {
+        "causal_consequence": "checkout-service observed a ~39.6% error rate and 5xx responses, leading to failed customer checkout attempts",
+        "confidence": 0.66,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "obs-4",
+          "obs-3",
+          "obs-12",
+          "obs-13",
+          "obs-5"
+        ],
+        "explanation": "The checkout-service error rate (obs-4) spiked to ~40% while its latency remained modest (obs-3). No payment\u2011service errors were logged, but the metric query for payment\u2011service error rate returned no data (obs-12), suggesting a possible outage. Payment\u2011service latency is low (obs-13), indicating it may be up but not reporting errors, or the monitoring path is broken. Combined with the recent deploy (obs-5) that could have altered the circuit\u2011breaker configuration, the most plausible cause is a payment\u2011service availability issue propagating to checkout\u2011service.",
+        "failure_mechanism": "payment-service became unavailable or unresponsive, causing timeouts for checkout-service calls",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "error OR timeout",
+            "rationale": "Search payment-service logs for any error or timeout messages that could confirm unavailability.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "error rate",
+            "rationale": "Re\u2011run the error\u2011rate query for payment-service to verify if the previous failure was transient.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "circuit breaker opened",
+            "rationale": "Check if checkout-service's circuit breaker for payment-service actually opened after recent deploy.",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "d5a41e04d8e94d7ef01777fae7cdb84707878ebedd3c5c07112f9a9d83ab8000",
+      "latency_ms": 2962.2646339998937,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": true,
+        "case_id": "case-real-inc-003",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": true,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": false,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [
+            "obs-4",
+            "obs-3",
+            "obs-12",
+            "obs-13",
+            "obs-5"
+          ],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-003",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-real-inc-003",
+      "diagnosis": {
+        "causal_consequence": "checkout-service is serving an elevated POST /checkout failure rate, with observed checkout error rate at 39.61% over the 30-minute metrics window.",
+        "confidence": 0.46,
+        "dependency_or_resource": "checkout-service synchronous critical-path dependency on payment-service for charge requests",
+        "evidence_ids_used": [
+          "incident:REAL-INC-003:tool:query_metrics:obs-4",
+          "incident:REAL-INC-003:tool:query_metrics:obs-3",
+          "incident:REAL-INC-003:tool:search_logs:obs-6",
+          "incident:REAL-INC-003:tool:search_logs:obs-7",
+          "incident:REAL-INC-003:tool:search_logs:obs-9",
+          "incident:REAL-INC-003:tool:search_logs:obs-10",
+          "incident:REAL-INC-003:tool:search_logs:obs-11",
+          "incident:REAL-INC-003:tool:query_metrics:obs-12",
+          "incident:REAL-INC-003:tool:query_metrics:obs-13",
+          "retrieval:chunk-59e63d5d57a5b5ee",
+          "retrieval:chunk-c60609a3d4c519cd"
+        ],
+        "explanation": "The confirmed symptom is checkout-service degradation: its error rate is 39.61%, while measured checkout latency is not high in the retrieved metric window. The knowledge base identifies payment-service as a synchronous critical-path dependency of checkout-service and notes checkout should fail fast via a circuit breaker when payment is degraded. However, the available payment-service evidence is inconclusive: payment-service error-rate metrics returned no data, payment-service latency is low, and searched payment/checkout log phrases did not match, so the payment dependency path is implicated but not proven as a payment-service fault.",
+        "failure_mechanism": "Payment dependency calls from checkout-service are failing on the critical path, but the available evidence does not determine whether the actual mechanism is payment-service degradation, missing payment-service error telemetry, or checkout-side payment client/circuit-breaker behavior.",
+        "root_cause_component": "checkout-service payment dependency path / payment-service, not conclusively isolated",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "exception OR error OR 5xx OR \"POST /checkout\" OR payment",
+            "rationale": "Broader checkout-service log search may reveal the actual error emitted for failing checkout requests, since the specific payment timeout/unavailable/circuit-breaker strings returned no matches.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "payment client OR charge OR PayFlow OR timeout OR refused OR reset",
+            "rationale": "Search payment-service logs for broader dependency or gateway failure terms; the current search only checked one exact phrase and found no matches.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "http_request_errors_total by route/status for checkout-service POST /checkout",
+            "rationale": "Route/status breakdown would confirm whether the 39.61% checkout-service error rate is concentrated on POST /checkout and whether it is dominated by 5xx responses.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "payment-service request rate, status codes, and upstream gateway errors",
+            "rationale": "Payment-service error-rate query returned no data, so alternate payment metrics could determine whether payment-service is actually degraded or telemetry is missing.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "checkout-service payment dependency timeout/circuit-breaker metrics",
+            "rationale": "The knowledge base notes checkout has a payment circuit breaker and a known risk that it may not be active; metrics for breaker state or dependency timeouts would strengthen or refute this causal path.",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "d5a41e04d8e94d7ef01777fae7cdb84707878ebedd3c5c07112f9a9d83ab8000",
+      "latency_ms": 24127.128575999905,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": false,
+        "case_id": "case-real-inc-003",
+        "dimension_scores": {
+          "causal_consequence_correct": true,
+          "dependency_or_resource_correct": true,
+          "failure_mechanism_correct": false,
+          "root_cause_component_correct": true,
+          "symptom_component_correct": true
+        },
+        "scored_with": "evaluations.chaos.scorer_v3.score_causal_dimensions_v3 (unmodified, existing V3 rules)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "REAL-INC-003",
+      "status": "ok",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-real-inc-003",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "d5a41e04d8e94d7ef01777fae7cdb84707878ebedd3c5c07112f9a9d83ab8000",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-real-inc-003",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "REAL-INC-003",
+      "status": "skipped",
+      "suite": "suite_a_real_incident",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-001",
+      "diagnosis": {
+        "causal_consequence": "5xx error rate on POST /checkout jumped from ~0.3% to ~12%",
+        "confidence": 0.8,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "chunk-59e63d5d57a5b5ee",
+          "chunk-c60609a3d4c519cd"
+        ],
+        "explanation": "The checkout-service is experiencing a high 5xx error rate due to a downstream dependency issue with the payment-service. The circuit breaker config on the checkout-service should fail fast if the payment-service is degraded or down, but it's possible that the circuit breaker config didn't apply after the last deploy. The error rate started after the deploy of checkout-service v2.14.0 and is concentrated on requests containing a promo_code field.",
+        "failure_mechanism": "downstream dependency issue",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "payment-service errors around 09:40 UTC",
+            "rationale": "Check the payment-service logs for any errors or issues around the time the error rate started",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "84454db9aac20576cbd57c5c494f29e1d2ce37991d7b0e37a34d5698478ec06c",
+      "latency_ms": 1018.4248699997624,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-001",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-001",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-001",
+      "diagnosis": {
+        "causal_consequence": "Sharp rise in 5xx error rate on POST /checkout, degrading the checkout experience for users submitting promo codes.",
+        "confidence": 0.78,
+        "dependency_or_resource": null,
+        "evidence_ids_used": [
+          "chunk-59e63d5d57a5b5ee",
+          "chunk-c60609a3d4c519cd",
+          "chunk-f9a6308bcaa26810"
+        ],
+        "explanation": "The alert shows a 5xx spike confined to requests with a promo_code field and no downstream payment-service or DB anomalies. This points to a bug in checkout-service's own request handling rather than a dependency issue. The recent deploy aligns with the timing, suggesting the new promo_code logic is the failure point.",
+        "failure_mechanism": "Unhandled exception in the promo_code processing path introduced in v2.14.0, causing the service to return 5xx responses for those requests.",
+        "root_cause_component": "checkout-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "service:checkout-service level:error promo_code",
+            "rationale": "Identify stack traces or error messages triggered by promo_code handling to confirm the exception source.",
+            "tool_name": "log_search"
+          },
+          {
+            "query": "checkout-service circuit_breaker status",
+            "rationale": "Verify whether the payment-service circuit breaker is active after the deploy, ruling out a hidden dependency timeout.",
+            "tool_name": "config_check"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "84454db9aac20576cbd57c5c494f29e1d2ce37991d7b0e37a34d5698478ec06c",
+      "latency_ms": 2321.1006410001573,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-001",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-001",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-001",
+      "diagnosis": {
+        "causal_consequence": "POST /checkout requests containing a promo_code began returning 5xx errors, raising checkout-service's overall 5xx rate to about 12% over the last 10 minutes.",
+        "confidence": 0.74,
+        "dependency_or_resource": null,
+        "evidence_ids_used": [
+          "chunk-c60609a3d4c519cd"
+        ],
+        "explanation": "The symptoms are concentrated on requests with a promo_code field and began shortly after the checkout-service v2.14.0 deploy, while payment-service and DB metrics did not show corresponding spikes. The retrieved dependency graph shows checkout-service has several synchronous downstream calls, but the provided symptoms do not point to a downstream payment or DB bottleneck. Based only on the provided evidence, the most likely cause is a checkout-service regression in the promo_code handling path introduced or activated by v2.14.0.",
+        "failure_mechanism": "A likely regression in checkout-service v2.14.0's promo_code-specific checkout path causes requests containing promo_code to fail with 5xx responses.",
+        "root_cause_component": "checkout-service v2.14.0 promo_code handling path",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "service=checkout-service env=production since=09:40 route=\"POST /checkout\" promo_code=* (level=error OR status>=500)",
+            "rationale": "Look for exception types and stack traces specifically on promo_code checkout requests after the v2.14.0 deploy.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "service=checkout-service env=production route=\"POST /checkout\" group_by=[version,has_promo_code,status_code] since=09:30",
+            "rationale": "Confirm that the 5xx increase is isolated to v2.14.0 and to requests containing promo_code.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "service=checkout-service env=production since=09:30 metric=5xx_rate group_by=[version,endpoint]",
+            "rationale": "Verify deploy correlation and exclude broader checkout-service degradation across other endpoints or versions.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "service in (payment-service,product-catalog-service,shipping-service) env=production since=09:30 metrics=[error_rate,latency,timeout_rate] group_by=[service]",
+            "rationale": "Strengthen the negative evidence that no synchronous downstream dependency is the actual bottleneck.",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "84454db9aac20576cbd57c5c494f29e1d2ce37991d7b0e37a34d5698478ec06c",
+      "latency_ms": 18649.42197299979,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-001",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-001",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-golden-inc-001",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "84454db9aac20576cbd57c5c494f29e1d2ce37991d7b0e37a34d5698478ec06c",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-001",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "INC-001",
+      "status": "skipped",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-002",
+      "diagnosis": {
+        "causal_consequence": "elevated latency/timeouts on calls to the external PayFlow gateway client",
+        "confidence": 0.8,
+        "dependency_or_resource": "PayFlow gateway client",
+        "evidence_ids_used": [
+          "chunk-fb55a1eb1616088f"
+        ],
+        "explanation": "The payment-service is experiencing elevated latency and timeouts specifically on calls to the external PayFlow gateway client, while its own CPU/memory/DB metrics are normal. This suggests that the root cause of the issue is likely with the PayFlow gateway, which is consistent with the posted incident on PayFlow's public status page.",
+        "failure_mechanism": "Upstream Gateway Degradation",
+        "root_cause_component": "PayFlow gateway",
+        "symptom_component": "payment-service",
+        "tool_query_suggestions": [
+          {
+            "query": null,
+            "rationale": "Check for any ongoing incidents or maintenance on the PayFlow gateway",
+            "tool_name": "PayFlow status page"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "588381613c59ba56227c70024bd722efa240534b6140c020b7aab9aa275f131f",
+      "latency_ms": 775.368866000008,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-002",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-002",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-002",
+      "diagnosis": {
+        "causal_consequence": "Elevated p95 latency (8\u201112\u202fs) on the /charge endpoint and timeout errors for users attempting to make payments.",
+        "confidence": 0.92,
+        "dependency_or_resource": "external PayFlow gateway",
+        "evidence_ids_used": [
+          "fb55a1eb1616088f"
+        ],
+        "explanation": "The alert shows payment-service latency spikes while its own CPU, memory, and DB metrics remain normal. Retrieved knowledge indicates that such patterns point to upstream gateway degradation, and the error rate aligns with a reported incident on PayFlow's status page, making the gateway the most likely source.",
+        "failure_mechanism": "The external PayFlow gateway is experiencing high latency and timeouts, causing outbound calls from payment-service to block and delay request processing.",
+        "root_cause_component": "PayFlow gateway",
+        "symptom_component": "payment-service",
+        "tool_query_suggestions": [
+          {
+            "query": null,
+            "rationale": "Verify the current status and recent incident timeline of the PayFlow gateway to confirm ongoing degradation.",
+            "tool_name": "web_fetch"
+          },
+          {
+            "query": null,
+            "rationale": "Check payment-service outbound connection pool usage to rule out pool exhaustion as an alternative cause.",
+            "tool_name": "metrics_query"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "588381613c59ba56227c70024bd722efa240534b6140c020b7aab9aa275f131f",
+      "latency_ms": 2319.521936000001,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-002",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": false,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [
+            "fb55a1eb1616088f"
+          ],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-002",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-002",
+      "diagnosis": {
+        "causal_consequence": "payment-service POST /charge latency rose from ~400ms to 8\u201312s, with timeout errors on the outbound PayFlow gateway client calls.",
+        "confidence": 0.93,
+        "dependency_or_resource": "payment-service -> external PayFlow gateway",
+        "evidence_ids_used": [
+          "chunk-fb55a1eb1616088f",
+          "chunk-c60609a3d4c519cd"
+        ],
+        "explanation": "The alert is on payment-service, but the observed symptoms are concentrated on calls to the external PayFlow gateway while payment-service CPU, memory, and DB metrics are normal. The retrieved runbook explicitly identifies this pattern as pointing to PayFlow upstream degradation, and the dependency graph confirms PayFlow is on payment-service\u2019s critical charge path. The reported correlation with PayFlow\u2019s public status incident further supports PayFlow as the root cause rather than payment-service internals.",
+        "failure_mechanism": "External PayFlow gateway degradation caused elevated latency/timeouts on outbound charge-processing calls from payment-service.",
+        "root_cause_component": "external PayFlow gateway",
+        "symptom_component": "payment-service",
+        "tool_query_suggestions": [
+          {
+            "query": "service:payment-service env:production endpoint:/charge PayFlow timeout OR gateway timeout",
+            "rationale": "Confirm that payment-service errors are specifically outbound PayFlow gateway timeouts during the alert window.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "payment_service.payflow_client.latency_p95, payment_service.payflow_client.timeout_count, payment_service.cpu, payment_service.memory, payment_service.db_latency",
+            "rationale": "Correlate PayFlow client latency/timeouts with normal payment-service internal resource and DB metrics.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "PayFlow public status incident during payment-service /charge latency alert window",
+            "rationale": "Verify the timing overlap between the PayFlow status-page incident and the payment-service latency/error spike.",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "588381613c59ba56227c70024bd722efa240534b6140c020b7aab9aa275f131f",
+      "latency_ms": 8549.840102000417,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-002",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-002",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-golden-inc-002",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "588381613c59ba56227c70024bd722efa240534b6140c020b7aab9aa275f131f",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-002",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "INC-002",
+      "status": "skipped",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-003",
+      "diagnosis": {
+        "causal_consequence": "Errors are 'RedisConnectionError: connection pool exhausted'",
+        "confidence": 0.8,
+        "dependency_or_resource": "Redis instance",
+        "evidence_ids_used": [
+          "chunk-d71892242c763f79"
+        ],
+        "explanation": "The cart-service is experiencing a high error rate due to a Redis connection pool exhaustion, likely caused by the 6x normal traffic levels from the flash sale event. The Redis instance itself is healthy, but the connection pool is not sized for the increased traffic.",
+        "failure_mechanism": "Redis connection pool exhaustion due to increased traffic",
+        "root_cause_component": "cart-service",
+        "symptom_component": "cart-service",
+        "tool_query_suggestions": [
+          {
+            "query": "Redis connection pool usage",
+            "rationale": "Check Redis metrics to confirm the connection pool exhaustion",
+            "tool_name": "Redis metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "8b19d87c5134a536566be4f9bb61458ed24cef2547c5c7268765f16c176f4f84",
+      "latency_ms": 860.2659579996725,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-003",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-003",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-003",
+      "diagnosis": {
+        "causal_consequence": "high 5xx error rate on GET /cart, degraded user experience, potential loss of cart data",
+        "confidence": 0.92,
+        "dependency_or_resource": "Redis",
+        "evidence_ids_used": [
+          "d71892242c763f79",
+          "c60609a3d4c519cd"
+        ],
+        "explanation": "The alert shows a spike in 5xx errors with messages indicating RedisConnectionError: connection pool exhausted. Retrieved knowledge confirms that during traffic spikes the per\u2011pod Redis connection pool is a common bottleneck even when Redis itself is healthy. The flash\u2011sale traffic (6x normal) likely saturated the pool, causing the observed errors.",
+        "failure_mechanism": "connection pool exhausted due to traffic spike exceeding per\u2011pod pool capacity",
+        "root_cause_component": "cart-service Redis connection pool",
+        "symptom_component": "cart-service",
+        "tool_query_suggestions": [
+          {
+            "query": "redis_connection_pool_usage{pod=~\"cart-service-.*\"}",
+            "rationale": "Verify current pool usage and exhaustion timestamps to confirm the spike aligns with the error surge",
+            "tool_name": "metrics_query"
+          },
+          {
+            "query": "cart-service pod spec for redis connection pool size",
+            "rationale": "Check the configured pool size per pod to assess whether it needs to be increased for flash\u2011sale traffic",
+            "tool_name": "config_check"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "8b19d87c5134a536566be4f9bb61458ed24cef2547c5c7268765f16c176f4f84",
+      "latency_ms": 1997.7376609999737,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-003",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": false,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [
+            "d71892242c763f79",
+            "c60609a3d4c519cd"
+          ],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-003",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-003",
+      "diagnosis": {
+        "causal_consequence": "GET /cart requests are returning elevated 5xx errors because cart-service cannot obtain Redis client connections during the traffic spike.",
+        "confidence": 0.91,
+        "dependency_or_resource": "cart-service Redis client connection pool for Redis-backed cart storage",
+        "evidence_ids_used": [
+          "chunk-d71892242c763f79"
+        ],
+        "explanation": "The alerting service is cart-service, and the observed error is explicitly 'RedisConnectionError: connection pool exhausted' while traffic is 6x normal during a flash sale. The provided context states that cart-service's per-pod Redis connection pool is sized for normal traffic and commonly becomes the bottleneck during spikes even when Redis itself is healthy. Since cart-service pods/CPU and the Redis instance CPU are reported healthy, the failure points to client-side pool exhaustion rather than compute or Redis server capacity.",
+        "failure_mechanism": "The per-pod Redis connection pool in cart-service was sized for normal traffic and became exhausted under the 6x traffic spike, causing RedisConnectionError failures on cart reads.",
+        "root_cause_component": "cart-service Redis client connection pool",
+        "symptom_component": "cart-service",
+        "tool_query_suggestions": [
+          {
+            "query": "service=cart-service env=production error=\"RedisConnectionError\" OR error=\"connection pool exhausted\" route=\"GET /cart\"",
+            "rationale": "Confirm the volume and timing of connection-pool-exhaustion errors relative to the flash-sale traffic spike.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "redis_client_pool_in_use{service=\"cart-service\",env=\"production\"}, redis_client_pool_waiters{service=\"cart-service\",env=\"production\"}, redis_client_pool_exhausted_total{service=\"cart-service\",env=\"production\"}",
+            "rationale": "Validate that cart-service Redis client pool utilization reached its limit and produced waiters/exhaustion events while Redis server metrics stayed healthy.",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "8b19d87c5134a536566be4f9bb61458ed24cef2547c5c7268765f16c176f4f84",
+      "latency_ms": 8552.349956999933,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-003",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-003",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-golden-inc-003",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "8b19d87c5134a536566be4f9bb61458ed24cef2547c5c7268765f16c176f4f84",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-003",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "INC-003",
+      "status": "skipped",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-012",
+      "diagnosis": {
+        "causal_consequence": "checkout-service latency and error rate spiking",
+        "confidence": 0.8,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "chunk-59e63d5d57a5b5ee",
+          "chunk-c60609a3d4c519cd"
+        ],
+        "explanation": "The checkout-service is experiencing latency and error rate spikes due to its synchronous dependency on payment-service, which appears to have failed to start correctly after a deploy. The circuit breaker on the checkout-service's call to payment-service may not be engaging, leading to the observed symptoms.",
+        "failure_mechanism": "failed to start correctly after deploy",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "payment-service deploy error",
+            "rationale": "Check payment-service logs for errors during the deploy",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "4657a6e940115487226a42368127f3821150180b2708e6d3b7225c38241f2a63",
+      "latency_ms": 920.4429780002101,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-012",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-012",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-012",
+      "diagnosis": {
+        "causal_consequence": "checkout-service experiences p95 latency >30s and errors because its calls to payment-service hang without a functioning circuit breaker",
+        "confidence": 0.86,
+        "dependency_or_resource": "payment-service",
+        "evidence_ids_used": [
+          "chunk-59e63d5d57a5b5ee",
+          "chunk-c60609a3d4c519cd",
+          "chunk-f9a6308bcaa26810"
+        ],
+        "explanation": "The alert shows checkout-service latency spiking while payment-service is fully unresponsive. Retrieved knowledge indicates checkout-service relies on payment-service and should use a circuit breaker, but a known gap can prevent the breaker from activating if the sidecar wasn\u2019t restarted. The recent deploy of payment-service likely failed to start, causing the downstream failure.",
+        "failure_mechanism": "payment-service failed to start after a recent deploy, leaving it unresponsive and failing health checks",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "payment-service logs since 12 minutes ago",
+            "rationale": "Verify that payment-service start-up logs contain errors from the recent deploy",
+            "tool_name": "log_search"
+          },
+          {
+            "query": "checkout-service circuit breaker config status",
+            "rationale": "Confirm the circuit breaker sidecar is active for checkout-service's payment-service calls",
+            "tool_name": "config_check"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "4657a6e940115487226a42368127f3821150180b2708e6d3b7225c38241f2a63",
+      "latency_ms": 2521.745509000084,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-012",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-012",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-012",
+      "diagnosis": {
+        "causal_consequence": "checkout-service requests blocked on the synchronous payment-service call, causing p95 latency to climb to 30s+ and then requests to fail; payment-service is fully unresponsive and failing its own health check.",
+        "confidence": 0.88,
+        "dependency_or_resource": "checkout-service -> payment-service synchronous critical-path charge dependency",
+        "evidence_ids_used": [
+          "chunk-59e63d5d57a5b5ee",
+          "chunk-c60609a3d4c519cd"
+        ],
+        "explanation": "The retrieved dependency graph shows checkout-service calls payment-service synchronously on the critical path, and the payment timeout-handling guidance says checkout latency climbing toward its timeout ceiling is very likely a downstream payment-service issue. The observed symptoms explicitly include payment-service being fully unresponsive, its health check failing, and a payment-service deploy 12 minutes ago appearing to have failed to start correctly. The lack of an apparently engaged timeout or circuit breaker is consistent with the known gap that the checkout-service payment circuit breaker can silently fail to apply if the sidecar was not restarted after deploy.",
+        "failure_mechanism": "payment-service appears to have failed to start correctly after a recent deploy, making it unresponsive and unhealthy; checkout-service did not fail fast because its payment-service timeout/circuit breaker apparently did not engage.",
+        "root_cause_component": "payment-service",
+        "symptom_component": "checkout-service",
+        "tool_query_suggestions": [
+          {
+            "query": "service=payment-service env=production since=-20m (startup OR health OR error OR exception OR failed)",
+            "rationale": "Check payment-service startup and health-check logs around the deploy to confirm the failed-start mechanism.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "service=checkout-service env=production since=-20m (circuit breaker OR timeout OR payment-service OR sidecar)",
+            "rationale": "Verify whether checkout-service's payment-service circuit breaker configuration was active and whether calls were timing out or hanging.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "p95_latency,error_rate,health_check_status by service for checkout-service,payment-service env=production since=-30m",
+            "rationale": "Correlate payment-service health failure timing with checkout-service latency/error spike.",
+            "tool_name": "query_metrics"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "4657a6e940115487226a42368127f3821150180b2708e6d3b7225c38241f2a63",
+      "latency_ms": 11319.999677999931,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-012",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-012",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-golden-inc-012",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "4657a6e940115487226a42368127f3821150180b2708e6d3b7225c38241f2a63",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-012",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "INC-012",
+      "status": "skipped",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-021",
+      "diagnosis": {
+        "causal_consequence": "Incorrect return-window information provided to customers",
+        "confidence": 0.8,
+        "dependency_or_resource": "Groq LLM (primary) / OpenAI (fallback)",
+        "evidence_ids_used": [
+          "chunk-c60609a3d4c519cd",
+          "chunk-b144fc337d7f9592",
+          "chunk-75320ac93542796e"
+        ],
+        "explanation": "The support-assistant-service provided incorrect return-window information to customers despite retrieving the correct knowledge-base chunk. This suggests a groundedness failure, where the model prioritized its parametric knowledge over the retrieved context. Recent model-version changes or issues with the knowledge-base publishing pipeline may have contributed to this failure.",
+        "failure_mechanism": "Groundedness failure, where the model contradicts the correct retrieved context",
+        "root_cause_component": "support-assistant-service",
+        "symptom_component": "support-assistant-service",
+        "tool_query_suggestions": [
+          {
+            "query": "model version changes in the last 7 days",
+            "rationale": "Check for recent model-version changes that may have affected the support-assistant-service's behavior",
+            "tool_name": "model-version-change-log"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "6564772d793cc2561070758b76a3922421a24c561302a4bd5e49f9e55ed6a60a",
+      "latency_ms": 1567.4552660002519,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "production",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-021",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-021",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-021",
+      "diagnosis": {
+        "causal_consequence": "Customers receive incorrect return\u2011window information, leading to escalations and potential policy violations; no automated alert was triggered.",
+        "confidence": 0.86,
+        "dependency_or_resource": "Groq LLM (primary) / OpenAI fallback",
+        "evidence_ids_used": [
+          "b144fc337d7f9592",
+          "75320ac93542796e",
+          "c60609a3d4c519cd"
+        ],
+        "explanation": "The retrieved KB chunk correctly stated a 30\u2011day policy, yet multiple transcripts show the bot stating 90 days. Evidence about groundedness failures after model updates matches this pattern, while stale KB chunks are ruled out because retrieval was correct. Thus the LLM\u2019s generation step is the likely failure point.",
+        "failure_mechanism": "Groundedness failure where the LLM ignored the correctly retrieved knowledge-base context and hallucinated a 90\u2011day return window, likely due to a recent model\u2011version change reducing context adherence.",
+        "root_cause_component": "support-assistant-service (LLM generation)",
+        "symptom_component": "support-assistant-service",
+        "tool_query_suggestions": [
+          {
+            "query": null,
+            "rationale": "Check for recent model version deployments for support-assistant-service LLM to see if a change aligns with the incident timeframe.",
+            "tool_name": "deployment_log_query"
+          },
+          {
+            "query": null,
+            "rationale": "Retrieve recent groundedness check failure rates to confirm a spike coinciding with the incident.",
+            "tool_name": "groundedness_metric_query"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "6564772d793cc2561070758b76a3922421a24c561302a4bd5e49f9e55ed6a60a",
+      "latency_ms": 2792.7779279998504,
+      "model_family": "gpt-oss",
+      "model_id": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "requested_role": "gpt_oss",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-021",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": false,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [
+            "b144fc337d7f9592",
+            "75320ac93542796e",
+            "c60609a3d4c519cd"
+          ],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-021",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "available",
+      "case_id": "case-golden-inc-021",
+      "diagnosis": {
+        "causal_consequence": "Customers received incorrect return-window guidance: the bot repeatedly stated a 90-day return window with high confidence even though the actual policy and retrieved KB context said 30 days, leading to a customer complaint escalated to a human agent.",
+        "confidence": 0.74,
+        "dependency_or_resource": "LLM generation dependency/path for support-assistant-service; the support-KB vector index appears not to be the failed dependency because retrieval was reported correct.",
+        "evidence_ids_used": [
+          "chunk-c60609a3d4c519cd",
+          "chunk-75320ac93542796e"
+        ],
+        "explanation": "The symptom pattern is most consistent with a groundedness failure in the support-assistant-service answer-generation path: the retrieved KB chunk was correct, but the final response contradicted it and asserted 90 days. The provided context explicitly notes that incorrect answers can occur despite correct retrieval when the model prioritizes memorized knowledge over retrieved context, especially around model-version changes. The dependency graph shows support-assistant-service depends on an LLM provider and its own support-KB vector index; given correct retrieval, the likely failure is in LLM grounding rather than KB retrieval.",
+        "failure_mechanism": "The LLM response generation step failed to ground its answer in the correctly retrieved 30-day return policy and instead produced an unsupported 90-day claim with high confidence across multiple conversations.",
+        "root_cause_component": "support-assistant-service LLM answer-generation/grounding layer",
+        "symptom_component": "support-assistant-service",
+        "tool_query_suggestions": [
+          {
+            "query": "Search support-assistant-service traces/logs for the affected time window: model provider, model version, prompt template version, retrieved chunk IDs/content, and final answer for conversations that stated \"90 days\".",
+            "rationale": "Would confirm which LLM provider/version generated the incorrect answers and verify that correct retrieval was consistently passed into the prompt.",
+            "tool_name": "search_logs"
+          },
+          {
+            "query": "Query support-assistant-service metrics around the incident window for groundedness-check failures, retrieval-quality metrics, model-version changes, and deployment events.",
+            "rationale": "Would strengthen the diagnosis by showing a groundedness failure spike with retrieval quality unchanged, and could identify a recent model or prompt change.",
+            "tool_name": "query_metrics"
+          },
+          {
+            "query": "Search support-KB index records for active duplicate/stale return-policy chunks mentioning a 90-day return window.",
+            "rationale": "Although the reported conversations had correct retrieval, checking for stale active chunks would rule out the known duplicate-chunk failure mode for other affected transcripts.",
+            "tool_name": "search_logs"
+          }
+        ]
+      },
+      "error_summary": null,
+      "input_sha256": "6564772d793cc2561070758b76a3922421a24c561302a4bd5e49f9e55ed6a60a",
+      "latency_ms": 21833.379184000023,
+      "model_family": "frontier",
+      "model_id": "gpt-5.5",
+      "provider": "openai",
+      "requested_role": "frontier",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-021",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": true,
+          "evidence_reference_valid": true,
+          "field_completeness": 1.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": true
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": null,
+      "source_incident_id": "INC-021",
+      "status": "ok",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    },
+    {
+      "availability_status": "skipped",
+      "case_id": "case-golden-inc-021",
+      "diagnosis": null,
+      "error_summary": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "input_sha256": "6564772d793cc2561070758b76a3922421a24c561302a4bd5e49f9e55ed6a60a",
+      "latency_ms": null,
+      "model_family": "llama",
+      "model_id": "llama-3.3-70b-versatile",
+      "provider": "groq",
+      "requested_role": "llama_secondary",
+      "score": {
+        "all_dimensions_correct": null,
+        "case_id": "case-golden-inc-021",
+        "dimension_scores": null,
+        "scored_with": "structural_compliance_only (no deterministic golden-incident correctness scorer reused in M9)",
+        "structural": {
+          "confidence_in_range": false,
+          "evidence_reference_valid": false,
+          "field_completeness": 0.0,
+          "invalid_evidence_ids": [],
+          "schema_valid": false
+        }
+      },
+      "shadow_label": "Model validation shadow result -- not a new M7 baseline.",
+      "skip_reason": "not_distinct_from_production_path: the configured production model IS this Llama model",
+      "source_incident_id": "INC-021",
+      "status": "skipped",
+      "suite": "suite_b_golden_shadow",
+      "token_usage": null
+    }
+  ],
+  "shadow_label": "Model validation shadow result -- not a new M7 baseline."
+}

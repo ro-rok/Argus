@@ -6151,3 +6151,141 @@ M10.3.
 sequencing), or, if live claim-level graphs are wanted first, an
 additive backend event-payload change exposing `causal_fields` on the
 live hypothesis-generator event -- documented here, not made in M10.4.
+
+## M10.5 -- ARGUS Lab
+
+A single `/lab` route with exactly five URL-driven tabs -- `[ Grounding ]
+[ Models ] [ Retrieval ] [ Evaluation ] [ Failure Analysis ]` -- built to
+answer, from real accepted artifacts only: why Semantic Grounding V3
+exists, why REAL-INC-005 failed, why hybrid retrieval was retained, how
+different models behave on identical evidence, what the frozen evaluator
+actually measured, and which conclusions are runtime fact vs. evaluator
+result vs. forensic inference. Zero backend files touched; the Theater,
+homepage, and M10.4 Evidence Graph were not redesigned, only reused.
+
+**Read-first audit surfaced two real gaps before any UI was written.**
+(1) `backend/evaluations/model_validation/embedding_validation_summary.json`
+-- not `backend/evaluations/retrieval/` -- is where the actual
+Hit@3/Recall@3/MRR/cost embedding-model comparison lives; the `retrieval/`
+directory is a separate, differently-shaped qualitative RRF ranking
+spot-check (`ARGUS_PHASE_B_RETRIEVAL_EVIDENCE_V1`) with no aggregate
+metrics at all. Both are used, kept as two distinct sections, never
+merged into one "retrieval benchmark." (2) REAL-INC-001's own V3
+falsification report (`backend/evaluations/semantic_grounding/runs/
+real-inc-001-falsification-v1/report.json`) already existed and was
+already accepted (`falsification_result: "PASS"`) but had never been
+synced into `showcase/` or wired into the frontend -- only REAL-INC-005's
+had been, in M10.3. Since the milestone explicitly requires showing
+REAL-INC-001's V2-grounded/V3-unsupported falsification "only if the
+accepted artifact proves it," and it now demonstrably does, it was copied
+byte-for-byte into `showcase/semantic-grounding/real-inc-001-falsification.json`
+-- the exact same manual-sync pattern M10.3 already established for
+REAL-INC-005, not a new pipeline.
+
+**Data layer extended, nothing duplicated.** `scripts/sync-showcase-
+assets.mjs` gained `model-validation`/`retrieval` to its
+`OPTIONAL_SUBDIR_COPIES`, `forensic.json` to `INCIDENT_FILES`, and a new
+`limitations.json` root copy -- all previously-generated, already-accepted
+`showcase/` content that simply had no frontend consumer yet. New types
+(`lib/investigation/lab-types.ts`) mirror those artifacts' real field
+names verbatim (including `hybrid_rrf_reference` genuinely having no
+`mrr` field -- typed as optional, never defaulted). New fetchers/hooks
+follow the exact existing `staleTime: Infinity`, zero-backend-call
+pattern. Rather than re-deriving the false-support/false-rejection/
+contradiction-assessable denominator logic a second time, it was
+extracted from M10.3's `lib/homepage/metrics.ts` into a shared
+`lib/investigation/semantic-grounding-metrics.ts` (the homepage's own
+existing tests still pass unchanged against the extracted functions) and
+extended with a `crossCheckConfusionMatrix` guard: the Grounding builder
+recomputes each rate from the raw confusion matrix and fails closed if it
+disagrees with the summary's own reported rate -- an artifact-
+disagreement check with a real, exercised failure path, not a
+hypothetical one.
+
+**M7/M7.4 baseline: a static, source-cited constant, not a new backend
+endpoint.** `backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/
+summary.json` and `backend/evaluations/comparisons/argus-e2e-causal-
+comparison-v1-live-run-1/structured_summary.json` are `baseline_locked:
+true`/frozen but live outside `backend/app` (no API route serves them) and
+predate the showcase-bundling pipeline. Rather than adding backend
+surface area to expose them, every field shown in the Evaluation tab was
+transcribed verbatim from the real JSON (exact numerators/denominators,
+`evidence_reference_validity: "not_assessable"` kept as the literal
+string, never coerced to 0) into `lib/lab/evaluation-baseline-data.ts` --
+the same hand-authored, source-cited pattern `lib/homepage/architecture-
+teaser.ts` already established. Because both runs are locked, this cannot
+silently drift the way a live fetch could.
+
+**REAL-INC-001 handled without touching M10.4's evidence-graph gate.**
+`evidence-graph-projection.ts`'s `resolveApplicableFalsification` is
+deliberately hardcoded to REAL-INC-005 today because every incident's
+Theater page passes the *same* REAL-INC-005 falsification query
+unconditionally -- that hardcoded gate is the real safety mechanism
+preventing REAL-INC-005's verdicts from being misapplied to REAL-INC-001-
+004's pages, not an incidental restriction. Rather than widening that
+shared, load-bearing gate (which would touch the Theater used everywhere,
+not just the Lab), the Grounding tab renders REAL-INC-001's falsification
+as its own compact per-assertion table built directly from
+`RealInc001Falsification`, and reuses the full `EvidenceGraphView`/
+`ClaimDetailChain` unmodified only for REAL-INC-005, where it already
+works. Zero M10.4 files changed.
+
+**Five builders, one shell.** `lib/lab/{grounding,models,retrieval,
+evaluation,failure-analysis}.ts` are pure functions over already-fetched
+artifacts, each returning `Maybe<T>` and failing closed on missing/empty/
+inconsistent input -- no component reads raw JSON directly. Models reuses
+`roleLabel()` from `lib/homepage/model-comparison.ts` unchanged (Llama ->
+"Production", gpt-oss -> "Experimental", GPT-5.5's `frontier` role ->
+"Shadow / semantic judge", never relabeled as a live investigator) and
+never computes a composite/ranked score (verified by a test asserting no
+`rank`/`compositeScore` field exists anywhere in the view). Failure
+Analysis's six-step REAL-INC-005 chain (missing CPU evidence -> retrieved
+cache/thundering-herd runbook -> adopted wrong mechanism -> cited zero-
+match log -> V2 passed -> V3 rejected) is built entirely from
+`forensic.json` + the evidence appendix, with every step labeled by the
+existing `ProvenanceClass` vocabulary (a new shared `SourceAuthority`/
+`provenanceLabel` component renders the R/A/F/E/S/-- letters consistently
+everywhere), then ends in the same reused Evidence Graph. `LabShell`
+holds tab state in the URL only (`useLabTab`, mirroring the existing
+`useEvidenceGraphUrlState` pattern) -- no second store -- with full
+roving-tabindex keyboard semantics and a graceful fallback to Grounding
+for any invalid `?tab=` value. A narrow `ArtifactInspectorButton` (reusing
+the existing `Sheet` primitive) gives bounded, capped-JSON artifact
+inspection without becoming a generic JSON browser.
+
+**Validation.** Typecheck clean, lint clean, full suite **297/297
+passing across 37 files** (49 new tests: builder-level correctness
+against the real bundled artifacts -- exact 0/13, 4/6, 2/2 grounding
+figures; role-label/no-leaderboard/citation-defect assertions for Models;
+hybrid-MRR-absent-not-fabricated for Retrieval; distinct-metric/
+not_assessable-never-zero for Evaluation; provenance-labeled chain for
+Failure Analysis -- plus shell tab-switching/keyboard/ARIA tests with the
+tab panels mocked out). Two pre-existing, unrelated tests
+(`homepage-hero-section`, `foundation-page`) flaked under full-suite
+parallel load but pass 100% in isolation -- confirmed unrelated to this
+work. Production build required one fix: `/lab`'s `useSearchParams`
+needed an explicit `<Suspense>` boundary to remain statically
+prerenderable (`/incidents/[incidentId]` never hit this path, since its
+dynamic route segment already forces server rendering). Zero new npm
+dependencies added (`package.json`/`pnpm-lock.yaml` diff is empty). `next
+start` smoke test: `/`, `/lab`, all five `?tab=` values, an invalid tab
+value, `/incidents/REAL-INC-003`, `/incidents/REAL-INC-005`,
+`/investigate`, `/architecture`, `/engineering` all return 200 -- HTTP-
+level only, same constraint as M10.3/M10.4 (all Lab data fetching is
+client-side React Query against static JSON, so curl only observes the
+pre-hydration SSR shell; actual tab-content rendering is validated by the
+jsdom builder/component tests instead, not a real browser).
+
+**Known limitations.** `showcase/manifest.json`'s `package_files` hash
+list was not regenerated to include the newly-synced files (that's
+`backend/scripts/build_showcase_package.py`'s job, intentionally not
+duplicated here). No full real-browser visual/interactive QA was
+performed. Full React-rendering integration tests for each real tab panel
+(vs. the builder-level correctness tests that do exist) are not yet
+written.
+
+**Recommendation for M10.6:** the three items already deferred out of
+M10.4 (live claim-level Evidence Graph support, the `pending_human`/gold
+policy-block color, graceful invalid-`?claim=` handling), plus
+regenerating `showcase/manifest.json` via the real build script to
+formally absorb this milestone's additive artifacts.

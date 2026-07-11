@@ -11,13 +11,21 @@
  * M10.3: also copies `showcase/comparisons/*.json` (multi-scenario fault-class
  * breadth, REAL-INC-001->002->003 engineering evolution) and
  * `showcase/semantic-grounding/*.json` (the frozen 19-case V2-vs-V3 eval
- * summary and the REAL-INC-005 falsification report) so the homepage's
+ * summary and the REAL-INC-001/005 falsification reports) so the homepage's
  * fault-class, engineering-evolution, headline-metric, and semantic-grounding
  * sections can read real accepted artifacts with zero backend calls. These
- * two semantic-grounding files are themselves verbatim copies of
+ * semantic-grounding files are themselves verbatim copies of
  * `backend/evaluations/semantic_grounding/runs/.../summary.json` and
  * `.../report.json` -- placed under `showcase/` so this one script remains
  * the single sync point into the frontend bundle.
+ *
+ * M10.5 (ARGUS Lab): also copies each incident's `forensic.json` (already
+ * present under `showcase/incidents/{id}/` -- previously left unsynced
+ * because no frontend surface consumed it yet), `showcase/model-validation/*.json`
+ * (M9.3/M9.6 model + embedding validation shadow results) and
+ * `showcase/retrieval/*.json` (the Phase B retrieval spot-check), plus the
+ * top-level `limitations.json`, so the Lab's Models/Retrieval/Failure
+ * Analysis tabs can read real accepted artifacts with zero backend calls.
  *
  * This is a byte-for-byte copy, never a transform: `showcase/` is generated
  * and hash-anchored by `backend/scripts/build_showcase_package.py` and is
@@ -36,8 +44,9 @@ const REPO_ROOT = join(__dirname, "..", "..");
 const SOURCE_DIR = join(REPO_ROOT, "showcase");
 const TARGET_DIR = join(__dirname, "..", "public", "showcase");
 
-const INCIDENT_FILES = ["summary.json", "replay.json", "evidence.json"];
-const OPTIONAL_SUBDIR_COPIES = ["comparisons", "semantic-grounding"];
+const INCIDENT_FILES = ["summary.json", "replay.json", "evidence.json", "forensic.json"];
+const OPTIONAL_SUBDIR_COPIES = ["comparisons", "semantic-grounding", "model-validation", "retrieval"];
+const OPTIONAL_ROOT_FILES = ["limitations.json"];
 
 function copyJsonFilesInDir(sourceDir, targetDir) {
   if (!existsSync(sourceDir)) return 0;
@@ -75,6 +84,13 @@ function main() {
   for (const subdir of OPTIONAL_SUBDIR_COPIES) {
     const count = copyJsonFilesInDir(join(SOURCE_DIR, subdir), join(TARGET_DIR, subdir));
     if (count > 0) console.log(`Synced ${count} file(s) from showcase/${subdir}/ into ${TARGET_DIR}/${subdir}/`);
+  }
+
+  for (const file of OPTIONAL_ROOT_FILES) {
+    const sourceFile = join(SOURCE_DIR, file);
+    if (!existsSync(sourceFile)) continue;
+    copyFileSync(sourceFile, join(TARGET_DIR, file));
+    console.log(`Synced showcase/${file} into ${TARGET_DIR}/${file}`);
   }
 }
 

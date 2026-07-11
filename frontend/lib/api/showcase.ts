@@ -11,9 +11,18 @@ import type { ReplayTranscript, ShowcaseEvidenceAppendix, ShowcaseIncidentSummar
 import type {
   EngineeringEvolutionComparison,
   MultiScenarioComparison,
+  RealInc001Falsification,
   RealInc005Falsification,
   SemanticGroundingEvalSummary,
 } from "@/lib/investigation/comparison-types";
+import type {
+  EmbeddingValidationSummary,
+  ForensicPackage,
+  LimitationsDocument,
+  M96ShadowComparisonByIncident,
+  ModelValidationSummary,
+  PhaseBRetrievalEvidence,
+} from "@/lib/investigation/lab-types";
 
 export class ShowcaseAssetError extends Error {
   constructor(
@@ -72,4 +81,44 @@ export async function getSemanticGroundingEvalSummary(): Promise<SemanticGroundi
 /** M10.3: `showcase/semantic-grounding/real-inc-005-falsification.json` -- the real V3 "unsupported" verdict for REAL-INC-005's failure_mechanism claim. */
 export async function getRealInc005Falsification(): Promise<RealInc005Falsification> {
   return requestStaticJson<RealInc005Falsification>("/showcase/semantic-grounding/real-inc-005-falsification.json");
+}
+
+/** M10.5: `showcase/semantic-grounding/real-inc-001-falsification.json` -- the real V3 "unsupported" verdict for REAL-INC-001's failure_mechanism claim. */
+export async function getRealInc001Falsification(): Promise<RealInc001Falsification> {
+  return requestStaticJson<RealInc001Falsification>("/showcase/semantic-grounding/real-inc-001-falsification.json");
+}
+
+/** M10.5: `showcase/incidents/{id}/forensic.json` -- the accepted forensic-inference package for a real incident (previously bundled but unsynced/unread by the frontend). */
+export async function getShowcaseForensic(incidentId: string): Promise<ForensicPackage> {
+  return requestStaticJson<ForensicPackage>(`/showcase/incidents/${encodeURIComponent(incidentId)}/forensic.json`);
+}
+
+/** M10.5: `showcase/model-validation/summary.json` -- the M9.3 8-case-per-model role summary (production/gpt_oss/frontier/llama_secondary). */
+export async function getModelValidationSummary(): Promise<ModelValidationSummary> {
+  return requestStaticJson<ModelValidationSummary>("/showcase/model-validation/summary.json");
+}
+
+/** M10.5: `showcase/model-validation/m9_6_shadow_summary.json` -- the additive M9.6 shadow round over REAL-INC-004/005 only. */
+export async function getM96ShadowSummary(): Promise<ModelValidationSummary> {
+  return requestStaticJson<ModelValidationSummary>("/showcase/model-validation/m9_6_shadow_summary.json");
+}
+
+/** M10.5: `showcase/comparisons/model_comparison_by_incident_m9_6.json` -- per-model, per-dimension REAL-INC-004/005 shadow comparison. */
+export async function getM96ShadowComparisonByIncident(): Promise<M96ShadowComparisonByIncident> {
+  return requestStaticJson<M96ShadowComparisonByIncident>("/showcase/comparisons/model_comparison_by_incident_m9_6.json");
+}
+
+/** M10.5: `showcase/model-validation/embedding_summary.json` -- text-embedding-3-small/-large vs. lexical-only vs. hybrid RRF. */
+export async function getEmbeddingValidationSummary(): Promise<EmbeddingValidationSummary> {
+  return requestStaticJson<EmbeddingValidationSummary>("/showcase/model-validation/embedding_summary.json");
+}
+
+/** M10.5: `showcase/retrieval/retrieval_examples.json` -- the Phase B qualitative RRF ranking spot-check (distinct from the aggregate embedding-model comparison above). */
+export async function getPhaseBRetrievalEvidence(): Promise<PhaseBRetrievalEvidence> {
+  return requestStaticJson<PhaseBRetrievalEvidence>("/showcase/retrieval/retrieval_examples.json");
+}
+
+/** M10.5: `showcase/limitations.json` -- the 17 documented engineering limitations, including V3's opt-in/default-off status (#16) and its false-rejection/provider-dependency disclosure (#17). */
+export async function getLimitations(): Promise<LimitationsDocument> {
+  return requestStaticJson<LimitationsDocument>("/showcase/limitations.json");
 }

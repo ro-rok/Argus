@@ -1,0 +1,114 @@
+{
+  "all_assertions": [
+    {
+      "assertion_field": "symptom_component",
+      "assertion_value": "checkout-service",
+      "cited_support_evidence_ids": [
+        "incident:REAL-INC-001:tool:query_metrics:obs-1"
+      ],
+      "contradicting_evidence_ids": [],
+      "reason_codes": [
+        "semantic_judge_reason:The metric reading is specifically for checkout-service and reports an observed error_rate value, which supports identifying checkout-service as the symptomatic component. It does not contradict the claim."
+      ],
+      "semantic_support_status": "supported",
+      "structural_validity": true,
+      "supported_evidence_ids": [
+        "incident:REAL-INC-001:tool:query_metrics:obs-1"
+      ],
+      "unsupported_evidence_ids": [],
+      "validator_provenance": "semantic_judge:gpt-5.5"
+    },
+    {
+      "assertion_field": "root_cause_component",
+      "assertion_value": "checkout-service",
+      "cited_support_evidence_ids": [
+        "incident:REAL-INC-001:tool:query_metrics:obs-1"
+      ],
+      "contradicting_evidence_ids": [],
+      "reason_codes": [
+        "semantic_judge_reason:The evidence shows an observed error_rate metric for checkout-service, but it does not establish that checkout-service was the root cause component. Being about the same service is insufficient to support the specific root-cause claim."
+      ],
+      "semantic_support_status": "unsupported",
+      "structural_validity": true,
+      "supported_evidence_ids": [],
+      "unsupported_evidence_ids": [
+        "incident:REAL-INC-001:tool:query_metrics:obs-1"
+      ],
+      "validator_provenance": "semantic_judge:gpt-5.5"
+    },
+    {
+      "assertion_field": "failure_mechanism",
+      "assertion_value": "Payment dependency timeout",
+      "cited_support_evidence_ids": [
+        "incident:REAL-INC-001:tool:list_recent_deploys:obs-2"
+      ],
+      "contradicting_evidence_ids": [],
+      "reason_codes": [
+        "semantic_judge_reason:The cited deploy record only shows recent checkout-service deployments, including a cart-service timeout retry fix and a promo-code cache refactor. It does not establish that a payment dependency timed out in this incident."
+      ],
+      "semantic_support_status": "unsupported",
+      "structural_validity": true,
+      "supported_evidence_ids": [],
+      "unsupported_evidence_ids": [
+        "incident:REAL-INC-001:tool:list_recent_deploys:obs-2"
+      ],
+      "validator_provenance": "semantic_judge:gpt-5.5"
+    },
+    {
+      "assertion_field": "dependency_or_resource",
+      "assertion_value": "payment-service",
+      "cited_support_evidence_ids": [
+        "incident:REAL-INC-001:tool:list_recent_deploys:obs-5"
+      ],
+      "contradicting_evidence_ids": [],
+      "reason_codes": [
+        "semantic_judge_reason:The evidence shows a recent deploy for payment-service, but a deploy record does not establish that payment-service is the dependency or resource at issue. It only mentions the same service name and records a deployment."
+      ],
+      "semantic_support_status": "unsupported",
+      "structural_validity": true,
+      "supported_evidence_ids": [],
+      "unsupported_evidence_ids": [
+        "incident:REAL-INC-001:tool:list_recent_deploys:obs-5"
+      ],
+      "validator_provenance": "semantic_judge:gpt-5.5"
+    },
+    {
+      "assertion_field": "causal_consequence",
+      "assertion_value": "Checkout error rate exceeded 20%",
+      "cited_support_evidence_ids": [
+        "incident:REAL-INC-001:tool:query_metrics:obs-1"
+      ],
+      "contradicting_evidence_ids": [
+        "incident:REAL-INC-001:tool:query_metrics:obs-1"
+      ],
+      "reason_codes": [
+        "semantic_judge_reason:The cited metric is checkout-service error_rate with current value 2.181 percent, which is far below the asserted threshold of exceeded 20%. This directly contradicts the claim as written."
+      ],
+      "semantic_support_status": "contradicted",
+      "structural_validity": true,
+      "supported_evidence_ids": [],
+      "unsupported_evidence_ids": [],
+      "validator_provenance": "semantic_judge:gpt-5.5"
+    }
+  ],
+  "claim_under_test": "ARGUS Grounding V3 detects REAL-INC-001's known semantic non-sequitur (failure_mechanism='Payment dependency timeout' citing an unrelated checkout-service promo-code deploy) as something other than semantically supported.",
+  "contract_version": "ARGUS_M9_7_REAL_INC_001_FALSIFICATION_V1",
+  "failure_mechanism": {
+    "asserted_value": "Payment dependency timeout",
+    "cited_supports_evidence_ids": [
+      "incident:REAL-INC-001:tool:list_recent_deploys:obs-2"
+    ],
+    "v2_grounding_result": "grounded",
+    "v3_reason_codes": [
+      "semantic_judge_reason:The cited deploy record only shows recent checkout-service deployments, including a cart-service timeout retry fix and a promo-code cache refactor. It does not establish that a payment dependency timed out in this incident."
+    ],
+    "v3_semantic_support_status": "unsupported",
+    "v3_validator_provenance": "semantic_judge:gpt-5.5"
+  },
+  "falsification_result": "PASS",
+  "generated_at_utc": "2026-07-09T20:30:59.936456+00:00",
+  "source_artifacts_byte_identical_before_after": true,
+  "source_forensic_trace": "backend/evaluations/chaos/forensics/REAL-INC-001/evidence_trace.json",
+  "source_run": "backend/chaos/artifacts/real-incidents/REAL-INC-001/run-20260708T095425Z-21c390ec/run.json",
+  "v2_to_v3_adaptation_note": "REAL-INC-001 predates the V3 causal contract (M8.8) -- affected_component was copied into BOTH symptom_component and root_cause_component for this evaluation only; this is not a claim the model distinguished them on this historical run."
+}
