@@ -8,6 +8,7 @@ import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { useEmbeddingValidationSummary, usePhaseBRetrievalEvidence } from "@/lib/hooks/use-showcase-comparisons";
 import { buildRetrievalLabView, type RetrievalMethodRow } from "@/lib/lab/retrieval";
 import { SourceAuthority } from "./source-authority";
+import { EngineeringTakeaway } from "./engineering-takeaway";
 import type { Maybe } from "@/lib/investigation/projection-types";
 
 function maybeText(value: Maybe<number>, formatter: (n: number) => string): string {
@@ -165,6 +166,11 @@ export function RetrievalTab() {
           <UnavailableState reason={view.phaseBSpotCheck.reason} />
         )}
       </section>
+
+      <EngineeringTakeaway>
+        Hybrid RRF was retained because it delivered the strongest recall@3 in the frozen comparison, while preserving complementary lexical and semantic retrieval behavior --
+        neither method alone dominates on this query set.
+      </EngineeringTakeaway>
     </div>
   );
 }

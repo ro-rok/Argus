@@ -10,6 +10,7 @@ import { useMultiScenarioComparison, useSemanticGroundingEvalSummary } from "@/l
 import { buildEvaluationLabView } from "@/lib/lab/evaluation";
 import type { RateFraction } from "@/lib/lab/evaluation-baseline-data";
 import { SourceAuthority } from "./source-authority";
+import { EngineeringTakeaway } from "./engineering-takeaway";
 
 function Fraction({ label, value }: { label: string; value: RateFraction }) {
   return (
@@ -174,6 +175,11 @@ export function EvaluationTab() {
         </Link>
         {isEngineering ? <IdentifierLabel>{m97.contractVersion}</IdentifierLabel> : null}
       </section>
+
+      <EngineeringTakeaway>
+        ARGUS does not collapse retrieval success, category correctness, exact root-cause correctness, calibration, and semantic support into one misleading accuracy number --
+        each is measured, reported, and shown separately, with `not_assessable`/`not_available` figures kept distinct from a numeric zero.
+      </EngineeringTakeaway>
     </div>
   );
 }

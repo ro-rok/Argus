@@ -15,6 +15,7 @@ import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { useInvestigationTheaterStore } from "@/stores/investigation-theater";
 import { SourceAuthority } from "./source-authority";
 import { ArtifactInspectorButton } from "./artifact-inspector";
+import { EngineeringTakeaway } from "./engineering-takeaway";
 
 function FalsificationCard({ view }: { view: FalsificationCaseView }) {
   const { isEngineering } = usePresentationMode();
@@ -204,6 +205,11 @@ export function GroundingTab() {
           <LoadingState label="Loading evidence graph…" />
         )}
       </section>
+
+      <EngineeringTakeaway>
+        A valid evidence reference is only a structural guarantee. Semantic grounding is required to determine whether the cited evidence actually supports the claim --
+        structural validity, semantic support, and causal correctness are three separate questions, never one.
+      </EngineeringTakeaway>
     </div>
   );
 }

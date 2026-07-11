@@ -13,6 +13,7 @@ import { buildFailureAnalysisView } from "@/lib/lab/failure-analysis";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { useInvestigationTheaterStore } from "@/stores/investigation-theater";
 import { provenanceLabel } from "./source-authority";
+import { EngineeringTakeaway } from "./engineering-takeaway";
 
 /** M10.5 Phase F: Failure Analysis tab -- "when plausible context becomes
  * the wrong answer." REAL-INC-005's forensic chain, every step provenance-
@@ -112,6 +113,11 @@ export function FailureAnalysisTab() {
         <Body>The exact same Evidence Graph used in the Investigation Theater and the Grounding tab, reused here for claim-level inspection.</Body>
         {evidenceGraph && projection ? <EvidenceGraphView graph={evidenceGraph} projection={projection} /> : <LoadingState label="Loading evidence graph…" />}
       </section>
+
+      <EngineeringTakeaway>
+        Missing observability can push an agent toward plausible context, but claim-level provenance and semantic validation make that failure inspectable instead of invisible
+        -- the wrong mechanism was caught, not hidden.
+      </EngineeringTakeaway>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { useM96ShadowComparisonByIncident, useM96ShadowSummary, useModelValidati
 import { buildModelsLabView, type ModelRoleSummaryRow, type PerIncidentModelComparison } from "@/lib/lab/models";
 import type { ModelComparisonRow, ModelComparisonSummary } from "@/lib/investigation/comparison-types";
 import { SourceAuthority } from "./source-authority";
+import { EngineeringTakeaway } from "./engineering-takeaway";
 
 function rate(value: number | null): string {
   return value === null ? "not assessed" : `${(value * 100).toFixed(0)}%`;
@@ -180,6 +181,11 @@ export function ModelsTab() {
           perIncident.map((comparison) => <PerIncidentTable key={comparison.incidentId} comparison={comparison} />)
         )}
       </section>
+
+      <EngineeringTakeaway>
+        Model quality cannot be reduced to one leaderboard score. Different models fail differently on the same bounded evidence -- including citation validity, individual
+        causal dimensions, and mechanism identification -- so no single number here is presented as a winner.
+      </EngineeringTakeaway>
     </div>
   );
 }
