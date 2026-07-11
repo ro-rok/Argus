@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotionSafe } from "@/lib/hooks/use-reduced-motion-safe";
 import {
   drawEvidenceConnection,
   fadeInNewData,
@@ -15,6 +16,12 @@ import {
  * Every one of these renders correctly (content fully visible, state fully
  * communicated) even with animation entirely disabled -- reduced motion
  * removes the transition, never the information.
+ *
+ * Every wrapper below reads `useReducedMotionSafe()` (not `motion/react`'s
+ * own `useReducedMotion()` directly), so the reduced-motion styling only
+ * ever applies after hydration has committed, keeping the server-rendered
+ * markup and the client's first paint identical. See
+ * `lib/hooks/use-reduced-motion-safe.ts` for the full explanation.
  */
 
 type MotionPrimitiveProps = {
@@ -26,7 +33,7 @@ type MotionPrimitiveProps = {
 };
 
 export function FadeInNewData({ children, className, motionKey }: MotionPrimitiveProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotionSafe();
   return (
     <motion.div
       key={motionKey}
@@ -41,7 +48,7 @@ export function FadeInNewData({ children, className, motionKey }: MotionPrimitiv
 }
 
 export function RevealMetadata({ children, className, motionKey }: MotionPrimitiveProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotionSafe();
   return (
     <motion.div
       key={motionKey}
@@ -56,7 +63,7 @@ export function RevealMetadata({ children, className, motionKey }: MotionPrimiti
 }
 
 export function ResolveStatusBadge({ children, className, motionKey }: MotionPrimitiveProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotionSafe();
   return (
     <motion.span
       key={motionKey}
@@ -74,7 +81,7 @@ export function ResolveStatusBadge({ children, className, motionKey }: MotionPri
 /** Wrap the active workspace/panel content; swap `motionKey` when the
  * active surface changes (e.g. Story <-> Engineering). */
 export function SlideWorkspaceChange({ children, className, motionKey }: MotionPrimitiveProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotionSafe();
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
@@ -115,7 +122,7 @@ export function DrawEvidenceConnection({
   firstReveal?: boolean;
   strokeWidth?: number;
 }) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotionSafe();
   return (
     <motion.line
       key={motionKey}
@@ -142,7 +149,7 @@ export function StatusPulseDot({
   active: boolean;
   className?: string;
 }) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotionSafe();
   if (!active || shouldReduceMotion) {
     return <span className={className} />;
   }

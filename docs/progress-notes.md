@@ -6504,3 +6504,115 @@ failure; consider wiring `pnpm sync:showcase` and `validate_showcase_
 package.py` into a CI check per the M10.2-era limitation #22 so a future
 showcase regeneration can never silently drift from the frontend copy
 again.
+
+## M10.7: Incident Corpus and Engineering Evolution
+
+Turned the five accepted real incidents (REAL-INC-001 through REAL-INC-005)
+into one coherent, inspectable `/incidents` experience instead of a second
+dashboard. `/incidents` and `/incidents/[incidentId]` already existed from
+M10.2 onward and already reused the Investigation Theater in full; this
+milestone extended the gallery route with exactly three primary views (All
+Incidents, Engineering Evolution, Fault Classes) and left the Theater,
+replay reducer, Evidence Graph projection, and Semantic Grounding V3 logic
+entirely untouched.
+
+**Data layer: `lib/incidents/corpus.ts`, pure builders over already
+accepted artifacts.** No new fetch path and no new backend contract: the
+builder reads `showcase/manifest.json` (the sole source authority for the
+accepted incident set), each incident's `summary.json`, the two existing
+cross-incident comparison artifacts (`real_inc_001_002_003_evolution.json`,
+`multi_scenario_real_incident_comparison.json`), and the two existing
+REAL-INC-001/005 semantic-grounding falsification reports. Every optional
+fact (fault class, root cause, mechanism, structural grounding, semantic
+support status, the zero-match-evidence citation, investigation generation)
+is `Maybe<T>`; a field with no backing artifact renders as an honest
+unavailable state, never a fabricated default. An incident id present in
+the manifest with no matching summary produces an explicit unavailable
+result rather than being silently dropped, and duplicate manifest ids are
+deduplicated rather than double counted.
+
+**All Incidents, Engineering Evolution, Fault Classes.** `?view=` mirrors
+the existing `useLabTab` URL-state pattern exactly (missing or invalid
+values fall back to `all`, matching the milestone's own preferred
+fallback). All Incidents is an editorial index, not an operational table:
+each of the five real incidents shows what happened, what ARGUS concluded,
+and whether that conclusion was semantically supported, then links straight
+into the existing Theater. Engineering Evolution renders REAL-INC-001 to
+002 to 003 in a fixed order (the builder sorts explicitly by the canonical
+sequence regardless of the source artifact's own array order, so a future
+artifact reshuffle can never silently reorder the story), each step
+structured as limitation exposed, correction introduced, what became
+possible afterward, citing the real milestone tag already present in each
+incident's own `summary.json` tags (`m8.7`, `m8.8`, `m8.10`). Fault Classes
+renders REAL-INC-003, 004, 005 in the same fixed-order style, comparing a
+hard dependency outage, a downstream latency and timeout degradation, and a
+resource pressure and saturation fault against the same investigation
+system.
+
+**REAL-INC-005's wrong mechanism stays visible, not softened.** The Fault
+Classes view shows, without hiding it behind a positive summary: root cause
+correct (`product-catalog-service`), mechanism wrong
+(`Cache Layer Failure / Thundering Herd`, verbatim an unrelated retrieved
+runbook section title), structurally grounded under V2, and explicitly
+unsupported under V3 with a rendered callout that the cited `search_logs`
+call returned zero matches. Structural (V2) and semantic (V3) status are
+kept as two distinct fields end to end, never merged into one verdict, and
+green is never the dominant color on that card (the V3 badge renders red
+alongside the callout).
+
+**Reuse over duplication.** `EngineeringTakeaway`, `SourceAuthority`,
+`StatusBadge`, `UnavailableState`, `LifecycleBadge`, the typography
+primitives, and `SlideWorkspaceChange` are all reused directly from the
+Lab/Theater component set; `FAULT_CLASS_LABELS` was exported from the
+existing `lib/homepage/fault-classes.ts` rather than redefined. The
+now-superseded flat `ShowcaseIncidentsSection` list (the pre-M10.7
+`/incidents` gallery's simple five-link grid) was removed as dead code once
+the three-view shell replaced it; the pre-existing `LiveIncidentsSection`
+(live, backend-tracked investigations) was left in place, above the new
+shell, unmodified.
+
+**Tests.** `tests/incident-corpus.test.ts` (fixture-driven builder tests,
+including the required adversarial cases: missing summary, missing
+comparison entry, an id outside the manifest, a duplicate manifest id, and
+a shuffled comparison array) and `tests/incident-corpus-real-artifacts.test.ts`
+(the same builders run against the real bundled `public/showcase/*.json`
+files, following the existing `lab-grounding.test.ts` real-artifact
+convention) together prove: exactly five accepted incidents, no synthetic
+incident ever enters the corpus, Engineering Evolution order is exactly
+001, 002, 003, Fault Classes order is exactly 003, 004, 005, and
+REAL-INC-005's wrong mechanism, zero-match citation, and V2/V3 distinction
+all survive intact. `tests/incidents-corpus-shell.test.tsx` covers the tab
+semantics, URL state, and invalid-view fallback (mirroring
+`lab-shell.test.tsx`). A new `tests/no-double-hyphen-scan-m10-7.test.ts`
+extends the existing M10.6 text-compliance scan with its own whole-file-
+owned file list, following the same per-milestone convention rather than
+editing M10.6's own list.
+
+**Playwright.** `e2e/incidents-corpus.spec.ts` covers all three views, the
+invalid-view fallback, and reduced motion; three new cases were added to
+the existing `e2e/responsive.spec.ts` (the only spec file the tablet/mobile
+projects run) for tablet and mobile coverage. The Live Investigations
+section's real backend fetch (`/api/argus/incidents`, pre-existing and
+unrelated to this milestone) is mocked in these new specs the same way
+`backend-health.spec.ts` mocks `/api/health`, so the suite stays
+deterministic regardless of whether a real backend is running.
+
+**Validation.** Typecheck clean, lint clean, production build clean
+(`/incidents` still prerenders statically). Frontend suite: 368/368 tests
+passing across 48 files. Playwright: 62/62 passing on the final full run.
+One flaky failure appeared mid-session in the pre-existing (M10.6)
+`reduced-motion.spec.ts` Lab navigation test; confirmed via `git stash`
+that it reproduces identically on the unmodified `main` branch, so it
+predates this milestone and was left unfixed as out of scope.
+
+**Known limitations.** The pre-existing SSR/reduced-motion hydration
+mismatch in `BackendHealthBadge`/`StatusPulseDot` (unrelated to this
+milestone) remains open and is now visibly flaky across two independent
+specs. REAL-INC-004/005 do not participate in an investigation-generation
+sequence (each is the first and only accepted incident in its fault class)
+and that field renders unavailable for them, by design.
+
+**Recommendation for M10.8:** fix the `BackendHealthBadge`/`StatusPulseDot`
+SSR hydration mismatch under reduced motion now that it has surfaced twice;
+consider whether the Live Investigations section belongs on `/incidents` at
+all now that `/investigate` is a dedicated top-level route.

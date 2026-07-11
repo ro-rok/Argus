@@ -61,6 +61,26 @@ test.describe("Responsive QA: Architecture and Engineering", () => {
   });
 });
 
+test.describe("Responsive QA: Incident corpus", () => {
+  test("All Incidents view has no horizontal overflow and view tabs remain usable", async ({ page }) => {
+    await page.goto("/incidents");
+    await assertNoHorizontalOverflow(page);
+    await expect(page.getByRole("tablist", { name: "Incident corpus views" })).toBeVisible();
+  });
+
+  test("Engineering Evolution view has no horizontal overflow", async ({ page }) => {
+    await page.goto("/incidents?view=engineering-evolution");
+    await assertNoHorizontalOverflow(page);
+    await expect(page.locator("#incidents-panel-engineering-evolution")).toBeVisible();
+  });
+
+  test("Fault Classes view has no horizontal overflow and the REAL-INC-005 comparison remains readable", async ({ page }) => {
+    await page.goto("/incidents?view=fault-classes");
+    await assertNoHorizontalOverflow(page);
+    await expect(page.getByText("Cache Layer Failure / Thundering Herd")).toBeVisible();
+  });
+});
+
 test.describe("Responsive QA: Investigation Theater and Evidence Graph", () => {
   test("Investigation Theater (REAL-INC-003) has no horizontal overflow and surface tabs remain usable", async ({ page }) => {
     await page.goto("/incidents/REAL-INC-003");

@@ -18,7 +18,9 @@ export interface FaultClassPreview {
   groundingResult: boolean;
 }
 
-const FAULT_CLASS_LABELS: Record<string, string> = {
+/** Exported so other corpus-level views (e.g. `lib/incidents/corpus.ts`) can
+ * reuse the exact same fault-class label vocabulary instead of redefining it. */
+export const FAULT_CLASS_LABELS: Record<string, string> = {
   hard_dependency_outage: "Hard dependency outage",
   downstream_latency_timeout_degradation: "Downstream latency / timeout degradation",
   resource_pressure_saturation: "Resource pressure / saturation",
