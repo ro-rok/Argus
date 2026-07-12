@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotionSafe } from "@/lib/hooks/use-reduced-motion-safe";
 import { useShowcaseIncident } from "@/lib/hooks/use-showcase-incident";
 import { useInViewOnce } from "@/lib/hooks/use-in-view-once";
 import { buildHeroFrames, type HeroFrame } from "@/lib/homepage/hero-data";
@@ -25,7 +25,7 @@ const HERO_INCIDENT_ID = "REAL-INC-003";
 export function HeroSection() {
   const { replayQuery } = useShowcaseIncident(HERO_INCIDENT_ID);
   const [containerRef, hasEntered] = useInViewOnce<HTMLDivElement>();
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotionSafe();
   const [frameIndex, setFrameIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

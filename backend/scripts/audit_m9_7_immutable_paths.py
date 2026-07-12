@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from freeze_showcase_sources import REPO_ROOT, sha256_of  # noqa: E402
+from freeze_showcase_sources import REPO_ROOT, sha256_of_normalized  # noqa: E402
 
 FREEZE_PATH = REPO_ROOT / "backend" / "evaluations" / "manifests" / "m9_7_pre_change_freeze_v1.json"
 
@@ -38,7 +38,7 @@ def main() -> int:
         if not abs_path.is_file():
             missing.append(entry["path"])
             continue
-        current_hash = sha256_of(abs_path)
+        current_hash = sha256_of_normalized(abs_path)
         if current_hash != entry["sha256"]:
             changed.append(f"{key} ({entry['path']}): frozen={entry['sha256'][:12]} current={current_hash[:12]}")
 

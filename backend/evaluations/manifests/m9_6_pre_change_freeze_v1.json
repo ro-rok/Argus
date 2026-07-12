@@ -51,87 +51,87 @@
     "REAL-INC-001.discarded_preflight_run": {
       "path": "backend/chaos/artifacts/real-incidents/REAL-INC-001/run-20260708T095138Z-9ef12b8f/run.json",
       "sha256": "0bd61b7a60c7428efcf8dae2338d5131ff906d08928a848b6809ef177e5ccd4c",
-      "size_bytes": 1315
+      "size_bytes": 1360
     },
     "REAL-INC-001.forensic_evidence_trace": {
       "path": "backend/evaluations/chaos/forensics/REAL-INC-001/evidence_trace.json",
       "sha256": "c1afa193045b5bc258f757517fb90dad8e0eb4dbeea15ead28cb13a9a05d3db8",
-      "size_bytes": 20208
+      "size_bytes": 20657
     },
     "REAL-INC-001.forensic_findings": {
       "path": "backend/evaluations/chaos/forensics/REAL-INC-001/findings.json",
       "sha256": "db47213c9bf8edf3061784f882092a3e48db7de578b2bce021bdabb5e46ce5c6",
-      "size_bytes": 7212
+      "size_bytes": 7263
     },
     "REAL-INC-001.forensic_report": {
       "path": "backend/evaluations/chaos/forensics/REAL-INC-001/report.md",
       "sha256": "942053ff097bcbf43778d3b07de8ffd64c3104ff0347d3d30fd080dc749c14cc",
-      "size_bytes": 10299
+      "size_bytes": 10363
     },
     "REAL-INC-001.run": {
       "path": "backend/chaos/artifacts/real-incidents/REAL-INC-001/run-20260708T095425Z-21c390ec/run.json",
       "sha256": "f254c948abca1662ba14cfd8e79f13a8bfe37f67fce106f802ec85a9bcff2dd3",
-      "size_bytes": 7108
+      "size_bytes": 7303
     },
     "REAL-INC-002.causal_contract_comparison": {
       "path": "backend/evaluations/chaos/causal_contract_comparisons/m8-9-real-inc-002-comparison-1/comparison.json",
       "sha256": "09d7af7409f7d37eaf9637ea61315c8d41885dfb05aedef8c196443f90068b74",
-      "size_bytes": 3002
+      "size_bytes": 3074
     },
     "REAL-INC-002.causal_contract_comparison_report": {
       "path": "backend/evaluations/chaos/causal_contract_comparisons/m8-9-real-inc-002-comparison-1/report.md",
       "sha256": "3d9532340156ee5d9ee4e8c43086114987d78cdd98afb79d5fb7f856d4b3d32e",
-      "size_bytes": 3432
+      "size_bytes": 3493
     },
     "REAL-INC-002.forensic_evidence_trace": {
       "path": "backend/evaluations/chaos/forensics/REAL-INC-002/evidence_trace.json",
       "sha256": "54f147ffd8fa0e8c8b865f9fd94421111789c6ebf366efc684c1aaf02a9f27a3",
-      "size_bytes": 12870
+      "size_bytes": 13130
     },
     "REAL-INC-002.forensic_findings": {
       "path": "backend/evaluations/chaos/forensics/REAL-INC-002/findings.json",
       "sha256": "ed9a9ef1b951839975a45b095bfb89af7f184b33853e9f91c2d8953746d536a9",
-      "size_bytes": 7413
+      "size_bytes": 7519
     },
     "REAL-INC-002.forensic_report": {
       "path": "backend/evaluations/chaos/forensics/REAL-INC-002/report.md",
       "sha256": "3665daa89fab552d4dc135e114b8fa192fde8138d686c4cef3870ac7aed4500b",
-      "size_bytes": 1941
+      "size_bytes": 1975
     },
     "REAL-INC-002.run": {
       "path": "backend/chaos/artifacts/real-incidents/REAL-INC-002/run-20260708T170507Z-4826ef46/run.json",
       "sha256": "6f02eb561cf4664e056ec2e83e2ad03e4bc5819c6080371cd95ce65b5d6d7035",
-      "size_bytes": 17859
+      "size_bytes": 18245
     },
     "REAL-INC-003.forensic_evidence_trace": {
       "path": "backend/evaluations/chaos/forensics/REAL-INC-003/evidence_trace.json",
       "sha256": "c9af95b0606460635b77ed9e62a8c0800807378f127f3e9b7f86e7c36ffee5fa",
-      "size_bytes": 20582
+      "size_bytes": 21000
     },
     "REAL-INC-003.forensic_findings": {
       "path": "backend/evaluations/chaos/forensics/REAL-INC-003/findings.json",
       "sha256": "e34574ab47a0ddf965e1ab9ad2937ff6f9a6cc5b49a2b7f2341d20daafc573f7",
-      "size_bytes": 9836
+      "size_bytes": 10046
     },
     "REAL-INC-003.forensic_report": {
       "path": "backend/evaluations/chaos/forensics/REAL-INC-003/report.md",
       "sha256": "06abd2cd91ecb6642875a8543aacbc5830e645a11b1d43c110ad202f70295ad8",
-      "size_bytes": 3001
+      "size_bytes": 3052
     },
     "REAL-INC-003.run": {
       "path": "backend/chaos/artifacts/real-incidents/REAL-INC-003/run-20260708T180708Z-0e354a2e/run.json",
       "sha256": "68c963b5a92d2fa8b91742799da321cf73d0345cb0b370af330eaf5989d594c8",
-      "size_bytes": 25838
+      "size_bytes": 26391
     },
     "contract.causal_schemas": {
       "path": "backend/app/agent/investigation/causal_schemas.py",
       "sha256": "6eaf13cd1924dbf0f2c126eec43fd0a242093a08a36df9cfe4efd456b2149c08",
-      "size_bytes": 11040
+      "size_bytes": 11252
     },
     "contract.chaos_match": {
       "path": "backend/chaos/real_incident/chaos_match.py",
       "sha256": "df0af841c088e4c036f47ded770e036f22c02618502cedf2c9b253d324c637dc",
-      "size_bytes": 3831
+      "size_bytes": 3920
     },
     "contract.knowledge_repository": {
       "path": "backend/app/repositories/knowledge.py",
@@ -146,22 +146,22 @@
     "contract.scorer_v2": {
       "path": "backend/evaluations/chaos/scorer.py",
       "sha256": "7a1e29bcbdeda2bb95a4ba59e890896abc0da4d4e371bc1ed26c1db09eccc54b",
-      "size_bytes": 15640
+      "size_bytes": 15949
     },
     "contract.scorer_v3": {
       "path": "backend/evaluations/chaos/scorer_v3.py",
       "sha256": "b5eb36aa7b3270ab5bc00ff81a598b5266a2f04361f1e481b735a7411a3d3a77",
-      "size_bytes": 9484
+      "size_bytes": 9677
     },
     "contract.structured_log_provider": {
       "path": "backend/app/providers/observability/logs/structured.py",
       "sha256": "2df8307a6c7bb687e9912741e949512ea42631cb45bc612d8781716348370889",
-      "size_bytes": 5864
+      "size_bytes": 6018
     },
     "contract.tool_query_contract": {
       "path": "backend/app/agent/investigation/tool_query_contract.py",
       "sha256": "ec1fe1b21f56677908af1421bbbe7b258ed9d3c8dfbb664a3f3c08a8ddb7c946",
-      "size_bytes": 7511
+      "size_bytes": 7665
     },
     "data.synthetic_incidents": {
       "path": "data/synthetic/incidents.json",
@@ -177,58 +177,58 @@
   "m9_6_pre_change_baseline": {
     "chaos.controller_runner": {
       "path": "backend/chaos/controller/runner.py",
-      "sha256": "880ce607354c7529841d0959de08246f18813aaf1060400421ed9922c27e30f3",
-      "size_bytes": 17767
+      "sha256": "ad992271fbd9cb1bb0a50c61ccdbad344de8297df8fef603ab7842f55c0d5e25",
+      "size_bytes": 19662
     },
     "chaos.real_incident_guard": {
       "path": "backend/chaos/real_incident/guard.py",
-      "sha256": "082872baff56a9ee6dc2138e6005be1c162b2a3ccaddcc94e87a25c5b1b99d0f",
-      "size_bytes": 2985
+      "sha256": "64c32dda758dcf9da3299d3728990fc10078492fbcfae81847d835334771674b",
+      "size_bytes": 5758
     },
     "chaos.scenario_001": {
       "path": "backend/chaos/scenarios/chaos-001.yaml",
       "sha256": "398e58158ac246ed82b515dd51195dc71204a49be7dfaa2749c6250189c51807",
-      "size_bytes": 2165
+      "size_bytes": 2200
     },
     "chaos.scenario_002": {
       "path": "backend/chaos/scenarios/chaos-002.yaml",
-      "sha256": "fb5867dcf7e95aa6fbf7a7818925686197e5a7a0304ddb87b50ee0dccc120f67",
-      "size_bytes": 2196
+      "sha256": "12228cc1e2b315153121494f8652c336f6c0b8e3c2ba7fd31a66daa7e9c4a226",
+      "size_bytes": 5670
     },
     "chaos.scenario_003": {
       "path": "backend/chaos/scenarios/chaos-003.yaml",
-      "sha256": "c51566290a11a40fbc8bdaa1d7195dda61f1c1bbf8076d844117c838c3842555",
-      "size_bytes": 2374
+      "sha256": "ad7b8beb285aa47767fc0067ca958e857d9171b4d139b29526ec7302cd849d2c",
+      "size_bytes": 5077
     },
     "chaos.schemas": {
       "path": "backend/chaos/schemas.py",
-      "sha256": "79ed6b63fc16c011e8e3728a4005f0222d4b68ce6fee4f7f6d86df042a4546ea",
-      "size_bytes": 10337
+      "sha256": "1f3a2b32f6fd41544b84cc89912f613ca31843c439d49e09ee22a94d27ae43c1",
+      "size_bytes": 12303
     },
     "docs.limitations": {
       "path": "docs/ARGUS_LIMITATIONS_AND_ENGINEERING_DECISIONS.md",
-      "sha256": "989f0870c3fe00e92aba3a3c36fde4ea41469477f3f0ad9768922729e5604a7e",
-      "size_bytes": 16829
+      "sha256": "08c63f5aa6b5fa09ec596ff5b2abdc591cc4767310f7d081956643083dca843a",
+      "size_bytes": 42045
     },
     "evaluations.chaos_rules": {
       "path": "backend/evaluations/chaos/rules.py",
-      "sha256": "ae721a70baf7b47bd393472820c5f69bf99196276e4a2e8d39bf5f8fafa30d80",
-      "size_bytes": 7579
+      "sha256": "f9a4ba32d1545d9e8aa7dac62f36486e8937174d2df9dc9e4937a316e0059c3c",
+      "size_bytes": 9037
     },
     "showcase.limitations": {
       "path": "showcase/limitations.json",
-      "sha256": "7730163d09cc0bcb0eee92fa5ec3f7db8e8ffec4c0ef7f86aaad332450f2edd2",
-      "size_bytes": 18517
+      "sha256": "debe9b21f674fa5bf9875d557ae98255818fe989e2f64341caf2bc914a59270a",
+      "size_bytes": 30978
     },
     "showcase.manifest": {
       "path": "showcase/manifest.json",
-      "sha256": "67cce07351a8d3fa8887c660a7c48a87cb38eaf950bf2d19434cea3fee33636f",
-      "size_bytes": 4320
+      "sha256": "c73ca528022c1ff1716d19105c66608761fc1ca39bbdd487e80a939c803a1c39",
+      "size_bytes": 7276
     },
     "testbed.docker_compose": {
       "path": "testbed/docker-compose.yml",
-      "sha256": "8d093b7947115ffbd453bc3f44d3bac65c1cfc2f8858301aa38898dfd7edff3c",
-      "size_bytes": 4817
+      "sha256": "997d0fa3040c8ed0f87d1cfbcc8325f3177724ef291a184162db957aa15feb69",
+      "size_bytes": 5467
     }
   },
   "m9_6_pre_change_baseline_count": 11

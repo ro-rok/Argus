@@ -61,12 +61,17 @@ export interface InvestigationEvent {
 /** Runtime shape guard -- the SSE/JSON transport is untrusted input from
  * the frontend's perspective, even though the backend validates it too.
  * Rejects (does not throw) anything that isn't at minimum a well-formed
- * envelope with a known event_type; the caller decides what "reject" means
- * (drop + log, never crash the reducer). */
+ * envelope with a known event_type AND the exact expected
+ * `schema_version`; the caller decides what "reject" means (drop + log,
+ * never crash the reducer). A mismatched schema_version fails closed here
+ * rather than being silently coerced into V1 handling: this milestone's
+ * contract is that an unsupported event schema is dropped, not guessed at
+ * (M10.10 Phase 14). */
 export function isInvestigationEvent(value: unknown): value is InvestigationEvent {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
   return (
+    record.schema_version === INVESTIGATION_EVENT_SCHEMA_VERSION &&
     typeof record.event_id === "string" &&
     record.event_id.length > 0 &&
     typeof record.incident_id === "string" &&

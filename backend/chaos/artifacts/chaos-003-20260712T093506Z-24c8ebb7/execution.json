@@ -1,0 +1,127 @@
+{
+  "agent_visible_alert": {
+    "alerting_service": "product-catalog-service",
+    "human_alert_description": "PagerDuty: product-catalog-service average latency on GET /products above 50ms (real measured baseline ~1ms unloaded / ~35ms under equivalent concurrent load without CPU pressure) -- service: product-catalog-service, env: chaos-testbed",
+    "scenario_id": "chaos-003"
+  },
+  "alert_ready_at": null,
+  "baseline_signal_summary": null,
+  "cleanup_succeeded": null,
+  "completed_at": "2026-07-12T09:35:06.889822+00:00",
+  "contract_version": "ARGUS_CHAOS_EXECUTION_RECORD_V1",
+  "dry_run": true,
+  "execution_id": "chaos-003-20260712T093506Z-24c8ebb7",
+  "fault_action_status": {
+    "action": "inject",
+    "attempted": false,
+    "error_classification": null,
+    "fault_type": "resource_pressure",
+    "succeeded": false
+  },
+  "fault_injected_at": null,
+  "fault_removed_at": null,
+  "fault_signal_summary": null,
+  "fault_type": "resource_pressure",
+  "final_status": "dry_run_completed",
+  "ground_truth_causal_dimensions": {
+    "affected_component": "product-catalog-service container's CPU allocation",
+    "causal_consequence": "product-catalog-service's own request latency and error rate degrade proportionally to the bounded CPU pressure and self-resolve once the pressure is released",
+    "dependency_or_resource": "product-catalog-service's own container CPU allocation (a self-contained resource-pressure scenario, not a downstream dependency)",
+    "failure_mechanism": "Bounded synthetic CPU load, capped well below 100% as a safety measure, competes with product-catalog-service's own request-handling threads, increasing request queueing and response latency proportionally to the injected load",
+    "triggering_change_or_condition": "Chaos controller starts a bounded CPU-stress process inside the product-catalog-service container, capped at safety_cap_percent, at experiment start"
+  },
+  "injection_spec_summary": {
+    "duration_seconds": 120,
+    "fault_type": "resource_pressure",
+    "pressure_target_percent": 85.0,
+    "resource_type": "cpu",
+    "safety_cap_percent": 90.0
+  },
+  "log_excerpts": [],
+  "max_duration_seconds": 240,
+  "observed_alert_service": "product-catalog-service",
+  "phases": [
+    {
+      "detail": "dry-run: safety checks only, no Docker calls",
+      "ended_at": "2026-07-12T09:35:06.889669+00:00",
+      "phase": "prepare",
+      "started_at": "2026-07-12T09:35:06.889649+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-12T09:35:06.889685+00:00",
+      "phase": "verify_healthy_baseline",
+      "started_at": "2026-07-12T09:35:06.889678+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "load-generator runs continuously as part of the M8.2 compose stack; not managed by this controller",
+      "ended_at": "2026-07-12T09:35:06.889700+00:00",
+      "phase": "start_load",
+      "started_at": "2026-07-12T09:35:06.889693+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-12T09:35:06.889715+00:00",
+      "phase": "capture_baseline_signals",
+      "started_at": "2026-07-12T09:35:06.889708+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run: fault not actually injected",
+      "ended_at": "2026-07-12T09:35:06.889739+00:00",
+      "phase": "inject_fault",
+      "started_at": "2026-07-12T09:35:06.889722+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-12T09:35:06.889753+00:00",
+      "phase": "wait_for_expected_signal",
+      "started_at": "2026-07-12T09:35:06.889746+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-12T09:35:06.889766+00:00",
+      "phase": "mark_alert_ready",
+      "started_at": "2026-07-12T09:35:06.889760+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-12T09:35:06.889794+00:00",
+      "phase": "restore",
+      "started_at": "2026-07-12T09:35:06.889774+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": "dry-run",
+      "ended_at": "2026-07-12T09:35:06.889810+00:00",
+      "phase": "verify_recovery",
+      "started_at": "2026-07-12T09:35:06.889803+00:00",
+      "status": "skipped"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-12T09:35:06.889829+00:00",
+      "phase": "complete",
+      "started_at": "2026-07-12T09:35:06.889817+00:00",
+      "status": "succeeded"
+    }
+  ],
+  "recovery_signal_summary": null,
+  "restoration_status": {
+    "attempted": false,
+    "error_classification": null,
+    "succeeded": false
+  },
+  "safe_error_classifications": [],
+  "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "scenario_id": "chaos-003",
+  "started_at": "2026-07-12T09:35:06.889465+00:00",
+  "supplemental_load_summary": null,
+  "target_service": "product-catalog-service"
+}

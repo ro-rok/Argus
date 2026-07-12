@@ -1,0 +1,553 @@
+{
+  "agent_visible_alert": {
+    "alerting_service": "product-catalog-service",
+    "human_alert_description": "PagerDuty: product-catalog-service average latency on GET /products above 50ms (real measured baseline ~1ms unloaded / ~35ms under equivalent concurrent load without CPU pressure) -- service: product-catalog-service, env: chaos-testbed",
+    "scenario_id": "chaos-003"
+  },
+  "alert_ready_at": "2026-07-12T07:55:41.164011+00:00",
+  "baseline_signal_summary": {
+    "observations": [
+      {
+        "comparison": "greater_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.163731+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": true,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 50.0
+      }
+    ],
+    "satisfied": true,
+    "timed_out": false,
+    "waited_seconds": 0.0
+  },
+  "cleanup_succeeded": true,
+  "completed_at": "2026-07-12T07:55:41.165042+00:00",
+  "contract_version": "ARGUS_CHAOS_EXECUTION_RECORD_V1",
+  "dry_run": false,
+  "execution_id": "chaos-003-20260712T075541Z-4b69d1b5",
+  "fault_action_status": {
+    "action": "inject",
+    "attempted": true,
+    "error_classification": null,
+    "fault_type": "resource_pressure",
+    "succeeded": true
+  },
+  "fault_injected_at": "2026-07-12T07:55:41.163896+00:00",
+  "fault_removed_at": "2026-07-12T07:55:41.164076+00:00",
+  "fault_signal_summary": {
+    "observations": [
+      {
+        "comparison": "greater_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.163958+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": true,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 50.0
+      }
+    ],
+    "satisfied": true,
+    "timed_out": false,
+    "waited_seconds": 0.0
+  },
+  "fault_type": "resource_pressure",
+  "final_status": "failed",
+  "ground_truth_causal_dimensions": {
+    "affected_component": "product-catalog-service container's CPU allocation",
+    "causal_consequence": "product-catalog-service's own request latency and error rate degrade proportionally to the bounded CPU pressure and self-resolve once the pressure is released",
+    "dependency_or_resource": "product-catalog-service's own container CPU allocation (a self-contained resource-pressure scenario, not a downstream dependency)",
+    "failure_mechanism": "Bounded synthetic CPU load, capped well below 100% as a safety measure, competes with product-catalog-service's own request-handling threads, increasing request queueing and response latency proportionally to the injected load",
+    "triggering_change_or_condition": "Chaos controller starts a bounded CPU-stress process inside the product-catalog-service container, capped at safety_cap_percent, at experiment start"
+  },
+  "injection_spec_summary": {
+    "duration_seconds": 120,
+    "fault_type": "resource_pressure",
+    "pressure_target_percent": 85.0,
+    "resource_type": "cpu",
+    "safety_cap_percent": 90.0
+  },
+  "log_excerpts": [
+    {
+      "lines": [],
+      "service": "product-catalog-service"
+    }
+  ],
+  "max_duration_seconds": 240,
+  "observed_alert_service": "product-catalog-service",
+  "phases": [
+    {
+      "detail": "preexisting_fault_cleaned=False",
+      "ended_at": "2026-07-12T07:55:41.163566+00:00",
+      "phase": "prepare",
+      "started_at": "2026-07-12T07:55:41.163442+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-12T07:55:41.163597+00:00",
+      "phase": "verify_healthy_baseline",
+      "started_at": "2026-07-12T07:55:41.163578+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "load-generator runs continuously as part of the M8.2 compose stack (not managed by this controller); additionally started a bounded supplemental_load_profile (concurrency=40) against product-catalog-service",
+      "ended_at": "2026-07-12T07:55:41.163641+00:00",
+      "phase": "start_load",
+      "started_at": "2026-07-12T07:55:41.163604+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-12T07:55:41.163815+00:00",
+      "phase": "capture_baseline_signals",
+      "started_at": "2026-07-12T07:55:41.163657+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-12T07:55:41.163910+00:00",
+      "phase": "inject_fault",
+      "started_at": "2026-07-12T07:55:41.163826+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-12T07:55:41.163998+00:00",
+      "phase": "wait_for_expected_signal",
+      "started_at": "2026-07-12T07:55:41.163918+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "no on_alert_ready hook provided",
+      "ended_at": "2026-07-12T07:55:41.164024+00:00",
+      "phase": "mark_alert_ready",
+      "started_at": "2026-07-12T07:55:41.164006+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-12T07:55:41.164095+00:00",
+      "phase": "restore",
+      "started_at": "2026-07-12T07:55:41.164043+00:00",
+      "status": "succeeded"
+    },
+    {
+      "detail": "recovery not observed before timeout",
+      "ended_at": "2026-07-12T07:55:41.164883+00:00",
+      "phase": "verify_recovery",
+      "started_at": "2026-07-12T07:55:41.164103+00:00",
+      "status": "failed"
+    },
+    {
+      "detail": null,
+      "ended_at": "2026-07-12T07:55:41.165060+00:00",
+      "phase": "complete",
+      "started_at": "2026-07-12T07:55:41.165024+00:00",
+      "status": "failed"
+    }
+  ],
+  "recovery_signal_summary": {
+    "observations": [
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164125+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164150+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164170+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164187+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164203+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164218+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164234+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164249+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164263+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164279+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164293+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164308+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164323+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164338+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164354+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164369+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164384+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164402+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164423+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164445+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164468+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164490+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164513+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164540+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164568+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164595+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164619+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164645+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164690+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164754+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      },
+      {
+        "comparison": "less_than_or_equal",
+        "metric_semantic": "latency",
+        "observed_at": "2026-07-12T07:55:41.164790+00:00",
+        "observed_unit": "milliseconds",
+        "observed_value": 999.0,
+        "provider_source": "fake",
+        "satisfied": false,
+        "service": "product-catalog-service",
+        "threshold_unit": "milliseconds",
+        "threshold_value": 250.0
+      }
+    ],
+    "satisfied": false,
+    "timed_out": true,
+    "waited_seconds": 150.0
+  },
+  "restoration_status": {
+    "attempted": true,
+    "error_classification": null,
+    "succeeded": true
+  },
+  "safe_error_classifications": [
+    "timeout_waiting_for_recovery"
+  ],
+  "scenario_contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "scenario_id": "chaos-003",
+  "started_at": "2026-07-12T07:55:41.163148+00:00",
+  "supplemental_load_summary": {
+    "concurrency": 40,
+    "duration_seconds": 240.0,
+    "error_count": 0,
+    "request_count": 42
+  },
+  "target_service": "product-catalog-service"
+}

@@ -84,6 +84,18 @@ describe("openInvestigationEventStream", () => {
     expect(events).toEqual([]);
   });
 
+  it("fails closed on a schema_version mismatch instead of coercing it into V1 handling (M10.10 Phase 14)", () => {
+    const events: unknown[] = [];
+    openInvestigationEventStream({ incidentId: "inc-1", onEvent: (e) => events.push(e), onStateChange: () => {} });
+    const source = FakeEventSource.instances[0];
+    source.emitNamedEvent("node.completed", { ...VALID_EVENT, schema_version: "ARGUS_INVESTIGATION_EVENT_V2" });
+    source.emitNamedEvent("node.completed", { ...VALID_EVENT, schema_version: undefined });
+    expect(events).toEqual([]);
+
+    source.emitNamedEvent("node.completed", VALID_EVENT);
+    expect(events).toEqual([VALID_EVENT]);
+  });
+
   it("reports 'error' on a transient error while the browser keeps trying to reconnect", () => {
     const states: string[] = [];
     openInvestigationEventStream({ incidentId: "inc-1", onEvent: () => {}, onStateChange: (s) => states.push(s) });

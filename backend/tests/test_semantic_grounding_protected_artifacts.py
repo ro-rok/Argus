@@ -1,5 +1,17 @@
 """M9.7 required tests #19/#20: V2 historical behavior remains reproducible
-in comparison mode, and the protected-artifact hash audit passes."""
+in comparison mode, and the protected-artifact hash audit passes.
+
+M10.10 HARDEN-001 note: the hash audit compares against a manifest generated
+by re-hashing files on disk. Historically it hashed raw filesystem bytes,
+which differ from the git-stored content whenever the checkout's line-ending
+config (e.g. Windows `core.autocrlf=true`) rewrites tracked text to CRLF:
+a false positive unrelated to real content drift. `freeze_m9_7_sources.py`/
+`audit_m9_7_immutable_paths.py` now hash line-ending-normalized content
+instead (`sha256_of_normalized`), and the derived `showcase/**` package was
+retired from this historical-source manifest (it is separately, correctly
+protected by `build_showcase_package.py` + `validate_showcase_package.py` /
+`showcase/manifest.json`, which regenerate deterministically and are not
+tied to a one-time pre-M9.7 snapshot)."""
 
 import json
 import sys
@@ -23,6 +35,20 @@ def test_m9_7_freeze_manifest_covers_real_inc_004_and_005():
     assert "REAL-INC-005.run" in sources
     assert "contract.causal_grounding" in sources
     assert "contract.evidence_identity" in sources
+
+
+def test_m9_7_freeze_manifest_no_longer_protects_derived_showcase_files():
+    """Regression guard for HARDEN-001 Strategy C: the derived showcase
+    package must not reappear in this historical-source manifest, since it is
+    already correctly, separately protected by the reproducible showcase
+    builder plus `showcase/manifest.json`. Re-adding it here would silently
+    reintroduce the same permanent false-positive drift this milestone fixed."""
+    freeze_path = REPO_ROOT / "backend" / "evaluations" / "manifests" / "m9_7_pre_change_freeze_v1.json"
+    frozen = json.loads(freeze_path.read_text(encoding="utf-8"))
+    sources = frozen["immutable_sources"]
+    assert not any(key.startswith("showcase.") for key in sources), (
+        "derived showcase.* entries must not be protected by the M9.7 pre-change freeze"
+    )
 
 
 def test_v2_grounding_behavior_is_reproduced_unchanged_via_the_same_causal_grounding_module():

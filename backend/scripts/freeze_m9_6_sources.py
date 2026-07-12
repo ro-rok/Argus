@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from freeze_showcase_sources import REPO_ROOT, SOURCE_PATHS, sha256_of  # noqa: E402
+from freeze_showcase_sources import REPO_ROOT, SOURCE_PATHS, sha256_of_normalized  # noqa: E402
 
 FREEZE_CONTRACT_VERSION = "ARGUS_M9_6_PRE_CHANGE_FREEZE_V1"
 OUTPUT_PATH = REPO_ROOT / "backend" / "evaluations" / "manifests" / "m9_6_pre_change_freeze_v1.json"
@@ -62,7 +62,7 @@ def _hash_section(paths: dict[str, str]) -> tuple[dict[str, dict], list[str]]:
         if not abs_path.is_file():
             missing.append(rel_path)
             continue
-        section[key] = {"path": rel_path, "sha256": sha256_of(abs_path), "size_bytes": abs_path.stat().st_size}
+        section[key] = {"path": rel_path, "sha256": sha256_of_normalized(abs_path), "size_bytes": abs_path.stat().st_size}
     return section, missing
 
 

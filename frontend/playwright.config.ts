@@ -7,9 +7,22 @@ import { defineConfig, devices } from "@playwright/test";
  * its own honest degraded states; a handful of specs explicitly intercept
  * `/api/health` to exercise the Connected/Unavailable states as well. No
  * spec fabricates live investigation data.
+ *
+ * M10.10: `live-real-infra-*.spec.ts` are the exception to the paragraph
+ * above on purpose: they are the real, unmocked release-gate proof
+ * (LIVE-E2E-001/002) and require an already-running real FastAPI backend
+ * plus ARQ worker, real MongoDB Atlas, real cloud Redis, and real Groq/
+ * OpenAI credentials. They are excluded here so the default deterministic
+ * suite (and CI, which never has that live infrastructure available) never
+ * picks them up by accident; run them explicitly with `npx playwright test
+ * e2e/live-real-infra-success.spec.ts` (see the M10.10 report for exact
+ * invocation and results).
  */
+const LIVE_INFRA_SPEC_PATTERN = /live-real-infra-.*\.spec\.ts/;
+
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: LIVE_INFRA_SPEC_PATTERN,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

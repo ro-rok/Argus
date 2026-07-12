@@ -33,6 +33,22 @@ class Settings:
     # app/agent/investigation/semantic_grounding.py and nodes.hypothesis_
     # generator_node's gated call site.
     semantic_grounding_v3_enabled: bool = field(default_factory=lambda: os.getenv("SEMANTIC_GROUNDING_V3_ENABLED", "false").lower() in ("1", "true", "yes"))
+    # M10.10: deployment environment name, read once here so any safety gate
+    # that must never fire in production has one, explicit, already-tested
+    # source of truth instead of re-deriving it ad hoc. Defaults to
+    # "development" (the safe, permissive default for local/test runs); a
+    # real deployment must set ARGUS_ENV=production explicitly.
+    environment: str = field(default_factory=lambda: os.getenv("ARGUS_ENV", "development"))
+    # M10.10 LIVE-E2E-002: a dedicated, test-only, off-by-default failure
+    # injection switch for release-candidate validation against real
+    # infrastructure (see InvestigationService.run_investigation()). Requires
+    # BOTH this explicit opt-in AND environment != "production" AND a fixed,
+    # obscure sentinel string inside the submitted alert_text: never
+    # reachable by an ordinary alert, and structurally refused outright in a
+    # production deployment regardless of this flag's value.
+    e2e_failure_injection_enabled: bool = field(
+        default_factory=lambda: os.getenv("ARGUS_E2E_FAILURE_INJECTION_ENABLED", "false").lower() in ("1", "true", "yes")
+    )
 
 
 @lru_cache

@@ -1,0 +1,129 @@
+name: CI
+
+# M10.10 CI-001: makes backend tests, frontend tests/typecheck/lint/build,
+# the deterministic Playwright suite, showcase build/validation, manifest
+# and sync integrity all authoritative on every PR and push to main. Every
+# job here is fully offline and deterministic: the backend suite's own
+# conftest.py forces MONGODB_URI/REDIS_URL empty and METRICS_PROVIDER/
+# LOG_PROVIDER to "mock" for every test, and showcase generation reads only
+# already-committed source artifacts, never a live provider. Real-
+# infrastructure validation (LIVE-E2E-001/002, a real Groq/MongoDB Atlas/
+# Redis/ARQ run) is deliberately NOT here; it is a manual release gate, run
+# by hand against real credentials (see docs/M10_10_HARDENING_LEDGER.md and
+# the M10.10 report), not a per-PR dependency.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+      - name: Install backend dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -r backend/requirements.txt
+      - name: Run backend test suite
+        run: python -m pytest backend/tests -q
+
+  showcase:
+    name: Showcase build, validation, and drift check
+    runs-on: ubuntu-latest
+    needs: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+      - name: Install backend dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -r backend/requirements.txt
+      - name: Build the official showcase package
+        run: python backend/scripts/build_showcase_package.py
+      - name: Fail on showcase builder drift
+        # A fresh rebuild from unchanged, already-committed source artifacts
+        # must reproduce every content file byte-for-byte. build_metadata.json
+        # is the sole documented exception (it legitimately embeds the real
+        # build timestamp every run; see M10.10 report, Phase 10).
+        run: git diff --exit-code -- showcase/ ':!showcase/build_metadata.json'
+      - name: Validate the showcase package
+        run: python backend/scripts/validate_showcase_package.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Enable corepack (pnpm)
+        run: corepack enable
+      - name: Sync showcase assets into the frontend bundle
+        working-directory: frontend
+        run: node scripts/sync-showcase-assets.mjs
+      - name: Fail on frontend showcase sync drift
+        run: git diff --exit-code -- frontend/public/showcase
+
+  frontend:
+    name: Frontend tests, typecheck, lint, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Enable corepack (pnpm)
+        run: corepack enable
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        working-directory: frontend
+        run: pnpm typecheck
+      - name: Lint
+        working-directory: frontend
+        run: pnpm lint
+      - name: Unit tests
+        # Covers the frontend/backend showcase package sync assertions too
+        # (tests/showcase-artifact-integrity.test.ts), so a stale
+        # frontend/public/showcase copy fails here independently of the
+        # showcase job's own git-diff drift check above.
+        working-directory: frontend
+        run: pnpm test
+      - name: Production build
+        working-directory: frontend
+        run: pnpm build
+
+  playwright:
+    name: Playwright deterministic browser suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Enable corepack (pnpm)
+        run: corepack enable
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run Playwright suite
+        # live-real-infra-*.spec.ts are excluded by playwright.config.ts's
+        # own testIgnore; this never depends on a real backend or live
+        # credentials.
+        working-directory: frontend
+        run: pnpm exec playwright test
+        env:
+          CI: "true"

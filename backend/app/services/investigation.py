@@ -8,10 +8,17 @@ from langgraph.types import Command
 from app.agent.investigation.event_payloads import bound_json_value, bound_text
 from app.agent.investigation.graph import graph
 from app.agent.investigation.state import initial_state
+from app.core.config import get_settings
 from app.repositories.incidents import GRAPH_STATE_FIELDS, IncidentRecord, IncidentRepository
 from app.repositories.investigation_events import InvestigationEventRepository
 
 logger = logging.getLogger(__name__)
+
+# M10.10 LIVE-E2E-002: a fixed, obscure sentinel that must appear verbatim in
+# `alert_text` to trigger the test-only failure injection below. Deliberately
+# not a short/common word, so an ordinary alert can never contain it by
+# accident.
+E2E_FORCED_FAILURE_SENTINEL = "ARGUS_E2E_FORCE_FAILURE_V1"
 
 
 class InvestigationService:
@@ -46,6 +53,8 @@ class InvestigationService:
             return None
         await self.repository.update(incident_id, {"status": "investigating"})
         await self._emit(incident_id, "investigation.started", "worker", payload={"service": record.service})
+        if self._should_inject_e2e_failure(record):
+            return await self.mark_failed(record, "e2e_forced_failure", producer="worker")
         try:
             result = await asyncio.to_thread(
                 graph.invoke,
@@ -162,6 +171,22 @@ class InvestigationService:
         if execution_status.startswith("escalated") or record.escalation_reason:
             return "escalated"
         return "completed"
+
+    def _should_inject_e2e_failure(self, record: IncidentRecord) -> bool:
+        """M10.10 LIVE-E2E-002: deterministic, test-only failure injection
+        for release-candidate validation against real infrastructure. Fires
+        only when ALL of the following hold, so it is structurally
+        unreachable in normal operation and impossible to trigger by
+        accident: the operator has explicitly set
+        ARGUS_E2E_FAILURE_INJECTION_ENABLED=true, the deployment is not
+        production, and the submitted alert_text contains the fixed
+        E2E_FORCED_FAILURE_SENTINEL string verbatim."""
+        settings = get_settings()
+        if not settings.e2e_failure_injection_enabled:
+            return False
+        if settings.environment == "production":
+            return False
+        return E2E_FORCED_FAILURE_SENTINEL in record.alert_text
 
     async def mark_failed(self, record: IncidentRecord, reason: str, *, producer: str = "worker") -> IncidentRecord:
         record.status = "failed"

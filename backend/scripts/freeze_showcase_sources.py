@@ -92,6 +92,26 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+def sha256_of_normalized(path: Path) -> str:
+    """Line-ending-normalized content hash (CRLF/CR collapsed to LF).
+
+    Git stores blobs LF-normalized internally; a checkout with
+    `core.autocrlf=true` (the common Windows default) rewrites tracked text
+    files to CRLF on disk. Hashing raw filesystem bytes then makes identical,
+    unmodified content hash differently purely depending on which OS/git
+    config checked it out, which is a false positive for any freeze/audit
+    that compares a hash recorded on one checkout against another. Used only
+    by the M9.6/M9.7 pre-change freeze and audit pair, which have no other
+    consumer relying on their exact hash values, unlike `sha256_of` above
+    (relied on by `showcase_source_freeze_v1.json` and the replay transcripts'
+    embedded `source_hashes`, left untouched here to avoid an unrelated
+    ripple).
+    """
+    digest = hashlib.sha256()
+    digest.update(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n"))
+    return digest.hexdigest()
+
+
 def build_freeze() -> dict:
     sources: dict[str, dict] = {}
     missing: list[str] = []
