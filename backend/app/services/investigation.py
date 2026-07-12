@@ -62,6 +62,17 @@ class InvestigationService:
         record = await self.repository.get_by_id(incident_id)
         if record is None:
             return None
+        if record.status != "pending_approval":
+            # Idempotency guard: this incident is not sitting at an open
+            # approval gate right now (a prior approve() call already
+            # resolved it, or it never reached one). Returning the durable
+            # record unchanged is a safe no-op; re-invoking the graph here
+            # would send Command(resume=...) against a thread with no
+            # pending interrupt, which raises inside LangGraph and would
+            # otherwise be caught below and mark an already-completed
+            # investigation as failed. A repeated control request (double
+            # click, retried request, stale tab) must never do that.
+            return record
         # The human decision is resolved the moment this API request is
         # processed, independent of whatever the subsequent graph resume
         # does -- exactly one approval.resolved per approve() call that

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CardTitle, Body, Caption } from "@/components/primitives/typography";
 import { StatusBadge } from "@/components/status/status-badge";
 import { UnavailableState } from "@/components/status/unavailable-state";
@@ -26,6 +26,21 @@ export function ApprovalPanel({
   className?: string;
 }) {
   const [reason, setReason] = useState("");
+  // Blocks a second submission fired before React re-renders with
+  // `mutation.isPending === true` (e.g. a genuine double click lands both
+  // events in the same task, ahead of the state update). Cleared once a
+  // submission actually fails, so a real retry after an error is never
+  // blocked; the backend's own idempotency guard is the final authority
+  // either way, this is purely a client-side "don't send it twice" courtesy.
+  // Only ever read/written inside the click handler below, never during
+  // render, so it never fights the `react-hooks/refs` rule.
+  const hasSubmittedRef = useRef(false);
+
+  const submit = (decision: "approved" | "rejected", currentReason: string, mutation: ApprovalMutationHandlers) => {
+    if (mutation.isPending || (hasSubmittedRef.current && !mutation.errorMessage)) return;
+    hasSubmittedRef.current = true;
+    mutation.onApprove(decision, currentReason);
+  };
 
   if (!approval.available) {
     return (
@@ -69,10 +84,10 @@ export function ApprovalPanel({
               disabled={mutation.isPending}
             />
             <div className="flex gap-2">
-              <Button size="sm" disabled={mutation.isPending} onClick={() => mutation.onApprove("approved", reason)}>
+              <Button size="sm" disabled={mutation.isPending} onClick={() => submit("approved", reason, mutation)}>
                 Approve
               </Button>
-              <Button size="sm" variant="destructive" disabled={mutation.isPending} onClick={() => mutation.onApprove("rejected", reason)}>
+              <Button size="sm" variant="destructive" disabled={mutation.isPending} onClick={() => submit("rejected", reason, mutation)}>
                 Reject
               </Button>
             </div>

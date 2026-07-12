@@ -6616,3 +6616,159 @@ and that field renders unavailable for them, by design.
 SSR hydration mismatch under reduced motion now that it has surfaced twice;
 consider whether the Live Investigations section belongs on `/incidents` at
 all now that `/investigate` is a dedicated top-level route.
+
+## M10.8: Live Investigation and Human Control
+
+The brief for this milestone assumed a live journey still had to be built:
+submit an alert, watch a durable stream, cross a human approval boundary,
+resume from a checkpoint. Phase A's own instruction, inspect the real code
+before writing anything, turned up a different situation: `/investigate`,
+the redirect into `LiveInvestigationTheater`, the shared
+`InvestigationTheater`/`IncidentPresentationProjection`/event reducer, the
+SSE adapter with correct named-event dispatch, and an `ApprovalPanel` with
+both Approve and Reject already wired to the real backend `decision` field
+all already existed and were already covered by 390 passing unit tests and
+9 Playwright specs. So the actual work of M10.8 was not building the live
+product, it was finding the real gaps left in an already-shipped one, and
+several of those gaps turned out to be genuine correctness bugs rather than
+missing polish.
+
+**Backend contract, confirmed by reading, not assumed.**
+`POST /incidents/{id}/approve` already accepts `{decision: "approved" |
+"rejected", reason}` and resumes the same LangGraph checkpoint via
+`Command(resume=...)`, so rejection needed no new backend surface at all
+(Phase I Case 1). Six real incident statuses exist end to end (`queued,
+investigating, pending_approval, completed, escalated, failed`); the 15
+frozen `ARGUS_INVESTIGATION_EVENT_V1` event types and the `after_sequence`
+or `Last-Event-ID` resume contract were unchanged and reused. No per-request
+model selection exists anywhere in the API; Groq failover
+(`llama-3.3-70b-versatile` to `openai/gpt-oss-120b`) is automatic only, so
+no model picker was added.
+
+**Real bug: a duplicate approval request could flip a completed
+investigation to failed.** `InvestigationService.approve()` had no
+idempotency guard. A second approve call on an already-resolved incident
+(double click, retried request, stale tab) would re-invoke
+`graph.invoke(Command(resume=...))` against a thread with no pending
+interrupt, which raises inside LangGraph and was caught by the existing
+generic exception handler, silently marking an already-succeeded
+investigation as `failed`. Fixed with a `status != "pending_approval"`
+guard in `investigation.py` that returns the durable record unchanged
+instead of re-invoking the graph; two new backend tests
+(`test_repeated_approve_after_resolution_is_a_safe_no_op`,
+`test_approve_when_not_pending_approval_never_invokes_the_graph`) prove the
+graph is never re-invoked and the terminal state survives the repeat.
+
+**Real bug: the terminal failure and escalation reason was silently
+dropped.** `CompletionPanel` filtered every object-typed field out of
+`finalState`, which also filtered out `eventPayload`, the one place a
+failed or escalated live investigation's `safe_failure_reason`/`reason`
+text actually lives. A failed or escalated investigation therefore never
+told the user why it stopped, the exact thing Phase K requires. Fixed by
+extracting those two known, backend-bounded fields into a distinct "Why it
+stopped" block, with tests proving showcase replay's differently shaped
+`finalState` (which has no `eventPayload` key at all) is unaffected.
+
+**Two smaller real gaps closed.** `ApprovalPanel` relied only on
+`mutation.isPending`, which lags a genuine double click by one render;
+added a synchronous ref based guard that still clears itself after a real
+failure so a retry is never permanently blocked. `useInvestigationEventStream`
+never closed the SSE connection on a terminal event, so the browser's
+native `EventSource` would reconnect forever against a backend that just
+keeps closing an already-finished incident's stream; it now closes itself
+on `investigation.completed/failed/escalated`.
+
+**`/investigate` form: polish, not a rebuild.** Kept the existing
+`StartInvestigationForm` and its `useStartInvestigation` to `/alerts/ingest`
+to redirect path intact. Added inline touched-state validation with
+`aria-invalid`/`aria-describedby` instead of relying on the native
+`required` popup, status-aware error copy for 409/502/503, and a collapsed
+optional custom incident ID field, added specifically because without it
+the required 409 duplicate-conflict path is unreachable through the real
+UI (auto-generated ids never collide). A non-blocking cold-backend advisory
+banner appears when `useBackendHealth()` confirms `unavailable`; it is
+deliberately non-blocking rather than replacing the form, since gating the
+whole form on a 60 second polled signal risked yanking it out from under a
+user mid-submission, the actual submission attempt stays the authoritative
+check. `lib/incidents/related-replay.ts` adds a small, deterministic
+related-replay suggestion on a queue or backend unavailable failure,
+matching the typed service against the existing `useIncidentCorpus()`
+data (no new fetch path, no recommendation engine).
+
+**Reuse confirmed, nothing forked.** No second Theater, projection, event
+reducer, or live dashboard was created. `IncidentPresentationProjection`,
+`projectFromEvents`/`projectLiveWindow`, and the Evidence Graph's existing
+honest live-degradation boundary (`claimLevelDataAvailable: false` with a
+specific reason) were all reused verbatim.
+
+**Tests.** 5 new/extended unit test files covering every fix above,
+2 new Playwright specs (`e2e/investigate.spec.ts`: form validation, 409,
+502/503 with related-replay fallback, successful redirect into the queued
+state; `e2e/live-investigation.spec.ts`: real contract-shaped SSE frames
+covering running/evidence/dedup/gap tolerance, approve and reject, all
+three terminal states including the fixed "why it stopped" text, reload
+recovery, native reconnect, and two tabs converging on the same durable
+state after an approval in one), and
+`tests/no-double-hyphen-scan-m10-8.test.ts` extending the existing
+M10.6/M10.7 text-compliance scan with its own whole-file-owned list.
+
+**Known limitations, carried over and confirmed.** The
+`BackendHealthBadge`/`StatusPulseDot` SSR/reduced-motion hydration mismatch
+flagged as open in M10.7 was already fixed before this milestone started
+(the `useReducedMotionSafe()` post-hydration pattern is in place and
+`app/layout.tsx`'s `suppressHydrationWarning` is unrelated, a pre-existing
+`<body>` level attribute, not a shortcut added for this); that fix was
+preserved untouched. Lint surfaced one pre-existing, unrelated finding in
+`lib/hooks/use-reduced-motion-safe.ts` (a `react-hooks/set-state-in-effect`
+false positive against that same intentional hydration pattern), confirmed
+via `git diff` to be outside this milestone's changes and left alone. No
+real Groq/MongoDB/Redis/ARQ smoke test was run, no such infrastructure was
+available or safe to exercise in this environment; every result here is
+unit or browser-mocked-contract level.
+
+**Validation, completed after a mid-session tooling outage cleared.**
+Backend: full `pytest backend/tests`, 1822 passed, 1 skipped, 2 pre-existing
+failures confirmed unrelated by stashing every M10.8 change and re-running
+against unmodified `main` (a chaos load-amplifier timing test and an
+artifact-hash-audit drift, both reproduce identically with zero M10.8 code
+present). Frontend: full suite 392/392 passing across 52 files (a serial,
+one file at a time vitest run; the shared worker pool proved genuinely
+resource-constrained under this session's load and threw spurious
+`vitest-pool-runner` timeouts under parallel execution, confirmed as
+environment flakiness, not a regression, by re-running the same suite
+clean), typecheck clean, lint clean (the one `use-reduced-motion-safe.ts`
+finding above), production build clean. Playwright: the full 78-test suite
+passes across all three device projects, including the two new M10.8 specs
+(16/16). Getting there required a second pass fixing real bugs in the new
+Playwright specs themselves, not the app: Playwright's `getByPlaceholder`/
+`getByText`/`getByRole` do case-insensitive substring matching by default,
+which collided with real, correct duplicate text on the page (the nav's
+"Start Investigation" link versus the form's "Start investigation" button,
+the alert-text placeholder containing the literal string
+"checkout-service", an evidence id containing the incident id
+"INC-E2E-RUNNING" which substring-matches "Running", and the timeline's own
+"Failed"/reason-text badges legitimately duplicating the header badge and
+the new Outcome panel text this milestone added); an `expect()` placed
+inside a `page.route()` handler does not fail a test the way a normal
+assertion does, so request-body assertions were moved out into captured
+variables checked after the interaction; and the real `useApproveIncident`
+hook's `invalidateQueries()` call (correct, intentional app behavior) was
+refetching a *static* mocked snapshot and silently reverting the just
+approved state back to `pending_approval`, fixed by making the test mocks
+share a single mutable snapshot holder the approve mock updates in place.
+Also discovered mid-fix: `checkout-service` is a real shared service across
+REAL-INC-001, 002, *and* 003, so the related-replay matcher's deterministic
+first-manifest-match behavior correctly returns REAL-INC-001, not
+REAL-INC-003 as the test first assumed; the test was corrected, not the
+matcher. Two incidental, mechanical side effects of running the test
+suites (`test_showcase_package.py` re-stamping `showcase/build_metadata.json`
+and the one manifest hash entry that references it with the current commit
+SHA and timestamp, and `backend/chaos/artifacts/` execution records from
+the chaos controller tests) were reverted/removed after each run so the
+working tree reflects only this milestone's real changes.
+
+**Recommendation for M10.10:** if a real Groq/MongoDB/Redis/ARQ environment
+ever becomes safely available, run one genuine live smoke investigation end
+to end, since every result to date is mocked, unit, or browser-contract
+level; consider whether the health-poll banner's 60 second staleness window
+wants a manual recheck affordance.

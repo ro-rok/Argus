@@ -56,6 +56,63 @@ describe("ApprovalPanel", () => {
     expect(screen.getByText(/read-only historical replay/i)).toBeInTheDocument();
   });
 
+  it("blocks a second submission fired before the mutation's pending state has re-rendered (double click guard)", async () => {
+    const user = userEvent.setup();
+    const onApprove = vi.fn();
+    const pending: ApprovalPresentation = {
+      required: true,
+      resolved: false,
+      decision: null,
+      reason: null,
+      hypothesisExcerpt: null,
+      proposedAction: null,
+      recoveryCriteria: null,
+    };
+    render(
+      <ApprovalPanel
+        approval={available(pending)}
+        approvalMutationSupported
+        mutation={{ onApprove, isPending: false, errorMessage: null }}
+      />,
+    );
+
+    const approveButton = screen.getByRole("button", { name: "Approve" });
+    // Two rapid clicks without ever re-rendering with isPending: true;
+    // the guard, not React state, must be what stops the second call.
+    await user.click(approveButton);
+    await user.click(approveButton);
+    expect(onApprove).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-enables submission after a failed attempt so a genuine retry is never permanently blocked", () => {
+    const onApprove = vi.fn();
+    const pending: ApprovalPresentation = {
+      required: true,
+      resolved: false,
+      decision: null,
+      reason: null,
+      hypothesisExcerpt: null,
+      proposedAction: null,
+      recoveryCriteria: null,
+    };
+    const { rerender } = render(
+      <ApprovalPanel
+        approval={available(pending)}
+        approvalMutationSupported
+        mutation={{ onApprove, isPending: false, errorMessage: "Approval submission failed." }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Approve" })).not.toBeDisabled();
+    rerender(
+      <ApprovalPanel
+        approval={available(pending)}
+        approvalMutationSupported
+        mutation={{ onApprove, isPending: false, errorMessage: null }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Approve" })).not.toBeDisabled();
+  });
+
   it("renders the decision but never fabricates reason text the backend does not expose", () => {
     const resolved: ApprovalPresentation = {
       required: true,

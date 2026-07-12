@@ -161,6 +161,54 @@ def test_approval_resumes_same_thread_id(monkeypatch):
     assert approved.approval_decision == "approved"
 
 
+def test_repeated_approve_after_resolution_is_a_safe_no_op(monkeypatch):
+    invoke_count = 0
+
+    def fake_invoke(command, config):
+        nonlocal invoke_count
+        invoke_count += 1
+        return {
+            "approval_decision": "approved",
+            "execution_result": {"status": "executed_pending_verification"},
+            "resolution_status": "verified_resolution",
+            "trust_level": "high",
+        }
+
+    async def run():
+        repository = InMemoryIncidentRepository()
+        record = await repository.create(**_alert_payload("INC-APPROVE-TWICE"))
+        record.status = "pending_approval"
+        await repository.save(record)
+        monkeypatch.setattr("app.services.investigation.graph.invoke", fake_invoke)
+        service = InvestigationService(repository)
+        first = await service.approve(record.incident_id, decision="approved", reason="ok")
+        second = await service.approve(record.incident_id, decision="approved", reason="ok again")
+        return first, second
+
+    first, second = asyncio.run(run())
+
+    assert invoke_count == 1
+    assert first.status == "completed"
+    assert second.status == "completed"
+    assert second.approval_decision == "approved"
+
+
+def test_approve_when_not_pending_approval_never_invokes_the_graph(monkeypatch):
+    def graph_should_not_run(*args, **kwargs):
+        raise AssertionError("a repeated or out-of-window approve() call must never re-invoke the graph")
+
+    async def run():
+        repository = InMemoryIncidentRepository()
+        record = await repository.create(**_alert_payload("INC-APPROVE-NOT-PENDING"))
+        # Still "queued": this incident never reached the approval gate.
+        monkeypatch.setattr("app.services.investigation.graph.invoke", graph_should_not_run)
+        return await InvestigationService(repository).approve(record.incident_id, decision="approved", reason="")
+
+    result = asyncio.run(run())
+
+    assert result.status == "queued"
+
+
 def test_mongo_repository_crud_with_fake_mongo_boundary():
     class FakeCursor:
         def __init__(self, documents):

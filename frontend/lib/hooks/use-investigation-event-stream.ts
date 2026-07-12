@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { openInvestigationEventStream, type EventStreamConnectionState } from "@/lib/investigation/event-stream";
-import type { InvestigationEvent } from "@/lib/investigation/event-types";
+import type { InvestigationEvent, InvestigationEventType } from "@/lib/investigation/event-types";
+
+const TERMINAL_EVENT_TYPES: ReadonlySet<InvestigationEventType> = new Set([
+  "investigation.completed",
+  "investigation.failed",
+  "investigation.escalated",
+]);
 
 export interface UseInvestigationEventStreamResult {
   events: InvestigationEvent[];
@@ -36,17 +42,28 @@ export function useInvestigationEventStream(incidentId: string | undefined, enab
       return;
     }
 
-    const handle = openInvestigationEventStream({
+    // `handle` is assigned before any event can arrive (EventSource events
+    // are always asynchronous), so `onEvent` closing over it below is safe.
+    let handle: ReturnType<typeof openInvestigationEventStream> | null = null;
+    handle = openInvestigationEventStream({
       incidentId,
       onStateChange: setConnectionState,
       onEvent: (event) => {
         if (seenEventIds.current.has(event.event_id)) return;
         seenEventIds.current.add(event.event_id);
         setEvents((prev) => [...prev, event].sort((a, b) => a.sequence - b.sequence));
+        if (TERMINAL_EVENT_TYPES.has(event.event_type)) {
+          // The durable event log is done growing for this incident (the
+          // backend itself closes the stream once terminal and drained,
+          // see `backend/app/api/routes/events.py`). Closing here stops the
+          // browser's native EventSource from reconnecting forever against
+          // a backend that will just close it again on every attempt.
+          handle?.close();
+        }
       },
     });
 
-    return () => handle.close();
+    return () => handle?.close();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- incidentId/enabled changes are handled by remounting the owning component (see docstring), not by re-running this effect in place.
   }, []);
 

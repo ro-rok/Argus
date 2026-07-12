@@ -129,6 +129,36 @@ describe("useInvestigationEventStream integration", () => {
     expect(FakeEventSource.instances).toHaveLength(0);
   });
 
+  it("closes the stream once a terminal event arrives, instead of letting the browser reconnect forever against a closed incident", () => {
+    const { result } = renderHook(() => useInvestigationEventStream("inc-1", true));
+    const source = FakeEventSource.instances[0];
+    const completed = buildEvent({ event_type: "investigation.completed", sequence: 6, node_name: null, payload: { final_status: "completed" } });
+
+    act(() => {
+      source.emitNamedEvent(completed.event_type, completed);
+    });
+
+    expect(source.readyState).toBe(FakeEventSource.CLOSED);
+    expect(result.current.connectionState).toBe("closed");
+  });
+
+  it("closes the stream on investigation.failed and investigation.escalated too", () => {
+    const failed = buildEvent({ event_type: "investigation.failed", sequence: 1, node_name: null, payload: { safe_failure_reason: "investigation_failed" } });
+    const { result: failedResult } = renderHook(() => useInvestigationEventStream("inc-failed", true));
+    act(() => {
+      FakeEventSource.instances[0].emitNamedEvent(failed.event_type, failed);
+    });
+    expect(FakeEventSource.instances[0].readyState).toBe(FakeEventSource.CLOSED);
+    expect(failedResult.current.connectionState).toBe("closed");
+
+    const escalated = buildEvent({ event_type: "investigation.escalated", sequence: 1, node_name: null, payload: { reason: "Confidence too low." } });
+    renderHook(() => useInvestigationEventStream("inc-escalated", true));
+    act(() => {
+      FakeEventSource.instances[1].emitNamedEvent(escalated.event_type, escalated);
+    });
+    expect(FakeEventSource.instances[1].readyState).toBe(FakeEventSource.CLOSED);
+  });
+
   it("closes the stream and stops accepting events on unmount", () => {
     const { unmount } = renderHook(() => useInvestigationEventStream("inc-1", true));
     const source = FakeEventSource.instances[0];
