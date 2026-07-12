@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Protocol
@@ -79,6 +80,7 @@ class IncidentRepository(Protocol):
     async def list(self) -> list[IncidentRecord]: ...
     async def update(self, incident_id: str, fields: dict[str, Any]) -> IncidentRecord | None: ...
     async def save(self, record: IncidentRecord) -> IncidentRecord: ...
+    async def claim_pending_approval(self, incident_id: str) -> IncidentRecord | None: ...
 
 
 def incident_to_document(record: IncidentRecord) -> dict[str, Any]:
@@ -107,6 +109,13 @@ def incident_from_document(document: dict[str, Any]) -> IncidentRecord:
 class InMemoryIncidentRepository:
     def __init__(self):
         self._records: dict[str, IncidentRecord] = {}
+        # Guards `claim_pending_approval()`'s read-check-write below. Not
+        # strictly required for correctness under a single-threaded asyncio
+        # event loop with no `await` between the read and the write (that
+        # already makes the section atomic), but it documents the invariant
+        # explicitly and keeps this repository correct if it is ever called
+        # from more than one loop or thread.
+        self._approval_claim_lock = asyncio.Lock()
 
     async def create(self, *, alert_text: str, service: str, symptoms: list[str], incident_id: str | None = None, status: str = "queued") -> IncidentRecord:
         record_id = incident_id or f"inc-{uuid4().hex[:12]}"
@@ -144,6 +153,20 @@ class InMemoryIncidentRepository:
         record.updated_at = utc_now()
         self._records[record.incident_id] = record
         return record
+
+    async def claim_pending_approval(self, incident_id: str) -> IncidentRecord | None:
+        # Atomically transitions "pending_approval" -> "approval_resolving".
+        # Exactly one concurrent caller can observe a non-None return for a
+        # given open approval gate; every other caller, whatever the arrival
+        # order, gets None and must treat that as "someone else already
+        # claimed this" rather than proceeding to resume the graph.
+        async with self._approval_claim_lock:
+            record = self._records.get(incident_id)
+            if record is None or record.status != "pending_approval":
+                return None
+            record.status = "approval_resolving"
+            record.updated_at = utc_now()
+            return record
 
 
 class MongoIncidentRepository:
@@ -198,6 +221,22 @@ class MongoIncidentRepository:
             upsert=True,
         )
         return record
+
+    async def claim_pending_approval(self, incident_id: str) -> IncidentRecord | None:
+        # A single conditional `find_one_and_update`: the filter requires
+        # `status == "pending_approval"` in the SAME operation that sets it
+        # to "approval_resolving", so there is no separate read followed by
+        # a write for a second caller to race into the gap of. MongoDB only
+        # matches and updates a document that satisfies every filter field,
+        # so a caller that loses the race (because a concurrent claim
+        # already flipped the status) gets no matching document back, never
+        # a stale copy of the pre-claim record.
+        document = await self.collection.find_one_and_update(
+            {"incident_id": incident_id, "status": "pending_approval"},
+            {"$set": {"status": "approval_resolving", "updated_at": utc_now()}},
+            return_document=ReturnDocument.AFTER,
+        )
+        return incident_from_document(document) if document else None
 
 
 incident_repository = InMemoryIncidentRepository()

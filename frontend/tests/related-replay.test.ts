@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findRelatedReplay } from "@/lib/incidents/related-replay";
+import { findRelatedReplay, isRelatedReplayEligible } from "@/lib/incidents/related-replay";
+import { InvestigationApiError } from "@/lib/api/investigations";
 import type { IncidentCorpusResult } from "@/lib/incidents/corpus";
 
 function availableEntry(incidentId: string, services: string[]): IncidentCorpusResult {
@@ -44,11 +45,21 @@ describe("findRelatedReplay", () => {
     expect(result.value.incidentId).toBe("REAL-INC-003");
   });
 
-  it("matches a substring in either direction", () => {
-    const result = findRelatedReplay("checkout-service-v2", corpus);
+  it("matches with surrounding whitespace trimmed", () => {
+    const result = findRelatedReplay("  checkout-service  ", corpus);
     expect(result.available).toBe(true);
     if (!result.available) throw new Error("unreachable");
     expect(result.value.incidentId).toBe("REAL-INC-003");
+  });
+
+  it("does not match a partial, generic service fragment (tightened from prior bidirectional substring matching)", () => {
+    const result = findRelatedReplay("checkout-service-v2", corpus);
+    expect(result.available).toBe(false);
+  });
+
+  it("does not match a service against an unrelated corpus entry", () => {
+    const result = findRelatedReplay("inventory-service-worker", corpus);
+    expect(result.available).toBe(false);
   });
 
   it("returns an honest unavailable result when no service overlaps, never guessing a nearest match", () => {
@@ -64,5 +75,31 @@ describe("findRelatedReplay", () => {
   it("never matches against an unavailable corpus entry", () => {
     const result = findRelatedReplay("REAL-INC-999", corpus);
     expect(result.available).toBe(false);
+  });
+});
+
+describe("isRelatedReplayEligible", () => {
+  it("is eligible for a 502 backend-unavailable error", () => {
+    expect(isRelatedReplayEligible(new InvestigationApiError("Backend is unreachable.", 502))).toBe(true);
+  });
+
+  it("is eligible for a 503 queue-unavailable error", () => {
+    expect(isRelatedReplayEligible(new InvestigationApiError("Failed to enqueue investigation", 503))).toBe(true);
+  });
+
+  it("is never eligible for a 409 duplicate-incident conflict", () => {
+    expect(isRelatedReplayEligible(new InvestigationApiError("Incident 'INC-DUP' already exists", 409))).toBe(false);
+  });
+
+  it("is never eligible for a client validation failure", () => {
+    expect(isRelatedReplayEligible(new InvestigationApiError("decision must be 'approved' or 'rejected'", 422))).toBe(false);
+  });
+
+  it("is never eligible for an arbitrary internal error", () => {
+    expect(isRelatedReplayEligible(new InvestigationApiError("Internal server error", 500))).toBe(false);
+  });
+
+  it("is never eligible for a non-API error", () => {
+    expect(isRelatedReplayEligible(new Error("something else"))).toBe(false);
   });
 });

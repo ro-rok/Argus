@@ -10,22 +10,24 @@ import { UnavailableState } from "@/components/status/unavailable-state";
 import { useStartInvestigation } from "@/lib/hooks/use-start-investigation";
 import { useBackendHealth } from "@/lib/hooks/use-backend-health";
 import { useIncidentCorpus } from "@/lib/hooks/use-incident-corpus";
-import { findRelatedReplay } from "@/lib/incidents/related-replay";
+import { findRelatedReplay, isRelatedReplayEligible } from "@/lib/incidents/related-replay";
 import { isApiBaseUrlConfigured } from "@/lib/env/client";
 import { InvestigationApiError } from "@/lib/api/investigations";
 
 /** Maps the real backend status code onto honest, specific copy instead of
- * a single generic failure message, per M10.8 Phase O: 409 (duplicate
- * incident id), 503/502 (queue or backend unreachable, from
- * `app/api/routes/alerts.py` and `lib/api/proxy.ts`'s own error shapes),
- * anything else falls back to the backend's own detail text (never
- * fabricated). */
+ * a single generic failure message, per M10.8 Phase O (tightened in the
+ * M10.8 correction pass): 409 (duplicate incident id) keeps the backend's
+ * own conflict detail; 502 (`lib/api/proxy.ts` could not reach the backend
+ * process/proxy target at all) and 503 (`app/api/routes/alerts.py`'s own
+ * investigation queue could not accept the investigation) are two distinct,
+ * honest failures, not one collapsed "queue" message, since they name
+ * different unavailable systems; anything else falls back to the backend's
+ * own detail text, never fabricated. */
 function submissionErrorCopy(error: unknown): string {
   if (!(error instanceof InvestigationApiError)) return "Failed to submit this alert.";
   if (error.status === 409) return error.message;
-  if (error.status === 503 || error.status === 502) {
-    return "The investigation queue could not be reached right now.";
-  }
+  if (error.status === 502) return "Live investigation service could not be reached right now.";
+  if (error.status === 503) return "The investigation queue could not be reached right now.";
   return error.message;
 }
 
@@ -53,7 +55,7 @@ export function StartInvestigationForm() {
   const alertTextError = alertText.trim().length === 0 ? "Alert text is required." : null;
   const serviceError = service.trim().length === 0 ? "Service is required." : null;
 
-  const relatedReplay = mutation.isError && service.trim() ? findRelatedReplay(service, corpus.results) : null;
+  const relatedReplay = mutation.isError && isRelatedReplayEligible(mutation.error) && service.trim() ? findRelatedReplay(service, corpus.results) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -166,7 +168,7 @@ export function StartInvestigationForm() {
                   <Link href={relatedReplay.value.href} className="font-medium text-text-primary underline underline-offset-4">
                     {relatedReplay.value.incidentId}
                   </Link>{" "}
-                  (same service family)
+                  (same recorded service)
                 </p>
               ) : null}
             </div>

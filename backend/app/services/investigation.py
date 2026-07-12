@@ -73,10 +73,23 @@ class InvestigationService:
             # investigation as failed. A repeated control request (double
             # click, retried request, stale tab) must never do that.
             return record
-        # The human decision is resolved the moment this API request is
-        # processed, independent of whatever the subsequent graph resume
-        # does -- exactly one approval.resolved per approve() call that
-        # finds a real record.
+        # Concurrency-safe claim: an atomic repository operation, not a
+        # read-then-write, transitions this open approval gate from
+        # "pending_approval" to "approval_resolving". Exactly one concurrent
+        # caller (two tabs, two HTTP clients, a network retry racing the
+        # original request, multiple API replicas) can win this; every
+        # other caller gets None back here and must never proceed to resume
+        # the graph. A loser returns the durable record as it stands right
+        # now, honestly: either still "approval_resolving" (the winner has
+        # not finished yet) or already terminal (the winner has).
+        claimed = await self.repository.claim_pending_approval(incident_id)
+        if claimed is None:
+            return await self.repository.get_by_id(incident_id)
+        record = claimed
+        # The human decision is resolved the moment this claim is won,
+        # independent of whatever the subsequent graph resume does: exactly
+        # one approval.resolved per successfully claimed approval gate,
+        # never one per arriving request.
         await self._emit(incident_id, "approval.resolved", "api", payload={"decision": decision, "has_reason": bool(reason)})
         try:
             result = await asyncio.to_thread(
@@ -87,6 +100,13 @@ class InvestigationService:
             await self._apply_graph_result(record, result, producer="api")
             return await self.repository.save(record)
         except Exception:
+            # The claim succeeded but the resume itself failed: this incident
+            # must not be left stuck in "approval_resolving" with no further
+            # explanation. Route through the same honest failure path a
+            # worker-side investigation failure uses, rather than silently
+            # reverting to "pending_approval" (which would invite a second,
+            # equally unsafe resume attempt against a thread whose interrupt
+            # state is no longer trustworthy).
             logger.exception("Approval resume failed", extra={"incident_id": incident_id})
             return await self.mark_failed(record, "approval_resume_failed", producer="api")
 

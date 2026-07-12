@@ -61,7 +61,7 @@ test.describe("Investigate: submission form", () => {
     guard.assertClean();
   });
 
-  test("a duplicate incident id surfaces the real 409 conflict message and does not navigate away", async ({ page }) => {
+  test("a duplicate incident id surfaces the real 409 conflict message, never a related replay, and does not navigate away", async ({ page }) => {
     await mockIngest(page, { status: 409, detail: "Incident 'INC-DUP' already exists" });
 
     await page.goto("/investigate");
@@ -73,6 +73,11 @@ test.describe("Investigate: submission form", () => {
 
     await expect(page.getByText("Incident 'INC-DUP' already exists")).toBeVisible();
     await expect(page).toHaveURL(/\/investigate$/);
+    // A 409 is a naming conflict, not a service-level or backend failure:
+    // it must never be eligible for a related replay suggestion, even
+    // though the typed service ("checkout-service") does have a real
+    // corpus match.
+    await expect(page.getByText(/Explore a related accepted investigation/)).toHaveCount(0);
     // No guard.assertClean() here: a real 409 response legitimately logs a
     // "Failed to load resource" browser console message, the expected
     // transport-level noise from a deliberately triggered conflict.
@@ -100,14 +105,21 @@ test.describe("Investigate: submission form", () => {
     // a "Failed to load resource" browser console message too.
   });
 
-  test("an unmocked submission against no real backend reports an honest unavailable failure, never a fabricated success", async ({ page }) => {
+  test("an unmocked submission against no real backend reports an honest backend-unavailable failure, never a fabricated success", async ({ page }) => {
     await page.goto("/investigate");
     await page.getByPlaceholder("checkout-service", { exact: true }).fill("checkout-service");
     await page.getByPlaceholder(/PagerDuty P1/).fill("no backend running in this spec");
     await page.getByRole("button", { name: "Start investigation", exact: true }).click();
 
-    await expect(page.getByText(/investigation queue could not be reached/)).toBeVisible();
+    // The real, unmocked proxy cannot reach a backend process at all here
+    // (see this file's top docstring), a real 502, distinct from the 503
+    // "queue could not accept the investigation" case covered above.
+    await expect(page.getByText(/Live investigation service could not be reached/)).toBeVisible();
+    await expect(page.getByText(/investigation queue could not be reached/)).toHaveCount(0);
     await expect(page).toHaveURL(/\/investigate$/);
+    // 502 is service-level unavailability, so a related replay for the
+    // exact matching "checkout-service" is eligible here too.
+    await expect(page.getByRole("link", { name: "REAL-INC-001" })).toBeVisible({ timeout: 15_000 });
     // No guard.assertClean() here: the real, unmocked 502 from the proxy
     // (no backend process reachable, see this file's top docstring)
     // legitimately logs a browser console error too.

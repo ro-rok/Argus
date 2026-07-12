@@ -120,12 +120,34 @@ describe("StartInvestigationForm", () => {
     expect(screen.getByRole("link", { name: "REAL-INC-003" })).toHaveAttribute("href", "/incidents/REAL-INC-003");
   });
 
+  it("shows a distinct backend-unavailable message on a 502, with a related replay link when the service matches the corpus", async () => {
+    const user = userEvent.setup();
+    corpusResults = [availableEntry("REAL-INC-003", ["checkout-service"])];
+    mutationState = { isPending: false, isError: true, error: new InvestigationApiError("Backend is unreachable.", 502) };
+    render(<StartInvestigationForm />);
+    await user.type(screen.getByPlaceholderText("checkout-service"), "checkout-service");
+    expect(screen.getByText(/Live investigation service could not be reached/)).toBeInTheDocument();
+    expect(screen.queryByText(/investigation queue could not be reached/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Explore a related accepted investigation/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "REAL-INC-003" })).toHaveAttribute("href", "/incidents/REAL-INC-003");
+  });
+
   it("shows no related replay link when the typed service has no match in the corpus", async () => {
     const user = userEvent.setup();
     corpusResults = [availableEntry("REAL-INC-003", ["checkout-service"])];
     mutationState = { isPending: false, isError: true, error: new InvestigationApiError("Failed to enqueue investigation", 503) };
     render(<StartInvestigationForm />);
     await user.type(screen.getByPlaceholderText("checkout-service"), "totally-unrelated-service");
+    expect(screen.queryByText(/Explore a related accepted investigation/)).not.toBeInTheDocument();
+  });
+
+  it("never shows a related replay link on a 409 duplicate conflict, even when the service matches the corpus", async () => {
+    const user = userEvent.setup();
+    corpusResults = [availableEntry("REAL-INC-003", ["checkout-service"])];
+    mutationState = { isPending: false, isError: true, error: new InvestigationApiError("Incident 'INC-DUP' already exists", 409) };
+    render(<StartInvestigationForm />);
+    await user.type(screen.getByPlaceholderText("checkout-service"), "checkout-service");
+    expect(screen.getByText("Incident 'INC-DUP' already exists")).toBeInTheDocument();
     expect(screen.queryByText(/Explore a related accepted investigation/)).not.toBeInTheDocument();
   });
 

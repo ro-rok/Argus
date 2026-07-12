@@ -1,8 +1,10 @@
 import asyncio
+import time
 
 import pytest
 
-from app.repositories.incidents import InMemoryIncidentRepository, MongoIncidentRepository
+from app.repositories.incidents import IncidentRecord, InMemoryIncidentRepository, MongoIncidentRepository, incident_to_document
+from app.repositories.investigation_events import InMemoryInvestigationEventRepository
 from app.services.investigation import InvestigationService
 
 
@@ -279,3 +281,211 @@ def test_mongo_repository_crud_with_fake_mongo_boundary():
     assert updated.hypothesis == "h"
     assert [record.incident_id for record in listed] == ["INC-MONGO"]
     assert ([("incident_id", 1)], True) in indexes
+
+
+# ===========================================================================
+# Approval concurrency (M10.8 correction pass)
+# ===========================================================================
+
+
+def test_concurrent_approval_requests_exactly_one_wins_the_claim_and_resumes_once(monkeypatch):
+    invoke_calls: list[str] = []
+
+    def fake_invoke(command, config):
+        # Widens the real race window: both requests' atomic claim attempts
+        # must already be resolved before either reaches this point, so any
+        # accidental second invocation would show up as a second entry here,
+        # not be hidden by both calls finishing before the other starts.
+        time.sleep(0.05)
+        invoke_calls.append(command.resume["decision"])
+        return {
+            "approval_decision": command.resume["decision"],
+            "execution_result": {"status": "executed_pending_verification"},
+            "resolution_status": "verified_resolution",
+            "trust_level": "high",
+        }
+
+    async def run():
+        repository = InMemoryIncidentRepository()
+        event_repository = InMemoryInvestigationEventRepository()
+        record = await repository.create(**_alert_payload("INC-RACE-1"))
+        record.status = "pending_approval"
+        await repository.save(record)
+        monkeypatch.setattr("app.services.investigation.graph.invoke", fake_invoke)
+        service = InvestigationService(repository, event_repository)
+
+        results = await asyncio.gather(
+            service.approve(record.incident_id, decision="approved", reason="request-a"),
+            service.approve(record.incident_id, decision="rejected", reason="request-b"),
+        )
+        events = await event_repository.list_events(record.incident_id)
+        final = await repository.get_by_id(record.incident_id)
+        return results, events, final
+
+    results, events, final = asyncio.run(run())
+
+    # Exactly one graph resume happened, no matter which request won.
+    assert len(invoke_calls) == 1
+    winner_decision = invoke_calls[0]
+
+    # Exactly one approval.resolved event, matching the winner's decision.
+    resolved_events = [e for e in events if e.event_type == "approval.resolved"]
+    assert len(resolved_events) == 1
+    assert resolved_events[0].payload["decision"] == winner_decision
+
+    # Terminal state is not corrupted: it reflects the single winner, and
+    # both callers (the winner and the loser) observe the same, honest
+    # durable outcome, never a mix of the two competing decisions.
+    assert final.status == "completed"
+    assert final.approval_decision == winner_decision
+    assert all(result is not None for result in results)
+    assert all(result.status == "completed" for result in results)
+    assert all(result.approval_decision == winner_decision for result in results)
+
+
+def test_concurrent_approval_against_an_already_completed_incident_is_a_safe_no_op(monkeypatch):
+    def graph_should_not_run(*args, **kwargs):
+        raise AssertionError("an already-completed incident must never resume the graph again")
+
+    async def run():
+        repository = InMemoryIncidentRepository()
+        record = await repository.create(**_alert_payload("INC-RACE-2"))
+        record.status = "completed"
+        record.approval_decision = "approved"
+        await repository.save(record)
+        monkeypatch.setattr("app.services.investigation.graph.invoke", graph_should_not_run)
+        service = InvestigationService(repository)
+
+        results = await asyncio.gather(
+            service.approve(record.incident_id, decision="approved", reason="stale-a"),
+            service.approve(record.incident_id, decision="rejected", reason="stale-b"),
+        )
+        return results
+
+    results = asyncio.run(run())
+
+    assert all(result.status == "completed" for result in results)
+    # A stale concurrent retry can never flip an already-completed incident
+    # to a different decision.
+    assert all(result.approval_decision == "approved" for result in results)
+
+
+def test_stale_approve_after_completion_cannot_turn_completed_into_failed(monkeypatch):
+    invoke_count = 0
+
+    def fake_invoke(command, config):
+        nonlocal invoke_count
+        invoke_count += 1
+        if invoke_count > 1:
+            raise AssertionError("a stale retry after resolution must never re-invoke the graph")
+        return {
+            "approval_decision": "approved",
+            "execution_result": {"status": "executed_pending_verification"},
+            "resolution_status": "verified_resolution",
+            "trust_level": "high",
+        }
+
+    async def run():
+        repository = InMemoryIncidentRepository()
+        record = await repository.create(**_alert_payload("INC-RACE-3"))
+        record.status = "pending_approval"
+        await repository.save(record)
+        monkeypatch.setattr("app.services.investigation.graph.invoke", fake_invoke)
+        service = InvestigationService(repository)
+        first = await service.approve(record.incident_id, decision="approved", reason="ok")
+        second = await service.approve(record.incident_id, decision="rejected", reason="stale retry")
+        return first, second
+
+    first, second = asyncio.run(run())
+
+    assert invoke_count == 1
+    assert first.status == "completed"
+    assert second.status == "completed"
+    assert second.approval_decision == "approved"
+
+
+def test_approval_resume_failure_after_a_successful_claim_marks_failed_not_stuck(monkeypatch):
+    def fake_invoke(command, config):
+        raise RuntimeError("simulated resume failure, must never surface to the caller")
+
+    async def run():
+        repository = InMemoryIncidentRepository()
+        record = await repository.create(**_alert_payload("INC-RACE-4"))
+        record.status = "pending_approval"
+        await repository.save(record)
+        monkeypatch.setattr("app.services.investigation.graph.invoke", fake_invoke)
+        return record.incident_id, await InvestigationService(repository).approve(record.incident_id, decision="approved", reason="")
+
+    incident_id, result = asyncio.run(run())
+
+    # The claim succeeded (status left "pending_approval" would mean the
+    # claim was never attempted); the failed resume must land on the
+    # existing honest failure path, not leave the incident stuck in an
+    # internal "approval_resolving" state with no explanation.
+    assert result.status == "failed"
+    assert result.execution_result == {"status": "failed", "reason": "approval_resume_failed"}
+    assert incident_id == result.incident_id
+
+
+def test_mongo_claim_pending_approval_is_a_single_conditional_atomic_operation():
+    class FakeCollection:
+        def __init__(self):
+            self.documents: dict[str, dict] = {}
+            self.find_one_and_update_calls = 0
+
+        async def insert_one(self, document):
+            self.documents[document["incident_id"]] = dict(document)
+
+        async def find_one(self, query):
+            return self.documents.get(query["incident_id"])
+
+        async def find_one_and_update(self, query, update, return_document):
+            self.find_one_and_update_calls += 1
+            document = self.documents.get(query["incident_id"])
+            if document is None:
+                return None
+            # Real MongoDB only matches (and updates) a document that
+            # satisfies EVERY field in the filter, not just incident_id;
+            # this fake enforces that so the test actually proves the claim
+            # is a single conditional atomic operation, not a read-then-
+            # write race disguised as one.
+            for key, value in query.items():
+                if document.get(key) != value:
+                    return None
+            document.update(update["$set"])
+            return dict(document)
+
+    class FakeDatabase:
+        def __init__(self):
+            self.collection = FakeCollection()
+
+        def __getitem__(self, name):
+            assert name == "incidents"
+            return self.collection
+
+    async def run():
+        database = FakeDatabase()
+        repository = MongoIncidentRepository(database)
+        seed = IncidentRecord(
+            incident_id="INC-MONGO-CLAIM",
+            alert_text="alert",
+            service="checkout-service",
+            symptoms=["symptom"],
+            thread_id="incident-INC-MONGO-CLAIM",
+            status="pending_approval",
+        )
+        await database.collection.insert_one(incident_to_document(seed))
+
+        first = await repository.claim_pending_approval("INC-MONGO-CLAIM")
+        second = await repository.claim_pending_approval("INC-MONGO-CLAIM")
+        return first, second, database.collection.find_one_and_update_calls
+
+    first, second, call_count = asyncio.run(run())
+
+    assert first is not None
+    assert first.status == "approval_resolving"
+    # The second, losing caller gets an honest None, not a stale copy of
+    # the pre-claim record, because the conditional update's filter no
+    # longer matches once the first caller has already won.
+    assert second is None
+    assert call_count == 2

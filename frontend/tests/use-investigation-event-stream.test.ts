@@ -165,4 +165,44 @@ describe("useInvestigationEventStream integration", () => {
     unmount();
     expect(source.readyState).toBe(FakeEventSource.CLOSED);
   });
+
+  it("a duplicate terminal event (same event_id redelivered) does not double-close or re-append", () => {
+    const { result } = renderHook(() => useInvestigationEventStream("inc-1", true));
+    const source = FakeEventSource.instances[0];
+    const completed = buildEvent({ event_type: "investigation.completed", sequence: 6, node_name: null, payload: { final_status: "completed" } });
+
+    act(() => {
+      source.emitNamedEvent(completed.event_type, completed);
+      // Redelivery of the exact same durable event (real at-least-once
+      // reconnect behavior); the hook's own event_id dedup must drop it
+      // before the terminal-close logic ever re-runs against it.
+      source.emitNamedEvent(completed.event_type, completed);
+    });
+
+    expect(result.current.events).toHaveLength(1);
+    expect(source.readyState).toBe(FakeEventSource.CLOSED);
+    expect(result.current.connectionState).toBe("closed");
+  });
+
+  it("ignores a stale event delivered after the stream has already closed", () => {
+    const { result } = renderHook(() => useInvestigationEventStream("inc-1", true));
+    const source = FakeEventSource.instances[0];
+    const completed = buildEvent({ event_type: "investigation.completed", sequence: 6, node_name: null, payload: { final_status: "completed" } });
+    const stale = buildEvent({ event_type: "node.completed", sequence: 7, node_name: "triage" });
+
+    act(() => {
+      source.emitNamedEvent(completed.event_type, completed);
+    });
+    expect(source.readyState).toBe(FakeEventSource.CLOSED);
+
+    act(() => {
+      // The listeners were removed by close(); a frame arriving on this
+      // (already-closed, from a real EventSource's perspective) connection
+      // must never be reflected into presentation state.
+      source.emitNamedEvent(stale.event_type, stale);
+    });
+
+    expect(result.current.events).toHaveLength(1);
+    expect(result.current.events[0].event_id).toBe(completed.event_id);
+  });
 });
