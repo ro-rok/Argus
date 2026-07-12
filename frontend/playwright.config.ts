@@ -52,6 +52,14 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
       testMatch: /responsive\.spec\.ts/,
     },
+    {
+      // M10.10 correction pass: one focused 4K desktop smoke pass, scoped
+      // to its own file (see e2e/responsive-4k.spec.ts), not a duplicate of
+      // the full desktop/tablet/mobile matrix above.
+      name: "4k",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 3840, height: 2160 } },
+      testMatch: /responsive-4k\.spec\.ts/,
+    },
   ],
   webServer: {
     command: "npx next dev -p 3100",

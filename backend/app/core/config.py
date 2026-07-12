@@ -39,13 +39,27 @@ class Settings:
     # "development" (the safe, permissive default for local/test runs); a
     # real deployment must set ARGUS_ENV=production explicitly.
     environment: str = field(default_factory=lambda: os.getenv("ARGUS_ENV", "development"))
+    # M10.10 correction pass: `environment` alone cannot distinguish "ARGUS_ENV
+    # was never set, so this fell back to the development default" from "an
+    # operator explicitly configured ARGUS_ENV=development". A safety gate
+    # that only checks `environment == "development"` would treat both the
+    # same, which is exactly the fail-open gap this field closes: it is
+    # `True` only when the raw ARGUS_ENV variable is actually present (and
+    # non-empty) in the process environment, independent of what value it
+    # holds.
+    environment_explicitly_configured: bool = field(default_factory=lambda: bool(os.getenv("ARGUS_ENV")))
     # M10.10 LIVE-E2E-002: a dedicated, test-only, off-by-default failure
     # injection switch for release-candidate validation against real
     # infrastructure (see InvestigationService.run_investigation()). Requires
-    # BOTH this explicit opt-in AND environment != "production" AND a fixed,
-    # obscure sentinel string inside the submitted alert_text: never
-    # reachable by an ordinary alert, and structurally refused outright in a
-    # production deployment regardless of this flag's value.
+    # ALL of: this explicit opt-in; `environment_explicitly_configured`
+    # being `True` (ARGUS_ENV was actually set, not merely defaulted);
+    # `environment` being explicitly one of InvestigationService.
+    # E2E_FAILURE_INJECTION_ALLOWED_ENVIRONMENTS (an allowlist, not a "not
+    # production" denylist, so an unset, empty, mistyped, or unrecognized
+    # environment value fails closed); and a fixed, obscure sentinel string
+    # inside the submitted alert_text: never reachable by an ordinary alert,
+    # and structurally refused outright in production, an unrecognized
+    # environment, or a missing ARGUS_ENV, regardless of this flag's value.
     e2e_failure_injection_enabled: bool = field(
         default_factory=lambda: os.getenv("ARGUS_E2E_FAILURE_INJECTION_ENABLED", "false").lower() in ("1", "true", "yes")
     )

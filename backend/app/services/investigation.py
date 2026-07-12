@@ -20,6 +20,13 @@ logger = logging.getLogger(__name__)
 # accident.
 E2E_FORCED_FAILURE_SENTINEL = "ARGUS_E2E_FORCE_FAILURE_V1"
 
+# M10.10 correction pass: the environment gate below is an explicit
+# allowlist, not a "not production" denylist. An unknown, missing,
+# malformed, or production-like value (a typo, "Production", "PRODUCTION",
+# "prod", an unset variable) must fail closed rather than pass by default;
+# only these three exact, lowercase values are ever eligible.
+E2E_FAILURE_INJECTION_ALLOWED_ENVIRONMENTS = frozenset({"development", "test", "staging"})
+
 
 class InvestigationService:
     """M10.0: `event_repository` is optional (default `None`) so every
@@ -178,13 +185,21 @@ class InvestigationService:
         only when ALL of the following hold, so it is structurally
         unreachable in normal operation and impossible to trigger by
         accident: the operator has explicitly set
-        ARGUS_E2E_FAILURE_INJECTION_ENABLED=true, the deployment is not
-        production, and the submitted alert_text contains the fixed
+        ARGUS_E2E_FAILURE_INJECTION_ENABLED=true, ARGUS_ENV was explicitly
+        configured (`environment_explicitly_configured`, so a missing or
+        empty ARGUS_ENV can never ride the "development" default into
+        eligibility), the resulting environment is explicitly one of
+        E2E_FAILURE_INJECTION_ALLOWED_ENVIRONMENTS (an allowlist, not a
+        "not production" denylist, so an unknown, malformed, or
+        production-like environment value fails closed rather than passing
+        by default), and the submitted alert_text contains the fixed
         E2E_FORCED_FAILURE_SENTINEL string verbatim."""
         settings = get_settings()
         if not settings.e2e_failure_injection_enabled:
             return False
-        if settings.environment == "production":
+        if not settings.environment_explicitly_configured:
+            return False
+        if settings.environment not in E2E_FAILURE_INJECTION_ALLOWED_ENVIRONMENTS:
             return False
         return E2E_FORCED_FAILURE_SENTINEL in record.alert_text
 
