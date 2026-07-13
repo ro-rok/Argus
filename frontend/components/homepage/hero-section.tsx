@@ -115,7 +115,7 @@ export function HeroSection() {
         <BackendHealthBadge className="mt-1" />
       </div>
 
-      <div className="rounded-xl border border-border-subtle bg-bg-elevated p-6 sm:p-8">
+      <div className="min-h-[260px] rounded-xl border border-border-subtle bg-bg-elevated p-6 sm:p-8">
         {replayQuery.isLoading ? <LoadingState label={`Loading ${HERO_INCIDENT_ID}`} /> : null}
         {replayQuery.isError ? (
           <ErrorState description={`${HERO_INCIDENT_ID}'s showcase replay could not be loaded right now.`} />

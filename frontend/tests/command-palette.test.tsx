@@ -23,19 +23,31 @@ describe("CommandPalette", () => {
     expect(screen.queryByPlaceholderText(/type a command/i)).not.toBeInTheDocument();
   });
 
-  it("opens with the trigger button and is keyboard/screen-reader friendly (accessible dialog title)", async () => {
-    const user = userEvent.setup();
-    render(<CommandPalette />);
-    await user.click(screen.getByRole("button", { name: /open command palette/i }));
-    expect(await screen.findByText("Command palette")).toBeInTheDocument();
-  });
+  it(
+    "opens with the trigger button and is keyboard/screen-reader friendly (accessible dialog title)",
+    async () => {
+      const user = userEvent.setup();
+      render(<CommandPalette />);
+      await user.click(screen.getByRole("button", { name: /open command palette/i }));
+      // The dialog's cmdk-dependent contents are dynamically imported (M10.10
+      // performance pass) and only fetched on first open, so the first open in
+      // any given test run pays a real module-load cost -- a longer timeout
+      // here than the default is expected, not a sign of flakiness.
+      expect(await screen.findByText("Command palette", {}, { timeout: 8000 })).toBeInTheDocument();
+    },
+    10000,
+  );
 
-  it("opens via Cmd+K / Ctrl+K", async () => {
-    render(<CommandPalette />);
-    const user = userEvent.setup();
-    await user.keyboard("{Control>}k{/Control}");
-    expect(await screen.findByPlaceholderText(/type a command/i)).toBeInTheDocument();
-  });
+  it(
+    "opens via Cmd+K / Ctrl+K",
+    async () => {
+      render(<CommandPalette />);
+      const user = userEvent.setup();
+      await user.keyboard("{Control>}k{/Control}");
+      expect(await screen.findByPlaceholderText(/type a command/i, {}, { timeout: 8000 })).toBeInTheDocument();
+    },
+    10000,
+  );
 
   it("navigates to a route when a command is selected", async () => {
     const user = userEvent.setup();

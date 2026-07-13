@@ -1,16 +1,37 @@
+import dynamic from "next/dynamic";
 import { PageContainer } from "@/components/shell/page-container";
 import { Section } from "@/components/shell/section";
 import { SectionBoundary } from "@/components/homepage/section-boundary";
 import { HeroSection } from "@/components/homepage/hero-section";
-import { TheaterPreviewSection } from "@/components/homepage/theater-preview-section";
-import { GroundingCaseStudySection } from "@/components/homepage/grounding-case-study-section";
 import { CapabilityPillarsSection } from "@/components/homepage/capability-pillars-section";
-import { FaultClassSection } from "@/components/homepage/fault-class-section";
-import { EngineeringEvolutionSection } from "@/components/homepage/engineering-evolution-section";
-import { ModelComparisonSection } from "@/components/homepage/model-comparison-section";
-import { HeadlineMetricsSection } from "@/components/homepage/headline-metrics-section";
-import { ArchitectureTeaserSection } from "@/components/homepage/architecture-teaser-section";
 import { FinalCtaSection } from "@/components/homepage/final-cta-section";
+
+// Below-the-fold sections: still server-rendered into the initial HTML
+// (ssr defaults to true), but split into their own chunks so their
+// hydration JS isn't part of the bundle the hero has to compete with. See
+// M10.10 performance pass notes -- these sections mount immediately today,
+// firing showcase data fetches for content no visitor has scrolled to yet.
+const TheaterPreviewSection = dynamic(() =>
+  import("@/components/homepage/theater-preview-section").then((mod) => mod.TheaterPreviewSection),
+);
+const GroundingCaseStudySection = dynamic(() =>
+  import("@/components/homepage/grounding-case-study-section").then((mod) => mod.GroundingCaseStudySection),
+);
+const FaultClassSection = dynamic(() =>
+  import("@/components/homepage/fault-class-section").then((mod) => mod.FaultClassSection),
+);
+const EngineeringEvolutionSection = dynamic(() =>
+  import("@/components/homepage/engineering-evolution-section").then((mod) => mod.EngineeringEvolutionSection),
+);
+const ModelComparisonSection = dynamic(() =>
+  import("@/components/homepage/model-comparison-section").then((mod) => mod.ModelComparisonSection),
+);
+const HeadlineMetricsSection = dynamic(() =>
+  import("@/components/homepage/headline-metrics-section").then((mod) => mod.HeadlineMetricsSection),
+);
+const ArchitectureTeaserSection = dynamic(() =>
+  import("@/components/homepage/architecture-teaser-section").then((mod) => mod.ArchitectureTeaserSection),
+);
 
 /**
  * M10.3: the ARGUS homepage -- an editorial, evidence-driven product
