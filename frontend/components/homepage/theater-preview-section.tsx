@@ -27,7 +27,7 @@ const PREVIEW_STAGES = [
 export function TheaterPreviewSection() {
   const { replayQuery, evidenceQuery } = useShowcaseIncident(INCIDENT_ID);
   const [activePhase, setActivePhase] = useState<(typeof PREVIEW_STAGES)[number]["phase"]>(
-    PREVIEW_STAGES[2].phase,
+    PREVIEW_STAGES[1].phase,
   );
 
   if (replayQuery.isLoading) {
