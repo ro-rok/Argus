@@ -11,7 +11,7 @@ export default function InvestigatePage() {
       <PageHeader
         eyebrow="Live investigation"
         title="Start an investigation"
-        description="Submit a real operational alert and watch ARGUS gather evidence, form a hypothesis, and decide whether to act -- live, with every step inspectable."
+        description="Submit a real operational alert and watch ARGUS gather evidence, form a hypothesis, and decide whether to act live, with every step inspectable."
       />
       <div className="pb-20">
         <StartInvestigationForm />

@@ -135,7 +135,7 @@ export function GroundingTab() {
       <section className="flex flex-col gap-3">
         <CardTitle>Structural validity &ne; semantic support &ne; causal correctness</CardTitle>
         <Body>
-          ARGUS_CAUSAL_GROUNDING_V2 only checks that a populated causal assertion cites at least one structurally valid evidence ID -- it never checks whether that citation is
+          ARGUS_CAUSAL_GROUNDING_V2 only checks that a populated causal assertion cites at least one structurally valid evidence ID; it never checks whether that citation is
           semantically relevant to the asserted value, and neither V2 nor V3 verifies that the claimed mechanism is the actual, physically correct cause. A claim can be
           structurally grounded, semantically supported, and still be the wrong root cause. The false-support rate below is the primary safety metric precisely because it
           measures the most dangerous failure mode: the system stating a claim is supported when it is not.
@@ -207,7 +207,7 @@ export function GroundingTab() {
       </section>
 
       <EngineeringTakeaway>
-        A valid evidence reference is only a structural guarantee. Semantic grounding is required to determine whether the cited evidence actually supports the claim --
+        A valid evidence reference is only a structural guarantee. Semantic grounding is required to determine whether the cited evidence actually supports the claim:
         structural validity, semantic support, and causal correctness are three separate questions, never one.
       </EngineeringTakeaway>
     </div>

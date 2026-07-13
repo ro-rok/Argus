@@ -27,7 +27,7 @@ export function LabEntry() {
       <PageHeader
         eyebrow="ARGUS Lab"
         title="Lab"
-        description="The instrumentation surface for inspecting how ARGUS actually reasons -- grounding, model behavior, retrieval quality, evaluation, and failure analysis. Every figure below is read from an accepted artifact; where data does not exist, that is shown honestly."
+        description="The instrumentation surface for inspecting how ARGUS actually reasons: grounding, model behavior, retrieval quality, evaluation, and failure analysis. Every figure below is read from an accepted artifact; where data does not exist, that is shown honestly."
       />
       <LabShell />
     </>

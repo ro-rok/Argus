@@ -132,7 +132,7 @@ export function buildModelsLabView(
   m96ShadowComparison: M96ShadowComparisonByIncident | null,
 ): Maybe<ModelsLabView> {
   if (!m93Summary.role_summaries || m93Summary.role_summaries.length === 0) {
-    return unavailable("The M9.3 model-validation role summary has no role rows -- refusing to render an empty Models tab.");
+    return unavailable("The M9.3 model-validation role summary has no role rows; refusing to render an empty Models tab.");
   }
 
   const perIncident: PerIncidentModelComparison[] = [];
@@ -167,7 +167,7 @@ export function buildModelsLabView(
     },
     m96ShadowRoleSummary: m96ShadowSummary
       ? available({
-          note: m96ShadowSummary.note ?? "Additive M9.6 shadow round -- does not supersede the M9.3 baseline.",
+          note: m96ShadowSummary.note ?? "Additive M9.6 shadow round; does not supersede the M9.3 baseline.",
           shadowLabel: m96ShadowSummary.shadow_label,
           totalCasesPerModel: m96ShadowSummary.total_cases_per_model,
           roles: m96ShadowSummary.role_summaries.map(toRoleSummaryRow),

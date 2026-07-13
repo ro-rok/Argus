@@ -105,7 +105,7 @@ export function RetrievalTab() {
       <section className="flex flex-col gap-4">
         <MetaLabel>Phase B retrieval spot-check</MetaLabel>
         <Body>
-          A separate, qualitative per-query ranking exercise -- not the aggregate benchmark above. Each row shows the fused (hybrid) rank alongside its independent semantic
+          A separate, qualitative per-query ranking exercise, not the aggregate benchmark above. Each row shows the fused (hybrid) rank alongside its independent semantic
           (vector) and lexical rank, so a divergence between them is directly visible.
         </Body>
         {view.phaseBSpotCheck.available ? (
@@ -168,7 +168,7 @@ export function RetrievalTab() {
       </section>
 
       <EngineeringTakeaway>
-        Hybrid RRF was retained because it delivered the strongest recall@3 in the frozen comparison, while preserving complementary lexical and semantic retrieval behavior --
+        Hybrid RRF was retained because it delivered the strongest recall@3 in the frozen comparison, while preserving complementary lexical and semantic retrieval behavior:
         neither method alone dominates on this query set.
       </EngineeringTakeaway>
     </div>

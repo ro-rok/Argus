@@ -60,6 +60,16 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name, lifespan=lifespan)
     app.include_router(api_router)
+
+    @app.get("/health")
+    async def health():
+        # M11: process-liveness only -- proves the FastAPI process is up and
+        # routing requests. Deliberately does NOT probe Mongo/Redis/Groq/
+        # OpenAI; a health check must never claim an external dependency is
+        # healthy without actually checking it. Used as Render's Web Service
+        # health-check path.
+        return {"status": "ok"}
+
     return app
 
 

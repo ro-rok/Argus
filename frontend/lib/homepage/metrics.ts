@@ -34,7 +34,7 @@ function checkCorpusCompleteness(manifest: ShowcaseManifest, summaries: Showcase
 
   if (summaryIdSet.size !== summaryIds.length) {
     return unavailable(
-      `Duplicate incident summaries detected (${summaryIds.length} summaries, ${summaryIdSet.size} distinct incident IDs) -- refusing to compute a corpus-wide metric from a duplicated corpus.`,
+      `Duplicate incident summaries detected (${summaryIds.length} summaries, ${summaryIdSet.size} distinct incident IDs); refusing to compute a corpus-wide metric from a duplicated corpus.`,
     );
   }
 
@@ -42,14 +42,14 @@ function checkCorpusCompleteness(manifest: ShowcaseManifest, summaries: Showcase
   const missing = manifest.incident_ids.filter((id) => !summaryIdSet.has(id));
   if (missing.length > 0) {
     return unavailable(
-      `Missing summary for manifest incident(s): ${missing.join(", ")} -- refusing to compute a corpus-wide metric from a partial corpus.`,
+      `Missing summary for manifest incident(s): ${missing.join(", ")}; refusing to compute a corpus-wide metric from a partial corpus.`,
     );
   }
 
   const unexpected = summaryIds.filter((id) => !manifestIdSet.has(id));
   if (unexpected.length > 0) {
     return unavailable(
-      `Incident summary present for ${unexpected.join(", ")}, which is not in the showcase manifest -- refusing to compute a corpus-wide metric from an inconsistent corpus.`,
+      `Incident summary present for ${unexpected.join(", ")}, which is not in the showcase manifest; refusing to compute a corpus-wide metric from an inconsistent corpus.`,
     );
   }
 
@@ -69,7 +69,7 @@ export function computeHeadlineMetrics(
   const falseSupportDenominator = deriveFalseSupportDenominator(groundingSummary);
   if (falseSupportDenominator <= 0) {
     return unavailable(
-      "Semantic Grounding V3 evaluation summary's confusion_matrix has no non-\"supported\"-expected cases -- refusing to render a false-support metric with a zero or missing denominator.",
+      "Semantic Grounding V3 evaluation summary's confusion_matrix has no non-\"supported\"-expected cases; refusing to render a false-support metric with a zero or missing denominator.",
     );
   }
 
@@ -101,7 +101,7 @@ export function computeHeadlineMetrics(
       id: "limitations",
       label: "Engineering limitations disclosed",
       value: String(manifest.known_limitations_count),
-      caption: "Documented in the open, not hidden -- see Engineering for the full list.",
+      caption: "Documented in the open, not hidden; see Engineering for the full list.",
       sourceNote: "showcase/manifest.json -> known_limitations_count",
     },
   ]);

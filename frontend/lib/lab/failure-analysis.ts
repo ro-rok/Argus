@@ -51,7 +51,7 @@ export function buildFailureAnalysisView(forensic: ForensicPackage, evidenceAppe
   const findings = forensic.findings;
   const notesRaw = findings.notes;
   if (!Array.isArray(notesRaw) || !notesRaw.every((entry) => typeof entry === "string")) {
-    return unavailable("The REAL-INC-005 forensic package's findings.notes field was not the expected string array -- refusing to render a fabricated chain.");
+    return unavailable("The REAL-INC-005 forensic package's findings.notes field was not the expected string array; refusing to render a fabricated chain.");
   }
   const notes = notesRaw as string[];
 
@@ -74,7 +74,7 @@ export function buildFailureAnalysisView(forensic: ForensicPackage, evidenceAppe
     {
       id: "missing-cpu-evidence",
       title: "Missing CPU evidence",
-      narrative: `The agent asked for CPU/resource-utilization evidence and the observability provider could not supply it: "${cpuEvidence.detail}" -- this testbed has no CPU-utilization Prometheus metric (no cAdvisor or equivalent).`,
+      narrative: `The agent asked for CPU/resource-utilization evidence and the observability provider could not supply it: "${cpuEvidence.detail}". This testbed has no CPU-utilization Prometheus metric (no cAdvisor or equivalent).`,
       provenanceClass: cpuEvidence.provenance_class as ProvenanceClass,
       evidenceIds: [CPU_EVIDENCE_ID],
     },
@@ -88,28 +88,28 @@ export function buildFailureAnalysisView(forensic: ForensicPackage, evidenceAppe
     {
       id: "adopted-wrong-mechanism",
       title: "Agent adopted the plausible wrong mechanism",
-      narrative: `The agent's structured causal hypothesis asserted failure_mechanism = "${failureMechanism}" -- verbatim the retrieved runbook chunk's own section title, not a mechanism independently established by the gathered evidence.`,
+      narrative: `The agent's structured causal hypothesis asserted failure_mechanism = "${failureMechanism}", verbatim the retrieved runbook chunk's own section title, not a mechanism independently established by the gathered evidence.`,
       provenanceClass: "artifact_derived",
       evidenceIds: [RETRIEVED_RUNBOOK_EVIDENCE_ID],
     },
     {
       id: "cited-zero-match-evidence",
       title: "Agent cited zero-match evidence as support",
-      narrative: `The claim's cited "supports" evidence was a search_logs call that returned zero matches: "${zeroMatchLog.detail}" -- structurally a real, valid evidence ID, but a negative/empty result cannot support a mechanism it never mentions.`,
+      narrative: `The claim's cited "supports" evidence was a search_logs call that returned zero matches: "${zeroMatchLog.detail}". It is structurally a real, valid evidence ID, but a negative/empty result cannot support a mechanism it never mentions.`,
       provenanceClass: zeroMatchLog.provenance_class as ProvenanceClass,
       evidenceIds: [ZERO_MATCH_LOG_EVIDENCE_ID],
     },
     {
       id: "v2-passed",
       title: "V2 passed structurally",
-      narrative: "ARGUS_CAUSAL_GROUNDING_V2 only checks that a populated causal assertion cites at least one structurally valid evidence ID -- it does not check whether that evidence is semantically relevant. The citation was real, so V2 passed.",
+      narrative: "ARGUS_CAUSAL_GROUNDING_V2 only checks that a populated causal assertion cites at least one structurally valid evidence ID; it does not check whether that evidence is semantically relevant. The citation was real, so V2 passed.",
       provenanceClass: "evaluator_result",
       evidenceIds: [ZERO_MATCH_LOG_EVIDENCE_ID],
     },
     {
       id: "v3-rejected",
       title: "V3 rejected semantically",
-      narrative: "ARGUS_CAUSAL_GROUNDING_V3's semantic judge (GPT-5.5) determined the zero-match log search does not establish that a cache-layer failure or thundering herd occurred -- the same claim is judged unsupported.",
+      narrative: "ARGUS_CAUSAL_GROUNDING_V3's semantic judge (GPT-5.5) determined the zero-match log search does not establish that a cache-layer failure or thundering herd occurred, so the same claim is judged unsupported.",
       provenanceClass: "evaluator_result",
       evidenceIds: [ZERO_MATCH_LOG_EVIDENCE_ID],
     },

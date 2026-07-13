@@ -43,7 +43,7 @@ export interface RetrievalLabView {
 
 export function buildRetrievalLabView(embeddingSummary: EmbeddingValidationSummary, phaseBEvidence: PhaseBRetrievalEvidence | null): Maybe<RetrievalLabView> {
   if (!embeddingSummary.model_summaries || embeddingSummary.model_summaries.length === 0) {
-    return unavailable("The embedding-validation summary has no model rows -- refusing to render an empty Retrieval tab.");
+    return unavailable("The embedding-validation summary has no model rows; refusing to render an empty Retrieval tab.");
   }
 
   const embeddingModelRows: RetrievalMethodRow[] = embeddingSummary.model_summaries.map((row) => ({

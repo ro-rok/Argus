@@ -17,7 +17,7 @@ const PILLARS: Pillar[] = [
     capabilities: [
       "Prometheus metrics",
       "Structured logs",
-      "Deploy history (simulated -- no CI/CD integration yet)",
+      "Deploy history (simulated; no CI/CD integration yet)",
       "Atlas Hybrid RAG over runbooks",
     ],
   },

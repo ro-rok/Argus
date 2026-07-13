@@ -101,11 +101,11 @@ const V3_OPT_IN_LIMITATION_SLUG = "semantic-grounding-v3-opt-in-only";
 
 function buildV3Status(limitations: LimitationsDocument | null): Maybe<GroundingV3StatusInfo> {
   if (!limitations) {
-    return unavailable("The limitations document was not available -- refusing to assert Semantic Grounding V3's opt-in/default status without a source.");
+    return unavailable("The limitations document was not available; refusing to assert Semantic Grounding V3's opt-in/default status without a source.");
   }
   const entry = limitations.limitations.find((item) => item.slug === V3_OPT_IN_LIMITATION_SLUG);
   if (!entry) {
-    return unavailable(`No limitation entry with slug "${V3_OPT_IN_LIMITATION_SLUG}" was found -- refusing to assert Semantic Grounding V3's opt-in/default status without a source.`);
+    return unavailable(`No limitation entry with slug "${V3_OPT_IN_LIMITATION_SLUG}" was found; refusing to assert Semantic Grounding V3's opt-in/default status without a source.`);
   }
   return available({
     optIn: true,

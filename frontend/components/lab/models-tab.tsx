@@ -154,7 +154,7 @@ export function ModelsTab() {
         <CardTitle>Same evidence. Different models.</CardTitle>
         <Body>
           Llama 3.3 70B is ARGUS&apos;s production investigator. gpt-oss-120b is run experimentally on the identical bounded evidence set for comparison. GPT-5.5 is never a
-          live investigator -- it appears only in a shadow model-validation role and as the ARGUS_CAUSAL_GROUNDING_V3 semantic judge. {m93RoleSummary.shadowLabel}
+          live investigator: it appears only in a shadow model-validation role and as the ARGUS_CAUSAL_GROUNDING_V3 semantic judge. {m93RoleSummary.shadowLabel}
         </Body>
       </section>
 
@@ -183,8 +183,8 @@ export function ModelsTab() {
       </section>
 
       <EngineeringTakeaway>
-        Model quality cannot be reduced to one leaderboard score. Different models fail differently on the same bounded evidence -- including citation validity, individual
-        causal dimensions, and mechanism identification -- so no single number here is presented as a winner.
+        Model quality cannot be reduced to one leaderboard score. Different models fail differently on the same bounded evidence, including citation validity, individual
+        causal dimensions, and mechanism identification, so no single number here is presented as a winner.
       </EngineeringTakeaway>
     </div>
   );

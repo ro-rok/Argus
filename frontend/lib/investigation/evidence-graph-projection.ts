@@ -123,7 +123,7 @@ function resolveApplicableFalsification(
       report: null,
       mismatchReason:
         `The V3 falsification report's asserted failure_mechanism value ("${falsification.failure_mechanism.asserted_value}") ` +
-        `does not match the replay transcript's own causal field ("${failureMechanismClaim.value}") -- refusing to combine mismatched records.`,
+        `does not match the replay transcript's own causal field ("${failureMechanismClaim.value}"); refusing to combine mismatched records.`,
     };
   }
   return { report: falsification, mismatchReason: null };
@@ -160,7 +160,7 @@ function deriveSemanticResult(
 function buildSafetyDecision(claimField: string, groundingResults: EvidenceGraphGroundingResult[]): EvidenceGraphSafetyDecision {
   const historicalDecision = unavailable(
     "This historical incident was investigated with the semantic-grounding remediation gate disabled " +
-      "(ARGUS_CAUSAL_GROUNDING_V3 was not live in the remediation loop for any of REAL-INC-001..005) -- " +
+      "(ARGUS_CAUSAL_GROUNDING_V3 was not live in the remediation loop for any of REAL-INC-001..005); " +
       "no historical safety-gate execution result exists for this claim.",
   );
 
@@ -181,8 +181,8 @@ function buildSafetyDecision(claimField: string, groundingResults: EvidenceGraph
       blocked,
       policyName: "ARGUS semantic remediation gate",
       reason: blocked
-        ? `${SEMANTIC_GROUNDING_CONTRACT_VERSION}: ${claimField} is '${semantic.value.status}' (not 'supported') -- an unsupported/contradicted/insufficiently-evidenced root cause or mechanism cannot positively justify automated remediation.`
-        : `${SEMANTIC_GROUNDING_CONTRACT_VERSION}: ${claimField} is 'supported' -- does not itself block remediation (other gating fields may still block).`,
+        ? `${SEMANTIC_GROUNDING_CONTRACT_VERSION}: ${claimField} is '${semantic.value.status}' (not 'supported'); an unsupported/contradicted/insufficiently-evidenced root cause or mechanism cannot positively justify automated remediation.`
+        : `${SEMANTIC_GROUNDING_CONTRACT_VERSION}: ${claimField} is 'supported'; this does not itself block remediation (other gating fields may still block).`,
     }),
   };
 }

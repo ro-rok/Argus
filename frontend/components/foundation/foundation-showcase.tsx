@@ -164,7 +164,7 @@ export function FoundationShowcase() {
         </Caption>
       </ShowcaseSection>
 
-      <ShowcaseSection title="Motion primitives (Visual Law 3 -- state change only)">
+      <ShowcaseSection title="Motion primitives (Visual Law 3: state change only)">
         <div className="flex flex-col gap-4">
           <Button variant="outline" onClick={() => setMotionTrigger((n) => n + 1)}>
             Simulate new data arriving

@@ -70,7 +70,7 @@ export function FailureAnalysisTab() {
         <Display as="h2" className="text-3xl">
           When plausible context becomes the wrong answer.
         </Display>
-        <Body>REAL-INC-005: a resource-pressure fault the testbed has no direct CPU signal for -- and the exact chain that produced a confident, wrong mechanism.</Body>
+        <Body>REAL-INC-005: a resource-pressure fault the testbed has no direct CPU signal for, and the exact chain that produced a confident, wrong mechanism.</Body>
       </section>
 
       <section className="flex flex-col gap-0">
@@ -115,8 +115,8 @@ export function FailureAnalysisTab() {
       </section>
 
       <EngineeringTakeaway>
-        Missing observability can push an agent toward plausible context, but claim-level provenance and semantic validation make that failure inspectable instead of invisible
-        -- the wrong mechanism was caught, not hidden.
+        Missing observability can push an agent toward plausible context, but claim-level provenance and semantic validation make that failure inspectable instead of invisible:
+        the wrong mechanism was caught, not hidden.
       </EngineeringTakeaway>
     </div>
   );

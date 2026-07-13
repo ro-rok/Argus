@@ -52,7 +52,7 @@ export default function HomePage() {
       <SectionBoundary sectionLabel="Investigation Theater preview">
         <Section
           heading="Every stage is inspectable"
-          description="A restrained preview of the real Investigation Theater -- click a stage to see what REAL-INC-003 actually observed."
+          description="A restrained preview of the real Investigation Theater: click a stage to see what REAL-INC-003 actually observed."
         >
           <TheaterPreviewSection />
         </Section>

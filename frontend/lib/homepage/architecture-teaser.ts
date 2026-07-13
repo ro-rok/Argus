@@ -58,7 +58,7 @@ export const ARCHITECTURE_TEASER_NODES: ArchitectureNode[] = [
   {
     id: "deploys",
     label: "Deploy history",
-    description: "Simulated -- no real CI/CD integration exists yet.",
+    description: "Simulated: no real CI/CD integration exists yet.",
     status: "simulated",
   },
   {
@@ -82,7 +82,7 @@ export const ARCHITECTURE_TEASER_NODES: ArchitectureNode[] = [
   {
     id: "semantic",
     label: "Semantic grounding",
-    description: "An additional semantic-judge pass that checks whether cited evidence actually supports the claim -- opt-in, off by default in production.",
+    description: "An additional semantic-judge pass that checks whether cited evidence actually supports the claim; opt-in, off by default in production.",
     status: "real",
   },
   {
@@ -100,4 +100,4 @@ export const ARCHITECTURE_TEASER_NODES: ArchitectureNode[] = [
 ];
 
 export const ARCHITECTURE_TRANSPORT_NOTE =
-  "Investigation progress streams to the browser over a durable, resumable SSE event log -- not a WebSocket.";
+  "Investigation progress streams to the browser over a durable, resumable SSE event log, not a WebSocket.";

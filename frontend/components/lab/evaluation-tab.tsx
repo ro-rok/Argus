@@ -77,7 +77,7 @@ export function EvaluationTab() {
       </section>
 
       <section className="flex flex-col gap-4">
-        <MetaLabel>M7 -- frozen 25-incident baseline &middot; {m7Baseline.evaluatorVersion}</MetaLabel>
+        <MetaLabel>M7: frozen 25-incident baseline &middot; {m7Baseline.evaluatorVersion}</MetaLabel>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Fraction label="Root-cause Hit@1" value={m7Baseline.rootCauseHitAt1} />
           <Fraction label="Category Hit@1" value={m7Baseline.categoryHitAt1} />
@@ -130,7 +130,7 @@ export function EvaluationTab() {
             info={{
               artifact: "backend/evaluations/runs/argus-e2e-baseline-v1-live-run-1/summary.json",
               contract: m7Baseline.evaluatorVersion,
-              availability: "Frozen, locked (baseline_locked: true) -- hand-transcribed static constant, not fetched over HTTP",
+              availability: "Frozen, locked (baseline_locked: true); hand-transcribed static constant, not fetched over HTTP",
               classification: "evaluator_result",
             }}
           />
@@ -138,10 +138,10 @@ export function EvaluationTab() {
       </section>
 
       <section className="flex flex-col gap-4">
-        <MetaLabel>M7.4 -- structured causal-hypothesis re-scoring</MetaLabel>
+        <MetaLabel>M7.4: structured causal-hypothesis re-scoring</MetaLabel>
         <Body className="text-sm">
           The same {m74Structured.scoredIncidentCount} scored incidents, re-evaluated with a structured causal-hypothesis contract instead of free-text matching. Root-cause
-          correctness under this contract is a distinct metric from M7&apos;s -- shown alongside, never merged into one number.
+          correctness under this contract is a distinct metric from M7&apos;s, shown alongside, never merged into one number.
         </Body>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Fraction label="Root-cause Hit@1 (structured)" value={m74Structured.rootCauseHitAt1} />
@@ -161,7 +161,7 @@ export function EvaluationTab() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <MetaLabel>M9.7 -- semantic-grounding falsification</MetaLabel>
+        <MetaLabel>M9.7: semantic-grounding falsification</MetaLabel>
         <div className="flex flex-wrap gap-3">
           <Fraction label="False-support cases" value={{ numerator: m97.falseSupportCount, denominator: m97.falseSupportDenominator, rate: m97.falseSupportDenominator > 0 ? m97.falseSupportCount / m97.falseSupportDenominator : 0 }} />
           <div className="flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface p-3">
@@ -177,7 +177,7 @@ export function EvaluationTab() {
       </section>
 
       <EngineeringTakeaway>
-        ARGUS does not collapse retrieval success, category correctness, exact root-cause correctness, calibration, and semantic support into one misleading accuracy number --
+        ARGUS does not collapse retrieval success, category correctness, exact root-cause correctness, calibration, and semantic support into one misleading accuracy number;
         each is measured, reported, and shown separately, with `not_assessable`/`not_available` figures kept distinct from a numeric zero.
       </EngineeringTakeaway>
     </div>

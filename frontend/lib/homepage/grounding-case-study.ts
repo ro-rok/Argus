@@ -64,7 +64,7 @@ export function buildGroundingCaseStudy(
   }
 
   if (falsification.failure_mechanism.asserted_value !== claim.value) {
-    return unavailable("The falsification report's asserted failure_mechanism value does not match the replay transcript's causal field -- refusing to combine mismatched records.");
+    return unavailable("The falsification report's asserted failure_mechanism value does not match the replay transcript's causal field; refusing to combine mismatched records.");
   }
 
   let citationMatchCount: number | null = null;
