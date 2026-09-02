@@ -14,10 +14,10 @@ export function ModeToggle({ className }: { className?: string }) {
   const { mode, isEngineering, toggleMode } = usePresentationMode();
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex items-center gap-2 rounded-md border border-rule-quiet bg-surface-annotation px-2 py-1", className)}>
       <span
         id="mode-toggle-story-label"
-        className={cn("text-xs font-medium transition-colors", !isEngineering ? "text-text-primary" : "text-text-muted")}
+        className={cn("text-[0.6875rem] font-medium transition-colors", !isEngineering ? "text-text-primary" : "text-text-muted")}
       >
         Story
       </span>
@@ -29,7 +29,7 @@ export function ModeToggle({ className }: { className?: string }) {
       />
       <span
         id="mode-toggle-engineering-label"
-        className={cn("text-xs font-medium transition-colors", isEngineering ? "text-text-primary" : "text-text-muted")}
+        className={cn("text-[0.6875rem] font-medium transition-colors", isEngineering ? "text-text-primary" : "text-text-muted")}
       >
         Engineering
       </span>

@@ -6,6 +6,7 @@ import { ModeToggle } from "@/components/navigation/mode-toggle";
 import { CommandPalette } from "@/components/navigation/command-palette";
 import { MobileNavigation } from "@/components/navigation/mobile-navigation";
 import { BackendHealthBadge } from "@/components/shell/backend-health-badge";
+import { RouteLabel } from "@/components/navigation/route-label";
 
 /**
  * Primary top navigation (Phase E). Sticky, restrained -- no oversized
@@ -15,16 +16,18 @@ import { BackendHealthBadge } from "@/components/shell/backend-health-badge";
  */
 export function TopNavigation() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border-subtle bg-bg-base/85 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-8">
+    <header className="sticky top-0 z-40 border-b border-rule-standard bg-bg-base/95">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-5">
           <Link
             href="/"
-            className="font-mono text-sm font-semibold tracking-[0.2em] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded-sm"
+            className="font-mono text-sm font-semibold tracking-[0.18em] text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded-sm"
           >
             ARGUS
           </Link>
-          <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
+          <span aria-hidden="true" className="hidden h-4 w-px bg-rule-emphasized xl:block" />
+          <RouteLabel />
+          <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex">
             {PRIMARY_NAV_ITEMS.map((item) => (
               <NavLink key={item.href} href={item.href}>
                 {item.label}
@@ -33,7 +36,7 @@ export function TopNavigation() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2.5">
           <CommandPalette />
           <BackendHealthBadge className="hidden lg:inline-flex" />
           <ModeToggle className="hidden lg:flex" />

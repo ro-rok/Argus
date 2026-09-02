@@ -13,7 +13,7 @@ type SectionProps = {
  * section"). Generous vertical rhythm by default. */
 export function Section({ heading, description, children, className }: SectionProps) {
   return (
-    <section className={cn("flex flex-col gap-6 py-12 sm:py-16", className)}>
+    <section className={cn("argus-section flex flex-col gap-6 border-t border-rule-quiet py-12 sm:py-16", className)}>
       {heading ? (
         <div className="flex flex-col gap-3">
           <Headline>{heading}</Headline>

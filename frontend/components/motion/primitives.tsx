@@ -71,7 +71,6 @@ export function ResolveStatusBadge({ children, className, motionKey }: MotionPri
       initial={shouldReduceMotion ? "animate" : "initial"}
       animate="animate"
       variants={resolveStatusBadge}
-      style={{ display: "inline-flex" }}
     >
       {children}
     </motion.span>
@@ -139,28 +138,16 @@ export function DrawEvidenceConnection({
   );
 }
 
-/** A status pulse that only ever animates while `active` is true (Visual
- * Law 3: "status pulse during actual running state only"). Reduced motion
- * disables the pulse but keeps the dot visible. */
+/** A compact state marker. The old continuous pulse was intentionally
+ * removed: transport/activity must not be made to look more live than the
+ * authoritative record establishes. `active` remains in the API because
+ * callers still communicate it through their accompanying text label. */
 export function StatusPulseDot({
-  active,
+  active: _active,
   className,
 }: {
   active: boolean;
   className?: string;
 }) {
-  const shouldReduceMotion = useReducedMotionSafe();
-  if (!active || shouldReduceMotion) {
-    return <span className={className} />;
-  }
-  return (
-    <span className={`relative inline-flex ${className ?? ""}`}>
-      <motion.span
-        className="absolute inline-flex h-full w-full rounded-full bg-current opacity-60"
-        animate={{ scale: [1, 1.8], opacity: [0.6, 0] }}
-        transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
-      />
-      <span className="relative inline-flex h-full w-full rounded-full bg-current" />
-    </span>
-  );
+  return <span className={className} />;
 }

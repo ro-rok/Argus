@@ -37,12 +37,30 @@ import {
   type TimelineEntryPresentation,
 } from "./projection-types";
 
-function deriveLifecycleStatus(transcript: ReplayTranscript): LifecycleStatus {
+function deriveTerminalLifecycleStatus(transcript: ReplayTranscript): LifecycleStatus {
   const status = transcript.final_state?.final_status ?? transcript.final_state?.argus_incident_final_status;
   if (status === "completed") return "completed";
   if (status === "escalated") return "escalated";
   if (status === "failed") return "failed";
   return "unknown";
+}
+
+/**
+ * Showcase's `final_state` has no per-field availability marker, so it is
+ * only authoritative at the replay tip. Before then, derive a deliberately
+ * small lifecycle from the prefix itself. An approval event with an
+ * "approved" outcome is not a completion event: the prefix records no
+ * terminal lifecycle until it explicitly says completed/escalated/failed.
+ */
+function deriveHistoricalLifecycleStatus(events: ReplayEvent[]): LifecycleStatus {
+  const explicitTerminalStatus = [...events]
+    .reverse()
+    .find((event) => event.phase === "approval_or_escalation" && ["completed", "escalated", "failed"].includes(event.status))?.status;
+  if (explicitTerminalStatus === "completed" || explicitTerminalStatus === "escalated" || explicitTerminalStatus === "failed") {
+    return explicitTerminalStatus;
+  }
+  if (events.length === 0) return "unknown";
+  return events.length === 1 && events[0].phase === "alert_received" ? "starting" : "running";
 }
 
 function evidenceKindFor(replayKind: string | undefined): "tool_observation" | "retrieved_context" {
@@ -165,7 +183,13 @@ function deriveFinalState(
   transcript: ReplayTranscript,
   evaluationSummary: EvaluationSummary,
   forensicSummary: ForensicSummary,
+  terminalArtifactsAvailable: boolean,
 ): Maybe<Record<string, unknown>> {
+  if (!terminalArtifactsAvailable) {
+    return unavailable(
+      "Terminal outcome, evaluation, and forensic conclusions are only recorded as complete-replay artifacts and are unavailable at this historical cursor.",
+    );
+  }
   return available({
     finalState: transcript.final_state,
     evaluationSummary,
@@ -177,6 +201,10 @@ function deriveFinalState(
 
 export interface ProjectFromReplayOptions {
   evidenceAppendix?: ShowcaseEvidenceAppendix;
+  /** Complete replay artifacts (`final_state`, evaluation, and forensics)
+   * have no cursor-level availability metadata. They are therefore used
+   * only at the replay tip. */
+  terminalArtifactsAvailable?: boolean;
 }
 
 export function projectFromReplayTranscript(
@@ -185,26 +213,29 @@ export function projectFromReplayTranscript(
 ): IncidentPresentationProjection {
   const events = [...transcript.timeline_events].sort((a, b) => a.sequence_index - b.sequence_index);
   const lastWithNode = [...events].reverse().find((event) => event.source_node);
+  const terminalArtifactsAvailable = options.terminalArtifactsAvailable ?? true;
 
   return {
     source: "showcase_replay",
     incidentId: transcript.incident_id,
     title: transcript.title,
     subtitle: available(transcript.subtitle),
-    narrativeSummary: available(transcript.narrative_summary),
-    lifecycleStatus: deriveLifecycleStatus(transcript),
+    narrativeSummary: terminalArtifactsAvailable
+      ? available(transcript.narrative_summary)
+      : unavailable("The editorial replay summary describes the complete investigation and is unavailable at this historical cursor."),
+    lifecycleStatus: terminalArtifactsAvailable ? deriveTerminalLifecycleStatus(transcript) : deriveHistoricalLifecycleStatus(events),
     currentNodeName: lastWithNode?.source_node ?? null,
     nodes: unavailable(
       "Showcase replay transcripts predate the M10.0 per-node event contract; only a curated timeline is available, not a full per-node execution graph.",
     ),
-    evidence: options.evidenceAppendix ? buildEvidenceFromAppendix(options.evidenceAppendix) : buildEvidenceFromTimeline(events),
+    evidence: terminalArtifactsAvailable && options.evidenceAppendix ? buildEvidenceFromAppendix(options.evidenceAppendix) : buildEvidenceFromTimeline(events),
     timeline: buildTimeline(events),
     hypothesis: deriveHypothesis(events),
     confidence: deriveConfidence(events),
     approval: deriveApproval(events),
     actionProposal: deriveActionProposal(events),
     recovery: deriveRecovery(events),
-    finalState: deriveFinalState(transcript, transcript.evaluation_summary, transcript.forensic_summary),
+    finalState: deriveFinalState(transcript, transcript.evaluation_summary, transcript.forensic_summary, terminalArtifactsAvailable),
     capabilities: {
       liveUpdatesSupported: false,
       replaySupported: true,
@@ -214,16 +245,49 @@ export function projectFromReplayTranscript(
   };
 }
 
-/** Theater scrub-cursor support -- see `event-reducer.ts`'s
- * `projectLiveWindow()` for the identical rationale. `cursorIndex === null`
- * means "the full transcript" (showcase transcripts have no separate
- * "live tip" concept -- they are always complete). */
+export interface ShowcaseReplayWindow {
+  transcript: ReplayTranscript;
+  isAtTip: boolean;
+}
+
+/**
+ * Returns the one replay prefix shared by the Theater projection and its
+ * Evidence Graph. `null` and the final timeline index both mean the replay
+ * tip, preserving the Theater store's `null = tip` convention and direct
+ * reducer callers' final-index semantics.
+ */
+export function selectShowcaseReplayWindow(transcript: ReplayTranscript, cursorIndex: number | null): ShowcaseReplayWindow {
+  const sorted = [...transcript.timeline_events].sort((a, b) => a.sequence_index - b.sequence_index);
+  const finalIndex = sorted.length - 1;
+  const isAtTip = cursorIndex === null || (finalIndex >= 0 && cursorIndex >= finalIndex);
+  if (isAtTip) return { transcript, isAtTip: true };
+  return {
+    transcript: { ...transcript, timeline_events: sorted.slice(0, Math.max(0, (cursorIndex ?? -1) + 1)) },
+    isAtTip: false,
+  };
+}
+
+/** The evidence appendix has no availability timestamps. At a historical
+ * cursor, retain only entries explicitly referenced by prefix events. */
+export function filterShowcaseEvidenceAppendixToReplayEvents(
+  appendix: ShowcaseEvidenceAppendix,
+  events: ReplayEvent[],
+): ShowcaseEvidenceAppendix {
+  const observedEvidenceIds = new Set(events.flatMap((event) => event.evidence_ids));
+  return { ...appendix, entries: appendix.entries.filter((entry) => observedEvidenceIds.has(entry.evidence_id)) };
+}
+
+/** Theater scrub-cursor support. A non-tip cursor reduces exactly one
+ * replay prefix and withholds complete-only artifacts; the replay tip keeps
+ * the existing complete final/evaluation/forensic rendering. */
 export function projectShowcaseWindow(
   transcript: ReplayTranscript,
   cursorIndex: number | null,
   options: ProjectFromReplayOptions = {},
 ): IncidentPresentationProjection {
-  const sorted = [...transcript.timeline_events].sort((a, b) => a.sequence_index - b.sequence_index);
-  const windowed = cursorIndex === null ? sorted : sorted.slice(0, cursorIndex + 1);
-  return projectFromReplayTranscript({ ...transcript, timeline_events: windowed }, options);
+  const window = selectShowcaseReplayWindow(transcript, cursorIndex);
+  return projectFromReplayTranscript(window.transcript, {
+    evidenceAppendix: window.isAtTip ? options.evidenceAppendix : undefined,
+    terminalArtifactsAvailable: window.isAtTip,
+  });
 }

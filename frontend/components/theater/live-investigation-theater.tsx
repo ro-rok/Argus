@@ -8,7 +8,7 @@ import { useInvestigationEventStream } from "@/lib/hooks/use-investigation-event
 import { useApproveIncident } from "@/lib/hooks/use-approve-incident";
 import { useEvidenceGraphUrlState } from "@/lib/hooks/use-evidence-graph-url-state";
 import { isApiBaseUrlConfigured } from "@/lib/env/client";
-import { projectFromEvents, projectLiveWindow } from "@/lib/investigation/event-reducer";
+import { projectLiveWindow } from "@/lib/investigation/event-reducer";
 import { buildEvidenceGraphFromLiveProjection } from "@/lib/investigation/evidence-graph-projection";
 import { InvestigationApiError } from "@/lib/api/investigations";
 import { useInvestigationTheaterStore } from "@/stores/investigation-theater";
@@ -28,11 +28,6 @@ export function LiveInvestigationTheater({ incidentId }: { incidentId: string })
   useEvidenceGraphUrlState(incidentId);
 
   const approveMutation = useApproveIncident(incidentId);
-
-  const headerLifecycleStatus = useMemo(
-    () => projectFromEvents(events, { snapshot: incidentQuery.data, incidentId }).lifecycleStatus,
-    [events, incidentQuery.data, incidentId],
-  );
 
   const projection = useMemo(
     () => projectLiveWindow(events, cursorIndex, { snapshot: incidentQuery.data, incidentId }),
@@ -65,7 +60,7 @@ export function LiveInvestigationTheater({ incidentId }: { incidentId: string })
   return (
     <InvestigationTheater
       projection={projection}
-      headerLifecycleStatus={headerLifecycleStatus}
+      isHistorical={cursorIndex !== null}
       connectionState={connectionState}
       evidenceGraph={evidenceGraph}
       approvalMutation={{

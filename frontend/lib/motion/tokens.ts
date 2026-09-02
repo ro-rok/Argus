@@ -9,11 +9,17 @@
  */
 
 export const motionDuration = {
-  /** Editorial pages: slower, larger, deliberate. */
-  editorial: 0.6,
-  /** Default UI transitions outside the investigation surface. */
+  /** Hover, focus, and compact feedback. */
+  micro: 0.14,
+  /** Tabs, navigation indicators, and controls. */
+  control: 0.22,
+  /** Detail/inspector replacement after a known selection change. */
+  inspector: 0.3,
+  /** Reserved for non-operational editorial composition only. */
+  narrative: 0.56,
+  /** Compatibility aliases retained for existing consumers. */
+  editorial: 0.56,
   base: 0.22,
-  /** Instrument pages: faster, precise, state-driven. */
   instrument: 0.14,
 } as const;
 
@@ -22,6 +28,8 @@ export const motionEasing = {
   editorial: [0.16, 1, 0.3, 1] as const,
   /** Standard precise ease, used on instrument/status transitions. */
   instrument: [0.4, 0, 0.2, 1] as const,
+  /** Controlled handoff for known content changes; never a truth delay. */
+  settle: [0.22, 0.61, 0.36, 1] as const,
 };
 
 /**

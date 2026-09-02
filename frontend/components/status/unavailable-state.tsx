@@ -26,12 +26,12 @@ export function UnavailableState({ reason, variant = "block", className }: Unava
     <div
       role="status"
       className={cn(
-        "flex items-start gap-2 rounded-md border border-border-subtle bg-bg-subtle px-3 py-2.5 text-sm text-text-muted",
+        "flex items-start gap-3 border-y border-rule-standard bg-surface-annotation px-3 py-3 text-sm text-text-muted",
         className,
       )}
     >
       <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-semantic-unavailable" aria-hidden="true" />
-      <span className="italic">{reason}</span>
+      <span><span className="mr-2 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-text-secondary">Unavailable</span>{reason}</span>
     </div>
   );
 }

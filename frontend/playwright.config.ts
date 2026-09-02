@@ -23,7 +23,13 @@ const LIVE_INFRA_SPEC_PATTERN = /live-real-infra-.*\.spec\.ts/;
 export default defineConfig({
   testDir: "./e2e",
   testIgnore: LIVE_INFRA_SPEC_PATTERN,
-  fullyParallel: true,
+  // The local Next dev server compiles cold replay routes on demand. Multiple
+  // simultaneous browser workers can starve those compilations, yielding empty
+  // pages within the assertion window even though each route succeeds alone.
+  // Keep release-gate browser verification deterministic without inflating
+  // application or assertion timeouts.
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],

@@ -49,7 +49,7 @@ export function Headline({ as: Component = "h2", children, className }: Typograp
 /** Page title -- every route's primary heading. */
 export function PageTitle({ as: Component = "h1", children, className }: TypographyProps) {
   return (
-    <Component className={cn("text-page-title font-sans font-semibold text-text-primary", className)}>
+    <Component className={cn("text-page-title font-sans font-medium tracking-[-0.025em] text-text-primary text-balance", className)}>
       {children}
     </Component>
   );
@@ -59,6 +59,15 @@ export function PageTitle({ as: Component = "h1", children, className }: Typogra
 export function CardTitle({ as: Component = "h3", children, className }: TypographyProps) {
   return (
     <Component className={cn("text-card-title font-sans font-medium text-text-primary", className)}>
+      {children}
+    </Component>
+  );
+}
+
+/** Mid-level structural heading for a field, rail, or inspector. */
+export function SectionTitle({ as: Component = "h2", children, className }: TypographyProps) {
+  return (
+    <Component className={cn("text-section-title font-sans font-medium tracking-[-0.015em] text-text-primary", className)}>
       {children}
     </Component>
   );
@@ -80,13 +89,20 @@ export function Caption({ as: Component = "p", children, className }: Typography
   );
 }
 
+/** Compact operational body copy for dense record surfaces. */
+export function CompactBody({ as: Component = "p", children, className }: TypographyProps) {
+  return (
+    <Component className={cn("text-sm leading-[1.55] text-text-secondary", className)}>{children}</Component>
+  );
+}
+
 /** Technical metadata line, e.g. "REAL-INC-005 · FAILURE ANALYSIS". Mono,
  * uppercase, wide tracking -- the visual signature of Visual Law 2. */
 export function MetaLabel({ as: Component = "p", children, className }: TypographyProps) {
   return (
     <Component
       className={cn(
-        "text-meta font-mono uppercase tracking-wider text-text-secondary",
+        "text-meta font-mono font-medium uppercase tracking-[0.12em] text-text-secondary",
         className,
       )}
     >
@@ -100,5 +116,13 @@ export function MetaLabel({ as: Component = "p", children, className }: Typograp
 export function IdentifierLabel({ as: Component = "span", children, className }: TypographyProps) {
   return (
     <Component className={cn("font-mono text-xs text-text-muted", className)}>{children}</Component>
+  );
+}
+
+/** Quiet, technical cartographic annotation. This is deliberately legible
+ * at 11px rather than drifting into tiny low-contrast metadata. */
+export function Annotation({ as: Component = "span", children, className }: TypographyProps) {
+  return (
+    <Component className={cn("text-annotation font-mono text-text-muted", className)}>{children}</Component>
   );
 }

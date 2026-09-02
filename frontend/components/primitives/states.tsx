@@ -34,7 +34,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-3 rounded-lg border border-dashed border-border-subtle px-6 py-12 text-center",
+        "flex flex-col items-center gap-3 border-y border-dashed border-rule-standard px-6 py-12 text-center",
         className,
       )}
     >
@@ -67,7 +67,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-start gap-2 rounded-lg border border-semantic-failed/30 bg-semantic-failed/5 px-4 py-3",
+        "flex flex-col items-start gap-2 border-l-2 border-semantic-failed bg-semantic-failed/5 px-4 py-3",
         className,
       )}
     >

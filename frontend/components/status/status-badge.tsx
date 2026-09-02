@@ -16,8 +16,8 @@ type StatusBadgeProps = {
 };
 
 /**
- * The one canonical status pill. Always resolves color via
- * `resolveSemanticRole()` -- never hand-picks a color per call site.
+ * The canonical compact status label. It keeps its semantic token, but a
+ * dot, text label, and left rule make the state legible without color.
  */
 export function StatusBadge({ status, label, className }: StatusBadgeProps) {
   const role = resolveSemanticRole(status);
@@ -30,7 +30,7 @@ export function StatusBadge({ status, label, className }: StatusBadgeProps) {
       <span
         role="status"
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+          "inline-flex items-center gap-1.5 rounded-md border border-l-2 px-2 py-0.5 text-xs font-medium",
           roleClasses.bg,
           roleClasses.border,
           roleClasses.text,

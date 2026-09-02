@@ -6943,3 +6943,38 @@ overflow/truncation CSS patterns, not stress-tested at large scale.
 **Verdict: M10.10 closes.** All eight release gates honestly resolved with
 real evidence. ARGUS is ready for M11 deployment, with real deployed SSE/
 proxy verification as the one explicitly deferred item.
+
+## M10.11: Historical Cursor Temporal-Integrity Correction
+
+This is a narrow frontend correctness repair before visual redesign work.
+No backend contracts, SSE behavior, frozen showcase artifacts, evaluation
+artifacts, API calls, approval behavior, or Zustand data ownership changed.
+
+**Cursor decision.** A non-tip cursor is an as-of boundary: the displayed
+investigation state may use only source information available through that
+history prefix. Current SSE connection status remains viewer/transport
+state and is explicitly labelled separately; it is never used as historical
+incident lifecycle. If a frozen artifact lacks cursor-level availability
+metadata, the historical projection renders it unavailable rather than
+guessing when it became known.
+
+**Showcase correction.** `projectShowcaseWindow()` now distinguishes a
+prefix projection from the replay tip. Historical prefixes derive lifecycle
+only from prefix events, use timeline-associated evidence only, and withhold
+the complete transcript's editorial summary, `final_state`, evaluation, and
+forensic summary. The replay tip retains the complete existing rendering.
+The Theater's Evidence Graph now consumes that same prefix, filters the
+untimestamped appendix to evidence IDs observed in it, and withholds the
+unversioned REAL-INC-005 semantic falsification report until the tip.
+
+**Live correction.** `LiveInvestigationTheater` no longer computes an
+independent full-history header lifecycle. The shared Theater renders its
+lifecycle directly from `IncidentPresentationProjection`; when scrubbed it
+also visibly labels the status as historical, while current transport state
+is shown as `Connection: …` separately.
+
+**Regression coverage.** Added focused reducer/component regressions for
+showcase start/middle/tip and tip-to-past-to-tip reconstruction; Evidence
+Graph prefix/semantic-falsification boundaries; live terminal-event arrival
+while scrubbed; and header/transport separation. Added desktop Playwright
+coverage for showcase scrub/graph and live historical header behavior.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { FadeInNewData, RevealMetadata, StatusPulseDot } from "@/components/motion/primitives";
+import { FadeInNewData, ResolveStatusBadge, RevealMetadata, StatusPulseDot } from "@/components/motion/primitives";
 
 function mockReducedMotion(matches: boolean) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
@@ -30,6 +30,11 @@ describe("Motion primitives respect prefers-reduced-motion", () => {
     mockReducedMotion(true);
     render(<RevealMetadata>REAL-INC-005 · FAILURE ANALYSIS</RevealMetadata>);
     expect(screen.getByText("REAL-INC-005 · FAILURE ANALYSIS")).toBeInTheDocument();
+  });
+
+  it("allows responsive display utilities on a status badge wrapper to take effect", () => {
+    const { container } = render(<ResolveStatusBadge className="hidden lg:inline-flex">Backend Unavailable</ResolveStatusBadge>);
+    expect(container.firstElementChild).not.toHaveStyle({ display: "inline-flex" });
   });
 
   it("StatusPulseDot never pulses (renders a plain static dot) when reduced motion is preferred, even while active", () => {

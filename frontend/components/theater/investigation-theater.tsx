@@ -4,7 +4,7 @@ import { CardTitle, MetaLabel, PageTitle } from "@/components/primitives/typogra
 import { UnavailableState } from "@/components/status/unavailable-state";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { useTimelinePlayback } from "@/lib/hooks/use-timeline-playback";
-import type { IncidentPresentationProjection, LifecycleStatus, Maybe } from "@/lib/investigation/projection-types";
+import type { IncidentPresentationProjection, Maybe } from "@/lib/investigation/projection-types";
 import type { EventStreamConnectionState } from "@/lib/investigation/event-stream";
 import type { EvidenceGraphProjection } from "@/lib/investigation/evidence-graph-types";
 import { useInvestigationTheaterStore, type TheaterView } from "@/stores/investigation-theater";
@@ -34,7 +34,9 @@ const CONNECTION_STATE_LABELS: Record<EventStreamConnectionState, string> = {
 
 export interface InvestigationTheaterProps {
   projection: IncidentPresentationProjection;
-  headerLifecycleStatus: LifecycleStatus;
+  /** Presentation context only. The displayed lifecycle always comes from
+   * `projection`, never from a second live-tip or complete-replay path. */
+  isHistorical?: boolean;
   connectionState?: EventStreamConnectionState;
   approvalMutation?: ApprovalMutationHandlers;
   /** M10.4: derived from the same source data as `projection` (see
@@ -43,7 +45,7 @@ export interface InvestigationTheaterProps {
   evidenceGraph: Maybe<EvidenceGraphProjection>;
 }
 
-export function InvestigationTheater({ projection, headerLifecycleStatus, connectionState, approvalMutation, evidenceGraph }: InvestigationTheaterProps) {
+export function InvestigationTheater({ projection, isHistorical = false, connectionState, approvalMutation, evidenceGraph }: InvestigationTheaterProps) {
   const { isEngineering } = usePresentationMode();
   const view = useInvestigationTheaterStore((state) => state.view);
   const setView = useInvestigationTheaterStore((state) => state.setView);
@@ -54,9 +56,12 @@ export function InvestigationTheater({ projection, headerLifecycleStatus, connec
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <MetaLabel>{projection.source === "live" ? "Live investigation" : "Showcase replay"}</MetaLabel>
-          <LifecycleBadge status={headerLifecycleStatus} />
+          <MetaLabel>{isHistorical ? "Historical investigation state" : "Investigation state"}</MetaLabel>
+          <LifecycleBadge status={projection.lifecycleStatus} />
           {projection.source === "live" && connectionState ? (
-            <span className="font-mono text-xs text-text-muted">{CONNECTION_STATE_LABELS[connectionState]}</span>
+            <span role="status" className="font-mono text-xs text-text-muted">
+              Connection: {CONNECTION_STATE_LABELS[connectionState]}
+            </span>
           ) : null}
         </div>
         <PageTitle>{projection.title}</PageTitle>

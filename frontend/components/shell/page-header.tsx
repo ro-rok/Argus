@@ -12,15 +12,15 @@ type PageHeaderProps = {
 
 export function PageHeader({ eyebrow, title, description, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn("flex flex-col gap-4 py-10 sm:py-14", className)}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className={cn("argus-page-header flex flex-col gap-5 border-b border-rule-standard py-10 sm:py-14", className)}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-3">
           {eyebrow ? <MetaLabel>{eyebrow}</MetaLabel> : null}
           <PageTitle>{title}</PageTitle>
         </div>
         {actions}
       </div>
-      {description ? <Body className="max-w-2xl text-base">{description}</Body> : null}
+      {description ? <Body className="max-w-3xl text-base">{description}</Body> : null}
     </div>
   );
 }

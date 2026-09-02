@@ -5,7 +5,11 @@ import { LoadingState, ErrorState } from "@/components/primitives/states";
 import { useShowcaseIncident } from "@/lib/hooks/use-showcase-incident";
 import { useRealInc005Falsification } from "@/lib/hooks/use-showcase-comparisons";
 import { useEvidenceGraphUrlState } from "@/lib/hooks/use-evidence-graph-url-state";
-import { projectShowcaseWindow, projectFromReplayTranscript } from "@/lib/investigation/showcase-reducer";
+import {
+  filterShowcaseEvidenceAppendixToReplayEvents,
+  projectFromReplayTranscript,
+  selectShowcaseReplayWindow,
+} from "@/lib/investigation/showcase-reducer";
 import { buildEvidenceGraphFromReplay } from "@/lib/investigation/evidence-graph-projection";
 import { unavailable } from "@/lib/investigation/projection-types";
 import { ShowcaseAssetError } from "@/lib/api/showcase";
@@ -27,24 +31,28 @@ export function ShowcaseInvestigationTheater({ incidentId }: { incidentId: strin
   }, [incidentId, setActiveIncident]);
   useEvidenceGraphUrlState(incidentId);
 
-  const headerLifecycleStatus = useMemo(
-    () => (replayQuery.data ? projectFromReplayTranscript(replayQuery.data).lifecycleStatus : "unknown" as const),
-    [replayQuery.data],
+  const replayWindow = useMemo(
+    () => (replayQuery.data ? selectShowcaseReplayWindow(replayQuery.data, cursorIndex) : null),
+    [replayQuery.data, cursorIndex],
   );
 
   const projection = useMemo(() => {
-    if (!replayQuery.data) return null;
-    return projectShowcaseWindow(replayQuery.data, cursorIndex, {
-      evidenceAppendix: evidenceQuery.data,
+    if (!replayWindow) return null;
+    return projectFromReplayTranscript(replayWindow.transcript, {
+      evidenceAppendix: replayWindow.isAtTip ? evidenceQuery.data : undefined,
+      terminalArtifactsAvailable: replayWindow.isAtTip,
     });
-  }, [replayQuery.data, evidenceQuery.data, cursorIndex]);
+  }, [replayWindow, evidenceQuery.data]);
 
   const evidenceGraph = useMemo(() => {
-    if (!replayQuery.data || !evidenceQuery.data) {
+    if (!replayWindow || !evidenceQuery.data) {
       return unavailable("Evidence graph source artifacts are still loading.");
     }
-    return buildEvidenceGraphFromReplay(replayQuery.data, evidenceQuery.data, falsificationQuery.data ?? null);
-  }, [replayQuery.data, evidenceQuery.data, falsificationQuery.data]);
+    const evidenceAppendix = replayWindow.isAtTip
+      ? evidenceQuery.data
+      : filterShowcaseEvidenceAppendixToReplayEvents(evidenceQuery.data, replayWindow.transcript.timeline_events);
+    return buildEvidenceGraphFromReplay(replayWindow.transcript, evidenceAppendix, replayWindow.isAtTip ? (falsificationQuery.data ?? null) : null);
+  }, [replayWindow, evidenceQuery.data, falsificationQuery.data]);
 
   if (replayQuery.isLoading) {
     return <LoadingState label="Loading replay transcript…" />;
@@ -63,5 +71,5 @@ export function ShowcaseInvestigationTheater({ incidentId }: { incidentId: strin
     );
   }
 
-  return <InvestigationTheater projection={projection} headerLifecycleStatus={headerLifecycleStatus} evidenceGraph={evidenceGraph} />;
+  return <InvestigationTheater projection={projection} isHistorical={!replayWindow!.isAtTip} evidenceGraph={evidenceGraph} />;
 }

@@ -15,7 +15,8 @@
  *
  * Token families (Phase C):
  *   --bg-*        page-level background layers
- *   --surface-*   card/panel surfaces, distinct from page background
+ *   --surface-*   working layers (field/rail/inspector), distinct from page
+ *                 background. These are hierarchy, not decorative cards.
  *   --border-*    hairline borders
  *   --text-*      foreground text colors
  *   --semantic-*  the frozen Visual Law 4 vocabulary -- cyan/violet/emerald/
@@ -67,8 +68,15 @@
   --color-surface: var(--surface-default);
   --color-surface-hover: var(--surface-hover);
   --color-surface-selected: var(--surface-selected);
+  --color-surface-field: var(--surface-field);
+  --color-surface-rail: var(--surface-rail);
+  --color-surface-inspector: var(--surface-inspector);
+  --color-surface-annotation: var(--surface-annotation);
   --color-border-subtle: var(--border-subtle);
   --color-border-strong: var(--border-strong);
+  --color-rule-quiet: var(--rule-quiet);
+  --color-rule-standard: var(--rule-standard);
+  --color-rule-emphasized: var(--rule-emphasized);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
@@ -90,38 +98,49 @@
      raw sizes so ad-hoc utility usage stays on-scale. */
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --text-display: 4.5rem;
-  --text-display--line-height: 1.05;
-  --text-headline: 2.75rem;
-  --text-headline--line-height: 1.1;
-  --text-page-title: 2rem;
-  --text-page-title--line-height: 1.2;
-  --text-card-title: 1.125rem;
-  --text-card-title--line-height: 1.35;
+  --text-display: clamp(2.75rem, 6vw, 4.5rem);
+  --text-display--line-height: 1.02;
+  --text-headline: clamp(2rem, 4vw, 2.75rem);
+  --text-headline--line-height: 1.08;
+  --text-page-title: clamp(1.75rem, 3vw, 2.25rem);
+  --text-page-title--line-height: 1.14;
+  --text-section-title: 1.375rem;
+  --text-section-title--line-height: 1.25;
+  --text-card-title: 1rem;
+  --text-card-title--line-height: 1.4;
   --text-meta: 0.75rem;
   --text-meta--line-height: 1.4;
+  --text-annotation: 0.6875rem;
+  --text-annotation--line-height: 1.45;
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: var(--radius-mark);
+  --radius-md: var(--radius-control);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-xl: calc(var(--radius) * 1.25);
 }
 
 :root {
-  --bg-base: #08090b;
+  --bg-base: #090a0c;
   --bg-elevated: #0e1013;
-  --bg-subtle: #0b0c0f;
+  --bg-subtle: #0b0d0f;
 
-  --surface-default: #131519;
-  --surface-hover: #191c21;
-  --surface-selected: #1e222a;
+  --surface-default: #121518;
+  --surface-hover: #191c20;
+  --surface-selected: #1d2227;
+  --surface-field: #0d0f12;
+  --surface-rail: #101216;
+  --surface-inspector: #15181c;
+  --surface-annotation: #0c0e10;
 
-  --border-subtle: rgba(245, 244, 240, 0.08);
-  --border-strong: rgba(245, 244, 240, 0.16);
+  --rule-quiet: rgba(245, 244, 240, 0.055);
+  --rule-standard: rgba(245, 244, 240, 0.11);
+  --rule-emphasized: rgba(245, 244, 240, 0.2);
+  --border-subtle: var(--rule-quiet);
+  --border-strong: var(--rule-emphasized);
 
   --text-primary: #f3f2ee;
   --text-secondary: #b6b4ad;
-  --text-muted: #7d7b76;
+  --text-muted: #85837e;
   --text-inverse: #08090b;
 
   /* Visual Law 4 -- do not repurpose these decoratively. */
@@ -135,10 +154,27 @@
 
   --focus-ring: rgba(243, 242, 238, 0.55);
 
-  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-subtle: 0 1px 1px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 18px 48px rgba(0, 0, 0, 0.52);
 
-  --radius: 0.625rem;
+  --radius-mark: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius: 0.5rem;
+
+  /* Causal Cartography spacing and timing contracts. Values stay compact
+     so dense operational screens do not inherit marketing-page rhythm. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --motion-micro: 140ms;
+  --motion-control: 220ms;
+  --motion-inspector: 300ms;
+  --motion-narrative: 560ms;
 }
 
 @layer base {
@@ -148,6 +184,8 @@
 
   body {
     @apply bg-bg-base text-text-primary;
+    background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.012), transparent 18rem);
+    min-width: 0;
   }
 
   html {
@@ -156,6 +194,11 @@
 
   ::selection {
     background: color-mix(in oklab, var(--text-primary) 22%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 }
 
@@ -166,5 +209,36 @@
 
   .shadow-elevated {
     box-shadow: var(--shadow-elevated);
+  }
+
+  .rule-quiet { border-color: var(--rule-quiet); }
+  .rule-standard { border-color: var(--rule-standard); }
+  .rule-emphasized { border-color: var(--rule-emphasized); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Presentation modes share every authoritative value. Engineering only
+ * changes density and makes existing technical labels feel nearer; Story
+ * retains an editorial measure and more breathing room. */
+.argus-presentation-scope[data-presentation-mode="engineering"] .argus-section {
+  padding-block: 2rem;
+}
+
+.argus-presentation-scope[data-presentation-mode="engineering"] .argus-page-header {
+  padding-block: 2rem;
+}
+
+@media (max-width: 639px) {
+  .argus-presentation-scope[data-presentation-mode="engineering"] .argus-section,
+  .argus-presentation-scope[data-presentation-mode="engineering"] .argus-page-header {
+    padding-block: 1.5rem;
   }
 }

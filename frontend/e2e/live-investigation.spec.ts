@@ -160,6 +160,38 @@ test.describe("Live investigation Theater", () => {
     guard.assertClean();
   });
 
+  test("a historical live cursor shows its projected lifecycle while current transport status remains separately labelled", async ({ page }) => {
+    const guard = installConsoleGuard(page);
+    const incidentId = "INC-E2E-HISTORICAL";
+    const events = [
+      buildMockEvent({ event_type: "investigation.started", sequence: 1, incident_id: incidentId, node_name: null }),
+      buildMockEvent({ event_type: "node.started", sequence: 2, incident_id: incidentId, node_name: "triage" }),
+      buildMockEvent({ event_type: "investigation.completed", sequence: 3, incident_id: incidentId, node_name: null, payload: { final_status: "completed" } }),
+    ];
+
+    await mockIncidentAndStream(page, incidentId, {
+      snapshot: { snapshot: buildMockIncidentSnapshot({ incident_id: incidentId, status: "completed" }) },
+      sseBody: buildSseBody(events),
+    });
+
+    await page.goto(`/investigate/${incidentId}`);
+    await expect(page.locator("header").getByText("Completed", { exact: true })).toBeVisible();
+
+    await page.getByRole("list", { name: "Investigation timeline" }).getByRole("listitem").first().click();
+    await expect(page.locator("header").getByText("Historical investigation state")).toBeVisible();
+    await expect(page.locator("header").getByText("Starting", { exact: true })).toBeVisible();
+    // The terminal SSE event closes its EventSource by contract. Its current
+    // transport state remains visible, but is clearly separate from the
+    // historical "Starting" lifecycle above.
+    await expect(page.locator("header").getByText("Connection: Stream closed")).toBeVisible();
+    await expect(page.locator("header").getByText("Completed", { exact: true })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Jump to latest" }).click();
+    await expect(page.locator("header").getByText("Completed", { exact: true })).toBeVisible();
+
+    guard.assertClean();
+  });
+
   test("a failed investigation surfaces the real bounded failure reason, not a generic message", async ({ page }) => {
     const guard = installConsoleGuard(page);
     const incidentId = "INC-E2E-FAILED";

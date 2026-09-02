@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { bootstrapPresentationModeHydration } from "@/stores/presentation-mode";
+import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 
 // Sonner has no invisible-until-toasted content -- deferring its chunk off
 // the initial bundle costs nothing visually and keeps it out of every
@@ -20,6 +21,13 @@ function PresentationModeHydrationGate() {
     bootstrapPresentationModeHydration();
   }, []);
   return null;
+}
+
+/** Presentation density is an inherited visual concern only. It does not
+ * select data, alter a route, or participate in any projection. */
+function PresentationModeScope({ children }: { children: ReactNode }) {
+  const { mode } = usePresentationMode();
+  return <div className="argus-presentation-scope contents" data-presentation-mode={mode}>{children}</div>;
 }
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -42,7 +50,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delay={200}>
         <PresentationModeHydrationGate />
-        {children}
+        <PresentationModeScope>{children}</PresentationModeScope>
         <Toaster theme="dark" position="bottom-right" />
       </TooltipProvider>
     </QueryClientProvider>

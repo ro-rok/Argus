@@ -15,7 +15,7 @@ export const fadeInNewData: Variants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: motionDuration.instrument, ease: motionEasing.instrument },
+    transition: { duration: motionDuration.micro, ease: motionEasing.instrument },
   },
 };
 
@@ -26,12 +26,12 @@ export const slideWorkspaceChange: Variants = {
   visible: {
     opacity: 1,
     x: 0,
-    transition: { duration: motionDuration.base, ease: motionEasing.instrument },
+    transition: { duration: motionDuration.inspector, ease: motionEasing.settle },
   },
   exit: {
     opacity: 0,
     x: -8,
-    transition: { duration: motionDuration.instrument, ease: motionEasing.instrument },
+    transition: { duration: motionDuration.micro, ease: motionEasing.instrument },
   },
 };
 
@@ -42,7 +42,7 @@ export const resolveStatusBadge: Variants = {
   animate: {
     scale: 1,
     opacity: 1,
-    transition: { duration: motionDuration.instrument, ease: motionEasing.instrument },
+    transition: { duration: motionDuration.micro, ease: motionEasing.instrument },
   },
 };
 
@@ -53,7 +53,7 @@ export const revealMetadata: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { duration: motionDuration.base, delay: 0.04, ease: motionEasing.editorial },
+    transition: { duration: motionDuration.control, delay: 0.04, ease: motionEasing.settle },
   },
 };
 
@@ -71,7 +71,7 @@ export function drawEvidenceConnection(firstReveal: boolean): Variants {
       pathLength: 1,
       opacity: 1,
       transition: {
-        duration: firstReveal ? motionDuration.editorial : motionDuration.instrument,
+        duration: firstReveal ? motionDuration.narrative : motionDuration.micro,
         ease: motionEasing.instrument,
       },
     },

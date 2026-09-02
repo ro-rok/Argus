@@ -42,11 +42,11 @@ export function CommandPalette() {
           setHasOpened(true);
           setOpen(true);
         }}
-        className="inline-flex items-center gap-2 rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="inline-flex items-center gap-2 rounded-md border border-rule-standard bg-surface-annotation px-2.5 py-1.5 text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         aria-label="Open command palette"
       >
         <span className="hidden sm:inline">Search</span>
-        <kbd className="rounded border border-border-subtle bg-bg-elevated px-1.5 py-0.5 font-mono text-[10px]">
+        <kbd className="rounded-sm border border-rule-quiet bg-surface-field px-1.5 py-0.5 font-mono text-[10px]">
           {"⌘"}K
         </kbd>
       </button>

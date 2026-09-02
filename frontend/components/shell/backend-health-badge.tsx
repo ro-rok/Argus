@@ -17,7 +17,7 @@ const HEALTH_ROLE: Record<BackendHealthState, SemanticRole> = {
   live: "supported",
   checking: "insufficient",
   waking: "insufficient",
-  unavailable: "failed",
+  unavailable: "unavailable",
   unknown: "unavailable",
 };
 
@@ -41,7 +41,7 @@ export function BackendHealthBadge({ className }: { className?: string }) {
     <ResolveStatusBadge motionKey={state} className={className}>
       <span
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-meta",
+          "inline-flex items-center gap-1.5 rounded-md border-l-2 px-2 py-0.5 font-mono text-meta",
           roleClasses.bg,
           roleClasses.border,
           roleClasses.text,
