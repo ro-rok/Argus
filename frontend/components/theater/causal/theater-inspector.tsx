@@ -236,7 +236,7 @@ export function TheaterInspector({
 
       <InspectorSection title="Reasoning">
         <div className="[&_[role=status]]:flex [&_[role=status]]:w-full [&_[role=status]]:items-start [&_[role=status]]:whitespace-normal [&_[role=status]]:leading-snug">
-          <ReasoningPanel hypothesis={projection.hypothesis} confidence={projection.confidence} />
+          <ReasoningPanel hypothesis={projection.hypothesis} confidence={projection.confidence} isEngineering={isEngineering} />
         </div>
       </InspectorSection>
 

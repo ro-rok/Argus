@@ -1,16 +1,62 @@
+import type { ReactNode } from "react";
 import { CardTitle, IdentifierLabel, MetaLabel } from "@/components/primitives/typography";
 import { StatusBadge } from "@/components/status/status-badge";
 import { UnavailableState } from "@/components/status/unavailable-state";
 import { EvidenceCard } from "@/components/evidence/evidence-card";
-import { STRUCTURAL_GROUNDING_STATUS_LABELS } from "@/lib/investigation/structural-grounding";
 import { REMEDIATION_GATING_SEMANTIC_FIELDS, type EvidenceGraphProjection } from "@/lib/investigation/evidence-graph-types";
+import {
+  CITATION_MEANING,
+  describeCurrentPolicy,
+  describeHistoricalDecision,
+  describeSemantic,
+  describeStructural,
+  isGroundingUnavailable,
+  type SemanticKind,
+} from "@/lib/investigation/grounding-presentation";
 import { cn } from "@/lib/utils";
 
-/** Claim -> cites -> evidence -> structural grounding (V2) -> semantic
- * grounding (V3) -> safety-gate chain for a single selected claim (Phase C/
- * D/E/F). Every field is read straight off the `EvidenceGraphProjection` --
- * this component derives no new facts, only lays out ones already resolved
- * by `buildEvidenceGraphFromReplay`. */
+/**
+ * The GROUNDING LEDGER for one selected claim. It reads the sequence
+ * top-to-bottom as a proof chain:
+ *
+ *   1  Claim            -- what is asserted
+ *   2  Cites            -- which evidence the claim references (a citation,
+ *                          explicitly NOT a support judgement)
+ *   3  Structural (V2)  -- was the citation/causal structure contract met
+ *   4  Semantic (V3)    -- does the evidence actually support the claim
+ *   5  Contradiction /  -- the explicit factual status: supported /
+ *      support             unsupported / contradicted / undetermined
+ *   6  Remediation       -- a SEPARATE policy decision gate, not a grounding
+ *      policy               score
+ *
+ * Every value is read straight off the `EvidenceGraphProjection` via the
+ * shared `grounding-presentation` adapter; this component derives no new
+ * facts. Unavailable steps show their exact reason, never an empty or
+ * failure-looking placeholder.
+ */
+
+const LEDGER_SECTION_CLASS = "rounded-lg border border-border-subtle bg-surface p-4";
+
+function LedgerHeadline({ index, children }: { index: number; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-2">
+      <span aria-hidden="true" className="font-mono text-[0.625rem] text-text-muted">
+        {String(index).padStart(2, "0")}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+const CONTRADICTION_STATEMENT: Record<SemanticKind, string> = {
+  supported: "Not contradicted. The cited evidence supports this claim.",
+  unsupported:
+    "Not contradicted, but not established either — the cited evidence does not support this claim.",
+  contradicted: "Contradicted — the cited evidence challenges this claim.",
+  insufficient: "Undetermined — there is not enough evidence to support or contradict this claim.",
+  not_assessable: "Not assessable — semantic support could not be evaluated for this claim.",
+};
+
 export function ClaimDetailChain({
   graph,
   claimField,
@@ -30,10 +76,20 @@ export function ClaimDetailChain({
   const safety = graph.safetyDecisions.find((entry) => entry.claimField === claimField);
   const isGatingField = (REMEDIATION_GATING_SEMANTIC_FIELDS as readonly string[]).includes(claimField);
 
+  const structural = grounding ? describeStructural(grounding.structural) : null;
+  const semantic = grounding ? describeSemantic(grounding.semantic) : null;
+  const currentPolicy = safety ? describeCurrentPolicy(safety.policyEvaluation) : null;
+  const historical = safety ? describeHistoricalDecision(safety.historicalDecision) : null;
+
   return (
-    <div className={cn("flex flex-col gap-4", className)}>
-      <section aria-label={`Claim: ${claimField.replace(/_/g, " ")}`} className="rounded-lg border border-border-subtle bg-surface p-4">
-        <MetaLabel as="h4">Claim &middot; {claimField.replace(/_/g, " ")}</MetaLabel>
+    <div className={cn("flex flex-col gap-3", className)}>
+      <MetaLabel className="text-text-secondary">Grounding ledger &middot; a citation is not proof</MetaLabel>
+
+      {/* 1 -- CLAIM */}
+      <section aria-label={`Claim: ${claimField.replace(/_/g, " ")}`} className={LEDGER_SECTION_CLASS}>
+        <LedgerHeadline index={1}>
+          <MetaLabel as="h4">Claim &middot; {claimField.replace(/_/g, " ")}</MetaLabel>
+        </LedgerHeadline>
         <p className="mt-1 text-lg font-medium text-text-primary">{claim.value}</p>
         {isEngineering ? (
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -44,10 +100,14 @@ export function ClaimDetailChain({
         ) : null}
       </section>
 
-      <section aria-label={`Cited evidence (${edges.length})`} className="rounded-lg border border-border-subtle bg-surface p-4">
-        <MetaLabel as="h4">Cites ({edges.length})</MetaLabel>
+      {/* 2 -- CITES */}
+      <section aria-label={`Cited evidence (${edges.length})`} className={LEDGER_SECTION_CLASS}>
+        <LedgerHeadline index={2}>
+          <MetaLabel as="h4">Cites ({edges.length})</MetaLabel>
+        </LedgerHeadline>
+        <p className="mt-1 text-sm text-text-muted">{CITATION_MEANING}</p>
         {edges.length === 0 ? (
-          <UnavailableState className="mt-2" reason="No evidence references were recorded for this claim." />
+          <UnavailableState className="mt-3" reason="No evidence references were recorded for this claim." />
         ) : (
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {edges.map((edge) => {
@@ -87,55 +147,102 @@ export function ClaimDetailChain({
         )}
       </section>
 
-      <section aria-label="Structural grounding, ARGUS_CAUSAL_GROUNDING_V2" className="rounded-lg border border-border-subtle bg-surface p-4">
-        <MetaLabel as="h4">Structural grounding &middot; ARGUS_CAUSAL_GROUNDING_V2</MetaLabel>
-        {grounding?.structural.available ? (
+      {/* 3 -- STRUCTURAL GROUNDING (V2) */}
+      <section aria-label="Structural grounding, ARGUS_CAUSAL_GROUNDING_V2" className={LEDGER_SECTION_CLASS}>
+        <LedgerHeadline index={3}>
+          <MetaLabel as="h4">Structural grounding &middot; ARGUS_CAUSAL_GROUNDING_V2</MetaLabel>
+        </LedgerHeadline>
+        {structural && !isGroundingUnavailable(structural) ? (
           <div className="mt-2 flex flex-col gap-1">
-            <StatusBadge status={grounding.structural.value.statusValue} label={STRUCTURAL_GROUNDING_STATUS_LABELS[grounding.structural.value.statusValue]} />
-            {isEngineering ? <IdentifierLabel className="mt-1">{grounding.structural.value.rawStatus}</IdentifierLabel> : null}
+            <StatusBadge status={structural.role} label={structural.headline} />
+            <p className="text-sm text-text-secondary">{structural.statement}</p>
+            {isEngineering ? <IdentifierLabel className="mt-1 block break-words">{structural.sourceText}</IdentifierLabel> : null}
           </div>
         ) : (
-          <UnavailableState className="mt-2" reason={grounding?.structural.available === false ? grounding.structural.reason : "Structural grounding was not evaluated for this claim."} />
+          <UnavailableState
+            className="mt-2"
+            reason={structural && isGroundingUnavailable(structural) ? structural.reason : "Structural grounding was not evaluated for this claim."}
+          />
         )}
       </section>
 
-      <section aria-label="Semantic grounding, ARGUS_CAUSAL_GROUNDING_V3" className="rounded-lg border border-border-subtle bg-surface p-4">
-        <MetaLabel as="h4">Semantic grounding &middot; ARGUS_CAUSAL_GROUNDING_V3</MetaLabel>
-        {grounding?.semantic.available ? (
+      {/* 4 -- SEMANTIC GROUNDING (V3) */}
+      <section aria-label="Semantic grounding, ARGUS_CAUSAL_GROUNDING_V3" className={LEDGER_SECTION_CLASS}>
+        <LedgerHeadline index={4}>
+          <MetaLabel as="h4">Semantic grounding &middot; ARGUS_CAUSAL_GROUNDING_V3</MetaLabel>
+        </LedgerHeadline>
+        {semantic && !isGroundingUnavailable(semantic) ? (
           <div className="mt-2 flex flex-col gap-1">
-            <StatusBadge status={grounding.semantic.value.status} />
-            {grounding.semantic.value.judgeReason ? <p className="mt-1 text-sm text-text-secondary">{grounding.semantic.value.judgeReason}</p> : null}
-            {isEngineering ? <IdentifierLabel className="mt-1 italic">{grounding.semantic.value.validatorProvenance}</IdentifierLabel> : null}
+            <StatusBadge status={semantic.sourceStatus} label={semantic.headline} />
+            <p className="text-sm text-text-secondary">{semantic.statement}</p>
+            {semantic.judgeReason ? <p className="mt-1 text-sm text-text-secondary">{semantic.judgeReason}</p> : null}
+            {isEngineering ? <IdentifierLabel className="mt-1 block break-words italic">{semantic.validatorProvenance}</IdentifierLabel> : null}
           </div>
         ) : (
-          <UnavailableState className="mt-2" reason={grounding?.semantic.available === false ? grounding.semantic.reason : "Semantic grounding was not evaluated for this claim."} />
+          <UnavailableState
+            className="mt-2"
+            reason={semantic && isGroundingUnavailable(semantic) ? semantic.reason : "Semantic grounding was not evaluated for this claim."}
+          />
         )}
       </section>
 
+      {/* 5 -- CONTRADICTION / SUPPORT */}
+      <section aria-label="Contradiction or support" className={LEDGER_SECTION_CLASS}>
+        <LedgerHeadline index={5}>
+          <MetaLabel as="h4">Contradiction / support</MetaLabel>
+        </LedgerHeadline>
+        {semantic && !isGroundingUnavailable(semantic) ? (
+          <p className="mt-2 text-sm text-text-secondary">{CONTRADICTION_STATEMENT[semantic.supportKind]}</p>
+        ) : (
+          <UnavailableState
+            className="mt-2"
+            reason={
+              semantic && isGroundingUnavailable(semantic)
+                ? semantic.reason
+                : "Contradiction status depends on a semantic grounding (V3) verdict, which was not evaluated for this claim."
+            }
+          />
+        )}
+      </section>
+
+      {/* 6 -- REMEDIATION POLICY (gating fields only) */}
       {isGatingField ? (
-        <section aria-label="Remediation safety gate" className="rounded-lg border border-border-subtle bg-surface p-4">
-          <CardTitle as="h4" className="mb-2">
-            Remediation safety gate
-          </CardTitle>
-          <div className="flex flex-col gap-3">
+        <section aria-label="Remediation safety gate" className={LEDGER_SECTION_CLASS}>
+          <LedgerHeadline index={6}>
+            <CardTitle as="h4" className="mb-0">
+              Remediation safety gate
+            </CardTitle>
+          </LedgerHeadline>
+          <p className="mt-1 text-sm text-text-muted">
+            {currentPolicy && !isGroundingUnavailable(currentPolicy)
+              ? currentPolicy.note
+              : "The remediation policy is a separate decision gate from the grounding results above."}
+          </p>
+          <div className="mt-3 flex flex-col gap-3">
             <div>
               <MetaLabel>Historical safety decision</MetaLabel>
-              {safety?.historicalDecision.available ? (
-                <StatusBadge status={safety.historicalDecision.value.blocked ? "failed" : "supported"} label={safety.historicalDecision.value.blocked ? "Blocked" : "Not blocked"} />
+              {historical && !isGroundingUnavailable(historical) ? (
+                <StatusBadge status={historical.role} label={historical.headline} />
               ) : (
-                <UnavailableState className="mt-1" reason={safety?.historicalDecision.available === false ? safety.historicalDecision.reason : "No historical safety-gate execution record exists for this claim."} />
+                <UnavailableState
+                  className="mt-1"
+                  reason={historical && isGroundingUnavailable(historical) ? historical.reason : "No historical safety-gate execution record exists for this claim."}
+                />
               )}
             </div>
             <div>
               <MetaLabel>Current policy evaluation</MetaLabel>
-              {safety?.policyEvaluation.available ? (
+              {currentPolicy && !isGroundingUnavailable(currentPolicy) ? (
                 <div className="mt-1 flex flex-col gap-1">
-                  <StatusBadge status={safety.policyEvaluation.value.blocked ? "failed" : "supported"} label={safety.policyEvaluation.value.blocked ? "Blocked" : "Not blocked"} />
-                  <p className="text-sm text-text-secondary">{safety.policyEvaluation.value.reason}</p>
-                  {isEngineering ? <IdentifierLabel>{safety.policyEvaluation.value.policyName}</IdentifierLabel> : null}
+                  <StatusBadge status={currentPolicy.role} label={currentPolicy.headline} />
+                  <p className="text-sm text-text-secondary">{currentPolicy.reason}</p>
+                  {isEngineering && currentPolicy.policyName ? <IdentifierLabel>{currentPolicy.policyName}</IdentifierLabel> : null}
                 </div>
               ) : (
-                <UnavailableState className="mt-1" reason={safety?.policyEvaluation.available === false ? safety.policyEvaluation.reason : "A current policy evaluation is not available for this claim."} />
+                <UnavailableState
+                  className="mt-1"
+                  reason={currentPolicy && isGroundingUnavailable(currentPolicy) ? currentPolicy.reason : "A current policy evaluation is not available for this claim."}
+                />
               )}
             </div>
           </div>
@@ -170,7 +277,7 @@ export function EvidenceDetailPanel({
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      <section className="rounded-lg border border-border-subtle bg-surface p-4">
+      <section className={LEDGER_SECTION_CLASS}>
         <MetaLabel as="h4">Evidence</MetaLabel>
         {evidenceNode.kind === "tool_evidence" ? (
           <EvidenceCard
@@ -196,8 +303,11 @@ export function EvidenceDetailPanel({
         )}
       </section>
 
-      <section className="rounded-lg border border-border-subtle bg-surface p-4">
+      <section className={LEDGER_SECTION_CLASS}>
         <MetaLabel as="h4">Cited by ({citingClaims.length})</MetaLabel>
+        <p className="mt-1 text-sm text-text-muted">
+          A citation records that a claim referenced this evidence. It is not a statement that this evidence supports that claim.
+        </p>
         {citingClaims.length === 0 ? (
           <UnavailableState className="mt-2" reason="No claim in this incident cites this evidence." />
         ) : (

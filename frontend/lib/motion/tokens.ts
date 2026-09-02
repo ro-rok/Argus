@@ -54,8 +54,9 @@ export const motionEasing = {
  *     Trigger: a causal assertion's evidence_references becomes visible
  *     (Evidence Graph, M10.2+).
  *     Intent: an SVG line-draw (stroke-dashoffset animation) from claim to
- *     evidence node, editorial-duration on first reveal, instrument-duration
- *     on later updates -- communicates "this citation just appeared."
+ *     evidence node -- communicates "this citation just appeared." Phase 3:
+ *     control-duration on first reveal (operational, not editorial),
+ *     instrument-duration on later updates; never implies data flow.
  *
  *   blockPolicyGate
  *     Trigger: a remediation-safety override fires (e.g. M9.7's

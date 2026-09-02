@@ -61,9 +61,13 @@ export const revealMetadata: Variants = {
  * M10.4: implements the previously-reserved `drawEvidenceConnection`
  * contract (`lib/motion/tokens.ts`) -- an SVG line-draw (via `pathLength`,
  * motion/react's built-in stroke-dashoffset technique) from a claim to its
- * cited evidence. Editorial-duration on first reveal ("this citation just
- * appeared"), instrument-duration on later updates (e.g. re-selecting an
- * already-drawn edge), matching the reserved contract's own description. */
+ * cited evidence.
+ *
+ * Phase 3: the Evidence Graph is an operational proof interface, not an
+ * editorial surface -- a citation connector must never read as a 560ms
+ * narrative flourish or imply data "flowing" into a claim. First reveal is
+ * `control` (220ms), later updates `micro`. Reduced motion renders the
+ * final geometry immediately (see `DrawEvidenceConnection`). */
 export function drawEvidenceConnection(firstReveal: boolean): Variants {
   return {
     hidden: { pathLength: 0, opacity: 0 },
@@ -71,7 +75,7 @@ export function drawEvidenceConnection(firstReveal: boolean): Variants {
       pathLength: 1,
       opacity: 1,
       transition: {
-        duration: firstReveal ? motionDuration.narrative : motionDuration.micro,
+        duration: firstReveal ? motionDuration.control : motionDuration.micro,
         ease: motionEasing.instrument,
       },
     },
