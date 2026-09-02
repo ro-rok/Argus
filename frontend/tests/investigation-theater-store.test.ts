@@ -8,6 +8,7 @@ function resetStore() {
     isPlaying: false,
     playbackSpeed: 1,
     selectedEvidenceId: null,
+    selectedRecordId: null,
     expandedPanels: {},
     view: "investigation",
     selectedClaimField: null,
@@ -114,6 +115,28 @@ describe("useInvestigationTheaterStore", () => {
     expect(useInvestigationTheaterStore.getState().view).toBe("investigation");
     useInvestigationTheaterStore.getState().setView("evidence_graph");
     expect(useInvestigationTheaterStore.getState().view).toBe("evidence_graph");
+  });
+
+  it("selectRecord sets/clears the inspected record id without touching the scrub cursor or other selections", () => {
+    useInvestigationTheaterStore.getState().setCursorIndex(4);
+    useInvestigationTheaterStore.getState().selectEvidence("ev-1");
+    useInvestigationTheaterStore.getState().selectRecord("evt-9");
+    let state = useInvestigationTheaterStore.getState();
+    expect(state.selectedRecordId).toBe("evt-9");
+    expect(state.cursorIndex).toBe(4);
+    expect(state.selectedEvidenceId).toBe("ev-1");
+
+    useInvestigationTheaterStore.getState().selectRecord(null);
+    state = useInvestigationTheaterStore.getState();
+    expect(state.selectedRecordId).toBeNull();
+    expect(state.cursorIndex).toBe(4);
+  });
+
+  it("changing the active incident clears the inspected record id along with the rest of the UI state", () => {
+    useInvestigationTheaterStore.getState().setActiveIncident("inc-a");
+    useInvestigationTheaterStore.getState().selectRecord("evt-3");
+    useInvestigationTheaterStore.getState().setActiveIncident("inc-d");
+    expect(useInvestigationTheaterStore.getState().selectedRecordId).toBeNull();
   });
 
   it("selectClaim sets/clears the selected claim field independently of selectedEvidenceId", () => {

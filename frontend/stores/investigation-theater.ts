@@ -32,6 +32,16 @@ type TheaterUIState = {
   isPlaying: boolean;
   playbackSpeed: PlaybackSpeed;
   selectedEvidenceId: string | null;
+  /** Phase 2 Causal Field: the timeline record the user is inspecting in the
+   * persistent Inspector. PURE local UI state -- identical in kind to
+   * `selectedEvidenceId` / `selectedClaimField`: it holds an id string only,
+   * never projection/event data. The record itself is always re-derived from
+   * `projection.timeline`. It is deliberately NOT the scrub cursor (that
+   * stays `cursorIndex`): selecting a record for inspection must not move the
+   * observation frontier. A selection that falls outside the current as-of
+   * prefix is cleared by the field (see `causal-field.tsx`), the same way a
+   * stale `?claim=` is cleared in `evidence-graph-view.tsx`. */
+  selectedRecordId: string | null;
   expandedPanels: Record<string, boolean>;
   view: TheaterView;
   /** M10.4 Evidence Graph: the selected causal-assertion field (e.g.
@@ -50,6 +60,7 @@ type TheaterUIState = {
   togglePlay: () => void;
   setPlaybackSpeed: (speed: PlaybackSpeed) => void;
   selectEvidence: (evidenceId: string | null) => void;
+  selectRecord: (recordId: string | null) => void;
   togglePanel: (panelId: string) => void;
   setView: (view: TheaterView) => void;
   selectClaim: (assertionField: string | null) => void;
@@ -60,6 +71,7 @@ const INITIAL_UI_STATE = {
   isPlaying: false,
   playbackSpeed: 1 as PlaybackSpeed,
   selectedEvidenceId: null as string | null,
+  selectedRecordId: null as string | null,
   expandedPanels: {} as Record<string, boolean>,
   view: "investigation" as TheaterView,
   selectedClaimField: null as string | null,
@@ -110,6 +122,7 @@ export const useInvestigationTheaterStore = create<TheaterUIState>()((set, get) 
   setPlaybackSpeed: (speed) => set({ playbackSpeed: speed }),
 
   selectEvidence: (evidenceId) => set({ selectedEvidenceId: evidenceId }),
+  selectRecord: (recordId) => set({ selectedRecordId: recordId }),
   togglePanel: (panelId) =>
     set((state) => ({
       expandedPanels: { ...state.expandedPanels, [panelId]: !state.expandedPanels[panelId] },

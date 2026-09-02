@@ -2,7 +2,7 @@
 
 ## 1. Phase verdict
 
-**PASS WITH LIMITATIONS.** The Causal Cartography foundation, shell, typography, semantic-state treatment, motion contracts, and responsive screenshots are implemented without altering source authority. Typecheck, lint, focused browser capture, and `git diff --check` completed cleanly. The serial Vitest release suite and production build could not complete in the available command window; they remain the bounded release verification step.
+**PASS.** The Causal Cartography foundation, shell, typography, semantic-state treatment, motion contracts, and responsive screenshots are implemented without altering source authority. Phase 1G completed the serial release gate: unit, temporal, browser, responsive, reduced-motion, accessibility, production-build, and production-console verification are green.
 
 ## 2. Token system
 
@@ -78,14 +78,22 @@ Phase 1 captures are in [`phase1-screenshots`](./phase1-screenshots/). They are 
 
 ## 13. Tests and results
 
-Completed:
+Completed before Phase 1G:
 
-- `pnpm typecheck` — pass
-- `pnpm lint` — pass
 - focused Playwright visual-capture runs — generated the screenshot matrix and asserted overflow before capture; the settled Theater desktop/mobile captures completed
-- `git diff --check` — pass
 
-The serial Vitest command started but did not complete in the available command window, and `pnpm build` has not been claimed as run. They are intentionally not reported as passed.
+## Phase 1G release verification
+
+- `pnpm test` — **PASS**: 53 files / 414 tests in 352.67s, under the existing serialized Vitest configuration.
+- `pnpm exec vitest run tests/temporal-integrity.test.tsx` — **PASS**: 1 file / 8 tests in 20.67s. Exact prefix selection, future evidence/claim withholding, terminal-artifact withholding, reverse scrub, and tip restoration remain intact.
+- `pnpm typecheck` — **PASS**.
+- `pnpm lint` — **PASS** with one existing non-blocking unused-variable warning in `components/motion/primitives.tsx`; no lint errors.
+- focused serial Playwright release gate (`theater`, `evidence-graph`, `reduced-motion`, `responsive`, `homepage`, `lab`) — **PASS**: 49/49 in 1.4m across 1440, 820, and 390×844.
+- supplemental serial Playwright contract gate (`architecture-engineering`, `backend-health`, `incidents-corpus`, `investigate`, `live-investigation`) — **PASS**: 32/32 in 58.1s.
+- `pnpm build` — **PASS**: compilation 10.5s; TypeScript 17.5s; all 10 static pages generated and finalized.
+- production browser at `localhost:3101` — **PASS**: `/`, `/investigate`, `/incidents`, `/lab`, `/architecture`, `/engineering`, REAL-INC-003 Theater, and selected REAL-INC-005 Evidence Graph rendered with one `h1`, no console warnings/errors, no route errors, and no document-level overflow at the checked desktop viewport. Production mobile at 390×844 also measured `scrollWidth <= clientWidth`; the menu exposed an expanded state and incident link. Active-route semantics, Story/Engineering switching, and command-palette focus/open/close behavior were checked in production.
+
+No Phase 1 regression was found or fixed. The checks were run without changing API, SSE, reducer, projection, graph, approval, recovery, Lab, or route-source authority.
 
 ## 14. Performance observations
 
@@ -93,12 +101,12 @@ No dependency was added. There is no canvas, RAF loop, WebGL, new data request, 
 
 ## 15. Known limitations
 
-- The full serial Vitest suite, release Playwright set, and production build still need an uninterrupted local release run.
+- Live distributed-backend success behavior still requires separately configured infrastructure; this deterministic gate retained the repository's mocked-live contract coverage and honest unavailable-state checks.
 - Route-specific Causal Cartography recomposition remains out of scope; the Theater and Evidence Graph architecture are unchanged.
 
 ## 16. Phase 2 readiness
 
-**NOT READY** until the unverified release commands above pass. The visual foundation is ready for Phase 2 once that bounded verification clears.
+**READY.** Phase 1G passed the bounded release gate without introducing Phase 2 work.
 
 ## Protected contracts
 

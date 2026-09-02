@@ -53,6 +53,7 @@ beforeEach(() => {
     isPlaying: false,
     playbackSpeed: 1,
     selectedEvidenceId: null,
+    selectedRecordId: null,
     expandedPanels: {},
     view: "investigation",
     selectedClaimField: null,
