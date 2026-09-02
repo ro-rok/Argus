@@ -24,7 +24,7 @@ export function EngineeringEvolutionSection() {
     <div className="flex flex-col gap-6">
       <ol className="flex flex-col gap-4 sm:flex-row sm:gap-6">
         {steps.map((step, index) => (
-          <li key={step.incidentId} className="flex flex-1 flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
+          <li key={step.incidentId} className="flex flex-1 flex-col gap-2 border border-rule-standard bg-surface-field p-4">
             <div className="flex items-center gap-2">
               <SemanticDot role={step.overallPass ? "supported" : "insufficient"} />
               <IdentifierLabel className="text-sm">{step.incidentId}</IdentifierLabel>

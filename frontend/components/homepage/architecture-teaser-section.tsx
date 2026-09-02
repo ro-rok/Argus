@@ -27,10 +27,10 @@ export function ArchitectureTeaserSection() {
             onClick={() => setActiveNodeId(node.id)}
             aria-pressed={activeNodeId === node.id}
             className={cn(
-              "rounded-full border px-3 py-1.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "border px-3 py-1.5 font-mono text-xs transition-colors duration-[var(--motion-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               activeNodeId === node.id
-                ? "border-border-strong bg-surface-selected text-text-primary"
-                : "border-border-subtle bg-surface text-text-secondary hover:text-text-primary",
+                ? "border-rule-emphasized bg-surface-selected text-text-primary"
+                : "border-rule-quiet bg-surface-field text-text-secondary hover:text-text-primary",
               node.status === "simulated" ? "italic" : null,
             )}
           >
@@ -39,7 +39,7 @@ export function ArchitectureTeaserSection() {
         ))}
       </div>
 
-      <FadeInNewData motionKey={activeNode.id} className="rounded-lg border border-border-subtle bg-bg-elevated p-5">
+      <FadeInNewData motionKey={activeNode.id} className="border border-rule-standard bg-surface-annotation p-5">
         <CardTitle>{activeNode.label}</CardTitle>
         <Caption className="mt-1">{activeNode.description}</Caption>
         {activeNode.status === "simulated" ? (

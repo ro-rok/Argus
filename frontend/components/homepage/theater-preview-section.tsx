@@ -74,7 +74,7 @@ export function TheaterPreviewSection() {
           />
         ) : (
           entriesForPhase.map((entry) => (
-            <div key={entry.id} className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
+            <div key={entry.id} className="flex flex-col gap-2 border border-rule-standard bg-surface-field p-4">
               <div className="flex items-center justify-between gap-3">
                 <Body as="span" className="text-sm font-medium text-text-primary">
                   {entry.title}

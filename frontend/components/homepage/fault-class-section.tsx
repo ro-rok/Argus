@@ -57,10 +57,10 @@ export function FaultClassSection() {
             onClick={() => setActiveFaultClass(entry.faultClass)}
             aria-pressed={active?.faultClass === entry.faultClass}
             className={cn(
-              "flex flex-col items-start gap-2 rounded-lg border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "flex flex-col items-start gap-2 border p-4 text-left transition-colors duration-[var(--motion-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               active?.faultClass === entry.faultClass
-                ? "border-border-strong bg-surface-selected"
-                : "border-border-subtle bg-surface hover:border-border-strong",
+                ? "border-rule-emphasized bg-surface-selected"
+                : "border-rule-quiet bg-surface-field hover:border-rule-standard",
             )}
           >
             <CardTitle>{entry.faultClassLabel}</CardTitle>
@@ -70,7 +70,7 @@ export function FaultClassSection() {
       </div>
 
       {active ? (
-        <FadeInNewData motionKey={active.faultClass} className="rounded-lg border border-border-subtle bg-bg-elevated p-5">
+        <FadeInNewData motionKey={active.faultClass} className="border border-rule-standard bg-surface-annotation p-5">
           <FaultGlyph faultClass={active.faultClass} />
           <Caption className="mt-2">Root cause: {active.rootCauseComponent}</Caption>
         </FadeInNewData>

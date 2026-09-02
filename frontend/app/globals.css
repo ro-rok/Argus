@@ -242,3 +242,48 @@
     padding-block: 1.5rem;
   }
 }
+
+/* --- Phase 4: the homepage narrative ------------------------------------ */
+
+/* Container guide lines. Two hairlines at the content container's own edges
+ * plus corner marks, so the editorial composition reads as measured rather
+ * than merely dark. Behind content, never interactive, and inset far enough
+ * on narrow viewports that they can never crowd the text. */
+.argus-homepage {
+  position: relative;
+  isolation: isolate;
+}
+
+.argus-homepage::before,
+.argus-homepage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 1px;
+  background: var(--rule-quiet);
+  pointer-events: none;
+}
+
+.argus-homepage::before { left: 0; }
+.argus-homepage::after { right: 0; }
+
+@media (max-width: 639px) {
+  .argus-homepage::before,
+  .argus-homepage::after {
+    display: none;
+  }
+}
+
+/* Engineering mode tightens the narrative's vertical rhythm the same way it
+ * tightens every other surface -- same chapters, same facts, less air. */
+.argus-presentation-scope[data-presentation-mode="engineering"] .argus-chapter {
+  padding-block: 3rem;
+}
+
+@media (max-width: 639px) {
+  .argus-presentation-scope[data-presentation-mode="engineering"] .argus-chapter {
+    padding-block: 2.25rem;
+  }
+}

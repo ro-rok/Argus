@@ -35,7 +35,7 @@ export function ModelComparisonSection() {
           <MetaLabel>{incident.incidentId} · Same bounded evidence</MetaLabel>
           <div className="grid gap-3 sm:grid-cols-3">
             {incident.rows.map((row) => (
-              <div key={`${incident.incidentId}-${row.model_id}`} className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
+              <div key={`${incident.incidentId}-${row.model_id}`} className="flex flex-col gap-2 border border-rule-standard bg-surface-field p-4">
                 <div className="flex items-center justify-between gap-2">
                   <IdentifierLabel className="text-sm">{row.model_id}</IdentifierLabel>
                   <StatusBadge

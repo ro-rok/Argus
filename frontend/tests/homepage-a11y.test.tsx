@@ -59,9 +59,24 @@ describe("Homepage accessibility", () => {
     expect(screen.getByRole("heading", { level: 2, name: "A valid citation is not proof" })).toBeInTheDocument();
   });
 
+  // Phase 4 splits the narrative into eleven `next/dynamic` chapter
+  // sections. Every one of them still server-renders, but in jsdom each is a
+  // separate module resolution, and under full-suite parallel execution the
+  // last of them can legitimately settle past RTL's default 1000ms polling
+  // window. The assertion itself is unchanged; only the wall-clock room it
+  // is given is.
+  const DYNAMIC_SECTION_TIMEOUT = { timeout: 5000 };
+
   it("gives every interactive stage/fault-class/architecture button an accessible pressed state", async () => {
     renderHomepage();
-    await waitFor(() => expect(screen.getAllByRole("button", { pressed: false }).length + screen.getAllByRole("button", { pressed: true }).length).toBeGreaterThan(0));
+    await waitFor(
+      () =>
+        expect(
+          screen.getAllByRole("button", { pressed: false }).length +
+            screen.getAllByRole("button", { pressed: true }).length,
+        ).toBeGreaterThan(0),
+      DYNAMIC_SECTION_TIMEOUT,
+    );
   });
 
   it("labels the hero's Replay control descriptively rather than just 'Replay'", async () => {

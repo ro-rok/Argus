@@ -65,7 +65,7 @@ test("desktop 1440 — insufficient case + engineering mode", async ({ page }) =
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // root_cause_component is a genuine V3 "insufficient_evidence" verdict --
+  // root_cause_component is a genuine V3 "insufficient_evidence" verdict,
   // distinct from failure_mechanism's "unsupported".
   await openGraph(page, "&claim=root_cause_component");
   await shot(page, "desktop-1440-claim-root-cause-component-semantic-insufficient");

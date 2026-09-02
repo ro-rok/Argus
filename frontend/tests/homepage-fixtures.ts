@@ -2,6 +2,7 @@ import { vi } from "vitest";
 
 import manifest from "../public/showcase/manifest.json";
 import realInc001Summary from "../public/showcase/incidents/REAL-INC-001/summary.json";
+import realInc001Replay from "../public/showcase/incidents/REAL-INC-001/replay.json";
 import realInc002Summary from "../public/showcase/incidents/REAL-INC-002/summary.json";
 import realInc003Summary from "../public/showcase/incidents/REAL-INC-003/summary.json";
 import realInc003Replay from "../public/showcase/incidents/REAL-INC-003/replay.json";
@@ -21,6 +22,7 @@ import realInc005Falsification from "../public/showcase/semantic-grounding/real-
 export const fixtures = {
   manifest,
   realInc001Summary,
+  realInc001Replay,
   realInc002Summary,
   realInc003Summary,
   realInc003Replay,
@@ -38,6 +40,7 @@ export const fixtures = {
 const ROUTES: Record<string, unknown> = {
   "/showcase/manifest.json": manifest,
   "/showcase/incidents/REAL-INC-001/summary.json": realInc001Summary,
+  "/showcase/incidents/REAL-INC-001/replay.json": realInc001Replay,
   "/showcase/incidents/REAL-INC-002/summary.json": realInc002Summary,
   "/showcase/incidents/REAL-INC-003/summary.json": realInc003Summary,
   "/showcase/incidents/REAL-INC-003/replay.json": realInc003Replay,
