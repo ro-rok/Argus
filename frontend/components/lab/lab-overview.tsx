@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Display, MetaLabel, CardTitle, Body } from "@/components/primitives/typography";
+import { Display, MetaLabel, CardTitle, Body, Caption } from "@/components/primitives/typography";
 import { FadeInNewData } from "@/components/motion/primitives";
 import type { LabTab } from "@/lib/hooks/use-lab-tab";
 
@@ -54,16 +54,20 @@ const OVERVIEW_CARDS: OverviewCard[] = [
 
 export function LabOverview() {
   return (
-    <div className="flex flex-col gap-2 pb-24">
-      <div className="flex flex-col gap-4 py-10 sm:py-14">
+    <div className="flex flex-col gap-8 pb-24">
+      <div className="argus-page-header flex flex-col gap-5 border-b border-rule-standard py-10 sm:py-14">
         <MetaLabel>ARGUS Lab</MetaLabel>
         <Display as="h1" className="max-w-2xl">
           Inspect the experiments, failures, and evaluations that shaped the investigation system.
         </Display>
+        <Caption className="max-w-2xl">
+          A controlled evaluation workbench. Every figure inside is read from a frozen, accepted artifact; where the data does
+          not exist, that is shown as unavailable rather than filled in. Open an instrument to begin.
+        </Caption>
       </div>
 
       <FadeInNewData motionKey="lab-overview">
-        <div className="flex flex-col divide-y divide-border-subtle border-t border-border-subtle">
+        <div className="flex flex-col divide-y divide-rule-standard border-y border-rule-standard">
           {OVERVIEW_CARDS.map((card) => (
             <Link
               key={card.tab}

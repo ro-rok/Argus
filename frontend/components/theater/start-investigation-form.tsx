@@ -67,7 +67,7 @@ export function StartInvestigationForm() {
         // under a user mid-submission: the health poll can be stale in
         // either direction, so the actual submission attempt remains the
         // authoritative check, not this advisory banner.
-        <div className="flex flex-col gap-2 rounded-md border border-border-subtle bg-bg-subtle p-3">
+        <div className="flex flex-col gap-2 border-l-2 border-rule-emphasized bg-surface-annotation px-3 py-3">
           <UnavailableState variant="inline" reason="Live investigation is temporarily unavailable. Accepted investigation replays remain available." />
           <Link href="/incidents" className="text-sm font-medium text-text-primary underline underline-offset-4">
             Browse accepted investigations

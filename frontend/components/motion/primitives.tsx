@@ -30,13 +30,17 @@ type MotionPrimitiveProps = {
   /** Stable key so the primitive re-triggers only when the underlying data
    * actually changes, never merely on re-render. */
   motionKey?: string | number;
+  /** Optional DOM id, e.g. so a disclosure trigger's `aria-controls` can
+   * point at the revealed region. */
+  id?: string;
 };
 
-export function FadeInNewData({ children, className, motionKey }: MotionPrimitiveProps) {
+export function FadeInNewData({ children, className, motionKey, id }: MotionPrimitiveProps) {
   const shouldReduceMotion = useReducedMotionSafe();
   return (
     <motion.div
       key={motionKey}
+      id={id}
       className={className}
       initial={shouldReduceMotion ? "visible" : "hidden"}
       animate="visible"

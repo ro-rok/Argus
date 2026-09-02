@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  */
 export function EngineeringTakeaway({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <section aria-label="Engineering takeaway" className={cn("flex flex-col gap-2 rounded-lg border border-border-subtle bg-bg-elevated p-4", className)}>
+    <section aria-label="Engineering takeaway" className={cn("flex flex-col gap-2 border-l-2 border-rule-emphasized bg-surface-annotation py-3 pl-4 pr-3", className)}>
       <MetaLabel className="text-[0.65rem] text-text-muted">Engineering takeaway</MetaLabel>
       <Body className="text-sm">{children}</Body>
     </section>

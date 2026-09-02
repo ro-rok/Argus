@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { CardTitle, MetaLabel, Body, Caption, IdentifierLabel } from "@/components/primitives/typography";
 import { StatusBadge } from "@/components/status/status-badge";
 import { UnavailableState } from "@/components/status/unavailable-state";
+import { DataTable, Th } from "@/components/primitives/data-table";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { useShowcaseIncident } from "@/lib/hooks/use-showcase-incident";
@@ -22,96 +23,94 @@ function ms(value: number | null): string {
 
 function RoleSummaryTable({ roles }: { roles: ModelRoleSummaryRow[] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-border-subtle text-left text-text-muted">
-            <th className="py-1 pr-3 font-mono text-xs uppercase">Role</th>
-            <th className="py-1 pr-3 font-mono text-xs uppercase">Model</th>
-            <th className="py-1 pr-3 font-mono text-xs uppercase">Cases</th>
-            <th className="py-1 pr-3 font-mono text-xs uppercase">Evidence-ref valid</th>
-            <th className="py-1 pr-3 font-mono text-xs uppercase">All-dims correct</th>
-            <th className="py-1 font-mono text-xs uppercase">Mean latency</th>
-          </tr>
-        </thead>
-        <tbody>
-          {roles.map((role) => (
-            <tr key={`${role.modelId}-${role.requestedRole}`} className="border-b border-border-subtle/60">
-              <td className="py-2 pr-3 text-text-primary">{role.roleLabel}</td>
-              <td className="py-2 pr-3 font-mono text-xs text-text-muted">{role.modelId}</td>
-              <td className="py-2 pr-3 font-mono text-xs">
-                {role.casesAvailable}/{role.casesTotal}
-                {role.casesSkipped > 0 ? <span className="text-text-muted"> ({role.casesSkipped} skipped)</span> : null}
-              </td>
-              <td className="py-2 pr-3 font-mono text-xs">{rate(role.evidenceReferenceValidRate)}</td>
-              <td className="py-2 pr-3 font-mono text-xs">{rate(role.allDimensionsCorrectRate)}</td>
-              <td className="py-2 font-mono text-xs">{ms(role.meanLatencyMs)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      minWidth={640}
+      caption="Per-role model summary"
+      head={
+        <>
+          <Th>Role</Th>
+          <Th>Model</Th>
+          <Th>Cases</Th>
+          <Th>Evidence-ref valid</Th>
+          <Th>All-dims correct</Th>
+          <Th>Mean latency</Th>
+        </>
+      }
+    >
+      {roles.map((role) => (
+        <tr key={`${role.modelId}-${role.requestedRole}`} className="border-b border-rule-quiet">
+          <td className="py-2 pr-3 text-text-primary">{role.roleLabel}</td>
+          <td className="py-2 pr-3 font-mono text-xs text-text-muted">{role.modelId}</td>
+          <td className="py-2 pr-3 font-mono text-xs">
+            {role.casesAvailable}/{role.casesTotal}
+            {role.casesSkipped > 0 ? <span className="text-text-muted"> ({role.casesSkipped} skipped)</span> : null}
+          </td>
+          <td className="py-2 pr-3 font-mono text-xs">{rate(role.evidenceReferenceValidRate)}</td>
+          <td className="py-2 pr-3 font-mono text-xs">{rate(role.allDimensionsCorrectRate)}</td>
+          <td className="py-2 font-mono text-xs">{ms(role.meanLatencyMs)}</td>
+        </tr>
+      ))}
+    </DataTable>
   );
 }
 
 function PerIncidentTable({ comparison }: { comparison: PerIncidentModelComparison }) {
   const { isEngineering } = usePresentationMode();
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4">
+    <div className="flex flex-col gap-3 border-l-2 border-rule-standard pl-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <MetaLabel>{comparison.incidentId}</MetaLabel>
         {isEngineering ? <IdentifierLabel>{comparison.contractVersion}</IdentifierLabel> : null}
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-border-subtle text-left text-text-muted">
-              <th className="py-1 pr-3 font-mono text-xs uppercase">Role</th>
-              <th className="py-1 pr-3 font-mono text-xs uppercase">Root cause</th>
-              <th className="py-1 pr-3 font-mono text-xs uppercase">Failure mechanism</th>
-              <th className="py-1 pr-3 font-mono text-xs uppercase">All dims correct</th>
-              <th className="py-1 pr-3 font-mono text-xs uppercase">Evidence-ref valid</th>
-              <th className="py-1 font-mono text-xs uppercase">Latency</th>
-            </tr>
-          </thead>
-          <tbody>
-            {comparison.rows.map((row) => (
-              <tr key={`${comparison.incidentId}-${row.modelId}-${row.requestedRole}`} className="border-b border-border-subtle/60 align-top">
-                <td className="py-2 pr-3 text-text-primary">{row.roleLabel}</td>
-                <td className="max-w-[14rem] py-2 pr-3 text-text-secondary">{row.rootCauseComponent ?? "—"}</td>
-                <td className="max-w-sm py-2 pr-3 text-text-secondary">{row.failureMechanism ?? "—"}</td>
-                <td className="py-2 pr-3">
-                  {row.allDimensionsCorrect === null ? (
-                    <span className="text-text-muted">not assessed</span>
-                  ) : (
-                    <StatusBadge status={row.allDimensionsCorrect ? "supported" : "failed"} label={row.allDimensionsCorrect ? "Correct" : "Incorrect"} />
-                  )}
-                  {row.dimensionScores && isEngineering ? (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {Object.entries(row.dimensionScores).map(([dim, correct]) => (
-                        <span key={dim} className={correct ? "font-mono text-[0.6rem] text-semantic-supported" : "font-mono text-[0.6rem] text-semantic-failed"}>
-                          {dim.replace("_correct", "")}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-                </td>
-                <td className="py-2 pr-3">
-                  {row.evidenceReferenceValid === null ? (
-                    <span className="text-text-muted">not assessed</span>
-                  ) : (
-                    <StatusBadge status={row.evidenceReferenceValid ? "supported" : "failed"} label={row.evidenceReferenceValid ? "Valid" : "Invalid"} />
-                  )}
-                  {!row.evidenceReferenceValid && row.invalidEvidenceIds.length > 0 ? (
-                    <Caption className="mt-1 max-w-[12rem]">unqualified: {row.invalidEvidenceIds.slice(0, 3).join(", ")}{row.invalidEvidenceIds.length > 3 ? "…" : ""}</Caption>
-                  ) : null}
-                </td>
-                <td className="py-2 font-mono text-xs">{ms(row.latencyMs)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        minWidth={720}
+        caption={`Per-role diagnosis for ${comparison.incidentId}`}
+        head={
+          <>
+            <Th>Role</Th>
+            <Th>Root cause</Th>
+            <Th>Failure mechanism</Th>
+            <Th>All dims correct</Th>
+            <Th>Evidence-ref valid</Th>
+            <Th>Latency</Th>
+          </>
+        }
+      >
+        {comparison.rows.map((row) => (
+          <tr key={`${comparison.incidentId}-${row.modelId}-${row.requestedRole}`} className="border-b border-rule-quiet align-top">
+            <td className="py-2 pr-3 text-text-primary">{row.roleLabel}</td>
+            <td className="max-w-[14rem] py-2 pr-3 text-text-secondary">{row.rootCauseComponent ?? "—"}</td>
+            <td className="max-w-sm py-2 pr-3 text-text-secondary">{row.failureMechanism ?? "—"}</td>
+            <td className="py-2 pr-3">
+              {row.allDimensionsCorrect === null ? (
+                <span className="text-text-muted">not assessed</span>
+              ) : (
+                <StatusBadge status={row.allDimensionsCorrect ? "supported" : "failed"} label={row.allDimensionsCorrect ? "Correct" : "Incorrect"} />
+              )}
+              {row.dimensionScores && isEngineering ? (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {Object.entries(row.dimensionScores).map(([dim, correct]) => (
+                    <span key={dim} className={correct ? "font-mono text-[0.6rem] text-semantic-supported" : "font-mono text-[0.6rem] text-semantic-failed"}>
+                      {dim.replace("_correct", "")}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </td>
+            <td className="py-2 pr-3">
+              {row.evidenceReferenceValid === null ? (
+                <span className="text-text-muted">not assessed</span>
+              ) : (
+                <StatusBadge status={row.evidenceReferenceValid ? "supported" : "failed"} label={row.evidenceReferenceValid ? "Valid" : "Invalid"} />
+              )}
+              {!row.evidenceReferenceValid && row.invalidEvidenceIds.length > 0 ? (
+                <Caption className="mt-1 max-w-[12rem]">unqualified: {row.invalidEvidenceIds.slice(0, 3).join(", ")}{row.invalidEvidenceIds.length > 3 ? "…" : ""}</Caption>
+              ) : null}
+            </td>
+            <td className="py-2 font-mono text-xs">{ms(row.latencyMs)}</td>
+          </tr>
+        ))}
+      </DataTable>
       {isEngineering ? <SourceAuthority info={{ artifact: "showcase model-comparison data", contract: comparison.contractVersion, availability: "Frozen, accepted", classification: "evaluator_result" }} /> : null}
     </div>
   );

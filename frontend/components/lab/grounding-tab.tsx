@@ -4,6 +4,8 @@ import { useEffect, useMemo } from "react";
 import { CardTitle, MetaLabel, Body, Caption } from "@/components/primitives/typography";
 import { StatusBadge } from "@/components/status/status-badge";
 import { UnavailableState } from "@/components/status/unavailable-state";
+import { DataTable, Th } from "@/components/primitives/data-table";
+import { StatMeasure } from "@/components/primitives/stat-measure";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
 import { EvidenceGraphView } from "@/components/theater/evidence-graph/evidence-graph-view";
 import { buildEvidenceGraphFromReplay } from "@/lib/investigation/evidence-graph-projection";
@@ -20,7 +22,7 @@ import { EngineeringTakeaway } from "./engineering-takeaway";
 function FalsificationCard({ view }: { view: FalsificationCaseView }) {
   const { isEngineering } = usePresentationMode();
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface p-4">
+    <div className="flex flex-col gap-4 border-l-2 border-rule-standard pl-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MetaLabel>{view.incidentId} falsification</MetaLabel>
         <StatusBadge status={view.falsificationResult === "PASS" ? "supported" : "failed"} label={view.falsificationResult} />
@@ -36,36 +38,35 @@ function FalsificationCard({ view }: { view: FalsificationCaseView }) {
           <StatusBadge status={view.headlineV3Status} />
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-border-subtle text-left text-text-muted">
-              <th className="py-1 pr-3 font-mono text-xs uppercase">Field</th>
-              <th className="py-1 pr-3 font-mono text-xs uppercase">Value</th>
-              <th className="py-1 pr-3 font-mono text-xs uppercase">V2 structural</th>
-              <th className="py-1 font-mono text-xs uppercase">V3 semantic</th>
-            </tr>
-          </thead>
-          <tbody>
-            {view.assertions.map((assertion) => (
-              <tr key={assertion.field} className="border-b border-border-subtle/60 align-top">
-                <td className="py-2 pr-3 font-mono text-xs text-text-muted">{assertion.field.replace(/_/g, " ")}</td>
-                <td className="max-w-xs py-2 pr-3 text-text-primary">{assertion.value}</td>
-                <td className="py-2 pr-3">
-                  <StatusBadge status={assertion.structurallyValid ? "supported" : "failed"} label={assertion.structurallyValid ? "Valid" : "Invalid"} />
-                </td>
-                <td className="py-2">
-                  <div className="flex max-w-sm flex-col gap-1">
-                    <StatusBadge status={assertion.semanticSupportStatus} />
-                    {isEngineering && assertion.judgeReason ? <Caption>{assertion.judgeReason}</Caption> : null}
-                    {isEngineering ? <span className="font-mono text-[0.65rem] italic text-text-muted">{assertion.validatorProvenance}</span> : null}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        minWidth={560}
+        caption={`${view.incidentId} per-field falsification`}
+        head={
+          <>
+            <Th>Field</Th>
+            <Th>Value</Th>
+            <Th>V2 structural</Th>
+            <Th>V3 semantic</Th>
+          </>
+        }
+      >
+        {view.assertions.map((assertion) => (
+          <tr key={assertion.field} className="border-b border-rule-quiet align-top">
+            <td className="py-2 pr-3 font-mono text-xs text-text-muted">{assertion.field.replace(/_/g, " ")}</td>
+            <td className="max-w-xs py-2 pr-3 text-text-primary">{assertion.value}</td>
+            <td className="py-2 pr-3">
+              <StatusBadge status={assertion.structurallyValid ? "supported" : "failed"} label={assertion.structurallyValid ? "Valid" : "Invalid"} />
+            </td>
+            <td className="py-2">
+              <div className="flex max-w-sm flex-col gap-1">
+                <StatusBadge status={assertion.semanticSupportStatus} />
+                {isEngineering && assertion.judgeReason ? <Caption>{assertion.judgeReason}</Caption> : null}
+                {isEngineering ? <span className="font-mono text-[0.65rem] italic text-text-muted">{assertion.validatorProvenance}</span> : null}
+              </div>
+            </td>
+          </tr>
+        ))}
+      </DataTable>
       {isEngineering ? (
         <SourceAuthority
           info={{
@@ -152,32 +153,44 @@ export function GroundingTab() {
 
       <section className="flex flex-col gap-4">
         <MetaLabel>Frozen evaluation summary &middot; {frozenSummary.contractVersion}</MetaLabel>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatTile label="Total frozen cases" value={String(frozenSummary.caseCount)} />
-          <StatTile label="False-support cases" value={`${frozenSummary.falseSupport.count} / ${frozenSummary.falseSupport.denominator}`} emphasis />
-          <StatTile label="False-rejection cases" value={`${frozenSummary.falseRejection.count} / ${frozenSummary.falseRejection.denominator}`} />
-          <StatTile label="Contradiction detection" value={`${frozenSummary.contradictionDetection.correctCount} / ${frozenSummary.contradictionDetection.assessableCount} correct`} />
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+          <StatMeasure size="sm" label="Total frozen cases" value={String(frozenSummary.caseCount)} />
+          <StatMeasure
+            size="sm"
+            tone="supported"
+            label="False-support cases"
+            value={`${frozenSummary.falseSupport.count} / ${frozenSummary.falseSupport.denominator}`}
+          />
+          <StatMeasure
+            size="sm"
+            label="False-rejection cases"
+            value={`${frozenSummary.falseRejection.count} / ${frozenSummary.falseRejection.denominator}`}
+          />
+          <StatMeasure
+            size="sm"
+            label="Contradiction detection"
+            value={`${frozenSummary.contradictionDetection.correctCount} / ${frozenSummary.contradictionDetection.assessableCount} correct`}
+          />
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[420px] border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-border-subtle text-left text-text-muted">
-                <th className="py-1 pr-3 font-mono text-xs uppercase">Expected</th>
-                <th className="py-1 pr-3 font-mono text-xs uppercase">Actual</th>
-                <th className="py-1 font-mono text-xs uppercase">Count</th>
-              </tr>
-            </thead>
-            <tbody>
-              {frozenSummary.confusionMatrix.map((row, index) => (
-                <tr key={`${row.expected}-${row.actual}-${index}`} className="border-b border-border-subtle/60">
-                  <td className="py-1.5 pr-3 font-mono text-xs">{row.expected}</td>
-                  <td className="py-1.5 pr-3 font-mono text-xs">{row.actual}</td>
-                  <td className="py-1.5 font-mono text-xs">{row.count}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          minWidth={420}
+          caption="Frozen semantic-grounding confusion matrix"
+          head={
+            <>
+              <Th>Expected</Th>
+              <Th>Actual</Th>
+              <Th>Count</Th>
+            </>
+          }
+        >
+          {frozenSummary.confusionMatrix.map((row, index) => (
+            <tr key={`${row.expected}-${row.actual}-${index}`} className="border-b border-rule-quiet">
+              <td className="py-1.5 pr-3 font-mono text-xs">{row.expected}</td>
+              <td className="py-1.5 pr-3 font-mono text-xs">{row.actual}</td>
+              <td className="py-1.5 font-mono text-xs">{row.count}</td>
+            </tr>
+          ))}
+        </DataTable>
         <ArtifactInspectorButton
           data={{
             artifactName: "semantic-grounding/eval-summary.json",
@@ -210,15 +223,6 @@ export function GroundingTab() {
         A valid evidence reference is only a structural guarantee. Semantic grounding is required to determine whether the cited evidence actually supports the claim:
         structural validity, semantic support, and causal correctness are three separate questions, never one.
       </EngineeringTakeaway>
-    </div>
-  );
-}
-
-function StatTile({ label, value, emphasis }: { label: string; value: string; emphasis?: boolean }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface p-3">
-      <MetaLabel className="text-[0.65rem]">{label}</MetaLabel>
-      <span className={emphasis ? "font-mono text-2xl text-semantic-supported" : "font-mono text-2xl text-text-primary"}>{value}</span>
     </div>
   );
 }

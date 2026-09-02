@@ -56,7 +56,7 @@ function Row({ label, value }: { label: string; value: string }) {
 export function SourceAuthority({ info, className }: { info: SourceAuthorityInfo | SourceAuthorityInfo[]; className?: string }) {
   const entries = Array.isArray(info) ? info : [info];
   return (
-    <div className={cn("flex flex-col gap-3 border-t border-border-subtle pt-3", className)}>
+    <div className={cn("flex flex-col gap-3 border-t border-rule-standard pt-3", className)}>
       <MetaLabel className="text-[0.65rem] text-text-muted">Source authority</MetaLabel>
       <div className="flex flex-col gap-3">
         {entries.map((entry, index) => (

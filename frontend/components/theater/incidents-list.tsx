@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LoadingState, ErrorState, EmptyState } from "@/components/primitives/states";
+import { LoadingState, EmptyState } from "@/components/primitives/states";
 import { UnavailableState } from "@/components/status/unavailable-state";
 import { StatusBadge } from "@/components/status/status-badge";
 import { MetaLabel } from "@/components/primitives/typography";
@@ -28,7 +28,9 @@ function LiveIncidentsSectionConnected() {
     <div className="flex flex-col gap-3">
       <MetaLabel>Live investigations</MetaLabel>
       {query.isLoading ? <LoadingState label="Loading investigations…" /> : null}
-      {query.isError ? <ErrorState description="Could not reach the ARGUS backend to list live investigations." /> : null}
+      {query.isError ? (
+        <UnavailableState reason="The ARGUS backend could not be reached to list live investigations. The accepted corpus below is unaffected." />
+      ) : null}
       {query.data && query.data.length === 0 ? (
         <EmptyState icon={<Layers className="size-6" />} title="No investigations yet" description="Start one from the Investigate page." />
       ) : null}
@@ -38,7 +40,7 @@ function LiveIncidentsSectionConnected() {
             <Link
               key={incident.incident_id}
               href={`/incidents/${encodeURIComponent(incident.incident_id)}`}
-              className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong"
+              className="flex flex-col gap-2 rounded-md border border-rule-standard bg-surface-rail p-4 transition-colors hover:border-rule-emphasized focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-xs text-text-muted">{incident.incident_id}</span>

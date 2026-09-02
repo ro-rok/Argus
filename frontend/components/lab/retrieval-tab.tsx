@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { CardTitle, MetaLabel, Body, Caption, IdentifierLabel } from "@/components/primitives/typography";
 import { UnavailableState } from "@/components/status/unavailable-state";
+import { DataTable, Th } from "@/components/primitives/data-table";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { useEmbeddingValidationSummary, usePhaseBRetrievalEvidence } from "@/lib/hooks/use-showcase-comparisons";
@@ -17,7 +18,7 @@ function maybeText(value: Maybe<number>, formatter: (n: number) => string): stri
 
 function MethodRow({ row }: { row: RetrievalMethodRow }) {
   return (
-    <tr className="border-b border-border-subtle/60">
+    <tr className="border-b border-rule-quiet">
       <td className="py-2 pr-3 text-text-primary">{row.label}</td>
       <td className="py-2 pr-3 font-mono text-xs">{(row.hitAt3 * 100).toFixed(0)}%</td>
       <td className="py-2 pr-3 font-mono text-xs">{(row.recallAt3 * 100).toFixed(0)}%</td>
@@ -67,27 +68,26 @@ export function RetrievalTab() {
 
       <section className="flex flex-col gap-3">
         <MetaLabel>Embedding-model comparison</MetaLabel>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-border-subtle text-left text-text-muted">
-                <th className="py-1 pr-3 font-mono text-xs uppercase">Method</th>
-                <th className="py-1 pr-3 font-mono text-xs uppercase">Hit@3</th>
-                <th className="py-1 pr-3 font-mono text-xs uppercase">Recall@3</th>
-                <th className="py-1 pr-3 font-mono text-xs uppercase">MRR</th>
-                <th className="py-1 pr-3 font-mono text-xs uppercase">Est. cost</th>
-                <th className="py-1 font-mono text-xs uppercase">Latency</th>
-              </tr>
-            </thead>
-            <tbody>
-              {view.embeddingModelRows.map((row) => (
-                <MethodRow key={`${row.label}-${row.method}`} row={row} />
-              ))}
-              <MethodRow row={view.hybridReference} />
-              <MethodRow row={view.lexicalReference} />
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          minWidth={640}
+          caption="Embedding-model retrieval comparison"
+          head={
+            <>
+              <Th>Method</Th>
+              <Th>Hit@3</Th>
+              <Th>Recall@3</Th>
+              <Th>MRR</Th>
+              <Th>Est. cost</Th>
+              <Th>Latency</Th>
+            </>
+          }
+        >
+          {view.embeddingModelRows.map((row) => (
+            <MethodRow key={`${row.label}-${row.method}`} row={row} />
+          ))}
+          <MethodRow row={view.hybridReference} />
+          <MethodRow row={view.lexicalReference} />
+        </DataTable>
         <Caption>Example semantic-failure case query: &ldquo;{view.exampleSemanticFailureQuery}&rdquo;</Caption>
         {isEngineering ? (
           <SourceAuthority
@@ -114,40 +114,39 @@ export function RetrievalTab() {
               {view.phaseBSpotCheck.value.phaseBEligibleDocuments} of {view.phaseBSpotCheck.value.totalCandidateDocuments} candidate documents are Phase B-eligible.
             </Caption>
             {view.phaseBSpotCheck.value.queries.map((query) => (
-              <div key={query.query} className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
+              <div key={query.query} className="flex flex-col gap-2 border-l-2 border-rule-standard pl-4">
                 <IdentifierLabel className="text-sm not-italic text-text-primary">&ldquo;{query.query}&rdquo;</IdentifierLabel>
                 <Caption>{query.assessment}</Caption>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[560px] border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-border-subtle text-left text-text-muted">
-                        <th className="py-1 pr-3 font-mono text-xs uppercase">Fused rank</th>
-                        <th className="py-1 pr-3 font-mono text-xs uppercase">Document</th>
-                        <th className="py-1 pr-3 font-mono text-xs uppercase">Service / type</th>
-                        <th className="py-1 pr-3 font-mono text-xs uppercase">Score</th>
-                        <th className="py-1 pr-3 font-mono text-xs uppercase">Semantic rank</th>
-                        <th className="py-1 font-mono text-xs uppercase">Lexical rank</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {query.top_k.map((entry) => (
-                        <tr key={entry.doc_id} className="border-b border-border-subtle/60">
-                          <td className="py-1.5 pr-3 font-mono text-xs">{entry.position}</td>
-                          <td className="py-1.5 pr-3 font-mono text-xs text-text-muted">
-                            {entry.doc_id}
-                            {entry.is_phase_b ? <span className="ml-1 text-semantic-context">(phase-b)</span> : null}
-                          </td>
-                          <td className="py-1.5 pr-3 text-xs">
-                            {entry.service} / {entry.source_type}
-                          </td>
-                          <td className="py-1.5 pr-3 font-mono text-xs">{entry.fused_score.toFixed(3)}</td>
-                          <td className="py-1.5 pr-3 font-mono text-xs">{entry.vector_rank}</td>
-                          <td className="py-1.5 font-mono text-xs">{entry.lexical_rank}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable
+                  minWidth={560}
+                  caption={`Fused ranking for query: ${query.query}`}
+                  head={
+                    <>
+                      <Th>Fused rank</Th>
+                      <Th>Document</Th>
+                      <Th>Service / type</Th>
+                      <Th>Score</Th>
+                      <Th>Semantic rank</Th>
+                      <Th>Lexical rank</Th>
+                    </>
+                  }
+                >
+                  {query.top_k.map((entry) => (
+                    <tr key={entry.doc_id} className="border-b border-rule-quiet">
+                      <td className="py-1.5 pr-3 font-mono text-xs">{entry.position}</td>
+                      <td className="py-1.5 pr-3 font-mono text-xs text-text-muted">
+                        {entry.doc_id}
+                        {entry.is_phase_b ? <span className="ml-1 text-semantic-context">(phase-b)</span> : null}
+                      </td>
+                      <td className="py-1.5 pr-3 text-xs">
+                        {entry.service} / {entry.source_type}
+                      </td>
+                      <td className="py-1.5 pr-3 font-mono text-xs">{entry.fused_score.toFixed(3)}</td>
+                      <td className="py-1.5 pr-3 font-mono text-xs">{entry.vector_rank}</td>
+                      <td className="py-1.5 font-mono text-xs">{entry.lexical_rank}</td>
+                    </tr>
+                  ))}
+                </DataTable>
               </div>
             ))}
             {isEngineering ? (

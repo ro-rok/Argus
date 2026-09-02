@@ -91,7 +91,7 @@ export function ArtifactInspectorButton({ data, className }: { data: ArtifactIns
           {preview ? (
             <div className="flex flex-col gap-1">
               <MetaLabel className="text-[0.65rem]">Bounded JSON preview{preview.truncated ? " (truncated)" : ""}</MetaLabel>
-              <pre className="max-h-96 overflow-auto rounded-md border border-border-subtle bg-bg-elevated p-3 font-mono text-xs text-text-secondary">{preview.text}</pre>
+              <pre className="max-h-96 overflow-auto rounded-md border border-rule-standard bg-bg-elevated p-3 font-mono text-xs text-text-secondary">{preview.text}</pre>
             </div>
           ) : null}
         </div>

@@ -77,8 +77,8 @@ export function FailureAnalysisTab() {
         {chain.map((step, index) => (
           <div key={step.id} className="flex gap-4">
             <div className="flex flex-col items-center">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border-strong font-mono text-xs text-text-primary">{index + 1}</div>
-              {index < chain.length - 1 ? <div className="w-px flex-1 bg-border-subtle" /> : null}
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-rule-emphasized font-mono text-xs text-text-primary">{index + 1}</div>
+              {index < chain.length - 1 ? <div className="w-px flex-1 bg-rule-standard" /> : null}
             </div>
             <div className="flex flex-col gap-1 pb-8">
               <div className="flex flex-wrap items-center gap-2">
@@ -95,7 +95,7 @@ export function FailureAnalysisTab() {
       </section>
 
       {isEngineering ? (
-        <section className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-4">
+        <section className="flex flex-col gap-2 border-l-2 border-rule-standard pl-4">
           <MetaLabel>Forensic notes &middot; {forensicRunId}</MetaLabel>
           <ul className="flex flex-col gap-2">
             {forensicNotes.map((note, index) => (

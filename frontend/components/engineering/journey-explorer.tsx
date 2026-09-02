@@ -1,48 +1,36 @@
 "use client";
 
 import { useState } from "react";
-import { CardTitle, MetaLabel, Body, Caption, IdentifierLabel } from "@/components/primitives/typography";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { MetaLabel, Body, Caption, IdentifierLabel } from "@/components/primitives/typography";
+import { StatMeasure } from "@/components/primitives/stat-measure";
 import { FadeInNewData } from "@/components/motion/primitives";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { cn } from "@/lib/utils";
 import { ENGINEERING_JOURNEY, type JourneyStage } from "@/lib/engineering/journey";
 
 /**
- * M10.6 Phase B: the real engineering journey: problem, failure observed,
- * decision, correction, evidence, one milestone at a time. Not a decorative
- * timeline: every stage ends with a measurable outcome, and Story/Engineering
- * mode read the exact same `JourneyStage` record (Engineering mode adds the
- * evidence file paths, nothing more).
+ * M10.6 Phase B / Phase 5: the ARGUS engineering record. All ten milestones
+ * live on one always-visible vertical spine; each is a disclosure that
+ * expands in place into its full problem -> failure observed -> decision ->
+ * correction -> measurable-outcome record. Not a tab switcher and not a
+ * marketing timeline: every entry ends in something that became measurable
+ * afterward, before/after values are shown honestly (a low baseline or a
+ * miss is never dressed in a "supported" colour), and Engineering mode adds
+ * the evidence file paths. Related accepted incidents are linked only where
+ * the milestone's own record already names them.
  */
 
-function StageRail({ selectedId, onSelect }: { selectedId: string; onSelect: (id: string) => void }) {
-  return (
-    <ol className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
-      {ENGINEERING_JOURNEY.map((stage) => {
-        const isActive = stage.id === selectedId;
-        return (
-          <li key={stage.id} className="shrink-0 lg:shrink">
-            <button
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => onSelect(stage.id)}
-              className={cn(
-                "flex w-full flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring lg:px-3 lg:py-2.5",
-                isActive
-                  ? "border-semantic-observation/50 bg-semantic-observation/10"
-                  : "border-border-subtle bg-surface hover:border-border-default",
-              )}
-            >
-              <span className="font-mono text-[0.65rem] uppercase tracking-wide text-text-muted">{stage.milestoneLabel}</span>
-              <span className={cn("whitespace-nowrap text-sm font-medium lg:whitespace-normal", isActive ? "text-text-primary" : "text-text-secondary")}>
-                {stage.title}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
-  );
+const ACCEPTED_INCIDENT_IDS = ["REAL-INC-001", "REAL-INC-002", "REAL-INC-003", "REAL-INC-004", "REAL-INC-005"] as const;
+
+/** Accepted incident ids the milestone's own text or evidence already
+ * references, derived rather than invented. */
+function relatedIncidentIds(stage: JourneyStage): string[] {
+  const haystack = [stage.problem, stage.failureObserved, stage.decision, stage.correction, ...stage.evidence.map((e) => `${e.label} ${e.path}`)]
+    .join(" ")
+    .toUpperCase();
+  return ACCEPTED_INCIDENT_IDS.filter((id) => haystack.includes(id));
 }
 
 function StageBlock({ label, children }: { label: string; children: string }) {
@@ -56,67 +44,142 @@ function StageBlock({ label, children }: { label: string; children: string }) {
 
 function OutcomeMetrics({ outcome }: { outcome: JourneyStage["outcome"] }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
       {outcome.map((metric) => (
-        <div key={metric.label} className="flex flex-col gap-1 rounded-lg border border-border-subtle bg-bg-elevated p-3">
-          <MetaLabel className="text-[0.65rem]">{metric.label}</MetaLabel>
-          <div className="flex items-baseline gap-2">
-            <span className="font-mono text-lg text-semantic-supported">{metric.value}</span>
-            {metric.previousValue ? <span className="font-mono text-xs text-text-muted line-through">{metric.previousValue}</span> : null}
-          </div>
-        </div>
+        <StatMeasure key={metric.label} size="sm" label={metric.label} value={metric.value} previousValue={metric.previousValue} />
       ))}
     </div>
   );
 }
 
-function StageDetail({ stage }: { stage: JourneyStage }) {
+function StageEntry({
+  stage,
+  index,
+  isOpen,
+  isLast,
+  onToggle,
+}: {
+  stage: JourneyStage;
+  index: number;
+  isOpen: boolean;
+  isLast: boolean;
+  onToggle: () => void;
+}) {
   const { isEngineering } = usePresentationMode();
+  const panelId = `journey-panel-${stage.id}`;
+  const related = relatedIncidentIds(stage);
 
   return (
-    <FadeInNewData motionKey={stage.id} className="flex flex-col gap-6 rounded-lg border border-border-subtle bg-surface p-5 sm:p-6">
-      <div className="flex flex-col gap-1">
-        <MetaLabel className="text-[0.65rem] text-text-muted">{stage.milestoneLabel}</MetaLabel>
-        <CardTitle className="text-xl sm:text-2xl">{stage.title}</CardTitle>
+    <li className="relative flex gap-4">
+      <div className="flex flex-col items-center">
+        <span
+          className={cn(
+            "mt-3 flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-[0.65rem] tabular-nums",
+            isOpen ? "border-rule-emphasized bg-bg-base text-text-primary" : "border-rule-standard bg-bg-base text-text-muted",
+          )}
+        >
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        {!isLast ? <span className="w-px flex-1 bg-rule-standard" /> : null}
       </div>
 
-      <div className="flex flex-col gap-5 border-t border-border-subtle pt-5">
-        <StageBlock label="Problem">{stage.problem}</StageBlock>
-        <StageBlock label="Failure observed">{stage.failureObserved}</StageBlock>
-        <StageBlock label="Decision">{stage.decision}</StageBlock>
-        <StageBlock label="Correction">{stage.correction}</StageBlock>
-      </div>
+      <div className="flex min-w-0 flex-1 flex-col pb-8">
+        <button
+          type="button"
+          aria-pressed={isOpen}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className="group flex items-start gap-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          <ChevronRight
+            className={cn("mt-1 size-3.5 shrink-0 text-text-muted transition-transform", isOpen ? "rotate-90" : "")}
+            aria-hidden="true"
+          />
+          <span className="flex flex-col gap-1">
+            <MetaLabel className="text-[0.65rem] text-text-muted">{stage.milestoneLabel}</MetaLabel>
+            <span className={cn("text-base font-medium sm:text-lg", isOpen ? "text-text-primary" : "text-text-secondary group-hover:text-text-primary")}>
+              {stage.title}
+            </span>
+            {!isOpen ? <Caption className="line-clamp-2 max-w-2xl text-xs">{stage.problem}</Caption> : null}
+          </span>
+        </button>
 
-      <div className="flex flex-col gap-2 border-t border-border-subtle pt-5">
-        <MetaLabel className="text-[0.65rem] text-text-muted">What became measurable afterward</MetaLabel>
-        <OutcomeMetrics outcome={stage.outcome} />
-      </div>
+        {isOpen ? (
+          <FadeInNewData id={panelId} motionKey={stage.id} className="mt-2 flex max-w-3xl flex-col gap-6 border-l-2 border-rule-standard pl-4">
+            <div className="flex flex-col gap-5">
+              <StageBlock label="Problem">{stage.problem}</StageBlock>
+              <StageBlock label="Failure observed">{stage.failureObserved}</StageBlock>
+              <StageBlock label="Decision">{stage.decision}</StageBlock>
+              <StageBlock label="Correction">{stage.correction}</StageBlock>
+            </div>
 
-      {isEngineering ? (
-        <div className="flex flex-col gap-1.5 border-t border-border-subtle pt-5">
-          <MetaLabel className="text-[0.65rem] text-text-muted">Evidence</MetaLabel>
-          <ul className="flex flex-col gap-1.5">
-            {stage.evidence.map((ref) => (
-              <li key={ref.path} className="flex flex-col gap-0.5">
-                <Caption className="text-xs">{ref.label}</Caption>
-                <IdentifierLabel className="break-all">{ref.path}</IdentifierLabel>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </FadeInNewData>
+            <div className="flex flex-col gap-3 border-t border-rule-standard pt-5">
+              <MetaLabel className="text-[0.65rem] text-text-muted">What became measurable afterward</MetaLabel>
+              <OutcomeMetrics outcome={stage.outcome} />
+            </div>
+
+            {related.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule-standard pt-4">
+                <MetaLabel className="text-[0.65rem] text-text-muted">Related accepted incidents</MetaLabel>
+                {related.map((id) => (
+                  <Link
+                    key={id}
+                    href={`/incidents/${id}`}
+                    className="font-mono text-xs text-text-secondary underline underline-offset-4 transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    {id}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+
+            {isEngineering ? (
+              <div className="flex flex-col gap-1.5 border-t border-rule-standard pt-4">
+                <MetaLabel className="text-[0.65rem] text-text-muted">Evidence</MetaLabel>
+                <ul className="flex flex-col gap-1.5">
+                  {stage.evidence.map((ref) => (
+                    <li key={ref.path} className="flex flex-col gap-0.5">
+                      <Caption className="text-xs">{ref.label}</Caption>
+                      <IdentifierLabel className="break-all">{ref.path}</IdentifierLabel>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </FadeInNewData>
+        ) : null}
+      </div>
+    </li>
   );
 }
 
 export function JourneyExplorer() {
-  const [selectedId, setSelectedId] = useState<string>(ENGINEERING_JOURNEY[0].id);
-  const selectedStage = ENGINEERING_JOURNEY.find((s) => s.id === selectedId) ?? ENGINEERING_JOURNEY[0];
+  const [openId, setOpenId] = useState<string>(ENGINEERING_JOURNEY[0].id);
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
-      <StageRail selectedId={selectedId} onSelect={setSelectedId} />
-      <StageDetail stage={selectedStage} />
+    <div className="flex flex-col gap-8">
+      <Body className="max-w-2xl text-sm">
+        Ten milestones, each starting from a real problem and ending in something that became measurable afterward. Open any
+        milestone to read its full record; every entry maps to components you can inspect in the{" "}
+        <Link href="/architecture" className="text-text-primary underline underline-offset-4 hover:text-text-secondary">
+          system map
+        </Link>
+        .
+      </Body>
+
+      <ol className="flex flex-col">
+        {ENGINEERING_JOURNEY.map((stage, index) => (
+          <StageEntry
+            key={stage.id}
+            stage={stage}
+            index={index}
+            isOpen={openId === stage.id}
+            isLast={index === ENGINEERING_JOURNEY.length - 1}
+            onToggle={() => setOpenId((current) => (current === stage.id ? "" : stage.id))}
+          />
+        ))}
+      </ol>
     </div>
   );
 }

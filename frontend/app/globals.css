@@ -214,6 +214,27 @@
   .rule-quiet { border-color: var(--rule-quiet); }
   .rule-standard { border-color: var(--rule-standard); }
   .rule-emphasized { border-color: var(--rule-emphasized); }
+
+  /* Phase 5: L-shaped corner brackets on a framed surface (adapted from the
+   * framed-grid-layout skill). Four 14px marks drawn as background layers so
+   * no extra markup or pseudo-elements are needed. Purely structural: it
+   * signals "measured surface", never carries state or semantic meaning. */
+  .frame-brackets {
+    background-image:
+      linear-gradient(var(--rule-emphasized), var(--rule-emphasized)),
+      linear-gradient(var(--rule-emphasized), var(--rule-emphasized)),
+      linear-gradient(var(--rule-emphasized), var(--rule-emphasized)),
+      linear-gradient(var(--rule-emphasized), var(--rule-emphasized)),
+      linear-gradient(var(--rule-emphasized), var(--rule-emphasized)),
+      linear-gradient(var(--rule-emphasized), var(--rule-emphasized)),
+      linear-gradient(var(--rule-emphasized), var(--rule-emphasized)),
+      linear-gradient(var(--rule-emphasized), var(--rule-emphasized));
+    background-repeat: no-repeat;
+    background-size: 14px 1px, 1px 14px, 14px 1px, 1px 14px, 14px 1px, 1px 14px, 14px 1px, 1px 14px;
+    background-position:
+      left top, left top, right top, right top,
+      left bottom, left bottom, right bottom, right bottom;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
