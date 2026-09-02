@@ -145,13 +145,8 @@ export function DrawEvidenceConnection({
 /** A compact state marker. The old continuous pulse was intentionally
  * removed: transport/activity must not be made to look more live than the
  * authoritative record establishes. `active` remains in the API because
- * callers still communicate it through their accompanying text label. */
-export function StatusPulseDot({
-  active: _active,
-  className,
-}: {
-  active: boolean;
-  className?: string;
-}) {
-  return <span className={className} />;
+ * callers still communicate it through their accompanying text label, but
+ * it deliberately has no visual effect here. */
+export function StatusPulseDot(props: { active: boolean; className?: string }) {
+  return <span className={props.className} />;
 }

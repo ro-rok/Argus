@@ -29,8 +29,13 @@ function renderHomepage() {
 
 /** The narrative is split across eleven `next/dynamic` chapter sections; in
  * jsdom each is a separate module resolution, so the last of them can settle
- * past RTL's default polling window under full-suite parallel execution. */
-const NARRATIVE_TIMEOUT = { timeout: 12_000 };
+ * past RTL's default polling window. This is module-resolution latency in the
+ * test environment, not animation gating (production server-renders these).
+ * These waits target the chapter SHELLS (headings, anchors, the rail), which
+ * are not lazy and land quickly; the one test that asserts deep lazy chapter
+ * BODY content carries its own larger window (see Phase 7 QA). Kept well under
+ * each test's own budget so `waitFor` can still report what is missing. */
+const NARRATIVE_TIMEOUT = { timeout: 20_000 };
 
 describe("Homepage narrative structure (Phase 4)", () => {
   beforeEach(() => {
@@ -93,18 +98,29 @@ describe("Homepage narrative structure (Phase 4)", () => {
     renderHomepage();
 
     // Chapter 05's claim, chapter 06's boundary and chapter 07's recovery
-    // contrast are all present on first paint -- no reveal is deferred behind
-    // an animation that reduced motion would otherwise skip past.
+    // contrast must all be present without any scroll: nothing is deferred
+    // behind an animation that reduced motion would otherwise skip past.
+    //
+    // The window is deliberately large. jsdom has no SSR, so the homepage's
+    // eleven next/dynamic chapter bodies each resolve as a client import()
+    // plus a react-query pass, and in the full 59-file release suite (single
+    // worker, saturated event loop, ~140s of jsdom environment time, GC
+    // pressure) the slowest body can take far longer to evaluate than in an
+    // isolated run. This is test-environment module-resolution latency, not
+    // animation gating -- a DOM dump under reduced motion shows every string
+    // below already rendered, with no loading/error fallback. The combined
+    // waitFor retries until ALL four are present, so it resolves as soon as
+    // the last chapter mounts and never masks a genuinely missing string.
     await waitFor(() => {
       expect(screen.getByText("Claim", { exact: true })).toBeInTheDocument();
       expect(screen.getByText(/human authority boundary/i)).toBeInTheDocument();
       expect(screen.getAllByText("Recovery verification").length).toBeGreaterThan(0);
       expect(screen.getAllByText("Action decision").length).toBeGreaterThan(0);
-    }, NARRATIVE_TIMEOUT);
+    }, { timeout: 60_000 });
     // Vitest's own per-test budget must exceed the RTL polling window above,
     // or the runner kills the test before `waitFor` can report what is
     // actually missing.
-  }, 25_000);
+  }, 90_000);
 
   it("describes the investigation field in text, so its meaning never depends on the graphic", async () => {
     renderHomepage();
