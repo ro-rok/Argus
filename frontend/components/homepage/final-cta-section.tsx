@@ -38,7 +38,7 @@ export function FinalCtaSection() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button size="lg" nativeButton={false} render={<Link href="/incidents/REAL-INC-003" />}>
               Replay REAL-INC-003
-              <ArrowRight className="size-4" />
+              <ArrowRight className="argus-cta-arrow size-4" />
             </Button>
             <Button size="lg" variant="outline" nativeButton={false} render={<Link href="/investigate" />}>
               Start Investigation

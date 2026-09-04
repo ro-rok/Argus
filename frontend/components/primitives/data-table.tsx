@@ -43,6 +43,11 @@ export function DataTable({
         <thead>
           <tr className="border-b border-rule-standard text-left align-bottom text-text-muted">{head}</tr>
         </thead>
+        {/* Deliberately no hover treatment. These are comparison tables with
+            no selection and nothing to click; a row that lights up under the
+            pointer would offer an affordance that is not there. Interactive
+            feedback belongs on the links inside a row, which is where the
+            incident corpus already puts it. */}
         <tbody>{children}</tbody>
       </table>
     </div>

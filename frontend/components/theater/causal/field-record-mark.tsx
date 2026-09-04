@@ -69,7 +69,18 @@ export const FieldRecordMark = forwardRef<HTMLButtonElement, FieldRecordMarkProp
         !selected && related && "ring-1 ring-focus-ring/60",
       )}
     >
-      <span aria-hidden className={cn(LANE_SHAPE[lane], atFrontier && "shadow-[0_0_0_3px_var(--color-bg-elevated),0_0_0_4px_var(--color-text-secondary)]")} />
+      <span
+        aria-hidden
+        className={cn(
+          LANE_SHAPE[lane],
+          "transition-transform duration-[var(--motion-control)] ease-[var(--ease-instrument)]",
+          // Selection is felt as well as seen. Bounded and small: the mark
+          // stays the same shape and the same colour, so nothing about the
+          // record's class or status is restated by the movement.
+          selected && "scale-125",
+          atFrontier && "shadow-[0_0_0_3px_var(--color-bg-elevated),0_0_0_4px_var(--color-text-secondary)]",
+        )}
+      />
     </button>
   );
 });

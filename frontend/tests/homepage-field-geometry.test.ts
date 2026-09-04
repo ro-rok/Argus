@@ -5,14 +5,19 @@ import {
   BOUNDARY_X,
   CITED_OBSERVATION,
   CLAIM_NODE,
+  CLAIM_SLOT,
   COLUMN_RULES,
+  DEPTH_GRADUATIONS,
   DEPTH_RULES,
   FIELD_HEIGHT,
   FIELD_WIDTH,
+  FRAME,
+  FRAME_CORNERS,
   OBSERVATIONS,
   RECOVERY_MARK,
   SIGNAL_SEGMENTS,
   SUPPORTING_OBSERVATIONS,
+  TIME_GRADUATIONS,
 } from "@/lib/homepage/field-geometry";
 
 /**
@@ -85,5 +90,71 @@ describe("Investigation field geometry", () => {
       }
     }
     expect(Math.max(...AXIS_TICKS)).toBeLessThan(BOUNDARY_X);
+  });
+
+  /**
+   * Phase 8.1: the instrument frame.
+   *
+   * The frame is the field's single biggest compositional change, so its
+   * geometry gets the same determinism and containment guarantees as the
+   * marks it now bounds -- and everything that already lived in the field
+   * has to still fit inside it.
+   */
+  describe("the instrument frame", () => {
+    it("sits strictly inside the viewBox, with room for a stroke on every edge", () => {
+      expect(FRAME.x).toBeGreaterThan(0);
+      expect(FRAME.y).toBeGreaterThan(0);
+      expect(FRAME.x + FRAME.width).toBeLessThan(FIELD_WIDTH);
+      expect(FRAME.y + FRAME.height).toBeLessThan(FIELD_HEIGHT);
+    });
+
+    it("has exactly four corners, one per quadrant, each pointing inward", () => {
+      expect(FRAME_CORNERS).toHaveLength(4);
+      for (const [cx, cy, sx, sy] of FRAME_CORNERS) {
+        expect([FRAME.x, FRAME.x + FRAME.width]).toContain(cx);
+        expect([FRAME.y, FRAME.y + FRAME.height]).toContain(cy);
+        expect(Math.abs(sx)).toBe(1);
+        expect(Math.abs(sy)).toBe(1);
+      }
+    });
+
+    it("keeps every existing mark, rule and boundary inside the new frame", () => {
+      for (const mark of OBSERVATIONS) {
+        expect(mark.x).toBeGreaterThan(FRAME.x);
+        expect(mark.x).toBeLessThan(FRAME.x + FRAME.width);
+      }
+      for (const rules of [COLUMN_RULES, DEPTH_RULES]) {
+        expect(Math.min(...rules)).toBeGreaterThan(FRAME.x);
+        expect(Math.max(...rules)).toBeLessThan(FRAME.x + FRAME.width);
+      }
+      expect(BOUNDARY_X).toBeGreaterThan(FRAME.x);
+      expect(BOUNDARY_X).toBeLessThan(FRAME.x + FRAME.width);
+      expect(RECOVERY_MARK.x).toBeLessThan(FRAME.x + FRAME.width);
+    });
+
+    it("graduates the two meaningful edges in ascending, contained order", () => {
+      for (const graduations of [TIME_GRADUATIONS, DEPTH_GRADUATIONS]) {
+        for (let index = 1; index < graduations.length; index += 1) {
+          expect(graduations[index]).toBeGreaterThan(graduations[index - 1]);
+        }
+      }
+      expect(Math.min(...TIME_GRADUATIONS)).toBeGreaterThan(FRAME.x);
+      expect(Math.max(...TIME_GRADUATIONS)).toBeLessThan(FRAME.x + FRAME.width);
+      expect(Math.min(...DEPTH_GRADUATIONS)).toBeGreaterThan(FRAME.y);
+      expect(Math.max(...DEPTH_GRADUATIONS)).toBeLessThan(FRAME.y + FRAME.height);
+    });
+  });
+
+  /**
+   * The empty claim slot exists so the real claim can dissolve into exactly
+   * where it promised to be. If the two footprints ever drifted apart, the
+   * hero stage would show a claim shaped hole that chapter 04's real claim
+   * then resolves somewhere else -- a second box, not a kept promise.
+   */
+  it("holds the claim slot at exactly the real claim node's footprint", () => {
+    expect(CLAIM_SLOT.x).toBe(CLAIM_NODE.x);
+    expect(CLAIM_SLOT.y).toBe(CLAIM_NODE.y);
+    expect(CLAIM_SLOT.width).toBe(CLAIM_NODE.width);
+    expect(CLAIM_SLOT.height).toBe(CLAIM_NODE.height);
   });
 });

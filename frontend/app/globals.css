@@ -174,7 +174,16 @@
   --motion-micro: 140ms;
   --motion-control: 220ms;
   --motion-inspector: 300ms;
+  --motion-state: 360ms;
+  --motion-relationship: 440ms;
   --motion-narrative: 560ms;
+
+  /* Phase 8 easing, mirroring lib/motion/tokens.ts exactly. Anything that
+     animates in CSS uses these rather than a hand typed cubic bezier. */
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-instrument: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-settle: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
 @layer base {
@@ -307,4 +316,216 @@
   .argus-presentation-scope[data-presentation-mode="engineering"] .argus-chapter {
     padding-block: 2.25rem;
   }
+}
+
+
+/* --- Phase 8: entrance choreography ------------------------------------- */
+
+/*
+ * The homepage's entrance motion is CSS, not JavaScript, and that is a
+ * deliberate architectural choice rather than a convenience:
+ *
+ *  - it starts at FIRST PAINT, so the hero is choreographed before React has
+ *    hydrated rather than sitting still waiting for a bundle;
+ *  - it cannot produce a hydration mismatch, because the server and the
+ *    client emit byte-identical markup and the browser owns the timeline;
+ *  - it costs zero React renders, which is what keeps the existing "scroll
+ *    never re-renders the homepage" property intact;
+ *  - `prefers-reduced-motion: no-preference` gates the whole block, so a
+ *    reduced-motion reader never receives a rule that could hide content,
+ *    not even for one frame before hydration. The settled composition IS
+ *    the default; motion is the enhancement layered on top of it.
+ *
+ * The gate attribute `data-argus-reveal` has three meanings:
+ *
+ *    (absent)  no reveal machinery. The natural, settled rendering.
+ *    "shown"   run the entrance now. This is the SERVER default for every
+ *              revealing surface, so a reader with no JavaScript at all
+ *              still receives the full composition, animated once, and
+ *              never a blank section waiting on a bundle.
+ *    "pending" hold the pre entrance state. Only ever written by the client,
+ *              in an effect, and only for an element that is BELOW the fold
+ *              at mount, i.e. one the reader demonstrably has not seen yet.
+ *              An element already on screen when the page loads is left
+ *              alone: motion reconstructs from scroll state instead of
+ *              replaying a sequence the reader already scrolled past.
+ *
+ * Duration and delay are supplied per element through `--argus-dur` and
+ * `--argus-delay` so the choreography lives in one TypeScript module
+ * (lib/motion/homepage-choreography.ts) that tests can assert against,
+ * rather than being scattered across class names.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-argus-reveal="shown"] .argus-rise,
+  [data-argus-reveal="shown"] .argus-fade,
+  [data-argus-reveal="shown"] .argus-lift,
+  [data-argus-reveal="shown"] .argus-rule-x,
+  [data-argus-reveal="shown"] .argus-rule-y,
+  [data-argus-reveal="shown"] .argus-mark,
+  [data-argus-reveal="shown"] .argus-draw {
+    animation-duration: calc(var(--argus-dur, 620) * var(--argus-scale, 1) * 1ms);
+    animation-delay: calc(var(--argus-delay, 0) * var(--argus-scale, 1) * 1ms);
+    animation-timing-function: var(--argus-ease, var(--ease-editorial));
+    animation-fill-mode: both;
+    animation-iteration-count: 1;
+  }
+
+  [data-argus-reveal="shown"] .argus-rise { animation-name: argus-rise; }
+  [data-argus-reveal="shown"] .argus-fade { animation-name: argus-fade; }
+  [data-argus-reveal="shown"] .argus-lift { animation-name: argus-lift; }
+  [data-argus-reveal="shown"] .argus-rule-x { animation-name: argus-rule-x; }
+  [data-argus-reveal="shown"] .argus-rule-y { animation-name: argus-rule-y; }
+  [data-argus-reveal="shown"] .argus-mark { animation-name: argus-mark; }
+  [data-argus-reveal="shown"] .argus-draw { animation-name: argus-draw; }
+
+  /* Held before entering. No animation is attached, so switching back to
+     "shown" starts the sequence cleanly from its first frame instead of
+     resuming one that already finished off screen. */
+  [data-argus-reveal="pending"] .argus-rise { opacity: 0; transform: translate3d(0, 14px, 0); }
+  [data-argus-reveal="pending"] .argus-fade { opacity: 0; }
+  [data-argus-reveal="pending"] .argus-lift { transform: translate3d(0, 118%, 0); }
+  [data-argus-reveal="pending"] .argus-rule-x { transform: scaleX(0); }
+  [data-argus-reveal="pending"] .argus-rule-y { transform: scaleY(0); }
+  [data-argus-reveal="pending"] .argus-mark { opacity: 0; transform: scale(0.72); }
+  [data-argus-reveal="pending"] .argus-draw { stroke-dashoffset: var(--argus-draw-length, 200); }
+}
+
+/*
+ * Tablet and phone run the SAME choreography, compressed by one number.
+ *
+ * Every beat is emitted as a unitless count of milliseconds precisely so
+ * that this can exist: a narrow viewport shows far less of the composition
+ * at once and is very often already scrolling when a section arrives, so a
+ * span tuned for 1440px reads as lag at 390px. Mirrors `MOBILE_SCALE` and
+ * `TABLET_SCALE` in lib/motion/homepage-choreography.ts.
+ */
+@media (max-width: 1023px) {
+  :root { --argus-scale: 0.82; }
+}
+
+@media (max-width: 639px) {
+  :root { --argus-scale: 0.62; }
+}
+
+@keyframes argus-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes argus-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* The masked line reveal. The line rises out of its own clipping box, so
+   the type arrives from behind a structural edge rather than merely fading:
+   the composition looks assembled instead of faded up. */
+@keyframes argus-lift {
+  from { transform: translate3d(0, 118%, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes argus-rule-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes argus-rule-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes argus-mark {
+  from { opacity: 0; transform: scale(0.72); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes argus-draw {
+  from { stroke-dashoffset: var(--argus-draw-length, 200); }
+  to { stroke-dashoffset: 0; }
+}
+
+/* The clipping box for a masked line. `bottom` alignment plus the padding
+   and negative margin pair keeps descenders and the type's own baseline
+   intact, so nothing is visually cropped once the line has settled. */
+.argus-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+/* Origins for the two rule presets, so a hairline always draws from the
+   structural corner it belongs to rather than from its own centre. */
+.argus-rule-x { transform-origin: left center; }
+.argus-rule-y { transform-origin: center top; }
+
+/* Inside an SVG a transform resolves against the view box origin by default,
+   so a mark at (96, 500) scaling from 0.72 would arrive by sliding in from
+   the top left corner of the field rather than materialising where it
+   belongs. `fill-box` makes it scale about its own centre, which is the only
+   thing the preset is supposed to mean. */
+svg .argus-mark {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* --- Phase 8: hero ambient life ----------------------------------------- */
+
+/*
+ * One barely perceptible drift on the hero field, and nothing else on the
+ * whole product. Phase 8.1 gave the field a drawn frame and real contrast,
+ * which makes any movement more legible, so the amplitude was cut to about
+ * 1.6px and the cycle slowed to 44 seconds: still above the threshold at
+ * which a still composition reads as a dead screenshot, comfortably below
+ * the threshold at which the eye reads it as something demanding attention.
+ * It carries no information, so it is confined to the field container as a
+ * whole: every mark inside stays in exact register with every rule, and no
+ * observation ever appears to move relative to the chronology it sits on.
+ *
+ * Restricted to a fine pointer, so no phone or tablet ever runs it. A
+ * background tab performs no compositing, so this stops costing anything
+ * when the document is hidden without needing a visibility listener.
+ */
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .argus-field-drift {
+    animation: argus-field-drift 44s var(--ease-settle) 1.6s infinite;
+  }
+}
+
+@keyframes argus-field-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  34% { transform: translate3d(0.9px, -1.6px, 0); }
+  67% { transform: translate3d(-0.9px, 1.1px, 0); }
+}
+
+/* --- Phase 8: shared interaction grammar -------------------------------- */
+
+/* An arrow that leans into the direction it will take you, on hover and on
+   keyboard focus alike. Never a loop, never an attract animation. */
+.argus-cta-arrow {
+  transition: transform var(--motion-micro) var(--ease-instrument);
+}
+
+.group\/button:hover .argus-cta-arrow,
+.group\/button:focus-visible .argus-cta-arrow {
+  transform: translateX(2px);
+}
+
+/* A selection marker: a short rule that grows from the row's own edge when
+   the row becomes the selected one. Selection, never emphasis. */
+.argus-select-marker {
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform var(--motion-control) var(--ease-instrument);
+}
+
+/* The two attributes ARGUS actually uses to mean "this one is selected". A
+   new consumer adds its own selector here rather than inventing a third
+   convention. */
+[aria-pressed="true"] .argus-select-marker,
+[aria-current="step"] .argus-select-marker {
+  transform: scaleY(1);
 }

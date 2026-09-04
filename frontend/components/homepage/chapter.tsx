@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion } from "motion/react";
-import { useReducedMotionSafe } from "@/lib/hooks/use-reduced-motion-safe";
-import { motionDuration, motionEasing } from "@/lib/motion/tokens";
+import { useScrollReveal } from "@/lib/hooks/use-scroll-reveal";
+import { CHAPTER } from "@/lib/motion/homepage-choreography";
+import { DrawRule, Fade, LiftStatement, Rise } from "@/components/motion/reveal";
 import { InvestigationField } from "@/components/homepage/investigation-field";
 import type { HomepageChapter } from "@/lib/homepage/chapters";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,17 @@ import { cn } from "@/lib/utils";
  * an intentional narrow-viewport composition, not a shrunken desktop one:
  * the reader gets one legible diagram per chapter instead of a miniature
  * sticky stage competing with the copy.
+ *
+ * Phase 8 replaced the chapter's single opacity-and-translate block with a
+ * real sequence, and extended it past the header. Before, only the heading
+ * group moved and the chapter's actual content -- the evidence, the ledger,
+ * the records -- was simply already there, which is what made the page read
+ * as eight stacked screenshots. Now the chapter's rule draws, its number and
+ * question arrive, its statement lifts word group by word group, and its
+ * lead and body follow in reading order. The whole sequence is about half
+ * the hero's span: the hero is the one place allowed to be cinematic, and a
+ * chapter the reader chose to scroll to should feel like it was already
+ * there and is settling, never like a slide arriving.
  */
 export function Chapter({
   chapter,
@@ -39,76 +50,72 @@ export function Chapter({
   className?: string;
   showCompactField?: boolean;
 }) {
+  const revealRef = useScrollReveal<HTMLElement>();
+
   return (
     <section
+      ref={revealRef}
       id={chapter.id}
       aria-labelledby={`${chapter.id}-heading`}
+      data-argus-reveal="shown"
       className={cn("argus-chapter scroll-mt-20 border-t border-rule-quiet py-16 sm:py-20 lg:py-28", className)}
     >
-      <ChapterReveal>
-        <p className="flex items-baseline gap-3 font-mono text-annotation uppercase tracking-[0.18em] text-text-muted">
-          <span className="tabular-nums text-text-secondary">{chapter.number}</span>
-          <span aria-hidden="true" className="h-px w-8 bg-rule-emphasized" />
-          <span>{chapter.title}</span>
-        </p>
+      <p className="flex items-baseline gap-3 font-mono text-annotation uppercase tracking-[0.18em] text-text-muted">
+        <Fade beat={CHAPTER.number} as="span" className="tabular-nums text-text-secondary">
+          {chapter.number}
+        </Fade>
+        <DrawRule beat={CHAPTER.rule} className="h-px w-8 shrink-0 bg-rule-emphasized" />
+        <Fade beat={CHAPTER.number} as="span">
+          {chapter.title}
+        </Fade>
+      </p>
 
-        <p className="mt-8 font-mono text-meta text-text-muted">{chapter.question}</p>
+      <Fade beat={CHAPTER.question} as="p" className="mt-8 font-mono text-meta text-text-muted">
+        {chapter.question}
+      </Fade>
 
-        <h2
-          id={`${chapter.id}-heading`}
-          className="mt-3 max-w-[20ch] text-headline font-medium tracking-tight text-text-primary text-balance"
-        >
-          {chapter.statement}
-        </h2>
+      <h2
+        id={`${chapter.id}-heading`}
+        className="mt-3 max-w-[20ch] text-headline font-medium tracking-tight text-text-primary text-balance"
+      >
+        <LiftStatement
+          text={chapter.statement}
+          beat={CHAPTER.statement}
+          stagger={CHAPTER.statementStagger.delay}
+        />
+      </h2>
 
-        <div className="mt-6 max-w-[54ch] text-lg leading-relaxed text-text-secondary sm:text-xl">{lead}</div>
-      </ChapterReveal>
+      <Rise
+        beat={CHAPTER.lead}
+        className="mt-6 max-w-[54ch] text-lg leading-relaxed text-text-secondary sm:text-xl"
+      >
+        {lead}
+      </Rise>
 
       {showCompactField ? (
-        <div className="mt-10 lg:hidden">
+        <Rise beat={CHAPTER.body} className="mt-10 lg:hidden">
           <InvestigationField
             className="aspect-[3/2] w-full"
             chapterIndex={index}
             compact
             idPrefix={`field-${chapter.id}`}
           />
-        </div>
+        </Rise>
       ) : null}
 
-      {children ? <div className="mt-10 sm:mt-12">{children}</div> : null}
+      {children ? (
+        <Rise beat={CHAPTER.body} className="mt-10 sm:mt-12">
+          {children}
+        </Rise>
+      ) : null}
 
-      <p className="mt-10 border-t border-rule-quiet pt-4 font-mono text-annotation text-text-muted">
-        <span className="text-text-secondary">source</span> · {chapter.source}
-      </p>
+      <Fade
+        beat={CHAPTER.source}
+        as="p"
+        className="mt-10 border-t border-rule-quiet pt-4 font-mono text-annotation text-text-muted"
+      >
+        <span className="text-text-secondary">source</span> &middot; {chapter.source}
+      </Fade>
     </section>
-  );
-}
-
-/**
- * The one narrative reveal used on this page: a short rise-and-settle when a
- * chapter's opening block first enters the viewport, once, using the Phase 1
- * narrative duration and editorial easing.
- *
- * Under reduced motion it renders its final state on the first paint --
- * nothing is deferred behind an animation, so no information is ever gated
- * on movement.
- */
-export function ChapterReveal({ children, className }: { children: ReactNode; className?: string }) {
-  const shouldReduceMotion = useReducedMotionSafe();
-
-  if (shouldReduceMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3, margin: "0px 0px -12% 0px" }}
-      transition={{ duration: motionDuration.narrative, ease: motionEasing.editorial }}
-    >
-      {children}
-    </motion.div>
   );
 }

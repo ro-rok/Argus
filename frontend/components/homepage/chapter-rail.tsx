@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { motion, useMotionValue, useTransform, type MotionValue } from "motion/react";
+import { MOTION_CATEGORY } from "@/lib/motion/tokens";
 import { HOMEPAGE_CHAPTERS, CHAPTER_COUNT } from "@/lib/homepage/chapters";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +40,25 @@ export function ChapterRail({
             {HOMEPAGE_CHAPTERS.map((chapter, index) => {
               const isActive = index === activeIndex;
               return (
-                <li key={chapter.id}>
+                <li key={chapter.id} className="relative">
+                  {/* The reader's position on the rail, as one mark that
+                      travels rather than eight that switch on and off. It
+                      carries nothing the `aria-current` list item does not
+                      already carry; it only makes the move legible. */}
+                  {isActive && progress ? (
+                    <motion.span
+                      layoutId="argus-chapter-rail-marker"
+                      aria-hidden="true"
+                      className="absolute left-[-1.05rem] top-[0.35rem] h-3 w-0.5 rounded-full bg-text-primary"
+                      transition={MOTION_CATEGORY.selection}
+                    />
+                  ) : null}
+                  {isActive && !progress ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-[-1.05rem] top-[0.35rem] h-3 w-0.5 rounded-full bg-text-primary"
+                    />
+                  ) : null}
                   <a
                     href={`#${chapter.id}`}
                     aria-current={isActive ? "step" : undefined}

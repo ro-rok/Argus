@@ -56,7 +56,8 @@ export function ChronologyStrip({
             onClick={() => setCursorIndex(index === entries.length - 1 ? null : index)}
             title={`${entry.title} — ${entry.summary}`}
             className={cn(
-              "flex min-w-[7.5rem] max-w-[11rem] shrink-0 flex-col gap-1 rounded-md border px-2.5 py-2 text-left transition-colors",
+              "relative flex min-w-[7.5rem] max-w-[11rem] shrink-0 flex-col gap-1 rounded-md border px-2.5 py-2 text-left",
+              "transition-colors duration-[var(--motion-control)] ease-[var(--ease-instrument)]",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               isCurrent
                 ? "border-border-strong bg-surface-selected"

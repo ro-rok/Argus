@@ -34,8 +34,20 @@ export function ObservationFrontier({
   return (
     <div
       aria-hidden="true"
-      className={cn("pointer-events-none absolute z-10", className)}
-      style={{ left: x, top, height }}
+      className={cn(
+        "pointer-events-none absolute z-10",
+        // Phase 8: the scrub cursor is the one thing in the Theater that
+        // MOVES rather than being replaced. Records to its right are absent
+        // from the projection entirely, so nothing here can outlive the
+        // truth it points at; only the pointer itself travels, which is what
+        // makes a scrub of eight steps legible as eight steps.
+        "transition-transform duration-[var(--motion-inspector)] ease-[var(--ease-settle)]",
+        className,
+      )}
+      // `translateX` rather than `left`, so moving the cursor is a compositor
+      // transform and never a layout pass inside a horizontally scrolling
+      // field.
+      style={{ left: 0, top, height, transform: `translateX(${x}px)` }}
     >
       <div className="flex h-full flex-col items-center">
         <span className={cn("h-1.5 w-1.5 -translate-y-[3px] rounded-[1px]", isHistorical ? "bg-semantic-human" : "bg-text-secondary")} />

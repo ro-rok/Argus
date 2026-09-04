@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useMotionValueEvent, useScroll, useTransform } from "motion/react";
+import { motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/hooks/use-reduced-motion-safe";
 import { HOMEPAGE_CHAPTERS, CHAPTER_COUNT } from "@/lib/homepage/chapters";
+import { fieldHandoffProgress } from "@/lib/motion/homepage-choreography";
 import { InvestigationField } from "@/components/homepage/investigation-field";
 import { ChapterRail } from "@/components/homepage/chapter-rail";
 
@@ -106,6 +107,10 @@ export function NarrativeStage({ children }: { children: ReactNode }) {
 
   const progress = useTransform(scrollY, (value) => fractionalChapter(value, anchorsRef.current));
 
+  const fieldArrival = useTransform(scrollY, (value) =>
+    typeof window === "undefined" ? 0 : fieldHandoffProgress(value, window.innerHeight),
+  );
+
   useMotionValueEvent(progress, "change", (value) => {
     const next = clamp(Math.round(value), 0, CHAPTER_COUNT - 1);
     setActiveIndex((current) => (current === next ? current : next));
@@ -124,16 +129,28 @@ export function NarrativeStage({ children }: { children: ReactNode }) {
       <div className="min-w-0">{children}</div>
 
       {/* Column 3: the persistent field. Not rendered below `lg`, where each
-          chapter carries its own compact in-flow mark instead. */}
+          chapter carries its own compact in-flow mark instead.
+
+          The opacity here is the arriving half of the hero handoff. The hero
+          renders its own copy of the field, in its own container, and the two
+          were briefly on screen together at different heights, which read as
+          two diagrams taking turns rather than as one instrument evolving.
+          The hero's copy fades out across the same stretch of page this one
+          fades in over, so the measure carries across the boundary and only
+          one field is ever legible. Derived from scroll position, so it
+          reconstructs identically in both directions. */}
       <div className="hidden lg:block">
-        <div className="sticky top-24 flex h-[calc(100svh-7rem)] items-center">
+        <motion.div
+          className="sticky top-24 flex h-[66svh] items-center"
+          style={shouldReduceMotion ? undefined : { opacity: fieldArrival }}
+        >
           <InvestigationField
-            className="w-full"
+            className="aspect-[3/2] w-full"
             progress={shouldReduceMotion ? undefined : progress}
             complete={shouldReduceMotion}
             idPrefix="field-desktop"
           />
-        </div>
+        </motion.div>
       </div>
     </div>
   );

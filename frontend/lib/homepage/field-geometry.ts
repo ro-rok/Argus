@@ -132,6 +132,54 @@ export const COLUMN_RULES: number[] = Array.from({ length: 7 }, (_, index) =>
 /** Horizontal depth rules: the evidence-depth bands. */
 export const DEPTH_RULES: number[] = [176, 268, 360, 452, 544];
 
+/**
+ * Phase 8.1: the instrument frame.
+ *
+ * The field used to be an unbounded scatter of hairlines in the dark. It is
+ * now a bounded, calibrated instrument: a drawn frame, corner registration
+ * marks, and graduation ticks along the two axes that carry meaning (time
+ * across the top, evidence depth down the left). None of this is data -- it
+ * is the coordinate space the investigation is recorded into, present from
+ * the first frame and identical in every copy of the field.
+ */
+export const FRAME_INSET = 22;
+export const FRAME = {
+  x: FRAME_INSET,
+  y: FRAME_INSET,
+  width: FIELD_WIDTH - FRAME_INSET * 2,
+  height: FIELD_HEIGHT - FRAME_INSET * 2,
+} as const;
+
+/** Corner registration brackets, as the arm length and the four origins. */
+export const FRAME_BRACKET_ARM = 30;
+export const FRAME_CORNERS: ReadonlyArray<readonly [number, number, 1 | -1, 1 | -1]> = [
+  [FRAME.x, FRAME.y, 1, 1],
+  [FRAME.x + FRAME.width, FRAME.y, -1, 1],
+  [FRAME.x, FRAME.y + FRAME.height, 1, -1],
+  [FRAME.x + FRAME.width, FRAME.y + FRAME.height, -1, -1],
+] as const;
+
+/** Graduation ticks on the two meaningful edges. Evenly spaced, unlabelled
+ * except in the accessible description -- a calibration, not a data axis. */
+export const TIME_GRADUATIONS: number[] = Array.from({ length: 12 }, (_, index) =>
+  Math.round(FRAME.x + ((index + 1) * FRAME.width) / 13),
+);
+export const DEPTH_GRADUATIONS: number[] = Array.from({ length: 8 }, (_, index) =>
+  Math.round(FRAME.y + ((index + 1) * FRAME.height) / 9),
+);
+
+/** Where the not yet known claim will sit. Rendered at the hero stage as a
+ * measured empty slot, so the upper field reads as a destination held open
+ * rather than as blank space, and faded out once the real claim resolves.
+ * It is the same footprint as `CLAIM_NODE`, so the real claim lands exactly
+ * where the slot promised it would. */
+export const CLAIM_SLOT = {
+  x: 486,
+  y: 108,
+  width: 232,
+  height: 60,
+} as const;
+
 /** Chronology ticks. Evenly spaced, labelled only in the accessible
  * description -- the field never encodes information in position alone. */
 export const AXIS_TICKS: number[] = Array.from({ length: 13 }, (_, index) =>

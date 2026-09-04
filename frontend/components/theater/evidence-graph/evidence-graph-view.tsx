@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/primitives/states";
 import { StatusBadge } from "@/components/status/status-badge";
 import { UnavailableState } from "@/components/status/unavailable-state";
 import { EvidenceCard } from "@/components/evidence/evidence-card";
-import { DrawEvidenceConnection } from "@/components/motion/primitives";
+import { DrawEvidenceConnection, FadeInNewData } from "@/components/motion/primitives";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { useInvestigationTheaterStore } from "@/stores/investigation-theater";
 import {
@@ -225,10 +225,19 @@ function ProofLedgerWorkspace({
                     aria-pressed={isSelected}
                     onClick={() => onSelectClaim(isSelected ? null : claim.assertionField)}
                     className={cn(
-                      "flex w-full flex-col gap-1 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-left transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                      "relative flex w-full flex-col gap-1 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-left",
+                      "transition-shadow duration-[var(--motion-control)] ease-[var(--ease-instrument)]",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                       (isSelected || isConnectedToSelectedEvidence) && "border-border-strong ring-2 ring-focus-ring",
                     )}
                   >
+                    {/* Selection, made tactile. `aria-pressed` above is the
+                        whole contract; this marker only makes the change
+                        perceptible, and it is never the only signal. */}
+                    <span
+                      aria-hidden="true"
+                      className="argus-select-marker absolute inset-y-2 left-0 w-0.5 rounded-full bg-text-primary"
+                    />
                     <span className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wide text-text-muted">
                       <span aria-hidden="true" className="text-text-muted/70">
                         &#10214;&#10215;
@@ -326,11 +335,17 @@ function ProofLedgerWorkspace({
                         aria-pressed={isSelected}
                         onClick={() => onSelectEvidence(isSelected ? null : entry.evidenceId)}
                         className={cn(
-                          "flex max-w-56 flex-col gap-1 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-left transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                          "relative flex max-w-56 flex-col gap-1 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-left",
+                          "transition-shadow duration-[var(--motion-control)] ease-[var(--ease-instrument)]",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                           isSelected && "border-border-strong ring-2 ring-focus-ring",
                           !isSelected && isCitedBySelectedClaim && "border-border-strong",
                         )}
                       >
+                        <span
+                          aria-hidden="true"
+                          className="argus-select-marker absolute inset-y-2 left-0 w-0.5 rounded-full bg-text-primary"
+                        />
                         <span className="font-mono text-xs text-text-muted">{entry.toolName ?? "retrieved context"}</span>
                         <span className="truncate text-sm text-text-primary">{entry.summary}</span>
                         {entry.matchCount !== null ? <span className="font-mono text-xs text-semantic-observation">{entry.matchCount} matches</span> : null}
@@ -349,7 +364,11 @@ function ProofLedgerWorkspace({
         {/* ------------------------------------------------------------ */}
         {/* Zone C -- GROUNDING LEDGER                                    */}
         {/* ------------------------------------------------------------ */}
-        <div className="lg:sticky lg:top-4 lg:self-start">{detail}</div>
+        <div className="lg:sticky lg:top-4 lg:self-start">
+          <FadeInNewData motionKey={`${selectedClaimField ?? "none"}:${selectedEvidenceId ?? "none"}`}>
+            {detail}
+          </FadeInNewData>
+        </div>
       </div>
     </div>
   );

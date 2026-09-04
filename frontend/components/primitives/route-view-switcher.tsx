@@ -1,7 +1,10 @@
 "use client";
 
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { SlideWorkspaceChange } from "@/components/motion/primitives";
+import { useReducedMotionSafe } from "@/lib/hooks/use-reduced-motion-safe";
+import { MOTION_CATEGORY } from "@/lib/motion/tokens";
 import { cn } from "@/lib/utils";
 
 /**
@@ -53,6 +56,7 @@ export function RouteViewSwitcher<Id extends string>({
   className,
 }: RouteViewSwitcherProps<Id>) {
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const shouldReduceMotion = useReducedMotionSafe();
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
@@ -89,13 +93,31 @@ export function RouteViewSwitcher<Id extends string>({
                 onClick={() => onSelect(view.id)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 className={cn(
-                  "-mb-px border-b-2 px-0.5 py-2.5 font-mono text-xs uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "relative -mb-px border-b-2 px-0.5 py-2.5 font-mono text-xs uppercase tracking-[0.14em] transition-colors duration-[var(--motion-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  // The static rule stays the source of truth for the
+                  // selected tab under reduced motion, and is the fallback
+                  // the moving indicator is drawn on top of otherwise.
                   isActive
-                    ? "border-text-primary text-text-primary"
+                    ? shouldReduceMotion
+                      ? "border-text-primary text-text-primary"
+                      : "border-transparent text-text-primary"
                     : "border-transparent text-text-muted hover:text-text-secondary",
                 )}
               >
                 {view.label}
+                {/* Selection as one mark that travels between tabs rather
+                    than eight that blink. Purely visual: `aria-selected`
+                    and the roving tabindex remain the whole contract, and
+                    the element contributes no text, so a tab's accessible
+                    name is still exactly its label. */}
+                {isActive && !shouldReduceMotion ? (
+                  <motion.span
+                    layoutId={`${idPrefix}-tab-indicator`}
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-[-2px] h-0.5 bg-text-primary"
+                    transition={MOTION_CATEGORY.selection}
+                  />
+                ) : null}
               </button>
             );
           })}
