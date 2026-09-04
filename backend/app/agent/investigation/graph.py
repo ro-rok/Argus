@@ -105,7 +105,19 @@ def build_checkpointer():
     global _checkpoint_context
     _checkpoint_context = RedisSaver.from_conn_string(redis_url)
     saver = _checkpoint_context.__enter__()
-    saver.setup()
+    try:
+        saver.setup()
+    except Exception as error:  # noqa: BLE001
+        # saver.setup() creates the RediSearch indexes (checkpoint,
+        # checkpoint_blobs, checkpoint_writes). It is meant to be idempotent,
+        # but some langgraph-checkpoint-redis versions call
+        # FT.CREATE ... (overwrite=False) and re-raise when the index already
+        # exists from a prior deploy -- redisvl surfaces this as
+        # RedisSearchError "SEARCH_INDEX_EXISTS Index already exists". The
+        # indexes are already in place in that case, so treat it as success;
+        # anything else is a real connection/config failure and must bubble up.
+        if "already exists" not in str(error).lower():
+            raise
     return saver
 
 
