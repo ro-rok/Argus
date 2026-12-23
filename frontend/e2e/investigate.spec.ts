@@ -11,6 +11,16 @@ import { buildMockIncidentSnapshot, mockIncidentAndStream, mockIngest } from "./
  * That is exercised deliberately below, not worked around.
  */
 test.describe("Investigate: submission form", () => {
+  // `/investigate` also lists live investigations (the search panel). With
+  // no backend process, that same-origin list call would 502 and log a
+  // console error unrelated to the form under test, so it is intercepted
+  // with an empty list, the same pattern `incidents-corpus.spec.ts` uses.
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/argus/incidents", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    });
+  });
+
   test("loads with a single h1 and only the fields the real backend request schema accepts", async ({ page }) => {
     const guard = installConsoleGuard(page);
     await page.goto("/investigate");
@@ -100,7 +110,7 @@ test.describe("Investigate: submission form", () => {
     // this link is real, unmocked static data (manifest plus five
     // summaries), which may still be loading when the mocked submission
     // error resolves first.
-    await expect(page.getByRole("link", { name: "REAL-INC-001" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("link", { name: "REAL-INC-001", exact: true })).toBeVisible({ timeout: 15_000 });
     // No guard.assertClean() here: the real 503 response legitimately logs
     // a "Failed to load resource" browser console message too.
   });
@@ -119,7 +129,7 @@ test.describe("Investigate: submission form", () => {
     await expect(page).toHaveURL(/\/investigate$/);
     // 502 is service-level unavailability, so a related replay for the
     // exact matching "checkout-service" is eligible here too.
-    await expect(page.getByRole("link", { name: "REAL-INC-001" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("link", { name: "REAL-INC-001", exact: true })).toBeVisible({ timeout: 15_000 });
     // No guard.assertClean() here: the real, unmocked 502 from the proxy
     // (no backend process reachable, see this file's top docstring)
     // legitimately logs a browser console error too.

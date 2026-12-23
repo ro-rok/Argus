@@ -18,9 +18,11 @@ export const PLAYBACK_SPEEDS = [1, 2, 4, 8] as const;
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 
 /** M10.4: which top-level Theater surface is active for the current
- * incident. Still PURE UI state -- both views are derived from the same
- * canonical presentation/graph projections, never a second data model. */
-export const THEATER_VIEWS = ["investigation", "evidence_graph"] as const;
+ * incident. Still PURE UI state -- every view (the causal field, the
+ * evidence ledger, the evidence graph, and the findings report) is derived
+ * from the same canonical presentation/graph projections, never a second
+ * data model. */
+export const THEATER_VIEWS = ["investigation", "timeline", "evidence", "evidence_graph", "forensics", "report"] as const;
 export type TheaterView = (typeof THEATER_VIEWS)[number];
 
 type TheaterUIState = {

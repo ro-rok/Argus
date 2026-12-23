@@ -16,7 +16,7 @@ import { RouteLabel } from "@/components/navigation/route-label";
  */
 export function TopNavigation() {
   return (
-    <header className="sticky top-0 z-40 border-b border-rule-standard bg-bg-base/95">
+    <header className="sticky top-0 z-40 border-b border-rule-standard bg-bg-base/95 print:hidden">
       <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-5">
           <Link

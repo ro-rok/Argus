@@ -3,6 +3,7 @@
  * read from this single list, so they can never drift apart).
  */
 export const PRIMARY_NAV_ITEMS = [
+  { label: "Dashboard", href: "/dashboard" },
   { label: "Investigate", href: "/investigate" },
   { label: "Incidents", href: "/incidents" },
   { label: "Lab", href: "/lab" },
@@ -11,3 +12,13 @@ export const PRIMARY_NAV_ITEMS = [
 ] as const;
 
 export type PrimaryNavItem = (typeof PRIMARY_NAV_ITEMS)[number];
+
+/** Workspace routes grouped under the Dashboard. They appear in the
+ * workspace sub-navigation, the command palette, and the mobile menu, but
+ * not in the top bar, which stays at the primary destinations. */
+export const WORKSPACE_NAV_ITEMS = [
+  { label: "Dashboard", href: "/dashboard" },
+  { label: "Approvals", href: "/approvals" },
+  { label: "Services", href: "/services" },
+  { label: "Compare", href: "/compare" },
+] as const;

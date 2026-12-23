@@ -63,6 +63,7 @@ export function LiveInvestigationTheater({ incidentId }: { incidentId: string })
       isHistorical={cursorIndex !== null}
       connectionState={connectionState}
       evidenceGraph={evidenceGraph}
+      liveSnapshot={incidentQuery.data ?? null}
       approvalMutation={{
         onApprove: (decision, reason) => approveMutation.mutate({ decision, reason }),
         isPending: approveMutation.isPending,

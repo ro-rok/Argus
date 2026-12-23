@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Home, Compass, Layers, FlaskConical, Network, GraduationCap, BookOpenText, Wrench } from "lucide-react";
+import { Home, Compass, Layers, FlaskConical, Network, GraduationCap, BookOpenText, Wrench, LayoutDashboard, ShieldCheck, Server, Columns2 } from "lucide-react";
 import {
   CommandDialog,
   CommandEmpty,
@@ -11,10 +11,14 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { PRIMARY_NAV_ITEMS } from "@/components/navigation/nav-config";
+import { PRIMARY_NAV_ITEMS, WORKSPACE_NAV_ITEMS } from "@/components/navigation/nav-config";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 
 const NAV_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "/dashboard": LayoutDashboard,
+  "/approvals": ShieldCheck,
+  "/services": Server,
+  "/compare": Columns2,
   "/investigate": Compass,
   "/incidents": Layers,
   "/lab": FlaskConical,
@@ -59,6 +63,18 @@ export default function CommandPaletteDialog({
             Open Home
           </CommandItem>
           {PRIMARY_NAV_ITEMS.map((item) => {
+            const Icon = NAV_ICONS[item.href] ?? BookOpenText;
+            return (
+              <CommandItem key={item.href} onSelect={() => runCommand(() => router.push(item.href))}>
+                <Icon className="size-4" />
+                Open {item.label}
+              </CommandItem>
+            );
+          })}
+        </CommandGroup>
+        <CommandSeparator />
+        <CommandGroup heading="Workspace">
+          {WORKSPACE_NAV_ITEMS.filter((item) => !PRIMARY_NAV_ITEMS.some((primary) => primary.href === item.href)).map((item) => {
             const Icon = NAV_ICONS[item.href] ?? BookOpenText;
             return (
               <CommandItem key={item.href} onSelect={() => runCommand(() => router.push(item.href))}>

@@ -11,7 +11,7 @@ import { StructuralRule } from "@/components/primitives/surfaces";
  * below, never here.
  */
 
-const LIFECYCLE = [
+export const LIFECYCLE = [
   "Handed to a separate worker process, off the request path",
   "Evidence gathered from real metrics and logs, up to three rounds",
   "A structured causal hypothesis, every field citing evidence",

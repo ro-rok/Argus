@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import { MetaLabel, PageTitle } from "@/components/primitives/typography";
 import type { IncidentPresentationProjection } from "@/lib/investigation/projection-types";
 import { LifecycleBadge } from "../lifecycle-badge";
@@ -60,12 +62,33 @@ export function IncidentSpine({
         {projection.subtitle.available ? (
           <p className="text-sm text-text-secondary">{projection.subtitle.value}</p>
         ) : null}
-        {projection.narrativeSummary.available ? (
-          <p className="max-w-3xl text-sm text-text-muted">{projection.narrativeSummary.value}</p>
-        ) : null}
+        {projection.narrativeSummary.available ? <NarrativeSummary text={projection.narrativeSummary.value} /> : null}
       </div>
 
       {children}
     </header>
+  );
+}
+
+/** Long replay narratives are disclosed progressively: two lines by default,
+ * the full text one click away. The text is always in the DOM (clamped, not
+ * truncated), so search, copy, and assistive tech still get all of it. */
+function NarrativeSummary({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const isLong = text.length > 240;
+  return (
+    <div className="flex max-w-3xl flex-col items-start gap-1">
+      <p className={cn("text-sm leading-relaxed text-text-muted", isLong && !expanded && "line-clamp-2")}>{text}</p>
+      {isLong ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="rounded-sm text-xs font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          {expanded ? "Show less" : "Read full summary"}
+        </button>
+      ) : null}
+    </div>
   );
 }

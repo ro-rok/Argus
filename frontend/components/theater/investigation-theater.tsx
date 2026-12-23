@@ -1,19 +1,30 @@
 "use client";
 
+import { useRef, type KeyboardEvent } from "react";
 import { useTimelinePlayback } from "@/lib/hooks/use-timeline-playback";
 import type { IncidentPresentationProjection, Maybe } from "@/lib/investigation/projection-types";
 import type { EventStreamConnectionState } from "@/lib/investigation/event-stream";
 import type { EvidenceGraphProjection } from "@/lib/investigation/evidence-graph-types";
-import { useInvestigationTheaterStore, type TheaterView } from "@/stores/investigation-theater";
+import type { IncidentRecordDTO } from "@/lib/investigation/incident-types";
+import { THEATER_VIEWS, useInvestigationTheaterStore, type TheaterView } from "@/stores/investigation-theater";
 import { cn } from "@/lib/utils";
 import { IncidentSpine } from "./causal/incident-spine";
 import { TheaterWorkspace } from "./causal/theater-workspace";
 import { type ApprovalMutationHandlers } from "./approval-panel";
 import { EvidenceGraphView } from "./evidence-graph/evidence-graph-view";
+import { EvidenceAnalysisView } from "./evidence-analysis/evidence-analysis-view";
+import { InvestigationReportView } from "./report/investigation-report-view";
+import { IncidentBriefing } from "./incident-briefing";
+import { TimelineLedgerView } from "./timeline/timeline-ledger-view";
+import { ForensicReviewView } from "./forensics/forensic-review-view";
 
 const THEATER_VIEW_LABELS: Record<TheaterView, string> = {
   investigation: "Investigation",
+  timeline: "Timeline",
+  evidence: "Evidence",
   evidence_graph: "Evidence Graph",
+  forensics: "Forensics",
+  report: "Report",
 };
 
 const CONNECTION_STATE_LABELS: Record<EventStreamConnectionState, string> = {
@@ -35,6 +46,10 @@ export interface InvestigationTheaterProps {
    * `lib/investigation/evidence-graph-projection.ts`) -- never a second
    * fetch/reducer. */
   evidenceGraph: Maybe<EvidenceGraphProjection>;
+  /** Live sources only: the same `IncidentRecordDTO` snapshot the live
+   * adapter already holds, so the report can show the backend's own
+   * supported/contradicted/missing lists without a second fetch. */
+  liveSnapshot?: IncidentRecordDTO | null;
 }
 
 export function InvestigationTheater({
@@ -43,6 +58,7 @@ export function InvestigationTheater({
   connectionState,
   approvalMutation,
   evidenceGraph,
+  liveSnapshot,
 }: InvestigationTheaterProps) {
   const view = useInvestigationTheaterStore((state) => state.view);
   const setView = useInvestigationTheaterStore((state) => state.setView);
@@ -54,57 +70,116 @@ export function InvestigationTheater({
   const connectionStateLabel =
     projection.source === "live" && connectionState ? CONNECTION_STATE_LABELS[connectionState] : null;
 
+  const counts: Partial<Record<TheaterView, number>> = {
+    timeline: projection.timeline.length,
+    evidence: projection.evidence.length,
+  };
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <IncidentSpine
         projection={projection}
         isHistorical={isHistorical}
         connectionStateLabel={connectionStateLabel}
         asOfLabel={asOfLabel}
-      >
+      />
+
+      <IncidentBriefing projection={projection} evidenceGraph={evidenceGraph} />
+
+      <TheaterTabs view={view} onChange={setView} counts={counts} />
+
+      {THEATER_VIEWS.map((candidate) => (
         <div
-          role="tablist"
-          aria-label="Investigation surface"
-          className="flex w-fit gap-1 rounded-lg border border-rule-standard bg-surface-field p-1"
+          key={candidate}
+          id={`theater-tabpanel-${candidate}`}
+          role="tabpanel"
+          aria-labelledby={`theater-tab-${candidate}`}
+          hidden={view !== candidate}
+          tabIndex={-1}
+          className="min-w-0 focus-visible:outline-none"
         >
-          {(Object.keys(THEATER_VIEW_LABELS) as TheaterView[]).map((candidate) => (
+          {view === candidate ? (
+            candidate === "investigation" ? (
+              <TheaterWorkspace projection={projection} isHistorical={isHistorical} approvalMutation={approvalMutation} />
+            ) : candidate === "timeline" ? (
+              <TimelineLedgerView projection={projection} isHistorical={isHistorical} />
+            ) : candidate === "forensics" ? (
+              <ForensicReviewView projection={projection} isHistorical={isHistorical} />
+            ) : candidate === "evidence" ? (
+              <EvidenceAnalysisView projection={projection} evidenceGraph={evidenceGraph} isHistorical={isHistorical} />
+            ) : candidate === "evidence_graph" ? (
+              <EvidenceGraphView graph={evidenceGraph} projection={projection} />
+            ) : (
+              <InvestigationReportView projection={projection} evidenceGraph={evidenceGraph} isHistorical={isHistorical} liveSnapshot={liveSnapshot} />
+            )
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** WAI-ARIA tabs with automatic activation: Arrow keys move and select,
+ * Home/End jump to the ends. Sticky under the top navigation so switching
+ * surfaces never needs a scroll back up. */
+function TheaterTabs({
+  view,
+  onChange,
+  counts,
+}: {
+  view: TheaterView;
+  onChange: (view: TheaterView) => void;
+  counts: Partial<Record<TheaterView, number>>;
+}) {
+  const refs = useRef<Partial<Record<TheaterView, HTMLButtonElement | null>>>({});
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next = -1;
+    if (event.key === "ArrowRight") next = (index + 1) % THEATER_VIEWS.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + THEATER_VIEWS.length) % THEATER_VIEWS.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = THEATER_VIEWS.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    const target = THEATER_VIEWS[next];
+    onChange(target);
+    refs.current[target]?.focus();
+  }
+
+  return (
+    <div className="sticky top-14 z-30 -mx-4 border-b border-rule-standard bg-bg-base/95 px-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8" data-print-hide>
+      <div role="tablist" aria-label="Investigation surface" className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]">
+        {THEATER_VIEWS.map((candidate, index) => {
+          const selected = view === candidate;
+          const count = counts[candidate];
+          return (
             <button
               key={candidate}
+              ref={(node) => {
+                refs.current[candidate] = node;
+              }}
               type="button"
               role="tab"
               id={`theater-tab-${candidate}`}
-              aria-selected={view === candidate}
+              aria-selected={selected}
               aria-controls={`theater-tabpanel-${candidate}`}
-              onClick={() => setView(candidate)}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => onChange(candidate)}
+              onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                view === candidate ? "bg-surface-selected text-text-primary" : "text-text-muted hover:text-text-secondary",
+                "relative inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
+                selected ? "border-text-primary text-text-primary" : "border-transparent text-text-muted hover:border-rule-emphasized hover:text-text-secondary",
               )}
             >
               {THEATER_VIEW_LABELS[candidate]}
+              {count !== undefined ? (
+                <span className={cn("rounded-sm px-1 font-mono text-[0.6875rem] tabular-nums", selected ? "bg-surface-selected text-text-secondary" : "text-text-muted")}>
+                  {count}
+                </span>
+              ) : null}
             </button>
-          ))}
-        </div>
-      </IncidentSpine>
-
-      <div
-        id="theater-tabpanel-investigation"
-        role="tabpanel"
-        aria-labelledby="theater-tab-investigation"
-        hidden={view !== "investigation"}
-      >
-        {view === "investigation" ? (
-          <TheaterWorkspace projection={projection} isHistorical={isHistorical} approvalMutation={approvalMutation} />
-        ) : null}
-      </div>
-
-      <div
-        id="theater-tabpanel-evidence_graph"
-        role="tabpanel"
-        aria-labelledby="theater-tab-evidence_graph"
-        hidden={view !== "evidence_graph"}
-      >
-        {view === "evidence_graph" ? <EvidenceGraphView graph={evidenceGraph} projection={projection} /> : null}
+          );
+        })}
       </div>
     </div>
   );

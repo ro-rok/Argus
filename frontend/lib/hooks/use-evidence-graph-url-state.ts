@@ -11,11 +11,19 @@ import { useInvestigationTheaterStore, type TheaterView } from "@/stores/investi
  * mapped explicitly here rather than assuming they're interchangeable. */
 const VIEW_TO_URL_PARAM: Record<TheaterView, string> = {
   investigation: "investigation",
+  timeline: "timeline",
+  evidence: "evidence",
   evidence_graph: "evidence-graph",
+  forensics: "forensics",
+  report: "report",
 };
 const URL_PARAM_TO_VIEW: Record<string, TheaterView> = {
   investigation: "investigation",
+  timeline: "timeline",
+  evidence: "evidence",
   "evidence-graph": "evidence_graph",
+  forensics: "forensics",
+  report: "report",
 };
 
 /**
@@ -30,8 +38,10 @@ export function useEvidenceGraphUrlState(incidentId: string) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const view = useInvestigationTheaterStore((state) => state.view);
-  const selectedClaimField = useInvestigationTheaterStore((state) => state.selectedClaimField);
+  // Subscribed only so the store -> URL effect re-runs when they change; the
+  // effect itself reads the live values via getState() (see below).
+  const viewDep = useInvestigationTheaterStore((state) => state.view);
+  const claimDep = useInvestigationTheaterStore((state) => state.selectedClaimField);
   const setView = useInvestigationTheaterStore((state) => state.setView);
   const selectClaim = useInvestigationTheaterStore((state) => state.selectClaim);
 
@@ -55,12 +65,21 @@ export function useEvidenceGraphUrlState(incidentId: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incidentId]);
 
-  // store -> URL, skipped on the render that just hydrated from the URL.
+  // store -> URL.
   useEffect(() => {
     if (hydratedIncidentId.current !== incidentId) return;
 
+    // Read the store directly rather than this render's `view` closure. In
+    // the commit where URL -> store hydration just ran (and again under
+    // StrictMode's effect replay), the closure still holds the
+    // PRE-hydration view, and writing it back would strip the `?view=` param
+    // that was just read. Zustand's `set` is synchronous, so `getState()` is
+    // already current here.
+    const { view, selectedClaimField } = useInvestigationTheaterStore.getState();
+
     const params = new URLSearchParams(searchParams.toString());
-    if (view === "evidence_graph") {
+    // The default surface keeps a clean URL; every other view deep-links.
+    if (view !== "investigation") {
       params.set("view", VIEW_TO_URL_PARAM[view]);
     } else {
       params.delete("view");
@@ -77,5 +96,5 @@ export function useEvidenceGraphUrlState(incidentId: string) {
 
     router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, selectedClaimField, incidentId]);
+  }, [viewDep, claimDep, incidentId]);
 }

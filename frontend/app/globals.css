@@ -529,3 +529,65 @@ svg .argus-mark {
 [aria-current="step"] .argus-select-marker {
   transform: scaleY(1);
 }
+
+/* --- Findings report: print / save as PDF -------------------------------- */
+
+/*
+ * The report's "Print or save as PDF" action prints the live page. Dark
+ * surfaces waste toner and print poorly, so print redefines the same token
+ * families in a light, high-contrast register instead of restyling
+ * components: every surface, rule, and text colour follows automatically,
+ * and the semantic hues keep their meaning at print-safe darkness.
+ */
+@media print {
+  :root {
+    --bg-base: #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-subtle: #ffffff;
+    --surface-default: #ffffff;
+    --surface-hover: #ffffff;
+    --surface-selected: #f2f2f0;
+    --surface-field: #ffffff;
+    --surface-rail: #ffffff;
+    --surface-inspector: #ffffff;
+    --surface-annotation: #f6f6f4;
+    --rule-quiet: rgba(0, 0, 0, 0.1);
+    --rule-standard: rgba(0, 0, 0, 0.16);
+    --rule-emphasized: rgba(0, 0, 0, 0.32);
+    --text-primary: #111111;
+    --text-secondary: #333333;
+    --text-muted: #5c5c5c;
+    --semantic-observation: #0e7490;
+    --semantic-context: #6d28d9;
+    --semantic-supported: #047857;
+    --semantic-insufficient: #a16207;
+    --semantic-failed: #b91c1c;
+    --semantic-human: #8a6a1f;
+    --semantic-unavailable: #555555;
+  }
+
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  .argus-report {
+    display: block !important;
+  }
+
+  .argus-report article {
+    max-width: none !important;
+  }
+
+  .argus-report section {
+    break-inside: avoid-page;
+  }
+
+  @page {
+    margin: 16mm 14mm;
+  }
+}
