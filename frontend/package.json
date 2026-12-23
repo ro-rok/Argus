@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:capture": "playwright test --config=playwright.capture.config.ts",
-    "sync:showcase": "node scripts/sync-showcase-assets.mjs"
+    "sync:showcase": "node scripts/sync-showcase-assets.mjs",
+    "sync:experiments": "node scripts/sync-experiments.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
