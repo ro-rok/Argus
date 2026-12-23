@@ -7,7 +7,7 @@ export const PRIMARY_NAV_ITEMS = [
   { label: "Investigate", href: "/investigate" },
   { label: "Incidents", href: "/incidents" },
   { label: "Experiments", href: "/experiments" },
-  { label: "Chaos Lab", href: "/chaos" },
+  { label: "Chaos", href: "/chaos" },
   { label: "Lab", href: "/lab" },
   { label: "Architecture", href: "/architecture" },
   { label: "Engineering", href: "/engineering" },

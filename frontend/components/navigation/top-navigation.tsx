@@ -37,7 +37,7 @@ export function TopNavigation() {
                 href={item.href}
                 // The two reference pages join the bar when there is room; they
                 // stay in the command palette, menu and homepage below that.
-                className={cn("whitespace-nowrap", REFERENCE_PAGES.has(item.href) && "hidden min-[1440px]:block")}
+                className={cn("whitespace-nowrap", REFERENCE_PAGES.has(item.href) && "hidden min-[1520px]:block")}
               >
                 {item.label}
               </NavLink>
@@ -47,9 +47,9 @@ export function TopNavigation() {
 
         <div className="flex shrink-0 items-center gap-2.5">
           <CommandPalette />
-          <BackendHealthBadge className="hidden min-[1600px]:inline-flex" />
+          <BackendHealthBadge className="hidden min-[1200px]:inline-flex" />
           {/* Narrower windows change this from the menu or the command palette. */}
-          <ModeToggle className="hidden min-[1700px]:flex" />
+          <ModeToggle className="hidden min-[1400px]:flex" />
           <ThemeToggle />
           <Button
             size="sm"

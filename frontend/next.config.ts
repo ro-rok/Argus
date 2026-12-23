@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* The dev-only on-screen indicator overlaps bottom-left UI during visual
    * QA screenshots; it has no effect on production output. */
   devIndicators: false,
+  // AGENTS.md is maintained by hand; keep `next dev` from rewriting it.
+  agentRules: false,
   async headers() {
     return [
       {
