@@ -123,7 +123,7 @@ def test_overlong_reason_is_truncated_not_rejected(monkeypatch):
     output, model = sj.call_semantic_judge(assertion_field="failure_mechanism", assertion_value="x", evidence_payload=[])
     assert output is not None
     assert len(output.reason) <= sj.MAX_JUDGE_REASON_CHARS + len("...[truncated]")
-    assert model == "gpt-5.5"
+    assert model == sj.DEFAULT_JUDGE_MODEL_CANDIDATES[0] == "gpt-6.1-terra"
 
 
 def test_prompt_never_includes_ground_truth_style_keys():

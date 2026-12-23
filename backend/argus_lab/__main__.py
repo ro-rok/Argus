@@ -54,7 +54,30 @@ def main(argv: list[str] | None = None) -> int:
     live.add_argument("bundle", type=Path)
     live.add_argument("diagnosis_id")
     live.add_argument("--model", help="use only this model, with no fallback")
+    judged = commands.add_parser("judge", help="prepare, and with --run send, the semantic judge requests (paid)")
+    judged.add_argument("bundle", type=Path)
+    judged.add_argument("diagnosis_id")
+    judged.add_argument("--run", action="store_true")
     args = parser.parse_args(argv)
+
+    if args.command == "judge":
+        from argus_lab.judge import build_requests, run_judge
+
+        folder = args.bundle / "diagnoses" / args.diagnosis_id
+        document = build_requests(folder)
+        if document is None:
+            print("Nothing needs semantic judgment.")
+            return 0
+        if not args.run:
+            print(f"Prepared {len(document['requests'])} requests.")
+            return 0
+        if not os.getenv("ARGUS_SPEND_LEDGER"):
+            print("Set ARGUS_SPEND_LEDGER to a file so paid calls are counted against the budget.")
+            return 1
+        result = run_judge(folder)
+        print(json.dumps({"claims": {c["field"]: c["status"] for c in result["claims"]},
+                          "estimated_cost_usd": result["estimated_cost_usd"]}, indent=1))
+        return 0
 
     if args.command == "diagnose":
         return _diagnose(args.bundle, args.diagnosis_id, args.model)
