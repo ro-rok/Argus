@@ -34,7 +34,7 @@ export function backendUnconfiguredResponse() {
  * response; a backend error (404/409/422/503/...) passes straight through. */
 export async function proxyJson(
   path: string,
-  init: { method: string; body?: unknown; searchParams?: URLSearchParams },
+  init: { method: string; body?: unknown; searchParams?: URLSearchParams; authorization?: string | null },
 ): Promise<Response> {
   if (!isApiBaseUrlConfigured()) {
     return backendUnconfiguredResponse();
@@ -50,7 +50,12 @@ export async function proxyJson(
   try {
     const response = await fetch(url, {
       method: init.method,
-      headers: init.body !== undefined ? { "content-type": "application/json" } : undefined,
+      // Only the caller's own credential is forwarded. The server holds no
+      // operator token, or every visitor would be an operator.
+      headers: {
+        ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
+        ...(init.authorization ? { authorization: init.authorization } : {}),
+      },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
     });
@@ -82,7 +87,8 @@ export async function proxySse(path: string, request: Request): Promise<Response
   }
 
   const lastEventId = request.headers.get("last-event-id");
-  const headers: Record<string, string> = {};
+  const authorization = request.headers.get("authorization");
+  const headers: Record<string, string> = authorization ? { authorization } : {};
   if (lastEventId) {
     headers["last-event-id"] = lastEventId;
   }

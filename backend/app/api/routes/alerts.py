@@ -1,8 +1,10 @@
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
+from app.api.access import limit_submissions, require_operator
 from app.api.dependencies import get_incident_repository, get_investigation_event_repository, get_investigation_queue
 from app.repositories.incidents import DuplicateIncidentError, IncidentRepository
 from app.repositories.investigation_events import InvestigationEventRepository
@@ -11,14 +13,16 @@ from app.services.jobs import InvestigationQueue
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/alerts", tags=["alerts"])
+router = APIRouter(prefix="/alerts", tags=["alerts"], dependencies=[Depends(require_operator)])
 
 
 class AlertIngestRequest(BaseModel):
-    alert_text: str
-    service: str
-    symptoms: list[str] = Field(default_factory=list)
-    incident_id: str | None = None
+    # Bounded: every field ends up in a model prompt. No ':' in an id, because
+    # evidence identifiers are namespaced by it.
+    alert_text: str = Field(max_length=2000)
+    service: str = Field(max_length=100)
+    symptoms: list[Annotated[str, StringConstraints(max_length=300)]] = Field(default_factory=list, max_length=20)
+    incident_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9._-]{1,80}$")
 
 
 @router.post("/ingest", status_code=status.HTTP_202_ACCEPTED)
@@ -28,6 +32,7 @@ async def ingest_alert(
     investigation_queue: InvestigationQueue = Depends(get_investigation_queue),
     event_repository: InvestigationEventRepository = Depends(get_investigation_event_repository),
 ):
+    await limit_submissions(repository)
     service = InvestigationService(repository, event_repository)
     try:
         record = await service.create_queued_investigation(

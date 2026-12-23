@@ -19,6 +19,8 @@ for _key in ("OPENAI_API_KEY", "GROQ_API_KEY", "GROQ_API_KEY_2", "GROQ_API_KEY_3
 
 import pytest
 from fastapi.testclient import TestClient
+
+from app.api.access import reset_submission_limit
 from langchain_core.messages import AIMessage
 
 from app.agent.investigation import nodes
@@ -173,11 +175,24 @@ def investigation_queue():
     return FakeInvestigationQueue()
 
 
+OPERATOR_TOKEN = "test-operator-token"
+
+
+@pytest.fixture(autouse=True)
+def _live_api_for_tests(monkeypatch):
+    """The API is closed by default; tests open it with a token of their own."""
+    monkeypatch.setenv("ARGUS_LIVE_API_ENABLED", "true")
+    monkeypatch.setenv("ARGUS_OPERATOR_TOKEN", OPERATOR_TOKEN)
+    monkeypatch.setenv("ARGUS_MAX_ACTIVE_INVESTIGATIONS", "100")
+    monkeypatch.setenv("ARGUS_INGEST_PER_HOUR", "1000")
+
+
 @pytest.fixture
 def client(investigation_queue):
     app.dependency_overrides[get_investigation_queue] = lambda: investigation_queue
+    reset_submission_limit()
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, headers={"Authorization": f"Bearer {OPERATOR_TOKEN}"}) as test_client:
             test_client.app.state.incident_repository = InMemoryIncidentRepository()
             yield test_client
     finally:

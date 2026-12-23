@@ -39,6 +39,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
+from app.api.access import require_operator
 from app.api.dependencies import get_incident_repository, get_investigation_event_repository
 from app.domain.events import InvestigationEvent
 from app.repositories.incidents import IncidentRepository
@@ -46,7 +47,7 @@ from app.repositories.investigation_events import InvestigationEventRepository
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/incidents", tags=["events"])
+router = APIRouter(prefix="/incidents", tags=["events"], dependencies=[Depends(require_operator)])
 
 # Incident statuses after which no further investigation event will ever be
 # produced for this incident -- see InvestigationService._terminal_status()/
