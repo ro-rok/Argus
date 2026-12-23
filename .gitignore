@@ -12,3 +12,7 @@ node_modules/
 *.log
 .claude/
 .references/
+
+# Delivery archive, built locally
+ARGUS-*-DELIVERY.zip
+ARGUS-*-DELIVERY.zip.sha256
