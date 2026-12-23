@@ -128,6 +128,15 @@ def retrieve_context_node(state: IncidentState, config=None) -> dict:
     return {"retrieved_chunks": chunks}
 
 
+INVESTIGATION_GUIDANCE_VERSION = "ARGUS_INVESTIGATION_GUIDANCE_V2"
+INVESTIGATION_GUIDANCE = (
+    "Measure before you explain: first use query_metrics for the alerting service and for the services it "
+    "calls (error_rate, then latency or utilization). Runbooks describe past incidents, so do not search for "
+    "a cause only because a runbook mentions it; search for values the logs actually contain, such as a "
+    "status code or `error`. When a search matches nothing, pick your next query from the hints it returned."
+)
+
+
 def plan_investigation_node(state: IncidentState) -> dict:
     # M8.10: tool-use instructions only -- the search_logs query-syntax
     # contract, so the query-generating LLM knows this tool's semantics on
@@ -139,6 +148,7 @@ def plan_investigation_node(state: IncidentState) -> dict:
     system = SystemMessage(content=(
         "You are Argus, an SRE investigation agent. You have three tools available: "
         "query_metrics, search_logs, and list_recent_deploys. Gather concrete evidence before committing to a root-cause hypothesis.\n\n"
+        f"{INVESTIGATION_GUIDANCE}\n\n"
         f"{SEARCH_LOGS_QUERY_CONTRACT_TEXT}"
     ))
     human = HumanMessage(content=f"""Incident under investigation:

@@ -1,9 +1,13 @@
 """The export logic of a capture, without Docker."""
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import yaml
 
 from argus_lab import bundle, capture
 from argus_lab.replay import ExperimentMetricsProvider
+from chaos.schemas import ChaosScenario
 
 START = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -88,3 +92,15 @@ def test_agent_visible_identifiers_and_alert_name_no_fault():
     text = f"{experiment_id} {alert}".lower()
     for word in ("chaos", "kill", "sigkill", "payment", "inject"):
         assert word not in text, word
+
+
+def test_no_scenario_alert_names_its_cause():
+    moment = datetime(2026, 1, 1, 12, 0, 0)
+    scenarios = sorted((Path(__file__).resolve().parents[1] / "chaos" / "scenarios").glob("chaos-*.yaml"))
+    assert len(scenarios) == 3
+    for path in scenarios:
+        scenario = ChaosScenario.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+        text = capture.agent_alert(scenario, "EXP-1", moment, moment)["alert_text"].lower()
+        for word in ("baseline", "pressure", "stress", "terminat", "kill", "inject", "chaos", "netem"):
+            assert word not in text, f"{path.stem}: {word}"
+        assert "above" in text

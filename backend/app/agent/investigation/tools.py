@@ -149,7 +149,9 @@ _DEPLOY_HISTORY = {
 QUERY_METRICS_CONTRACT_TEXT = (
     "query_metrics supports exactly four metric names: error_rate (percent of requests that failed), "
     "latency (milliseconds), error_count (failed requests in the window) and utilization (percent of the "
-    "service's CPU limit). Any other name fails on real telemetry. Not every service reports every metric."
+    "service's CPU limit). Any other name fails on real telemetry. Not every service reports every metric. "
+    "A baseline, when reported, covers the time before the window, so use a short window (1 to 5 minutes) "
+    "to compare the alert period with what came before."
 )
 
 

@@ -3,7 +3,7 @@ import annotations from "@/lib/contamination.json";
 const INCIDENTS: Record<string, string> = annotations.incidents;
 
 /**
- * Discloses that a recorded run's prompt contained part of its answer. Renders
+ * Discloses that part of the answer reached a recorded run. Renders
  * nothing for unaffected incidents, so callers can pass any id.
  */
 export function ContaminationNotice({ incidentId }: { incidentId: string }) {

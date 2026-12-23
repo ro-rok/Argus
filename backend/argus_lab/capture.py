@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import platform
 import subprocess
 import time
@@ -246,9 +247,15 @@ def neutral_ids(scenario_id: str, started: datetime) -> tuple[str, str]:
     return f"exp-{started:%Y%m%d}-{digest}", f"EXP-{digest.upper()}"
 
 
+#: Scenario alert texts explain how their thresholds were calibrated, and one of
+#: those notes names the injected cause. A real page carries no such note.
+_CALIBRATION_NOTE = re.compile(r"\s*\([^()]*baseline[^()]*\)")
+
+
 def agent_alert(scenario, incident_id: str, fired_at: datetime, observed_until: datetime) -> dict:
     signals = scenario.expected_observable_signals
     text = "; ".join(signal.human_alert_description for signal in signals).replace(", env: chaos-testbed", "")
+    text = _CALIBRATION_NOTE.sub("", text)
     return {
         "incident_id": incident_id,
         "service": scenario.observed_alert_service,
