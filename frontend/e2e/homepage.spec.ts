@@ -48,7 +48,10 @@ test.describe("Homepage: one recorded run in three views", () => {
     await expect(page.getByRole("tab", tab("Timeline"))).toBeFocused();
     await expect(page.locator('[data-layer="claims"]')).toHaveAttribute("inert", "");
     await expect(page.locator('[data-layer="history"]')).not.toHaveAttribute("inert", "");
+    // The steps can take focus once the view has finished arriving.
+    await expect(page.locator(".scene")).toHaveAttribute("data-settled", "true");
     await page.locator(".plate.on").focus();
+    await expect(page.locator(".plate.on")).toBeFocused();
     await page.keyboard.press("Home");
     await expect(page.locator(".plate").first()).toBeFocused();
   });
