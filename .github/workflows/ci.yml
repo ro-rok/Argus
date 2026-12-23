@@ -58,13 +58,13 @@ jobs:
       - name: Build the official showcase package
         run: python backend/scripts/build_showcase_package.py
       - name: Fail on showcase builder drift
-        # A fresh rebuild from unchanged, already-committed source artifacts
-        # must reproduce every content file byte-for-byte. build_metadata.json
-        # is the sole documented exception (it legitimately embeds the real
-        # build timestamp every run; see M10.10 report, Phase 10).
-        run: git diff --exit-code -- showcase/ ':!showcase/build_metadata.json'
+        # A rebuild from committed sources must reproduce every content file.
+        # See the script for the one file that records wall-clock time.
+        run: python backend/scripts/check_showcase_drift.py
       - name: Validate the showcase package
         run: python backend/scripts/validate_showcase_package.py
+      - name: Restore the two files that record build time
+        run: git checkout -- showcase/build_metadata.json showcase/manifest.json
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
