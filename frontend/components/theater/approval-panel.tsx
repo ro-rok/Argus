@@ -62,7 +62,7 @@ export function ApprovalPanel({
 
         {value.proposedAction ? (
           <div className="rounded-md border border-border-subtle bg-surface p-3">
-            <Caption className="mb-1 font-mono uppercase tracking-wide">Proposed action</Caption>
+            <Caption className="mb-1 first-letter:uppercase">Proposed action</Caption>
             <pre className="overflow-x-auto text-xs text-text-secondary">{JSON.stringify(value.proposedAction, null, 2)}</pre>
           </div>
         ) : null}

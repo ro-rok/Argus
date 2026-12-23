@@ -238,11 +238,11 @@ function ProofLedgerWorkspace({
                       aria-hidden="true"
                       className="argus-select-marker absolute inset-y-2 left-0 w-0.5 rounded-full bg-text-primary"
                     />
-                    <span className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wide text-text-muted">
-                      <span aria-hidden="true" className="text-text-muted/70">
+                    <span className="flex items-center gap-1.5 text-xs first-letter:uppercase text-text-muted">
+                      <span aria-hidden="true" className="text-text-muted">
                         &#10214;&#10215;
                       </span>
-                      {claim.assertionField.replace(/_/g, " ")}
+                      <span className="first-letter:uppercase">{claim.assertionField.replace(/_/g, " ")}</span>
                     </span>
                     <span className="text-sm text-text-primary">{claim.value}</span>
                     <span className="mt-0.5 flex flex-wrap gap-1">
@@ -300,9 +300,9 @@ function ProofLedgerWorkspace({
 
           {selectedClaim ? (
             <div ref={anchorRef} className="relative z-10 self-start rounded-lg border border-border-strong bg-surface px-3 py-2">
-              <span className="font-mono text-xs uppercase tracking-wide text-text-muted">{selectedClaim.assertionField.replace(/_/g, " ")}</span>
+              <span className="text-xs inline-block first-letter:uppercase text-text-muted">{selectedClaim.assertionField.replace(/_/g, " ")}</span>
               <p className="max-w-sm text-sm text-text-primary">{selectedClaim.value}</p>
-              <p className="mt-1 font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-secondary">
+              <p className="mt-1 text-xs first-letter:uppercase text-text-secondary">
                 cites {citedEvidenceIds.size} {citedEvidenceIds.size === 1 ? "record" : "records"}
               </p>
             </div>
@@ -350,7 +350,7 @@ function ProofLedgerWorkspace({
                         <span className="truncate text-sm text-text-primary">{entry.summary}</span>
                         {entry.matchCount !== null ? <span className="font-mono text-xs text-semantic-observation">{entry.matchCount} matches</span> : null}
                         {selectedClaimField && !isCitedBySelectedClaim ? (
-                          <span className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted">not cited by this claim</span>
+                          <span className="text-xs inline-block first-letter:uppercase text-text-muted">not cited by this claim</span>
                         ) : null}
                       </button>
                     </li>

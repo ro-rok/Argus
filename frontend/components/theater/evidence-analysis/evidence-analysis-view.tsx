@@ -83,7 +83,7 @@ export function EvidenceAnalysisView({
           <CoverageStat label="Zero-match results" value={coverage.zeroMatch} tone={coverage.zeroMatch > 0 ? "insufficient" : "default"} />
         </dl>
         {isHistorical ? (
-          <p className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-text-secondary">As of the selected timeline position</p>
+          <p className="text-xs first-letter:uppercase text-text-secondary">As of the selected timeline position</p>
         ) : null}
       </div>
 
@@ -157,7 +157,7 @@ export function EvidenceAnalysisView({
 function CoverageStat({ label, value, tone = "default", title }: { label: string; value: number | string; tone?: "default" | "insufficient"; title?: string }) {
   return (
     <div className="flex flex-col gap-1" title={title}>
-      <dt className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">{label}</dt>
+      <dt className="text-xs first-letter:uppercase text-text-muted">{label}</dt>
       <dd className={cn("font-mono text-lg leading-none tabular-nums", tone === "insufficient" ? "text-semantic-insufficient" : "text-text-primary")}>{value}</dd>
     </div>
   );
@@ -188,11 +188,11 @@ function EvidenceListRow({
       <span aria-hidden className="argus-select-marker absolute inset-y-2 left-0 w-0.5 rounded-full bg-text-primary" />
       <span className="flex items-center justify-between gap-2">
         <EvidenceKindTag kind={evidence.kind} />
-        <span className="font-mono text-[0.625rem] tabular-nums text-text-muted">E{ordinal}</span>
+        <span className="font-mono text-xs tabular-nums text-text-muted">E{ordinal}</span>
       </span>
       <span className="truncate font-mono text-xs text-text-secondary">{evidence.sourceName}</span>
       <span className="line-clamp-2 text-sm leading-snug text-text-primary">{evidence.summary ?? "No summary recorded."}</span>
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-text-muted">
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
         {item.matchCount !== null ? (
           <span className={item.matchCount === 0 ? "text-semantic-insufficient" : undefined}>
             {item.matchCount} {item.matchCount === 1 ? "match" : "matches"}
@@ -218,7 +218,7 @@ function EvidenceViewer({ item, ordinal, citationsAvailable }: { item: EvidenceA
       <header className="flex flex-col gap-3 border-b border-rule-quiet p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <EvidenceKindTag kind={evidence.kind} />
-          <span className="font-mono text-[0.625rem] tabular-nums text-text-muted">E{ordinal}</span>
+          <span className="font-mono text-xs tabular-nums text-text-muted">E{ordinal}</span>
           {/* A clean status restates the kind tag; only a non-clean one is worth a badge. */}
           {evidence.status && evidenceStatusRole(evidence.status, isTool) !== (isTool ? "observed" : "retrieved") ? (
             <StatusBadge status={evidenceStatusRole(evidence.status, isTool)} label={evidence.status} className="ml-auto" />
@@ -261,7 +261,7 @@ function EvidenceViewer({ item, ordinal, citationsAvailable }: { item: EvidenceA
         </section>
 
         <section aria-label="Provenance" className="flex flex-col gap-3">
-          <h4 className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-text-secondary">Provenance</h4>
+          <h4 className="text-xs first-letter:uppercase text-text-secondary">Provenance</h4>
           <KeyValueList
             layout="inline"
             rows={[
@@ -273,7 +273,7 @@ function EvidenceViewer({ item, ordinal, citationsAvailable }: { item: EvidenceA
           />
           {evidence.toolArgs && Object.keys(evidence.toolArgs).length > 0 ? (
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-text-muted">Tool arguments</span>
+              <span className="text-xs inline-block first-letter:uppercase text-text-muted">Tool arguments</span>
               <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-rule-quiet bg-surface-annotation p-3 font-mono text-xs text-text-secondary">
                 {JSON.stringify(evidence.toolArgs, null, 2)}
               </pre>
@@ -348,12 +348,12 @@ function CitingClaim({ citation, evidenceId }: { citation: EvidenceCitation; evi
         {structural && !isGroundingUnavailable(structural) ? (
           <StatusBadge status={structural.role} label={`Structural · ${structural.headline}`} />
         ) : (
-          <span className="font-mono text-[0.6875rem] text-text-muted">Structural · not recorded</span>
+          <span className="font-mono text-xs text-text-muted">Structural · not recorded</span>
         )}
         {semantic && !isGroundingUnavailable(semantic) ? (
           <StatusBadge status={semantic.role} label={`Semantic · ${semantic.headline}`} />
         ) : (
-          <span className="font-mono text-[0.6875rem] text-text-muted">Semantic · not assessed</span>
+          <span className="font-mono text-xs text-text-muted">Semantic · not assessed</span>
         )}
       </div>
       {semantic && !isGroundingUnavailable(semantic) ? <p className="text-xs leading-relaxed text-text-muted">{semantic.statement}</p> : null}
@@ -377,7 +377,7 @@ function CopyableId({ id }: { id: string }) {
           () => undefined,
         );
       }}
-      className="group inline-flex w-fit max-w-full items-center gap-1.5 rounded-sm font-mono text-[0.6875rem] text-text-muted hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="group inline-flex w-fit max-w-full items-center gap-1.5 rounded-sm font-mono text-xs text-text-muted hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       aria-label={`Copy evidence id ${id}`}
     >
       <span className="truncate">{id}</span>

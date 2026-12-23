@@ -118,7 +118,7 @@ function FlowSpine({
             >
               <span
                 className={cn(
-                  "-ml-[1.4rem] mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border font-mono text-[0.65rem] tabular-nums",
+                  "-ml-[1.4rem] mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border font-mono text-xs tabular-nums",
                   isActive
                     ? "border-rule-emphasized bg-bg-base text-text-primary"
                     : "border-rule-standard bg-bg-base text-text-muted",
@@ -151,7 +151,7 @@ function LayerRow({
     <section className="frame-brackets relative border border-rule-standard bg-surface-field/60 p-4">
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <MetaLabel className="text-[0.65rem] text-text-muted">{title}</MetaLabel>
+          <MetaLabel className="text-xs text-text-muted">{title}</MetaLabel>
           <Caption className="text-xs">{framing}</Caption>
         </div>
         <div className="flex flex-wrap gap-2">{children}</div>
@@ -211,16 +211,16 @@ function DetailPanel({ component, stepLabels }: { component: ArchitectureCompone
       className="flex flex-col gap-5 border border-rule-standard bg-surface-inspector p-5"
     >
       <div className="flex flex-col gap-1">
-        {section ? <MetaLabel className="text-[0.65rem] text-text-muted">{section.title}</MetaLabel> : null}
+        {section ? <MetaLabel className="text-xs text-text-muted">{section.title}</MetaLabel> : null}
         <CardTitle>{component.label}</CardTitle>
-        <MetaLabel className="text-[0.6rem] text-text-muted">Implemented &middot; backed by a real path</MetaLabel>
+        <MetaLabel className="text-xs text-text-muted">Implemented &middot; backed by a real path</MetaLabel>
       </div>
 
       <Body className="text-sm">{component.storySummary}</Body>
 
       {stepLabels.length > 0 ? (
         <div className="flex flex-col gap-1 border-t border-rule-standard pt-3">
-          <MetaLabel className="text-[0.65rem] text-text-muted">In the investigation flow</MetaLabel>
+          <MetaLabel className="text-xs text-text-muted">In the investigation flow</MetaLabel>
           <Caption className="text-xs">{stepLabels.join(" · ")}</Caption>
         </div>
       ) : null}
@@ -229,34 +229,34 @@ function DetailPanel({ component, stepLabels }: { component: ArchitectureCompone
         <div className="flex flex-col gap-4 border-t border-rule-standard pt-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-0.5">
-              <MetaLabel className="text-[0.65rem]">Responsibility</MetaLabel>
+              <MetaLabel className="text-xs">Responsibility</MetaLabel>
               <Caption className="text-xs text-text-secondary">{component.responsibility}</Caption>
             </div>
             <div className="flex flex-col gap-0.5">
-              <MetaLabel className="text-[0.65rem]">Implementation</MetaLabel>
+              <MetaLabel className="text-xs">Implementation</MetaLabel>
               <IdentifierLabel className="break-all">{component.implementationPath}</IdentifierLabel>
             </div>
             <div className="flex flex-col gap-0.5">
-              <MetaLabel className="text-[0.65rem]">Runtime role</MetaLabel>
+              <MetaLabel className="text-xs">Runtime role</MetaLabel>
               <Caption className="text-xs text-text-secondary">{component.runtimeRole}</Caption>
             </div>
             <div className="flex flex-col gap-0.5">
-              <MetaLabel className="text-[0.65rem]">Data owned</MetaLabel>
+              <MetaLabel className="text-xs">Data owned</MetaLabel>
               <Caption className="text-xs text-text-secondary">{component.dataOwned}</Caption>
             </div>
           </div>
           <div className="flex flex-col gap-0.5">
-            <MetaLabel className="text-[0.65rem]">Contract</MetaLabel>
+            <MetaLabel className="text-xs">Contract</MetaLabel>
             <Caption className="text-xs text-text-secondary">{component.contract}</Caption>
           </div>
           {component.knownLimitation ? (
             <div className="flex flex-col gap-0.5 border-l-2 border-semantic-insufficient/60 pl-3">
-              <MetaLabel className="text-[0.65rem] text-semantic-insufficient">Known limitation</MetaLabel>
+              <MetaLabel className="text-xs text-semantic-insufficient">Known limitation</MetaLabel>
               <Caption className="text-xs text-text-secondary">{component.knownLimitation}</Caption>
             </div>
           ) : null}
           <div className="flex flex-col gap-1.5 border-t border-rule-standard pt-3">
-            <MetaLabel className="text-[0.65rem] text-text-muted">Evidence</MetaLabel>
+            <MetaLabel className="text-xs text-text-muted">Evidence</MetaLabel>
             <EvidenceList evidence={component.evidence} />
           </div>
         </div>
@@ -336,7 +336,7 @@ export function SystemMapExplorer() {
           ) : null}
 
           <div className="relative z-10 flex flex-col gap-2">
-            <MetaLabel className="text-[0.65rem] text-text-muted">Investigation flow</MetaLabel>
+            <MetaLabel className="text-xs text-text-muted">Investigation flow</MetaLabel>
             <FlowSpine steps={ARCHITECTURE_FLOW} selectedComponentId={selectedId} onSelectStep={(step) => setSelectedId(step.componentIds[0])} />
           </div>
 
@@ -373,7 +373,7 @@ function FutureWork() {
   return (
     <section className="flex flex-col gap-4 border-t border-rule-standard pt-8">
       <div className="flex flex-col gap-1">
-        <MetaLabel className="text-[0.65rem] text-text-muted">Future work: not implemented</MetaLabel>
+        <MetaLabel className="text-xs text-text-muted">Future work: not implemented</MetaLabel>
         <Body className="max-w-2xl text-sm">
           These do not exist in ARGUS today. They are listed here so the boundary between what is real and what is planned stays
           explicit, never implied by omission.
@@ -384,7 +384,7 @@ function FutureWork() {
           <li key={item.id} className="flex flex-col gap-1.5 border-b border-rule-quiet py-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-text-primary">{item.label}</span>
-              <span className="font-mono text-[0.6rem] uppercase tracking-wide text-semantic-unavailable">Not implemented</span>
+              <span className="text-xs inline-block first-letter:uppercase text-semantic-unavailable">Not implemented</span>
             </div>
             <Caption className="text-xs">{item.description}</Caption>
             <Caption className="text-xs italic">{item.reason}</Caption>

@@ -110,15 +110,15 @@ export function TimelineLedgerView({ projection, isHistorical }: { projection: I
             const open = expanded.has(entry.id);
             return (
               <li key={entry.id} className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-3 border-b border-rule-quiet px-3 py-3 last:border-b-0 sm:grid-cols-[4rem_5rem_minmax(0,1fr)] sm:px-4">
-                <span className="pt-0.5 font-mono text-[0.6875rem] tabular-nums text-text-muted">seq {entry.sequence}</span>
-                <span className="hidden pt-0.5 font-mono text-[0.6875rem] tabular-nums text-text-muted sm:inline">{formatRelativeMs(entry.timestampRelativeMs) ?? "—"}</span>
+                <span className="pt-0.5 font-mono text-xs tabular-nums text-text-muted">seq {entry.sequence}</span>
+                <span className="hidden pt-0.5 font-mono text-xs tabular-nums text-text-muted sm:inline">{formatRelativeMs(entry.timestampRelativeMs) ?? "—"}</span>
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="rounded-sm border border-rule-standard px-1.5 py-px font-mono text-[0.625rem] uppercase tracking-[0.08em] text-text-secondary">
+                    <span className="rounded-sm border border-rule-standard px-1.5 py-px text-xs inline-block first-letter:uppercase text-text-secondary">
                       {humanizeField(entry.phaseOrEventType.replace(/\./g, " "))}
                     </span>
-                    <span className="font-mono text-[0.6875rem] text-text-muted">{entry.actor}</span>
-                    {entry.status ? <StatusBadge status={statusRole(entry.status)} label={entry.status} className="py-0 text-[0.625rem]" /> : null}
+                    <span className="font-mono text-xs text-text-muted">{entry.actor}</span>
+                    {entry.status ? <StatusBadge status={statusRole(entry.status)} label={entry.status} className="py-0 text-xs" /> : null}
                   </div>
                   <button
                     type="button"
@@ -141,7 +141,7 @@ export function TimelineLedgerView({ projection, isHistorical }: { projection: I
                           setView("evidence");
                         }}
                         aria-label={`Open evidence ${evidenceOrdinal.has(id) ? `E${evidenceOrdinal.get(id)}` : id}`}
-                        className="rounded-sm border border-rule-standard px-1.5 py-px font-mono text-[0.6875rem] text-text-secondary transition-colors hover:border-rule-emphasized hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                        className="rounded-sm border border-rule-standard px-1.5 py-px font-mono text-xs text-text-secondary transition-colors hover:border-rule-emphasized hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                       >
                         {evidenceOrdinal.has(id) ? `E${evidenceOrdinal.get(id)}` : id}
                       </button>
@@ -187,7 +187,7 @@ function RecordDetail({ entry, isEngineering }: { entry: TimelineEntryPresentati
         <>
           <dt className="text-text-muted">Raw</dt>
           <dd className="min-w-0">
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-[0.6875rem] text-text-secondary">{JSON.stringify(entry.raw, null, 2)}</pre>
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs text-text-secondary">{JSON.stringify(entry.raw, null, 2)}</pre>
           </dd>
         </>
       ) : null}

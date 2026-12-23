@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/primitives/states";
@@ -20,6 +20,7 @@ import type { IncidentRecordDTO } from "@/lib/investigation/incident-types";
 import { formatConfidence, formatRelativeTime } from "@/lib/workspace/investigation-index";
 import { buildApprovalQueues, objectRows } from "@/lib/workspace/workspace-views";
 import { cn } from "@/lib/utils";
+import { replaceQuery } from "@/lib/hooks/replace-query";
 import { InvestigationResultsSkeleton } from "./investigation-results";
 import { KeyValueList, Panel, ProvenanceLabel } from "./workspace-ui";
 
@@ -35,12 +36,11 @@ export function ApprovalsView() {
   const query = useIncidentsList({ enabled: configured });
   const queues = useMemo(() => buildApprovalQueues(query.data), [query.data]);
   const searchParams = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
 
   const requestedId = searchParams.get("incident");
   const selected = queues.pending.find((incident) => incident.incident_id === requestedId) ?? queues.pending[0] ?? null;
-  const select = (incidentId: string) => router.replace(`${pathname}?incident=${encodeURIComponent(incidentId)}`, { scroll: false });
+  const select = (incidentId: string) => replaceQuery(pathname, new URLSearchParams({ incident: incidentId }).toString());
 
   if (!configured) {
     return <UnavailableState reason="The ARGUS backend is not configured for this deployment, so there is no approval queue to show." />;
@@ -129,11 +129,11 @@ function QueueItem({ incident, selected, onSelect }: { incident: IncidentRecordD
       <span aria-hidden className="argus-select-marker absolute inset-y-2 left-0 w-0.5 rounded-full bg-semantic-human" />
       <span className="flex items-center justify-between gap-2">
         <span className="truncate font-mono text-xs text-text-muted">{incident.incident_id}</span>
-        {waiting ? <span className="shrink-0 font-mono text-[0.6875rem] tabular-nums text-semantic-human">waiting {waiting.replace(" ago", "")}</span> : null}
+        {waiting ? <span className="shrink-0 font-mono text-xs tabular-nums text-semantic-human">waiting {waiting.replace(" ago", "")}</span> : null}
       </span>
       <span className="text-sm font-medium text-text-primary">{incident.service}</span>
       <span className="line-clamp-2 text-xs text-text-muted">{incident.alert_text}</span>
-      {confidence ? <span className="font-mono text-[0.6875rem] text-text-secondary">{confidence} confidence</span> : null}
+      {confidence ? <span className="font-mono text-xs text-text-secondary">{confidence} confidence</span> : null}
     </button>
   );
 }
@@ -152,7 +152,7 @@ function DecidedItem({ incident }: { incident: IncidentRecordDTO }) {
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
         <StatusBadge status={decision === "approved" ? "supported" : decision === "rejected" ? "contradicted" : "pending_human"} label={decision.charAt(0).toUpperCase() + decision.slice(1)} />
-        {now !== null ? <span className="font-mono text-[0.625rem] text-text-muted">{formatRelativeTime(incident.updated_at, now)}</span> : null}
+        {now !== null ? <span className="font-mono text-xs text-text-muted">{formatRelativeTime(incident.updated_at, now)}</span> : null}
       </span>
     </Link>
   );
@@ -318,7 +318,7 @@ function Figure({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="flex flex-col gap-1 border-t border-rule-standard pt-2">
       <span className="font-mono text-base tabular-nums text-text-primary">{value}</span>
-      <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">{label}</span>
+      <span className="text-xs inline-block first-letter:uppercase text-text-muted">{label}</span>
     </div>
   );
 }

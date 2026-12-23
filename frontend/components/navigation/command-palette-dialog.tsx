@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Home, Compass, Layers, FlaskConical, Network, GraduationCap, BookOpenText, Wrench, LayoutDashboard, ShieldCheck, Server, Columns2 } from "lucide-react";
+import { Home, Compass, Layers, FlaskConical, Network, GraduationCap, BookOpenText, Wrench, LayoutDashboard, ShieldCheck, Server, Columns2, SunMoon } from "lucide-react";
 import {
   CommandDialog,
   CommandEmpty,
@@ -11,8 +11,9 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { PRIMARY_NAV_ITEMS, WORKSPACE_NAV_ITEMS } from "@/components/navigation/nav-config";
+import { GUIDE_NAV_ITEMS, PRIMARY_NAV_ITEMS, WORKSPACE_NAV_ITEMS } from "@/components/navigation/nav-config";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
+import { useTheme } from "@/lib/hooks/use-theme";
 
 const NAV_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/dashboard": LayoutDashboard,
@@ -41,6 +42,7 @@ export default function CommandPaletteDialog({
 }) {
   const router = useRouter();
   const { mode, toggleMode } = usePresentationMode();
+  const { theme, toggleTheme } = useTheme();
 
   function runCommand(action: () => void) {
     onOpenChange(false);
@@ -62,7 +64,7 @@ export default function CommandPaletteDialog({
             <Home className="size-4" />
             Open Home
           </CommandItem>
-          {PRIMARY_NAV_ITEMS.map((item) => {
+          {[...PRIMARY_NAV_ITEMS, ...GUIDE_NAV_ITEMS].map((item) => {
             const Icon = NAV_ICONS[item.href] ?? BookOpenText;
             return (
               <CommandItem key={item.href} onSelect={() => runCommand(() => router.push(item.href))}>
@@ -86,6 +88,10 @@ export default function CommandPaletteDialog({
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading="Preferences">
+          <CommandItem onSelect={() => runCommand(toggleTheme)}>
+            <SunMoon className="size-4" />
+            {theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          </CommandItem>
           <CommandItem onSelect={() => runCommand(toggleMode)}>
             <Wrench className="size-4" />
             {mode === "story" ? "Switch to Engineering Mode" : "Switch to Story Mode"}

@@ -77,21 +77,21 @@ export function MobileChronologyRail({
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">
+                  <span className="text-xs inline-block first-letter:uppercase text-text-muted">
                     {laneDef.code} · {laneDef.label}
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="font-mono text-[0.625rem] text-text-muted">#{entry.sequence}</span>
+                    <span className="font-mono text-xs text-text-muted">#{entry.sequence}</span>
                     <StatusBadge status={entry.status} />
                   </span>
                 </span>
                 <span className="text-sm font-medium text-text-primary">{entry.title}</span>
                 <span className="text-xs text-text-muted">{entry.summary}</span>
                 {entry.historicalUnavailableReason ? (
-                  <span className="font-mono text-[0.6875rem] italic text-text-muted">{entry.historicalUnavailableReason}</span>
+                  <span className="font-mono text-xs italic text-text-muted">{entry.historicalUnavailableReason}</span>
                 ) : null}
                 {isEngineering ? (
-                  <span className="font-mono text-[0.625rem] text-text-muted">
+                  <span className="font-mono text-xs text-text-muted">
                     {entry.phaseOrEventType}
                     {entry.nodeName ? ` · ${entry.nodeName}` : ""}
                   </span>
@@ -103,7 +103,7 @@ export function MobileChronologyRail({
       </ol>
       <p
         className={cn(
-          "ml-1 border-l-2 pl-4 font-mono text-[0.625rem] uppercase tracking-[0.14em]",
+          "ml-1 border-l-2 pl-4 text-xs first-letter:uppercase",
           isHistorical ? "border-semantic-human text-semantic-human" : "border-text-secondary/60 text-text-muted",
         )}
       >

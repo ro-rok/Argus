@@ -42,7 +42,7 @@ export function ServicesDirectory() {
       >
         <div
           aria-hidden
-          className="hidden grid-cols-[minmax(0,1.4fr)_6rem_6rem_minmax(0,1.2fr)_minmax(0,1fr)] gap-4 border-b border-rule-quiet px-4 py-2 font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted md:grid"
+          className="hidden grid-cols-[minmax(0,1.4fr)_6rem_6rem_minmax(0,1.2fr)_minmax(0,1fr)] gap-4 border-b border-rule-quiet px-4 py-2 text-xs first-letter:uppercase text-text-muted md:grid"
         >
           <span>Service</span>
           <span className="text-right">Live</span>
@@ -81,7 +81,7 @@ function ServiceRow({ service, liveReady }: { service: ServiceSummary; liveReady
       <span className="flex min-w-0 items-center gap-2">
         <span className="truncate font-mono text-sm text-text-primary">{service.name}</span>
         {service.awaitingApprovalCount > 0 ? (
-          <span className="shrink-0 rounded-sm bg-semantic-human/15 px-1.5 font-mono text-[0.625rem] text-semantic-human">{service.awaitingApprovalCount} awaiting</span>
+          <span className="shrink-0 rounded-sm bg-semantic-human/15 px-1.5 font-mono text-xs text-semantic-human">{service.awaitingApprovalCount} awaiting</span>
         ) : null}
         <ArrowUpRight aria-hidden className="ml-auto size-3.5 shrink-0 text-text-muted opacity-0 transition-opacity group-hover:opacity-100 md:hidden" />
       </span>
@@ -165,7 +165,7 @@ export function ServiceDetail({ name }: { name: string }) {
             <RoleList title="As the root cause" ids={service.rootCauseClaims} />
             <RoleList title="As the symptom" ids={service.symptomClaims} />
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">Fault classes</span>
+              <span className="text-xs inline-block first-letter:uppercase text-text-muted">Fault classes</span>
               <span className="text-sm text-text-secondary">{service.faultClasses.join(", ") || "None recorded"}</span>
             </div>
             <p className="text-xs leading-relaxed text-text-muted">
@@ -181,7 +181,7 @@ export function ServiceDetail({ name }: { name: string }) {
 function RoleList({ title, ids }: { title: string; ids: string[] }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">{title}</span>
+      <span className="text-xs inline-block first-letter:uppercase text-text-muted">{title}</span>
       {ids.length ? (
         <span className="flex flex-wrap gap-1.5">
           {ids.map((id) => (

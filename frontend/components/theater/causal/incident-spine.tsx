@@ -51,7 +51,7 @@ export function IncidentSpine({
           </span>
         ) : null}
         {asOfLabel ? (
-          <span className="ml-auto font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-text-secondary">
+          <span className="ml-auto text-xs inline-block first-letter:uppercase text-text-secondary">
             {asOfLabel}
           </span>
         ) : null}

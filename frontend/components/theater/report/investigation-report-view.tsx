@@ -66,7 +66,7 @@ export function InvestigationReportView({
         ) : null}
 
         <div className="flex flex-col gap-2 print:gap-1">
-          <span className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-text-muted">Findings report · {report.incidentId}</span>
+          <span className="text-xs inline-block first-letter:uppercase text-text-muted">Findings report · {report.incidentId}</span>
           <p className="hidden text-xl font-medium text-text-primary print:block">{report.title}</p>
         </div>
 
@@ -99,7 +99,7 @@ function buildSections(report: InvestigationReport): ReportSection[] {
     id: "summary",
     title: "Executive summary",
     provenance: report.summary.available ? (
-      <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">{report.source === "live" ? "Run summary" : "Replay narrative"}</span>
+      <span className="text-xs inline-block first-letter:uppercase text-text-muted">{report.source === "live" ? "Run summary" : "Replay narrative"}</span>
     ) : report.hypothesis.available ? (
       <ProvenanceLabel kind="model" />
     ) : null,
@@ -219,8 +219,8 @@ function buildSections(report: InvestigationReport): ReportSection[] {
         <ol aria-label="Report timeline" className="flex flex-col">
           {report.timeline.map((entry) => (
             <li key={entry.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 border-l border-rule-standard py-1.5 pl-3 sm:grid-cols-[3.5rem_4.5rem_minmax(0,1fr)]">
-              <span className="font-mono text-[0.6875rem] tabular-nums text-text-muted">seq {entry.sequence}</span>
-              <span className="hidden font-mono text-[0.6875rem] tabular-nums text-text-muted sm:inline">{formatRelativeMs(entry.timestampRelativeMs) ?? ""}</span>
+              <span className="font-mono text-xs tabular-nums text-text-muted">seq {entry.sequence}</span>
+              <span className="hidden font-mono text-xs tabular-nums text-text-muted sm:inline">{formatRelativeMs(entry.timestampRelativeMs) ?? ""}</span>
               <span className="min-w-0 text-sm text-text-secondary">
                 <span className="text-text-primary">{entry.title}</span>
                 <span className="text-text-muted"> · {entry.actor}</span>
@@ -256,7 +256,7 @@ function AssessmentSection({ report }: { report: InvestigationReport }) {
           <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
             <caption className="sr-only">Causal claims with citations and grounding verdicts</caption>
             <thead>
-              <tr className="border-b border-rule-quiet bg-surface-annotation font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">
+              <tr className="border-b border-rule-quiet bg-surface-annotation text-xs first-letter:uppercase text-text-muted">
                 <th scope="col" className="px-3 py-2 font-medium">Claim</th>
                 <th scope="col" className="px-3 py-2 font-medium">Cites</th>
                 <th scope="col" className="px-3 py-2 font-medium">Structural · V2</th>
@@ -352,13 +352,13 @@ function EvidenceRefList({ refs }: { refs: ReportClaim["refs"] }) {
               selectEvidence(evidenceId);
               setView("evidence");
             }}
-            className="rounded-sm border border-rule-standard px-1.5 py-px font-mono text-[0.6875rem] text-text-secondary transition-colors hover:border-rule-emphasized hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="rounded-sm border border-rule-standard px-1.5 py-px font-mono text-xs text-text-secondary transition-colors hover:border-rule-emphasized hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={`Open evidence ${ref}`}
           >
             {ref}
           </button>
         ) : (
-          <span key={ref} className="rounded-sm border border-dashed border-rule-standard px-1.5 py-px font-mono text-[0.6875rem] text-text-muted" title="Cited evidence was not found in this investigation's evidence list.">
+          <span key={ref} className="rounded-sm border border-dashed border-rule-standard px-1.5 py-px font-mono text-xs text-text-muted" title="Cited evidence was not found in this investigation's evidence list.">
             {ref}
           </span>
         );
@@ -460,7 +460,7 @@ function RecordTable({ record, caption }: { record: Record<string, unknown>; cap
   if (rows.length === 0) return <p className="text-sm text-text-muted">{caption}: no fields recorded.</p>;
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-text-muted">{caption}</span>
+      <span className="text-xs inline-block first-letter:uppercase text-text-muted">{caption}</span>
       <dl className="grid grid-cols-1 overflow-hidden rounded-md border border-rule-quiet sm:grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)]">
         {rows.map((row) => (
           <div key={row.key} className="contents">
@@ -499,7 +499,7 @@ function ReportAside({ report, sections }: { report: InvestigationReport; sectio
     <aside aria-label="Report details" className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-32" data-print-hide>
       <div className="flex flex-col gap-4 rounded-lg border border-rule-standard bg-surface-inspector p-4">
         <div className="flex flex-col gap-1.5">
-          <span className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted">Report status</span>
+          <span className="text-xs inline-block first-letter:uppercase text-text-muted">Report status</span>
           <span className="text-sm font-medium text-text-primary">Derived, not reviewed</span>
           <p className="text-xs leading-relaxed text-text-muted">
             Generated from the investigation record. ARGUS has no separate report review or sign-off step.
@@ -543,7 +543,7 @@ function ReportAside({ report, sections }: { report: InvestigationReport; sectio
       </div>
 
       <nav aria-label="Report contents" className="hidden flex-col gap-1 px-1 lg:flex">
-        <span className="mb-1 font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted">Contents</span>
+        <span className="mb-1 text-xs inline-block first-letter:uppercase text-text-muted">Contents</span>
         {sections.map((section, index) => (
           <a
             key={section.id}

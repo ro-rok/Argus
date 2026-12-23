@@ -40,7 +40,7 @@ function boundedJsonPreview(value: unknown): { text: string; truncated: boolean 
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <MetaLabel className="text-[0.65rem]">{label}</MetaLabel>
+      <MetaLabel className="text-xs">{label}</MetaLabel>
       <IdentifierLabel className="break-all">{value}</IdentifierLabel>
     </div>
   );
@@ -70,14 +70,14 @@ export function ArtifactInspectorButton({ data, className }: { data: ArtifactIns
             <Field label="Source classification" value={data.sourceClassification ?? "—"} />
             <Field label="SHA-256" value={data.sha256 ?? "not derived"} />
             <div className="flex flex-col gap-0.5">
-              <MetaLabel className="text-[0.65rem]">Status</MetaLabel>
+              <MetaLabel className="text-xs">Status</MetaLabel>
               <StatusBadge status={data.frozen ? "supported" : "unavailable"} label={data.frozen ? "Frozen / accepted" : "Not frozen"} />
             </div>
           </div>
 
           {data.relatedArtifacts && data.relatedArtifacts.length > 0 ? (
             <div className="flex flex-col gap-1">
-              <MetaLabel className="text-[0.65rem]">Related artifacts</MetaLabel>
+              <MetaLabel className="text-xs">Related artifacts</MetaLabel>
               <ul className="flex flex-col gap-1">
                 {data.relatedArtifacts.map((path) => (
                   <li key={path}>
@@ -90,7 +90,7 @@ export function ArtifactInspectorButton({ data, className }: { data: ArtifactIns
 
           {preview ? (
             <div className="flex flex-col gap-1">
-              <MetaLabel className="text-[0.65rem]">Bounded JSON preview{preview.truncated ? " (truncated)" : ""}</MetaLabel>
+              <MetaLabel className="text-xs">Bounded JSON preview{preview.truncated ? " (truncated)" : ""}</MetaLabel>
               <pre className="max-h-96 overflow-auto rounded-md border border-rule-standard bg-bg-elevated p-3 font-mono text-xs text-text-secondary">{preview.text}</pre>
             </div>
           ) : null}

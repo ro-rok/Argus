@@ -59,7 +59,7 @@ async function toChapter(page: Page, id: string) {
 }
 
 async function openHomepage(page: Page) {
-  await page.goto("/");
+  await page.goto("/walkthrough");
   await expect(page.locator("h1")).toHaveCount(1);
   await page.waitForLoadState("networkidle").catch(() => {});
   // Late fonts and the lazily-imported chapter chunks both move anchors; the

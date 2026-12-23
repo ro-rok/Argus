@@ -70,7 +70,7 @@ export function ChapterRail({
                     <span className="font-mono text-annotation tabular-nums">{chapter.number}</span>
                     <span
                       className={cn(
-                        "font-mono text-annotation uppercase leading-tight tracking-[0.1em] transition-opacity duration-[var(--motion-control)]",
+                        "text-annotation first-letter:uppercase leading-tight transition-opacity duration-[var(--motion-control)]",
                         isActive
                           ? "opacity-100"
                           : "opacity-40 group-hover:opacity-100 group-focus-visible:opacity-100",

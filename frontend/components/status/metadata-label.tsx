@@ -13,7 +13,7 @@ type MetadataLabelProps = {
 export function MetadataLabel({ label, value, className }: MetadataLabelProps) {
   return (
     <div className={cn("flex items-baseline justify-between gap-3 font-mono text-xs", className)}>
-      <span className="text-text-muted uppercase tracking-wide">{label}</span>
+      <span className="text-text-muted inline-block first-letter:uppercase">{label}</span>
       <span className="text-text-secondary">{value}</span>
     </div>
   );

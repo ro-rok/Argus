@@ -67,20 +67,20 @@ export function ChronologyStrip({
             )}
           >
             <span className="flex items-center gap-1.5">
-              <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">
+              <span className="text-xs inline-block first-letter:uppercase text-text-muted">
                 {laneDef.code}
               </span>
-              <span className="font-mono text-[0.625rem] text-text-muted">#{entry.sequence}</span>
+              <span className="font-mono text-xs text-text-muted">#{entry.sequence}</span>
             </span>
             <span className="truncate text-xs font-medium text-text-primary">{entry.title}</span>
-            <span className="truncate text-[0.6875rem] text-text-muted">{entry.summary}</span>
+            <span className="truncate text-xs text-text-muted">{entry.summary}</span>
             {entry.historicalUnavailableReason ? (
-              <span className="truncate font-mono text-[0.625rem] italic text-text-muted">
+              <span className="truncate font-mono text-xs italic text-text-muted">
                 {entry.historicalUnavailableReason}
               </span>
             ) : null}
             {isEngineering ? (
-              <span className="truncate font-mono text-[0.625rem] text-text-muted">
+              <span className="truncate font-mono text-xs text-text-muted">
                 {entry.phaseOrEventType}
                 {entry.nodeName ? ` · ${entry.nodeName}` : ""}
               </span>

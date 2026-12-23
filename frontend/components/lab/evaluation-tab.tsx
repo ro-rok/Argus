@@ -103,7 +103,7 @@ export function EvaluationTab() {
 
         {isEngineering ? (
           <div className="flex flex-col gap-2">
-            <MetaLabel className="text-[0.65rem]">Failure taxonomy counts</MetaLabel>
+            <MetaLabel className="text-xs">Failure taxonomy counts</MetaLabel>
             <div className="flex flex-wrap gap-2">
               {Object.entries(m7Baseline.failureTaxonomyCounts).map(([key, count]) => (
                 <span key={key} className="rounded-full border border-rule-standard px-2 py-0.5 font-mono text-xs text-text-secondary">

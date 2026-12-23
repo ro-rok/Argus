@@ -60,7 +60,7 @@ export function TimelinePanel({ entries, className }: { entries: TimelineEntryPr
                   <IdentifierLabel>{entry.phaseOrEventType}</IdentifierLabel>
                   {entry.nodeName ? <IdentifierLabel>{entry.nodeName}</IdentifierLabel> : null}
                   {entry.occurredAt ? <IdentifierLabel>{entry.occurredAt}</IdentifierLabel> : null}
-                  <span className="font-mono text-xs uppercase tracking-wide text-text-muted">{entry.provenanceClass}</span>
+                  <span className="text-xs inline-block first-letter:uppercase text-text-muted">{entry.provenanceClass}</span>
                 </div>
               </FadeInNewData>
             ) : null}

@@ -71,7 +71,7 @@ export function ForensicReviewView({ projection, isHistorical }: { projection: I
                   Forensic questions and recorded answers ({yes} yes, {no} no)
                 </caption>
                 <thead>
-                  <tr className="border-b border-rule-quiet bg-surface-annotation font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">
+                  <tr className="border-b border-rule-quiet bg-surface-annotation text-xs first-letter:uppercase text-text-muted">
                     <th scope="col" className="px-3 py-2 font-medium">Question</th>
                     <th scope="col" className="w-20 px-3 py-2 font-medium">Answer</th>
                     {view.answers.some((answer) => answer.confidence) ? (
@@ -85,7 +85,7 @@ export function ForensicReviewView({ projection, isHistorical }: { projection: I
                       <th scope="row" className="px-3 py-2.5 font-normal">
                         <span className="flex flex-col gap-0.5">
                           <span className="text-sm text-text-primary">{answer.question}</span>
-                          <span className="break-all font-mono text-[0.625rem] text-text-muted">{answer.key}</span>
+                          <span className="break-all font-mono text-xs text-text-muted">{answer.key}</span>
                         </span>
                       </th>
                       <td className="px-3 py-2.5">
@@ -130,7 +130,7 @@ export function ForensicReviewView({ projection, isHistorical }: { projection: I
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring [&::-webkit-details-marker]:hidden">
                     <span className="flex min-w-0 flex-col">
                       <span>{item.label}</span>
-                      <span className="break-all font-mono text-[0.625rem] text-text-muted">{item.key}</span>
+                      <span className="break-all font-mono text-xs text-text-muted">{item.key}</span>
                     </span>
                     <span aria-hidden className="font-mono text-text-muted transition-transform duration-200 group-open:rotate-45">+</span>
                   </summary>
@@ -152,7 +152,7 @@ export function ForensicReviewView({ projection, isHistorical }: { projection: I
 
       <aside aria-label="Forensic package provenance" className="flex min-w-0 flex-col gap-4 rounded-lg border border-rule-standard bg-surface-inspector p-4 lg:sticky lg:top-32">
         <div className="flex flex-col gap-1">
-          <span className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted">Recorded answers</span>
+          <span className="text-xs inline-block first-letter:uppercase text-text-muted">Recorded answers</span>
           <span className="font-mono text-sm text-text-primary">
             {yes} yes · {no} no
           </span>

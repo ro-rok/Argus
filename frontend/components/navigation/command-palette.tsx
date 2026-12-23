@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { Search } from "lucide-react";
 
 const CommandPaletteDialog = dynamic(() => import("@/components/navigation/command-palette-dialog"), {
   ssr: false,
@@ -42,11 +43,12 @@ export function CommandPalette() {
           setHasOpened(true);
           setOpen(true);
         }}
-        className="inline-flex items-center gap-2 rounded-md border border-rule-standard bg-surface-annotation px-2.5 py-1.5 text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-        aria-label="Open command palette"
+        className="inline-flex items-center justify-center gap-2 rounded-md border border-rule-standard max-sm:size-11 max-sm:border-transparent max-sm:bg-transparent max-sm:p-0 bg-surface-annotation px-2.5 py-1.5 text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <span className="hidden sm:inline">Search</span>
-        <kbd className="rounded-sm border border-rule-quiet bg-surface-field px-1.5 py-0.5 font-mono text-[10px]">
+        <Search className="size-[1.125rem] sm:hidden" aria-hidden="true" />
+        <span className="max-sm:sr-only lg:max-xl:sr-only">Search</span>
+        <span className="sr-only">, open command palette</span>
+        <kbd aria-hidden="true" className="hidden sm:inline-block rounded-sm border border-rule-quiet bg-surface-field px-1.5 py-0.5 font-mono text-xs">
           {"⌘"}K
         </kbd>
       </button>

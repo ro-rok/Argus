@@ -28,10 +28,10 @@ test.describe("Reduced motion", () => {
     await expect(line).toBeVisible();
   });
 
-  test("Homepage: the whole composition renders settled, with no entrance machinery attached at all", async ({
+  test("Walkthrough: the whole composition renders settled, with no entrance machinery attached at all", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/walkthrough");
 
     // Phase 8 gates every entrance rule behind
     // `prefers reduced motion: no preference`, so a reduced motion reader is
@@ -56,8 +56,8 @@ test.describe("Reduced motion", () => {
     expect(hidden).toEqual([]);
   });
 
-  test("Homepage: the ambient field drift is not attached under reduced motion", async ({ page }) => {
-    await page.goto("/");
+  test("Walkthrough: the ambient field drift is not attached under reduced motion", async ({ page }) => {
+    await page.goto("/walkthrough");
     const drifting = await page.evaluate(() =>
       Array.from(document.querySelectorAll(".argus-field-drift")).map(
         (element) => getComputedStyle(element).animationName,
@@ -68,10 +68,10 @@ test.describe("Reduced motion", () => {
     }
   });
 
-  test("Homepage: the grounding case study reaches its real semantic verdict with no motion at all", async ({
+  test("Walkthrough: the grounding case study reaches its real semantic verdict with no motion at all", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/walkthrough");
 
     const claimLabel = page.getByText("Claim", { exact: true }).first();
     await claimLabel.scrollIntoViewIfNeeded();

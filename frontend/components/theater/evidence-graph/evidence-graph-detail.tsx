@@ -40,7 +40,7 @@ const LEDGER_SECTION_CLASS = "rounded-lg border border-border-subtle bg-surface 
 function LedgerHeadline({ index, children }: { index: number; children: ReactNode }) {
   return (
     <div className="flex items-baseline gap-2">
-      <span aria-hidden="true" className="font-mono text-[0.625rem] text-text-muted">
+      <span aria-hidden="true" className="font-mono text-xs text-text-muted">
         {String(index).padStart(2, "0")}
       </span>
       {children}
@@ -109,7 +109,7 @@ export function ClaimDetailChain({
         {edges.length === 0 ? (
           <UnavailableState className="mt-3" reason="No evidence references were recorded for this claim." />
         ) : (
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
             {edges.map((edge) => {
               const evidenceNode = graph.evidence.find((entry) => entry.evidenceId === edge.evidenceId);
               if (!evidenceNode) {

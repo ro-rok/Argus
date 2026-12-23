@@ -35,7 +35,7 @@ export function EvidenceIndex({
         onClick={() => setOpen((value) => !value)}
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <span className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-text-secondary">
+        <span className="text-xs inline-block first-letter:uppercase text-text-secondary">
           Evidence ({evidence.length})
         </span>
         <ChevronDown className={cn("size-4 text-text-muted transition-transform", open && "rotate-180")} />
@@ -62,7 +62,7 @@ export function EvidenceIndex({
                       )}
                     >
                       <span className="flex items-center justify-between gap-3">
-                        <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted">
+                        <span className="text-xs inline-block first-letter:uppercase text-text-muted">
                           {entry.kind === "retrieved_context" ? "Retrieved context" : "Tool observation"}
                         </span>
                         <IdentifierLabel>{entry.evidenceId}</IdentifierLabel>

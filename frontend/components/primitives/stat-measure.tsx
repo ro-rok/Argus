@@ -59,7 +59,7 @@ export function StatMeasure({
           <span className="font-mono text-xs text-text-muted line-through">{previousValue}</span>
         ) : null}
       </span>
-      <MetaLabel className="mt-3 text-[0.65rem] text-text-secondary">{label}</MetaLabel>
+      <MetaLabel className="mt-3 text-xs text-text-secondary">{label}</MetaLabel>
       {caption ? <Caption className="mt-1 text-xs">{caption}</Caption> : null}
     </div>
   );

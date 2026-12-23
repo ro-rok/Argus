@@ -99,7 +99,7 @@ export function IncidentBriefing({
       <BriefingCell label="Evidence" className="col-span-2 lg:col-span-1" onActivate={projection.evidence.length > 0 ? () => setView("evidence") : undefined}>
         <span className="flex flex-col gap-0.5">
           <span className="font-mono text-lg tabular-nums">{projection.evidence.length}</span>
-          <span className="text-[0.6875rem] text-text-muted">
+          <span className="text-xs text-text-muted">
             {tool} tool · {context} context
           </span>
         </span>
@@ -130,15 +130,15 @@ function BriefingCell({
   const content = (
     <>
       <span className="flex items-center gap-2">
-        <span className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted">{label}</span>
-        {qualifier ? <span className="rounded-sm border border-rule-standard px-1 font-mono text-[0.5625rem] uppercase tracking-[0.08em] text-text-muted">{qualifier}</span> : null}
+        <span className="text-xs inline-block first-letter:uppercase text-text-muted">{label}</span>
+        {qualifier ? <span className="rounded-sm border border-rule-standard px-1 text-xs inline-block first-letter:uppercase text-text-muted">{qualifier}</span> : null}
         {graphAction ? (
           <button
             type="button"
             onClick={graphAction.onActivate}
             aria-label={graphAction.label}
             title="View in evidence graph"
-            className="ml-auto rounded-sm font-mono text-[0.625rem] uppercase tracking-[0.1em] text-text-muted transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="ml-auto rounded-sm text-xs first-letter:uppercase text-text-muted transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             Graph ↗
           </button>

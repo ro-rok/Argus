@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
 import { SkipToContent } from "@/components/shell/skip-to-content";
 import { AppShell } from "@/components/shell/app-shell";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
 
-const geistSans = Geist({
+const schibsted = Schibsted_Grotesk({
   variable: "--font-sans",
   subsets: ["latin"],
   display: "swap",
@@ -26,6 +27,11 @@ export const metadata: Metadata = {
     "ARGUS is an inspectable AI incident investigation system: every node inspectable, every claim traceable, every failure honest.",
 };
 
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#0c0704",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -34,12 +40,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`dark ${schibsted.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body
         className="flex min-h-full flex-col bg-bg-base text-text-primary"
         suppressHydrationWarning
       >
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <SkipToContent />
         <AppProviders>
           <AppShell>{children}</AppShell>

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * the pieces every Lab table was repeating by hand — the mandatory
  * `overflow-x-auto` wrapper (so a wide table scrolls inside its own box and
  * never widens the document at 390px), a `min-width`, `border-collapse`, and
- * the mono-uppercase column-head row — so the responsive contract can't be
+ * the column-head row — so the responsive contract can't be
  * forgotten one table at a time.
  *
  * It is a plain styled `<table>`, not a data-grid: callers still write their
@@ -54,8 +54,7 @@ export function DataTable({
   );
 }
 
-/** A single column head cell, mono / uppercase / compact — the Visual Law 2
- * signature for tabular metadata. */
+/** A single column head cell: compact, sentence case. */
 export function Th({ children, className }: { children: ReactNode; className?: string }) {
-  return <th className={cn("py-1 pr-3 font-mono text-xs font-medium uppercase tracking-wide last:pr-0", className)}>{children}</th>;
+  return <th className={cn("py-1 pr-3 text-xs font-medium first-letter:uppercase last:pr-0", className)}>{children}</th>;
 }

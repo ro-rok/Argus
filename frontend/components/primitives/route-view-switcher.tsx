@@ -93,7 +93,7 @@ export function RouteViewSwitcher<Id extends string>({
                 onClick={() => onSelect(view.id)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 className={cn(
-                  "relative -mb-px border-b-2 px-0.5 py-2.5 font-mono text-xs uppercase tracking-[0.14em] transition-colors duration-[var(--motion-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "relative -mb-px border-b-2 px-0.5 py-2.5 text-xs first-letter:uppercase transition-colors duration-[var(--motion-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   // The static rule stays the source of truth for the
                   // selected tab under reduced motion, and is the fallback
                   // the moving indicator is drawn on top of otherwise.

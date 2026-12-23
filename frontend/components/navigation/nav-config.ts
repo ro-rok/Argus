@@ -22,3 +22,7 @@ export const WORKSPACE_NAV_ITEMS = [
   { label: "Services", href: "/services" },
   { label: "Compare", href: "/compare" },
 ] as const;
+
+/** The guided narrative, reached from the homepage, footer, mobile menu and
+ * command palette. */
+export const GUIDE_NAV_ITEMS = [{ label: "Walkthrough", href: "/walkthrough" }] as const;

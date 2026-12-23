@@ -48,7 +48,7 @@ async function fullPage(page: Page, name: string) {
 }
 
 async function gotoHome(page: Page) {
-  await page.goto("/");
+  await page.goto("/walkthrough");
   await expect(page.locator("h1")).toHaveCount(1);
   // Let the hero's bounded autoplay land and the chapter anchors settle.
   await page.waitForTimeout(1200);

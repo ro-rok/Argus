@@ -36,7 +36,7 @@ export function LabShell() {
       onSelect={setTab}
       className="pb-24"
       rail={
-        <span className="font-mono text-[0.65rem] uppercase tracking-[0.12em]">
+        <span className="text-xs inline-block first-letter:uppercase">
           Frozen accepted artifacts &middot; unavailable shown honestly
         </span>
       }

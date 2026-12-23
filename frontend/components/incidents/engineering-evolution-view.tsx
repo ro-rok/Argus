@@ -23,7 +23,7 @@ import type { EngineeringEvolutionStep } from "@/lib/incidents/corpus";
 function EvolutionField({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <MetaLabel className="text-[0.65rem] text-text-muted">{label}</MetaLabel>
+      <MetaLabel className="text-xs text-text-muted">{label}</MetaLabel>
       <Body className="text-sm">{children}</Body>
     </div>
   );
@@ -63,7 +63,7 @@ function Step({ step, isEngineering, isLast }: { step: EngineeringEvolutionStep;
 
         <Link
           href={step.theaterHref}
-          className="inline-flex w-fit font-mono text-xs uppercase tracking-wide text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex w-fit text-xs first-letter:uppercase text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           Open {step.incidentId} investigation
         </Link>

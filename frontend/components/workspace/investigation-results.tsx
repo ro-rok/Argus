@@ -32,7 +32,7 @@ export function InvestigationResults({
     <div className={cn("min-w-0", className)}>
       <div
         aria-hidden
-        className="hidden grid-cols-[minmax(0,1fr)_9rem_8rem_6.5rem] gap-4 border-b border-rule-quiet px-4 py-2 font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted md:grid"
+        className="hidden grid-cols-[minmax(0,1fr)_9rem_8rem_6.5rem] gap-4 border-b border-rule-quiet px-4 py-2 text-xs first-letter:uppercase text-text-muted md:grid"
       >
         <span>Investigation</span>
         <span>Status</span>
@@ -96,7 +96,7 @@ function AssessmentCell({ entry }: { entry: InvestigationIndexEntry }) {
         <span className={cn("text-xs font-medium", entry.evaluation === "passed" ? "text-semantic-supported" : "text-semantic-failed")}>
           {entry.evaluation === "passed" ? "Evaluation passed" : "Evaluation failed"}
         </span>
-        {entry.faultClassLabel ? <span className="line-clamp-1 text-[0.6875rem] text-text-muted">{entry.faultClassLabel}</span> : null}
+        {entry.faultClassLabel ? <span className="line-clamp-1 text-xs text-text-muted">{entry.faultClassLabel}</span> : null}
       </span>
     );
   }
@@ -106,7 +106,7 @@ function AssessmentCell({ entry }: { entry: InvestigationIndexEntry }) {
       <span className={confidence ? "font-mono tabular-nums text-text-primary" : "text-text-muted"}>
         {confidence ? `${confidence} confidence` : "No hypothesis yet"}
       </span>
-      {entry.severity ? <span className="text-[0.6875rem] text-text-muted">Severity {entry.severity}</span> : null}
+      {entry.severity ? <span className="text-xs text-text-muted">Severity {entry.severity}</span> : null}
     </span>
   );
 }

@@ -34,7 +34,7 @@ export function WorkspaceSubnav() {
           >
             {item.label}
             {count !== undefined && count !== null ? (
-              <span className={cn("rounded-sm px-1 font-mono text-[0.6875rem] tabular-nums", count > 0 && item.href === "/approvals" ? "bg-semantic-human/15 text-semantic-human" : "text-text-muted")}>
+              <span className={cn("rounded-sm px-1 font-mono text-xs tabular-nums", count > 0 && item.href === "/approvals" ? "bg-semantic-human/15 text-semantic-human" : "text-text-muted")}>
                 {count}
               </span>
             ) : null}

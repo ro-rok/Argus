@@ -68,7 +68,7 @@ export function KeyValueList({
     <dl className={cn(layout === "inline" ? "grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-2" : "flex flex-col gap-3", className)}>
       {rows.map((row) => (
         <div key={row.label} className={layout === "inline" ? "contents" : "flex min-w-0 flex-col gap-1"}>
-          <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-text-muted">{row.label}</dt>
+          <dt className="text-xs first-letter:uppercase text-text-muted">{row.label}</dt>
           <dd className={cn("min-w-0 break-words text-sm text-text-primary", row.mono && "font-mono text-xs text-text-secondary")}>{row.value}</dd>
         </div>
       ))}
@@ -82,7 +82,7 @@ export function SourceTag({ source, className }: { source: InvestigationSource; 
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-px font-mono text-[0.625rem] uppercase tracking-[0.1em]",
+        "inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-px text-xs first-letter:uppercase",
         source === "live" ? "border-rule-emphasized text-text-primary" : "border-rule-standard text-text-muted",
         className,
       )}
@@ -104,7 +104,7 @@ export function EvidenceKindTag({ kind, className }: { kind: keyof typeof EVIDEN
   const meta = EVIDENCE_KIND_META[kind];
   const classes = SEMANTIC_ROLE_CLASSES[meta.role];
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1.5 font-mono text-[0.625rem] uppercase tracking-[0.1em]", classes.text, className)}>
+    <span className={cn("inline-flex shrink-0 items-center gap-1.5 text-xs first-letter:uppercase", classes.text, className)}>
       <span aria-hidden className={cn("size-1.5", kind === "tool_observation" ? "rounded-[1px]" : "rounded-full", classes.dot)} />
       {meta.label}
     </span>
@@ -225,7 +225,7 @@ export function SearchField({
           </button>
         ) : null}
         {hint ? (
-          <kbd className="hidden rounded-sm border border-rule-standard px-1.5 py-px font-mono text-[0.625rem] text-text-muted sm:inline">{hint}</kbd>
+          <kbd className="hidden rounded-sm border border-rule-standard px-1.5 py-px font-mono text-xs text-text-muted sm:inline">{hint}</kbd>
         ) : null}
       </div>
     </div>
@@ -263,7 +263,7 @@ export function ProvenanceLabel({
     human: { label: "Human decision", rule: "border-semantic-human" },
   }[kind];
   return (
-    <MetaLabel as="span" className={cn("inline-block border-l-2 pl-2 text-[0.625rem] text-text-secondary", meta.rule, className)}>
+    <MetaLabel as="span" className={cn("inline-block border-l-2 pl-2 text-xs text-text-secondary", meta.rule, className)}>
       {meta.label}
     </MetaLabel>
   );

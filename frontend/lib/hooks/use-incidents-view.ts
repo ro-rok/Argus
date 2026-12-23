@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/lib/hooks/replace-query";
 
 /** M10.7: the three primary `/incidents` views, shareable via `?view=`.
  * Missing or invalid `view` values fail gracefully to `"all"`: there is no
@@ -24,7 +25,6 @@ function isIncidentsView(value: string | null): value is IncidentsView {
  * `useLabTab`/`useEvidenceGraphUrlState` pattern rather than a second store. */
 export function useIncidentsView(): { view: IncidentsView; setView: (view: IncidentsView) => void } {
   const pathname = usePathname();
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const rawView = searchParams.get("view");
@@ -38,7 +38,7 @@ export function useIncidentsView(): { view: IncidentsView; setView: (view: Incid
       params.set("view", next);
     }
     const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    replaceQuery(pathname, query);
   };
 
   return { view, setView };

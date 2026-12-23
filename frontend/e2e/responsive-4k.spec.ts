@@ -41,6 +41,14 @@ async function assertContentDoesNotStretchUnreadably(page: Page) {
   expect(width, `#main-content's first child rendered ${width}px wide at a 3840px viewport: content is stretching unreadably`).toBeLessThanOrEqual(1800);
 }
 
+/** These pages also list live investigations. This suite has no backend, so
+ * the list is answered as empty rather than logging an expected 502. */
+async function mockEmptyLiveList(page: Page) {
+  await page.route("**/api/argus/incidents", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([]) }),
+  );
+}
+
 test.describe("4K QA (3840x2160)", () => {
   test("homepage: no overflow, nav usable, hero does not stretch unreadably", async ({ page }) => {
     const guard = installConsoleGuard(page);
@@ -48,12 +56,13 @@ test.describe("4K QA (3840x2160)", () => {
     await assertNoHorizontalOverflow(page);
     await assertNavigationRemainsUsable(page);
     await assertContentDoesNotStretchUnreadably(page);
-    await expect(page.getByText(/AI incident investigation, made inspectable/i).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Check the cause before you act on it/ })).toBeVisible();
     guard.assertClean();
   });
 
   test("incidents corpus: no overflow, nav usable, view tabs remain visible", async ({ page }) => {
     const guard = installConsoleGuard(page);
+    await mockEmptyLiveList(page);
     await page.goto("/incidents");
     await assertNoHorizontalOverflow(page);
     await assertNavigationRemainsUsable(page);
@@ -76,6 +85,7 @@ test.describe("4K QA (3840x2160)", () => {
 
   test("investigate form: no overflow, nav usable, submit control stays visible", async ({ page }) => {
     const guard = installConsoleGuard(page);
+    await mockEmptyLiveList(page);
     await page.goto("/investigate");
     await assertNoHorizontalOverflow(page);
     await assertNavigationRemainsUsable(page);

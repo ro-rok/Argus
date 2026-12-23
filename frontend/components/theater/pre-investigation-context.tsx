@@ -25,7 +25,7 @@ export function PreInvestigationContext() {
     <section aria-label="Before you start" className="flex flex-col gap-6">
       <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <MetaLabel className="text-[0.65rem] text-text-muted">What starting requires</MetaLabel>
+          <MetaLabel className="text-xs text-text-muted">What starting requires</MetaLabel>
           <Body className="text-sm">
             A service name and the alert text are required. Any extra observed detail is optional, one line per item.
             Nothing else the original design doc mentioned (auth, a chat endpoint) exists; this form submits only the fields
@@ -33,7 +33,7 @@ export function PreInvestigationContext() {
           </Body>
         </div>
         <div className="flex flex-col gap-2">
-          <MetaLabel className="text-[0.65rem] text-text-muted">What happens next</MetaLabel>
+          <MetaLabel className="text-xs text-text-muted">What happens next</MetaLabel>
           <ol className="flex flex-col gap-1">
             {LIFECYCLE.map((step, index) => (
               <li key={index} className="flex gap-2 text-sm text-text-secondary">

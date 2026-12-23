@@ -48,7 +48,7 @@ function IncidentRecord({ entry, index, isEngineering }: { entry: IncidentCorpus
         <LifecycleBadge status={toLifecycleStatus(entry.argusFinalStatus)} />
         {entry.faultClass.available ? <StatusBadge status="observed" label={entry.faultClass.value.label} /> : null}
         {entry.investigationGeneration.available ? (
-          <span className="font-mono text-xs uppercase tracking-wide text-text-muted">
+          <span className="text-xs inline-block first-letter:uppercase text-text-muted">
             Generation {entry.investigationGeneration.value.position} of {entry.investigationGeneration.value.total}
           </span>
         ) : null}
@@ -57,7 +57,7 @@ function IncidentRecord({ entry, index, isEngineering }: { entry: IncidentCorpus
       <dl className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <dt>
-            <MetaLabel className="text-[0.65rem]">What ARGUS concluded</MetaLabel>
+            <MetaLabel className="text-xs">What ARGUS concluded</MetaLabel>
           </dt>
           <dd>
             {entry.rootCauseComponent.available && entry.failureMechanism.available ? (
@@ -71,7 +71,7 @@ function IncidentRecord({ entry, index, isEngineering }: { entry: IncidentCorpus
         </div>
         <div className="flex flex-col gap-1">
           <dt>
-            <MetaLabel className="text-[0.65rem]">Was the conclusion semantically supported?</MetaLabel>
+            <MetaLabel className="text-xs">Was the conclusion semantically supported?</MetaLabel>
           </dt>
           <dd>
             {entry.semanticGroundingStatus.available ? (
@@ -86,7 +86,7 @@ function IncidentRecord({ entry, index, isEngineering }: { entry: IncidentCorpus
       {isEngineering ? (
         <div className="flex flex-col gap-3 border-l-2 border-rule-emphasized pl-4">
           <div className="flex flex-wrap items-center gap-3">
-            <MetaLabel className="text-[0.65rem]">Structural grounding (V2)</MetaLabel>
+            <MetaLabel className="text-xs">Structural grounding (V2)</MetaLabel>
             {entry.structuralGroundingResult.available ? (
               <StatusBadge
                 status={entry.structuralGroundingResult.value ? "supported" : "failed"}
@@ -96,7 +96,7 @@ function IncidentRecord({ entry, index, isEngineering }: { entry: IncidentCorpus
               <UnavailableState variant="inline" reason="No comparison entry exists for this incident's grounding result." />
             )}
             {entry.zeroMatchEvidenceCited.available && entry.zeroMatchEvidenceCited.value ? (
-              <span className="font-mono text-xs uppercase tracking-wide text-semantic-failed">Cited zero match evidence as support</span>
+              <span className="text-xs inline-block first-letter:uppercase text-semantic-failed">Cited zero match evidence as support</span>
             ) : null}
           </div>
           <Caption className="font-mono">
@@ -117,7 +117,7 @@ function IncidentRecord({ entry, index, isEngineering }: { entry: IncidentCorpus
 
       <Link
         href={entry.theaterHref}
-        className="group inline-flex w-fit items-center gap-1.5 font-mono text-xs uppercase tracking-wide text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="group inline-flex w-fit items-center gap-1.5 text-xs first-letter:uppercase text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         Open investigation
         <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

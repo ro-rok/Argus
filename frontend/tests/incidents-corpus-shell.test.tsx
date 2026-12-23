@@ -2,12 +2,10 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const routerReplace = vi.fn();
 let mockSearchParamsString = "";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/incidents",
-  useRouter: () => ({ replace: routerReplace }),
   useSearchParams: () => new URLSearchParams(mockSearchParamsString),
 }));
 
@@ -32,8 +30,8 @@ function mockReducedMotion() {
 
 describe("IncidentsCorpusShell", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/start");
     mockSearchParamsString = "";
-    routerReplace.mockClear();
     mockReducedMotion();
   });
 
@@ -80,11 +78,11 @@ describe("IncidentsCorpusShell", () => {
     expect(screen.getByTestId("panel-all")).toBeInTheDocument();
   });
 
-  it("clicking a tab calls router.replace with the correct ?view= query", async () => {
+  it("clicking a tab puts the correct ?view= query in the address", async () => {
     const user = userEvent.setup();
     render(<IncidentsCorpusShell />);
     await user.click(screen.getByRole("tab", { name: "Fault Classes" }));
-    expect(routerReplace).toHaveBeenCalledWith("/incidents?view=fault-classes", { scroll: false });
+    expect(window.location.pathname + window.location.search).toBe("/incidents?view=fault-classes");
   });
 
   it("clicking back to All Incidents removes the ?view= query entirely rather than writing view=all", async () => {
@@ -92,7 +90,7 @@ describe("IncidentsCorpusShell", () => {
     const user = userEvent.setup();
     render(<IncidentsCorpusShell />);
     await user.click(screen.getByRole("tab", { name: "All Incidents" }));
-    expect(routerReplace).toHaveBeenCalledWith("/incidents", { scroll: false });
+    expect(window.location.pathname + window.location.search).toBe("/incidents");
   });
 
   it("each tab has a correctly linked tabpanel (aria-controls / aria-labelledby)", () => {
@@ -109,7 +107,7 @@ describe("IncidentsCorpusShell", () => {
     const allTab = screen.getByRole("tab", { name: "All Incidents" });
     allTab.focus();
     await user.keyboard("{ArrowRight}");
-    expect(routerReplace).toHaveBeenCalledWith("/incidents?view=engineering-evolution", { scroll: false });
+    expect(window.location.pathname + window.location.search).toBe("/incidents?view=engineering-evolution");
   });
 
   it("only the active tab is tabbable (roving tabindex)", () => {

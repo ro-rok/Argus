@@ -96,13 +96,13 @@ export function CompactBody({ as: Component = "p", children, className }: Typogr
   );
 }
 
-/** Technical metadata line, e.g. "REAL-INC-005 · FAILURE ANALYSIS". Mono,
- * uppercase, wide tracking -- the visual signature of Visual Law 2. */
+/** A short label above or beside a value, in sentence case. Exact identifiers
+ * use IdentifierLabel. */
 export function MetaLabel({ as: Component = "p", children, className }: TypographyProps) {
   return (
     <Component
       className={cn(
-        "text-meta font-mono font-medium uppercase tracking-[0.12em] text-text-secondary",
+        "text-meta font-medium first-letter:uppercase text-text-secondary",
         className,
       )}
     >

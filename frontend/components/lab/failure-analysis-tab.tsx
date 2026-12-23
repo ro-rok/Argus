@@ -85,7 +85,7 @@ export function FailureAnalysisTab() {
                 <CardTitle as="h3" className="text-base">
                   {step.title}
                 </CardTitle>
-                {isEngineering ? <span className="font-mono text-[0.65rem] uppercase text-text-muted">{provenanceLabel(step.provenanceClass)}</span> : null}
+                {isEngineering ? <span className="text-xs inline-block first-letter:uppercase text-text-muted">{provenanceLabel(step.provenanceClass)}</span> : null}
               </div>
               <Body className="text-sm">{step.narrative}</Body>
               {isEngineering && step.evidenceIds.length > 0 ? <Caption className="font-mono">{step.evidenceIds.join(", ")}</Caption> : null}

@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import HomePage from "@/app/page";
+import WalkthroughPage from "@/app/walkthrough/page";
 import { mockShowcaseFetch } from "./homepage-fixtures";
 
 function setReducedMotion(matches: boolean) {
@@ -21,12 +21,12 @@ function renderHomepage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <HomePage />
+      <WalkthroughPage />
     </QueryClientProvider>,
   );
 }
 
-describe("Homepage accessibility", () => {
+describe("Walkthrough accessibility", () => {
   beforeEach(() => {
     mockShowcaseFetch();
     setReducedMotion(true);
@@ -46,8 +46,8 @@ describe("Homepage accessibility", () => {
   it("hero h1 communicates the product category immediately", async () => {
     renderHomepage();
     const [heading] = await waitFor(() => screen.getAllByRole("heading", { level: 1 }));
-    expect(heading).toHaveTextContent("AI INCIDENT INVESTIGATION");
-    expect(heading).toHaveTextContent("FOR DISTRIBUTED SYSTEMS");
+    expect(heading).toHaveTextContent("AI incident investigation");
+    expect(heading).toHaveTextContent("for distributed systems");
   });
 
   it("hero no longer uses 'A valid citation is not proof.' as its primary heading, but the later grounding section still does", async () => {

@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { bootstrapPresentationModeHydration } from "@/stores/presentation-mode";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
+import { useTheme } from "@/lib/hooks/use-theme";
 
 // Sonner has no invisible-until-toasted content -- deferring its chunk off
 // the initial bundle costs nothing visually and keeps it out of every
@@ -31,6 +32,7 @@ function PresentationModeScope({ children }: { children: ReactNode }) {
 }
 
 export function AppProviders({ children }: { children: ReactNode }) {
+  const { theme } = useTheme();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -51,7 +53,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <TooltipProvider delay={200}>
         <PresentationModeHydrationGate />
         <PresentationModeScope>{children}</PresentationModeScope>
-        <Toaster theme="dark" position="bottom-right" />
+        <Toaster theme={theme} position="bottom-right" />
       </TooltipProvider>
     </QueryClientProvider>
   );

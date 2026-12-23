@@ -173,7 +173,7 @@ function TheaterTabs({
             >
               {THEATER_VIEW_LABELS[candidate]}
               {count !== undefined ? (
-                <span className={cn("rounded-sm px-1 font-mono text-[0.6875rem] tabular-nums", selected ? "bg-surface-selected text-text-secondary" : "text-text-muted")}>
+                <span className={cn("rounded-sm px-1 font-mono text-xs tabular-nums", selected ? "bg-surface-selected text-text-secondary" : "text-text-muted")}>
                   {count}
                 </span>
               ) : null}

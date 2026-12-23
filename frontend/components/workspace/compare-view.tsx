@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { UnavailableState } from "@/components/status/unavailable-state";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { useHasMounted } from "@/lib/hooks/use-has-mounted";
 import type { IncidentCorpusEntry } from "@/lib/incidents/corpus";
 import { buildCompareRows, type CompareRow, type CompareSide } from "@/lib/workspace/workspace-views";
 import { cn } from "@/lib/utils";
+import { replaceQuery } from "@/lib/hooks/replace-query";
 import { InvestigationResultsSkeleton } from "./investigation-results";
 import { ProvenanceLabel } from "./workspace-ui";
 
@@ -36,7 +37,6 @@ export function CompareView() {
   const corpus = useIncidentCorpus();
   const scenarios = useMultiScenarioComparison();
   const searchParams = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
 
   const entries = useMemo(() => corpus.results.flatMap((result) => (result.status === "available" ? [result.entry] : [])), [corpus.results]);
@@ -60,7 +60,7 @@ export function CompareView() {
     if (a) params.set("a", a);
     if (b) params.set("b", b);
     if (showDifferencesOnly) params.set("diff", "1");
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    replaceQuery(pathname, params.toString());
   };
 
   // Local state so the control responds immediately; the URL mirrors it.
@@ -86,7 +86,7 @@ export function CompareView() {
     const params = new URLSearchParams(window.location.search);
     if (next) params.set("diff", "1");
     else params.delete("diff");
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    replaceQuery(pathname, params.toString());
   };
 
   return (
@@ -110,7 +110,7 @@ export function CompareView() {
           </caption>
           <thead>
             <tr className="border-b border-rule-standard">
-              <th scope="col" className="w-[26%] px-4 py-3 align-bottom font-mono text-[0.625rem] font-medium uppercase tracking-[0.12em] text-text-muted">
+              <th scope="col" className="w-[26%] px-4 py-3 align-bottom text-xs font-medium first-letter:uppercase text-text-muted">
                 Field
               </th>
               <SideHeader entry={entryA} letter="A" />
@@ -123,9 +123,9 @@ export function CompareView() {
                 <tr className="border-b border-rule-quiet bg-surface-annotation">
                   <th scope="rowgroup" colSpan={3} className="px-4 py-2 text-left">
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-text-secondary">{group}</span>
+                      <span className="text-xs font-medium inline-block first-letter:uppercase text-text-secondary">{group}</span>
                       {group === "ARGUS claims" ? <ProvenanceLabel kind="model" /> : group === "Evaluation" ? <ProvenanceLabel kind="evaluator" /> : null}
-                      {GROUP_NOTES[group] ? <span className="text-[0.6875rem] font-normal text-text-muted">{GROUP_NOTES[group]}</span> : null}
+                      {GROUP_NOTES[group] ? <span className="text-xs font-normal text-text-muted">{GROUP_NOTES[group]}</span> : null}
                     </span>
                   </th>
                 </tr>
@@ -137,7 +137,7 @@ export function CompareView() {
                         <span className="flex items-center gap-2">
                           {row.label}
                           {row.differs ? (
-                            <span className="font-mono text-[0.625rem] text-text-muted" title="Values differ">
+                            <span className="font-mono text-xs text-text-muted" title="Values differ">
                               ≠
                             </span>
                           ) : null}
@@ -178,7 +178,7 @@ function PickSide({
 }) {
   return (
     <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <span className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted">{label}</span>
+      <span className="text-xs inline-block first-letter:uppercase text-text-muted">{label}</span>
       <select
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value)}
@@ -199,7 +199,7 @@ function SideHeader({ entry, letter }: { entry: IncidentCorpusEntry; letter: "A"
     <th scope="col" className="w-[37%] px-4 py-3 align-top font-normal">
       <span className="flex flex-col gap-1">
         <span className="flex items-center gap-2">
-          <span className="inline-flex size-5 items-center justify-center rounded-sm border border-rule-emphasized font-mono text-[0.625rem] text-text-secondary">{letter}</span>
+          <span className="inline-flex size-5 items-center justify-center rounded-sm border border-rule-emphasized font-mono text-xs text-text-secondary">{letter}</span>
           <span className="font-mono text-xs text-text-muted">{entry.incidentId}</span>
         </span>
         <span className="text-sm font-medium leading-snug text-text-primary">{entry.title.replace(/^REAL-INC-\d+:\s*/, "")}</span>

@@ -59,7 +59,7 @@ async function settledState(page: Page, root: string, selectors: string[]) {
 test.describe("Homepage motion", () => {
   test("the opening settles completely: nothing stays hidden behind an animation", async ({ page }) => {
     const guard = installConsoleGuard(page);
-    await page.goto("/");
+    await page.goto("/walkthrough");
     await heroCopyIsUsable(page);
 
     // Comfortably past the declared settle budget in
@@ -78,7 +78,7 @@ test.describe("Homepage motion", () => {
   test("a chapter reached by anchor navigation is fully readable, never held at its pre entrance state", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/walkthrough");
     await page.waitForTimeout(600);
 
     // Jump straight past five chapters the reader never scrolled through.
@@ -113,7 +113,7 @@ test.describe("Homepage motion", () => {
   test("loading directly at a chapter shows it settled, without replaying a sequence the reader skipped", async ({
     page,
   }) => {
-    await page.goto("/#proof");
+    await page.goto("/walkthrough#proof");
     await page.waitForTimeout(1200);
 
     const chapter = page.locator("#proof");
@@ -125,7 +125,7 @@ test.describe("Homepage motion", () => {
   });
 
   test("the field reconstructs from scroll position, not from the path taken to reach it", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/walkthrough");
     await page.waitForTimeout(1500);
 
     const readField = async () =>
@@ -167,7 +167,7 @@ test.describe("Homepage motion", () => {
   test("the field hands over from the hero to the chapter stage without doubling or disappearing", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/walkthrough");
     await page.waitForTimeout(1800);
 
     for (let y = 0; y <= 1400; y += 100) {
@@ -188,7 +188,7 @@ test.describe("Homepage motion", () => {
   });
 
   test("the semantic verdict ring is never drawn closed, at any scroll position", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/walkthrough");
     await page.waitForTimeout(1200);
 
     const openness: number[] = [];
@@ -214,7 +214,7 @@ test.describe("Homepage motion", () => {
   });
 
   test("navigating away leaves no running homepage animation behind", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/walkthrough");
     await page.waitForTimeout(1200);
 
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Lab" }).click();
@@ -245,7 +245,7 @@ test.describe("Homepage motion", () => {
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(size);
-      await page.goto("/");
+      await page.goto("/walkthrough");
       await page.waitForTimeout(900);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

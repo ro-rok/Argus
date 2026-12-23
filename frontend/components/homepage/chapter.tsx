@@ -60,7 +60,7 @@ export function Chapter({
       data-argus-reveal="shown"
       className={cn("argus-chapter scroll-mt-20 border-t border-rule-quiet py-16 sm:py-20 lg:py-28", className)}
     >
-      <p className="flex items-baseline gap-3 font-mono text-annotation uppercase tracking-[0.18em] text-text-muted">
+      <p className="flex items-baseline gap-3 text-annotation first-letter:uppercase text-text-muted">
         <Fade beat={CHAPTER.number} as="span" className="tabular-nums text-text-secondary">
           {chapter.number}
         </Fade>

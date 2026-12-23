@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { MobileTabBar } from "@/components/navigation/mobile-tab-bar";
 import { TopNavigation } from "@/components/navigation/top-navigation";
 import { PRIMARY_NAV_ITEMS } from "@/components/navigation/nav-config";
 import { usePresentationModeStore, __resetHydrationBootstrapForTests } from "@/stores/presentation-mode";
@@ -55,8 +56,18 @@ describe("TopNavigation", () => {
     expect(cta[0]).toHaveAttribute("href", "/investigate");
   });
 
-  it("renders the mobile navigation trigger with an accessible label", () => {
+  it("offers a light and dark theme switch", () => {
     renderWithQueryClient(<TopNavigation />);
-    expect(screen.getByRole("button", { name: /open navigation menu/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Light theme" })).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("MobileTabBar", () => {
+  it("links the main destinations, marks the current one, and holds the menu trigger", () => {
+    renderWithQueryClient(<MobileTabBar />);
+    const bar = within(screen.getByRole("navigation", { name: "Quick links" }));
+    expect(bar.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+    expect(bar.getByRole("link", { name: "Incidents" })).toHaveAttribute("aria-current", "page");
+    expect(bar.getByRole("button", { name: /open navigation menu/i })).toBeInTheDocument();
   });
 });

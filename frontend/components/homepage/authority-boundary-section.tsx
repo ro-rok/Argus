@@ -75,7 +75,7 @@ export function AuthorityBoundarySection() {
         <Fade
           beat={AUTHORITY.boundaryLabel}
           as="span"
-          className="font-mono text-annotation uppercase tracking-[0.22em] text-semantic-human"
+          className="text-annotation first-letter:uppercase text-semantic-human"
         >
           human authority boundary
         </Fade>
@@ -89,7 +89,7 @@ export function AuthorityBoundarySection() {
             <Rise beat={AUTHORITY.outcome} className="flex h-full flex-col p-6 sm:p-8">
               <div className="flex items-baseline justify-between gap-4">
                 <IdentifierLabel className="text-text-secondary">{outcome.incidentId}</IdentifierLabel>
-                <span className="font-mono text-annotation uppercase tracking-[0.14em] text-semantic-human">
+                <span className="text-annotation inline-block first-letter:uppercase text-semantic-human">
                   {outcome.status}
                 </span>
               </div>

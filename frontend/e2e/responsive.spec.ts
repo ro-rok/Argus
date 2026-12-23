@@ -22,8 +22,20 @@ async function assertNoHorizontalOverflow(page: Page) {
 }
 
 test.describe("Responsive QA: homepage", () => {
-  test("no horizontal overflow, hero remains readable", async ({ page }) => {
+  test("no horizontal overflow, the recorded answer and its three views are reachable", async ({ page }) => {
     await page.goto("/");
+    await assertNoHorizontalOverflow(page);
+    await expect(page.getByRole("heading", { level: 1, name: /Check the cause before you act on it/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /The right service/ }).filter({ visible: true })).toBeInViewport();
+    for (const view of ["Evidence", "Timeline", "Answer"]) {
+      const tab = page.getByRole("tab", { name: new RegExp(`^${view}`) });
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+    }
+  });
+
+  test("walkthrough: no horizontal overflow, hero remains readable", async ({ page }) => {
+    await page.goto("/walkthrough");
     await assertNoHorizontalOverflow(page);
     await expect(page.getByText(/AI incident investigation, made inspectable/i).first()).toBeVisible();
   });

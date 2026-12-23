@@ -19,7 +19,7 @@ export function FinalCtaSection() {
     <section aria-labelledby="final-cta-heading" className="border-t border-rule-emphasized py-20 sm:py-24">
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-16">
         <div className="min-w-0">
-          <p className="font-mono text-annotation uppercase tracking-[0.18em] text-text-muted">
+          <p className="text-annotation first-letter:uppercase text-text-muted">
             Inspect it yourself
           </p>
           <h2

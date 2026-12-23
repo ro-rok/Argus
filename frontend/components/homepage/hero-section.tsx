@@ -23,10 +23,10 @@ const HERO_INCIDENT_ID = "REAL-INC-003";
  * together with real spaces, so the `h1`'s text content and accessible name
  * are exactly the two sentences the product has always led with. */
 const HEADLINE_GROUPS = [
-  { text: "AI INCIDENT", beat: HERO.headline1 },
-  { text: "INVESTIGATION", beat: HERO.headline2 },
-  { text: "FOR DISTRIBUTED", beat: HERO.headline3 },
-  { text: "SYSTEMS", beat: HERO.headline4 },
+  { text: "AI incident", beat: HERO.headline1 },
+  { text: "investigation", beat: HERO.headline2 },
+  { text: "for distributed", beat: HERO.headline3 },
+  { text: "systems", beat: HERO.headline4 },
 ];
 
 /**
@@ -209,7 +209,7 @@ export function HeroSection() {
             <DrawRule beat={HERO.stripRule} className="absolute left-0 top-0 h-px w-full bg-rule-emphasized" />
             <Fade beat={HERO.stripLabel} className="flex items-baseline justify-between gap-4">
               <IdentifierLabel className="text-text-secondary">{HERO_INCIDENT_ID}</IdentifierLabel>
-              <span className="font-mono text-annotation uppercase tracking-[0.14em] text-text-muted">
+              <span className="text-annotation inline-block first-letter:uppercase text-text-muted">
                 accepted replay
               </span>
             </Fade>

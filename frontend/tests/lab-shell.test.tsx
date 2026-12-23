@@ -2,12 +2,10 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const routerReplace = vi.fn();
 let mockSearchParamsString = "";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/lab",
-  useRouter: () => ({ replace: routerReplace }),
   useSearchParams: () => new URLSearchParams(mockSearchParamsString),
 }));
 
@@ -34,8 +32,8 @@ function mockReducedMotion() {
 
 describe("LabShell", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/start");
     mockSearchParamsString = "";
-    routerReplace.mockClear();
     mockReducedMotion();
   });
 
@@ -68,11 +66,11 @@ describe("LabShell", () => {
     expect(screen.getByTestId("panel-grounding")).toBeInTheDocument();
   });
 
-  it("clicking a tab calls router.replace with the correct ?tab= query", async () => {
+  it("clicking a tab puts the correct ?tab= query in the address", async () => {
     const user = userEvent.setup();
     render(<LabShell />);
     await user.click(screen.getByRole("tab", { name: "Retrieval" }));
-    expect(routerReplace).toHaveBeenCalledWith("/lab?tab=retrieval", { scroll: false });
+    expect(window.location.pathname + window.location.search).toBe("/lab?tab=retrieval");
   });
 
   it("each tab has a correctly linked tabpanel (aria-controls / aria-labelledby)", () => {
@@ -89,7 +87,7 @@ describe("LabShell", () => {
     const groundingTab = screen.getByRole("tab", { name: "Grounding" });
     groundingTab.focus();
     await user.keyboard("{ArrowRight}");
-    expect(routerReplace).toHaveBeenCalledWith("/lab?tab=models", { scroll: false });
+    expect(window.location.pathname + window.location.search).toBe("/lab?tab=models");
   });
 
   it("supports Home/End keyboard navigation to jump to first/last tab", async () => {
@@ -98,7 +96,7 @@ describe("LabShell", () => {
     const modelsTab = screen.getByRole("tab", { name: "Models" });
     modelsTab.focus();
     await user.keyboard("{End}");
-    expect(routerReplace).toHaveBeenCalledWith("/lab?tab=failure-analysis", { scroll: false });
+    expect(window.location.pathname + window.location.search).toBe("/lab?tab=failure-analysis");
   });
 
   it("only the active tab is tabbable (roving tabindex)", () => {

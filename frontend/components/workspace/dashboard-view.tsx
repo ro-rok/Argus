@@ -273,14 +273,14 @@ function ReplayRow({ entry }: { entry: IncidentCorpusEntry }) {
         </span>
       </div>
       <span className="line-clamp-2 text-sm text-text-primary">{entry.title.replace(/^REAL-INC-\d+:\s*/, "")}</span>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-text-muted">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
         {entry.faultClass.available ? <span>{entry.faultClass.value.label}</span> : null}
         {semanticLabel ? (
           <>
             <span aria-hidden>·</span>
             <span className="inline-flex items-center gap-1.5">
               Mechanism claim (V3)
-              <StatusBadge status={semantic!} label={semanticLabel} className="py-0 text-[0.625rem]" />
+              <StatusBadge status={semantic!} label={semanticLabel} className="py-0 text-xs" />
             </span>
           </>
         ) : null}

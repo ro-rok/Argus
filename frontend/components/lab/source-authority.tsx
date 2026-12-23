@@ -47,7 +47,7 @@ export interface SourceAuthorityInfo {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <MetaLabel className="text-[0.65rem]">{label}</MetaLabel>
+      <MetaLabel className="text-xs">{label}</MetaLabel>
       <IdentifierLabel className="break-all">{value}</IdentifierLabel>
     </div>
   );
@@ -57,7 +57,7 @@ export function SourceAuthority({ info, className }: { info: SourceAuthorityInfo
   const entries = Array.isArray(info) ? info : [info];
   return (
     <div className={cn("flex flex-col gap-3 border-t border-rule-standard pt-3", className)}>
-      <MetaLabel className="text-[0.65rem] text-text-muted">Source authority</MetaLabel>
+      <MetaLabel className="text-xs text-text-muted">Source authority</MetaLabel>
       <div className="flex flex-col gap-3">
         {entries.map((entry, index) => (
           <div key={`${entry.artifact}-${index}`} className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">

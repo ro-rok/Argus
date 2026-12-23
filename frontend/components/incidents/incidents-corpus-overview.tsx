@@ -42,7 +42,7 @@ export function IncidentsCorpusOverview() {
           caption="Distinct failure modes exercised"
         />
         <div className="flex flex-col border-t border-rule-emphasized pt-3">
-          <MetaLabel className="text-[0.65rem] text-text-secondary">Provenance</MetaLabel>
+          <MetaLabel className="text-xs text-text-secondary">Provenance</MetaLabel>
           <Caption className="mt-1 text-xs">
             Every record is an accepted investigation replay from the showcase manifest&rsquo;s accepted incident set &mdash;
             real chaos faults, real Prometheus metrics, real structured logs. No synthetic or placeholder entries.

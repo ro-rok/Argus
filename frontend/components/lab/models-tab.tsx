@@ -90,7 +90,7 @@ function PerIncidentTable({ comparison }: { comparison: PerIncidentModelComparis
               {row.dimensionScores && isEngineering ? (
                 <div className="mt-1 flex flex-wrap gap-1">
                   {Object.entries(row.dimensionScores).map(([dim, correct]) => (
-                    <span key={dim} className={correct ? "font-mono text-[0.6rem] text-semantic-supported" : "font-mono text-[0.6rem] text-semantic-failed"}>
+                    <span key={dim} className={correct ? "font-mono text-xs text-semantic-supported" : "font-mono text-xs text-semantic-failed"}>
                       {dim.replace("_correct", "")}
                     </span>
                   ))}

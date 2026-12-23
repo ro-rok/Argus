@@ -30,11 +30,11 @@ function FalsificationCard({ view }: { view: FalsificationCaseView }) {
       <Body>{view.claimUnderTest}</Body>
       <div className="flex flex-wrap gap-6">
         <div className="flex flex-col gap-1">
-          <MetaLabel className="text-[0.65rem]">V2 &middot; structural ({view.headlineField})</MetaLabel>
+          <MetaLabel className="text-xs">V2 &middot; structural ({view.headlineField})</MetaLabel>
           <StatusBadge status={view.headlineV2Result === "grounded" ? "supported" : "failed"} label={view.headlineV2Result === "grounded" ? "Structurally grounded" : view.headlineV2Result} />
         </div>
         <div className="flex flex-col gap-1">
-          <MetaLabel className="text-[0.65rem]">V3 &middot; semantic ({view.headlineField})</MetaLabel>
+          <MetaLabel className="text-xs">V3 &middot; semantic ({view.headlineField})</MetaLabel>
           <StatusBadge status={view.headlineV3Status} />
         </div>
       </div>
@@ -61,7 +61,7 @@ function FalsificationCard({ view }: { view: FalsificationCaseView }) {
               <div className="flex max-w-sm flex-col gap-1">
                 <StatusBadge status={assertion.semanticSupportStatus} />
                 {isEngineering && assertion.judgeReason ? <Caption>{assertion.judgeReason}</Caption> : null}
-                {isEngineering ? <span className="font-mono text-[0.65rem] italic text-text-muted">{assertion.validatorProvenance}</span> : null}
+                {isEngineering ? <span className="font-mono text-xs italic text-text-muted">{assertion.validatorProvenance}</span> : null}
               </div>
             </td>
           </tr>

@@ -31,7 +31,7 @@ export function UnavailableState({ reason, variant = "block", className }: Unava
       )}
     >
       <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-semantic-unavailable" aria-hidden="true" />
-      <span><span className="mr-2 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-text-secondary">Unavailable</span>{reason}</span>
+      <span><span className="mr-2 text-xs inline-block first-letter:uppercase text-text-secondary">Unavailable</span>{reason}</span>
     </div>
   );
 }

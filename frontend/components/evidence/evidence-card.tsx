@@ -69,9 +69,9 @@ function EvidenceCardShell({
         className,
       )}
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-mono text-meta uppercase tracking-wider text-text-muted">{kindLabel}</span>
-        <span className="font-mono text-meta text-text-muted">{evidenceId}</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span className="text-meta inline-block first-letter:uppercase text-text-muted">{kindLabel}</span>
+        <span className="min-w-0 font-mono text-meta [overflow-wrap:anywhere] text-text-muted">{evidenceId}</span>
       </div>
 
       {children}

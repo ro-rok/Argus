@@ -42,7 +42,7 @@ function FaultClassRecord({ entry, isEngineering }: { entry: FaultClassEntry; is
       <dl className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <dt>
-            <MetaLabel className="text-[0.65rem]">Root cause component</MetaLabel>
+            <MetaLabel className="text-xs">Root cause component</MetaLabel>
           </dt>
           <dd>
             <Body className="text-sm">{entry.rootCauseComponent}</Body>
@@ -50,7 +50,7 @@ function FaultClassRecord({ entry, isEngineering }: { entry: FaultClassEntry; is
         </div>
         <div className="flex flex-col gap-1">
           <dt>
-            <MetaLabel className="text-[0.65rem]">Failure mechanism asserted</MetaLabel>
+            <MetaLabel className="text-xs">Failure mechanism asserted</MetaLabel>
           </dt>
           <dd className={mechanismIsUnsupported ? "text-sm font-medium text-semantic-failed" : "text-sm text-text-secondary"}>
             {entry.failureMechanism}
@@ -60,11 +60,11 @@ function FaultClassRecord({ entry, isEngineering }: { entry: FaultClassEntry; is
 
       <div className="flex flex-wrap items-start gap-x-10 gap-y-3 border-l-2 border-rule-standard pl-4">
         <div className="flex flex-col gap-1">
-          <MetaLabel className="text-[0.65rem] text-text-muted">Structural grounding (V2)</MetaLabel>
+          <MetaLabel className="text-xs text-text-muted">Structural grounding (V2)</MetaLabel>
           <StatusBadge status={entry.structuralGroundingResult ? "supported" : "failed"} label={entry.structuralGroundingResult ? "Structurally grounded" : "Structurally invalid"} />
         </div>
         <div className="flex flex-col gap-1">
-          <MetaLabel className="text-[0.65rem] text-text-muted">Semantic grounding (V3)</MetaLabel>
+          <MetaLabel className="text-xs text-text-muted">Semantic grounding (V3)</MetaLabel>
           {entry.semanticGroundingStatus.available ? (
             <StatusBadge status={entry.semanticGroundingStatus.value} />
           ) : (
@@ -73,7 +73,7 @@ function FaultClassRecord({ entry, isEngineering }: { entry: FaultClassEntry; is
         </div>
         {citedZeroMatch ? (
           <div className="flex flex-col gap-1">
-            <MetaLabel className="text-[0.65rem] text-semantic-failed">Known failure</MetaLabel>
+            <MetaLabel className="text-xs text-semantic-failed">Known failure</MetaLabel>
             <span className="max-w-xs text-xs text-semantic-failed">Cited a search that returned zero matches as support for this mechanism, structurally valid, semantically a non sequitur.</span>
           </div>
         ) : null}
@@ -87,7 +87,7 @@ function FaultClassRecord({ entry, isEngineering }: { entry: FaultClassEntry; is
 
       <Link
         href={entry.theaterHref}
-        className="inline-flex w-fit font-mono text-xs uppercase tracking-wide text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="inline-flex w-fit text-xs first-letter:uppercase text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         Open {entry.incidentId} investigation
       </Link>

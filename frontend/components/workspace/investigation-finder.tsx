@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { History, SearchX, X } from "lucide-react";
 import { EmptyState } from "@/components/primitives/states";
 import { UnavailableState } from "@/components/status/unavailable-state";
 import { Button } from "@/components/ui/button";
 import { useInvestigationIndex } from "@/lib/hooks/use-investigation-index";
 import { useRecentSearches } from "@/lib/hooks/use-recent-searches";
+import { replaceQuery } from "@/lib/hooks/replace-query";
 import {
   DEFAULT_FILTERS,
   STATUS_GROUP_LABELS,
@@ -30,7 +31,6 @@ const STATUS_OPTIONS: ("all" | StatusGroup)[] = ["all", "active", "awaiting_appr
  * view can be bookmarked or shared; recent queries are kept per browser.
  */
 export function InvestigationFinder() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const index = useInvestigationIndex();
@@ -58,10 +58,10 @@ export function InvestigationFinder() {
     const handle = window.setTimeout(() => {
       const params = filtersToSearchParams(filters).toString();
       if (params === window.location.search.replace(/^\?/, "")) return;
-      router.replace(params ? `${pathname}?${params}` : pathname, { scroll: false });
+      replaceQuery(pathname, params);
     }, delay);
     return () => window.clearTimeout(handle);
-  }, [filters, pathname, router]);
+  }, [filters, pathname]);
 
   // "/" focuses search from anywhere on the page that is not a text field.
   useEffect(() => {
@@ -143,7 +143,7 @@ export function InvestigationFinder() {
         </div>
         {recent.length > 0 && !query ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted">
+            <span className="mr-1 inline-flex items-center gap-1 text-xs first-letter:uppercase text-text-muted">
               <History aria-hidden className="size-3" />
               Recent
             </span>

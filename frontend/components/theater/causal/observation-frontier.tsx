@@ -56,7 +56,7 @@ export function ObservationFrontier({
       </div>
       <span
         className={cn(
-          "absolute top-full mt-1 whitespace-nowrap font-mono text-[0.625rem] uppercase tracking-[0.14em]",
+          "absolute top-full mt-1 whitespace-nowrap text-xs first-letter:uppercase",
           align === "right" ? "right-0 pr-1 text-right" : "left-1/2 -translate-x-1/2",
           isHistorical ? "text-semantic-human" : "text-text-muted",
         )}

@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/lib/hooks/replace-query";
 
 /** M10.5 (ARGUS Lab): the five primary tabs, shareable via `?tab=`. Invalid
  * or missing `tab` values fail gracefully to `"grounding"` rather than
@@ -26,7 +27,6 @@ function isLabTab(value: string | null): value is LabTab {
  * only source of truth for which tab is active -- no second store. */
 export function useLabTab(): { tab: LabTab; setTab: (tab: LabTab) => void } {
   const pathname = usePathname();
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const rawTab = searchParams.get("tab");
@@ -35,7 +35,7 @@ export function useLabTab(): { tab: LabTab; setTab: (tab: LabTab) => void } {
   const setTab = (next: LabTab) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    replaceQuery(pathname, params.toString());
   };
 
   return { tab, setTab };

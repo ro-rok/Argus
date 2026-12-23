@@ -16,7 +16,7 @@ import { NodeGraphPanel } from "../node-graph-panel";
 function ProvenanceRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1">
-      <span className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-text-muted">{label}</span>
+      <span className="text-xs inline-block first-letter:uppercase text-text-muted">{label}</span>
       <span className="text-right font-mono text-xs text-text-secondary break-all">{value}</span>
     </div>
   );
@@ -92,7 +92,7 @@ function RecordDetail({
 
       {isEngineering && record.raw ? (
         <InspectorSection title="Raw event">
-          <pre className="max-h-64 overflow-auto rounded-md border border-rule-quiet bg-surface-annotation p-3 text-[0.6875rem] leading-relaxed text-text-muted">
+          <pre className="max-h-64 overflow-auto rounded-md border border-rule-quiet bg-surface-annotation p-3 text-xs leading-relaxed text-text-muted">
             {JSON.stringify(record.raw, null, 2)}
           </pre>
         </InspectorSection>
@@ -150,7 +150,7 @@ function EvidenceDetail({
 
       {isEngineering && evidence.toolArgs ? (
         <InspectorSection title="Tool arguments">
-          <pre className="max-h-56 overflow-auto rounded-md border border-rule-quiet bg-surface-annotation p-3 text-[0.6875rem] leading-relaxed text-text-muted">
+          <pre className="max-h-56 overflow-auto rounded-md border border-rule-quiet bg-surface-annotation p-3 text-xs leading-relaxed text-text-muted">
             {JSON.stringify(evidence.toolArgs, null, 2)}
           </pre>
         </InspectorSection>

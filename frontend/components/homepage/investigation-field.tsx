@@ -356,7 +356,7 @@ export function InvestigationField({
             <g
               className={cn("fill-text-muted font-mono", enter("fade"))}
               style={entranceStyle(entrance, "calibration", 200)}
-              fontSize={11}
+              fontSize={12}
               letterSpacing={2}
             >
               <text x={FRAME.x + 8} y={FRAME.y + FRAME.height - 11} style={{ opacity: 0.6 }}>
@@ -648,7 +648,7 @@ export function InvestigationField({
                     x={CLAIM_NODE.x + 16}
                     y={CLAIM_NODE.y + 25}
                     className="fill-text-muted font-mono"
-                    fontSize={11}
+                    fontSize={12}
                     letterSpacing={1.4}
                   >
                     CLAIM
@@ -716,7 +716,7 @@ export function InvestigationField({
                   x={CLAIM_NODE.x + CLAIM_NODE.width + 60}
                   y={CLAIM_NODE.y + 6}
                   className="fill-text-muted font-mono"
-                  fontSize={11}
+                  fontSize={12}
                   letterSpacing={0.8}
                   style={{ opacity: "var(--fl-5v2label)" }}
                 >
@@ -726,7 +726,7 @@ export function InvestigationField({
                   x={CLAIM_NODE.x + CLAIM_NODE.width + 60}
                   y={CLAIM_NODE.y + 62}
                   className="fill-text-muted font-mono"
-                  fontSize={11}
+                  fontSize={12}
                   letterSpacing={0.8}
                   style={{ opacity: "var(--fl-5v3label)" }}
                 >

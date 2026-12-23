@@ -36,7 +36,7 @@ function relatedIncidentIds(stage: JourneyStage): string[] {
 function StageBlock({ label, children }: { label: string; children: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <MetaLabel className="text-[0.65rem] text-text-muted">{label}</MetaLabel>
+      <MetaLabel className="text-xs text-text-muted">{label}</MetaLabel>
       <Body className="text-sm">{children}</Body>
     </div>
   );
@@ -74,7 +74,7 @@ function StageEntry({
       <div className="flex flex-col items-center">
         <span
           className={cn(
-            "mt-3 flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-[0.65rem] tabular-nums",
+            "mt-3 flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs tabular-nums",
             isOpen ? "border-rule-emphasized bg-bg-base text-text-primary" : "border-rule-standard bg-bg-base text-text-muted",
           )}
         >
@@ -97,7 +97,7 @@ function StageEntry({
             aria-hidden="true"
           />
           <span className="flex flex-col gap-1">
-            <MetaLabel className="text-[0.65rem] text-text-muted">{stage.milestoneLabel}</MetaLabel>
+            <MetaLabel className="text-xs text-text-muted">{stage.milestoneLabel}</MetaLabel>
             <span className={cn("text-base font-medium sm:text-lg", isOpen ? "text-text-primary" : "text-text-secondary group-hover:text-text-primary")}>
               {stage.title}
             </span>
@@ -115,13 +115,13 @@ function StageEntry({
             </div>
 
             <div className="flex flex-col gap-3 border-t border-rule-standard pt-5">
-              <MetaLabel className="text-[0.65rem] text-text-muted">What became measurable afterward</MetaLabel>
+              <MetaLabel className="text-xs text-text-muted">What became measurable afterward</MetaLabel>
               <OutcomeMetrics outcome={stage.outcome} />
             </div>
 
             {related.length > 0 ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule-standard pt-4">
-                <MetaLabel className="text-[0.65rem] text-text-muted">Related accepted incidents</MetaLabel>
+                <MetaLabel className="text-xs text-text-muted">Related accepted incidents</MetaLabel>
                 {related.map((id) => (
                   <Link
                     key={id}
@@ -136,7 +136,7 @@ function StageEntry({
 
             {isEngineering ? (
               <div className="flex flex-col gap-1.5 border-t border-rule-standard pt-4">
-                <MetaLabel className="text-[0.65rem] text-text-muted">Evidence</MetaLabel>
+                <MetaLabel className="text-xs text-text-muted">Evidence</MetaLabel>
                 <ul className="flex flex-col gap-1.5">
                   {stage.evidence.map((ref) => (
                     <li key={ref.path} className="flex flex-col gap-0.5">

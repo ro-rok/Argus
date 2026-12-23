@@ -27,7 +27,7 @@ export function EvidenceSourcesSection() {
             </span>
             <span
               className={cn(
-                "font-mono text-annotation uppercase tracking-[0.14em]",
+                "text-annotation first-letter:uppercase",
                 source.status === "real" ? "text-semantic-observation" : "text-semantic-unavailable",
               )}
             >

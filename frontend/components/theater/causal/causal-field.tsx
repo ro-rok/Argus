@@ -215,7 +215,7 @@ export function CausalField({
     <div className={cn("flex min-w-0 flex-col gap-2", className)}>
       <div className="flex items-baseline justify-between gap-3">
         <MetaLabel as="h3">Chronological field</MetaLabel>
-        <span className="font-mono text-[0.625rem] uppercase tracking-[0.12em] text-text-muted">
+        <span className="text-xs inline-block first-letter:uppercase text-text-muted">
           left to right · sequence order
         </span>
       </div>
@@ -238,8 +238,8 @@ export function CausalField({
                 >
                   <span
                     className={cn(
-                      "truncate font-mono text-[0.625rem] uppercase tracking-[0.12em]",
-                      row.kind === "evidence" ? "text-text-muted/80" : "text-text-secondary",
+                      "truncate text-xs first-letter:uppercase",
+                      row.kind === "evidence" ? "text-text-muted" : "text-text-secondary",
                     )}
                     title={row.description}
                   >

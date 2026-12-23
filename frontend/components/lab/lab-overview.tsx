@@ -75,13 +75,13 @@ export function LabOverview() {
               className="group flex flex-col gap-3 py-8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring sm:flex-row sm:items-start sm:justify-between sm:gap-8 sm:py-10"
             >
               <div className="flex flex-col gap-2 sm:max-w-xl">
-                <MetaLabel className="text-[0.65rem] text-text-muted">{card.label}</MetaLabel>
+                <MetaLabel className="text-xs text-text-muted">{card.label}</MetaLabel>
                 <CardTitle as="h2" className="text-2xl sm:text-3xl">
                   {card.question}
                 </CardTitle>
                 <Body className="text-sm">{card.purpose}</Body>
               </div>
-              <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 font-mono text-xs uppercase tracking-wide text-text-secondary transition-colors group-hover:text-text-primary">
+              <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 text-xs first-letter:uppercase text-text-secondary transition-colors group-hover:text-text-primary">
                 Open
                 <ArrowRight className="size-3" aria-hidden="true" />
               </span>

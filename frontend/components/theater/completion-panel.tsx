@@ -38,7 +38,7 @@ export function CompletionPanel({
         <div className="flex flex-col gap-1.5">
           {reason ? (
             <div className="rounded-md border border-border-subtle bg-surface p-3">
-              <Caption className="mb-1 font-mono uppercase tracking-wide">Why it stopped</Caption>
+              <Caption className="mb-1 first-letter:uppercase">Why it stopped</Caption>
               <p className="text-sm text-text-secondary">{reason}</p>
             </div>
           ) : null}
@@ -52,7 +52,7 @@ export function CompletionPanel({
         <UnavailableState reason={finalState.reason} />
       )}
 
-      <Caption className="mb-2 mt-4 font-mono uppercase tracking-wide">Recovery</Caption>
+      <Caption className="mb-2 mt-4 first-letter:uppercase">Recovery</Caption>
       {recovery.available ? (
         <pre className="overflow-x-auto rounded-md border border-border-subtle bg-surface p-3 text-xs text-text-secondary">
           {JSON.stringify(recovery.value, null, 2)}
