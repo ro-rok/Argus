@@ -264,7 +264,10 @@ class GroqFailoverClient:
 
     def invoke_structured(self, schema, messages):
         return self._invoke(
-            "structured", lambda candidate: candidate.with_structured_output(schema).invoke(messages),
+            "structured",
+            lambda candidate: candidate.with_structured_output(
+                schema, **routing.structured_options(getattr(candidate, "model_name", None))
+            ).invoke(messages),
             payload=messages, schema=schema,
         )
 

@@ -44,6 +44,29 @@ def test_tasks_go_to_their_models(client):
     assert calls == ["openai/gpt-oss-20b", "openai/gpt-oss-20b", "openai/gpt-oss-120b"]
 
 
+@pytest.mark.parametrize("model, options", [
+    ("openai/gpt-oss-20b", {"method": "json_schema"}),
+    ("openai/gpt-oss-120b", {}),
+])
+def test_structured_output_method_follows_the_model(client, monkeypatch, model, options):
+    model_client, _, _ = client
+    seen = []
+
+    class Candidate:
+        model_name = model
+
+        def with_structured_output(self, schema, **kwargs):
+            seen.append(kwargs)
+            return self
+
+        def invoke(self, messages):
+            return AIMessage(content="ok")
+
+    monkeypatch.setattr(groq.GroqFailoverClient, "_build", lambda self, name, key: Candidate())
+    model_client.invoke_structured(TriageResult, "triage")
+    assert seen == [options]
+
+
 def test_no_retired_model_is_routed():
     for models in routing.DEFAULT_ROUTES.values():
         assert not any("llama" in model for model in models)

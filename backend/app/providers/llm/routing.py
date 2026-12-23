@@ -39,6 +39,8 @@ class ModelSpec:
     structured_output: bool = True
     preview: bool = False
     parallel_tool_calls: bool = True
+    # None keeps the client library's default, a forced tool call.
+    structured_method: str | None = None
 
 
 # The default limits are the lowest figures seen on Groq's own pages, which
@@ -47,7 +49,8 @@ MODELS = {
     spec.model: spec
     for spec in (
         ModelSpec("openai/gpt-oss-120b", 0.33, 0.71, parallel_tool_calls=False),
-        ModelSpec("openai/gpt-oss-20b", 0.17, 0.36, parallel_tool_calls=False),
+        # Misspells the forced tool name, which Groq rejects; a schema does not.
+        ModelSpec("openai/gpt-oss-20b", 0.17, 0.36, parallel_tool_calls=False, structured_method="json_schema"),
         ModelSpec("qwen/qwen3.8-27b", 0.80, 4.00, preview=True),
     )
 }
@@ -194,6 +197,11 @@ class SpendLedger:
         }
         with open(self.path, "a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry) + "\n")
+
+
+def structured_options(model: str | None) -> dict:
+    spec = MODELS.get(model)
+    return {"method": spec.structured_method} if spec and spec.structured_method else {}
 
 
 class RateLimiter:
