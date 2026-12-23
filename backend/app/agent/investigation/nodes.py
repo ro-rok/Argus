@@ -44,6 +44,7 @@ from app.domain.recovery import (
     resolve_recovery_threshold,
 )
 from app.providers.llm.groq import llm_client
+from app.providers.llm.routing import one_tool_call_per_turn
 
 # M9.7: unsupported/contradicted evidence on either of these two fields must
 # never positively justify an automated remediation action -- see
@@ -128,6 +129,7 @@ def retrieve_context_node(state: IncidentState, config=None) -> dict:
     return {"retrieved_chunks": chunks}
 
 
+MAX_TOOL_CALLS_PER_ROUND = 4
 INVESTIGATION_GUIDANCE_VERSION = "ARGUS_INVESTIGATION_GUIDANCE_V2"
 INVESTIGATION_GUIDANCE = (
     "Measure before you explain: first use query_metrics for the alerting service and for the services it "
@@ -166,6 +168,15 @@ Relevant runbook context:
     return {"investigation_plan": response.content, "messages": [system, human]}
 
 
+def _tool_call_already_run(call: dict, evidence: list[dict]) -> dict | None:
+    """The earlier observation of exactly this call, if there is one."""
+    normalized_args = json.dumps(call["args"], sort_keys=True)
+    return next(
+        (e for e in evidence if e["tool"] == call["name"] and json.dumps(e["args"], sort_keys=True) == normalized_args),
+        None,
+    )
+
+
 def gather_evidence_node(state: IncidentState, config=None) -> dict:
     round_num = state.get("evidence_rounds", 0)
     if round_num >= 3:
@@ -179,8 +190,6 @@ def gather_evidence_node(state: IncidentState, config=None) -> dict:
         gap_text = "\n".join(f"- {g}" for g in state.get("missing_evidence", [])) or "(none specified)"
         new_messages.append(HumanMessage(content=f"Current missing evidence:\n{gap_text}\n\nSelect tools specifically to close the current evidence gaps."))
 
-    response = llm_client.invoke_with_tools(messages=state["messages"] + new_messages, tools=TOOLS)
-    new_messages.append(response)
     new_evidence = []
     # M7.4B/M7.4 final closure Item 3: stable, monotonic, incident-namespaced
     # evidence IDs -- derived from the running length of the accumulated
@@ -189,67 +198,75 @@ def gather_evidence_node(state: IncidentState, config=None) -> dict:
     # or a reconstructed default), stored directly inside the
     # already-persisted `evidence` list entries.
     next_observation_index = len(state.get("evidence", []))
-    for call in response.tool_calls:
-        normalized_args = json.dumps(call["args"], sort_keys=True)
-        duplicate = next(
-            (e for e in state.get("evidence", []) if e["tool"] == call["name"] and json.dumps(e["args"], sort_keys=True) == normalized_args),
-            None,
-        )
-        if duplicate is not None:
-            new_messages.append(ToolMessage(content=f"Duplicate call skipped - prior result: {json.dumps(duplicate['result'])}", tool_call_id=call["id"]))
-            continue
-        evidence_id = build_tool_evidence_id(state["incident_id"], call["name"], next_observation_index)
-        next_observation_index += 1
-        emitter.emit_tool_call_started(call["name"], call["args"])
+    # A model that can only ask for one tool at a time is asked again, so a
+    # round gathers as much as it did when one reply could hold several calls.
+    turns = MAX_TOOL_CALLS_PER_ROUND if one_tool_call_per_turn() else 1
+    for _ in range(turns):
+        response = llm_client.invoke_with_tools(messages=state["messages"] + new_messages, tools=TOOLS)
+        # A follow-up reply with nothing new in it is dropped, not recorded.
+        if new_evidence and all(_tool_call_already_run(call, state.get("evidence", []) + new_evidence) for call in response.tool_calls):
+            break
+        new_messages.append(response)
+        gathered_before = len(new_evidence)
+        for call in response.tool_calls:
+            duplicate = _tool_call_already_run(call, state.get("evidence", []) + new_evidence)
+            if duplicate is not None:
+                new_messages.append(ToolMessage(content=f"Duplicate call skipped - prior result: {json.dumps(duplicate['result'])}", tool_call_id=call["id"]))
+                continue
+            evidence_id = build_tool_evidence_id(state["incident_id"], call["name"], next_observation_index)
+            next_observation_index += 1
+            emitter.emit_tool_call_started(call["name"], call["args"])
 
-        # M8.10: deterministic ARGUS_TOOL_QUERY_CONTRACT_V2 enforcement,
-        # immediately before provider invocation. A syntactically invalid
-        # query (e.g. boolean "A OR B" text a literal-substring-only
-        # provider can never match -- see REAL-INC-002's forensic finding)
-        # is rejected here and never reaches TOOLS_BY_NAME[...].invoke();
-        # the provider is never called for it, and no query is ever
-        # silently rewritten. The rejection is instead reported back into
-        # this same evidence loop so the agent can retry.
-        contract_result = validate_tool_query_contract(call["name"], call["args"])
-        if not contract_result.valid:
-            rejection_result = {
-                "status": "tool_query_contract_rejected",
-                "contract_version": contract_result.contract_version,
-                "tool_name": contract_result.tool_name,
-                "violations": contract_result.violations,
-                # Raw here in memory (never a second persistence path): the
-                # existing bounded/scrubbed evidence-trace builder
-                # (chaos.real_incident.evidence_trace.build_evidence_trace())
-                # already scrubs and truncates this entire `result` dict,
-                # this field included, whenever a completed incident's
-                # evidence is persisted onto a RealIncidentRunArtifact.
-                "bounded_scrubbed_original_args": call["args"],
-                "message": build_contract_rejection_message(contract_result),
-            }
-            new_evidence.append({
-                "tool": call["name"],
-                "args": call["args"],
-                "result": rejection_result,
-                "status": "tool_query_contract_rejected",
-                "evidence_id": evidence_id,
-            })
-            new_messages.append(ToolMessage(content=json.dumps(rejection_result), tool_call_id=call["id"]))
-            emitter.emit_tool_call_rejected(call["name"], call["args"], contract_result, evidence_id)
-            emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "tool_query_contract_rejected", rejection_result["message"])
-            continue
+            # M8.10: deterministic ARGUS_TOOL_QUERY_CONTRACT_V2 enforcement,
+            # immediately before provider invocation. A syntactically invalid
+            # query (e.g. boolean "A OR B" text a literal-substring-only
+            # provider can never match -- see REAL-INC-002's forensic finding)
+            # is rejected here and never reaches TOOLS_BY_NAME[...].invoke();
+            # the provider is never called for it, and no query is ever
+            # silently rewritten. The rejection is instead reported back into
+            # this same evidence loop so the agent can retry.
+            contract_result = validate_tool_query_contract(call["name"], call["args"])
+            if not contract_result.valid:
+                rejection_result = {
+                    "status": "tool_query_contract_rejected",
+                    "contract_version": contract_result.contract_version,
+                    "tool_name": contract_result.tool_name,
+                    "violations": contract_result.violations,
+                    # Raw here in memory (never a second persistence path): the
+                    # existing bounded/scrubbed evidence-trace builder
+                    # (chaos.real_incident.evidence_trace.build_evidence_trace())
+                    # already scrubs and truncates this entire `result` dict,
+                    # this field included, whenever a completed incident's
+                    # evidence is persisted onto a RealIncidentRunArtifact.
+                    "bounded_scrubbed_original_args": call["args"],
+                    "message": build_contract_rejection_message(contract_result),
+                }
+                new_evidence.append({
+                    "tool": call["name"],
+                    "args": call["args"],
+                    "result": rejection_result,
+                    "status": "tool_query_contract_rejected",
+                    "evidence_id": evidence_id,
+                })
+                new_messages.append(ToolMessage(content=json.dumps(rejection_result), tool_call_id=call["id"]))
+                emitter.emit_tool_call_rejected(call["name"], call["args"], contract_result, evidence_id)
+                emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "tool_query_contract_rejected", rejection_result["message"])
+                continue
 
-        try:
-            result = TOOLS_BY_NAME[call["name"]].invoke(call["args"])
-            new_evidence.append({"tool": call["name"], "args": call["args"], "result": result, "status": "ok", "evidence_id": evidence_id})
-            new_messages.append(ToolMessage(content=json.dumps(result), tool_call_id=call["id"]))
-            emitter.emit_tool_call_completed(call["name"], call["args"], result, evidence_id)
-            emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "ok", f"{call['name']} completed")
-        except Exception as error:
-            error_result = {"error": str(error)}
-            new_evidence.append({"tool": call["name"], "args": call["args"], "result": error_result, "status": "failed", "evidence_id": evidence_id})
-            new_messages.append(ToolMessage(content=json.dumps(error_result), tool_call_id=call["id"]))
-            emitter.emit_tool_call_failed(call["name"], call["args"], error, evidence_id)
-            emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "failed", str(error))
+            try:
+                result = TOOLS_BY_NAME[call["name"]].invoke(call["args"])
+                new_evidence.append({"tool": call["name"], "args": call["args"], "result": result, "status": "ok", "evidence_id": evidence_id})
+                new_messages.append(ToolMessage(content=json.dumps(result), tool_call_id=call["id"]))
+                emitter.emit_tool_call_completed(call["name"], call["args"], result, evidence_id)
+                emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "ok", f"{call['name']} completed")
+            except Exception as error:
+                error_result = {"error": str(error)}
+                new_evidence.append({"tool": call["name"], "args": call["args"], "result": error_result, "status": "failed", "evidence_id": evidence_id})
+                new_messages.append(ToolMessage(content=json.dumps(error_result), tool_call_id=call["id"]))
+                emitter.emit_tool_call_failed(call["name"], call["args"], error, evidence_id)
+                emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "failed", str(error))
+        if len(response.tool_calls) != 1 or len(new_evidence) == gathered_before:
+            break
 
     return {"messages": new_messages, "evidence": state.get("evidence", []) + new_evidence, "evidence_rounds": round_num + 1}
 

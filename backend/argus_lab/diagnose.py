@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.agent.investigation.nodes import INVESTIGATION_GUIDANCE_VERSION
+from app.agent.investigation.nodes import INVESTIGATION_GUIDANCE_VERSION, MAX_TOOL_CALLS_PER_ROUND
 from app.agent.investigation.run_context import use_run_context
 from app.providers.llm.routing import record_calls, usage_summary
 from app.repositories.investigation_events import InMemoryInvestigationEventRepository
@@ -71,6 +71,7 @@ def diagnose(root: Path, diagnosis_id: str, *, model_info: dict, graph=None) -> 
         "duration_seconds": round((finished - started).total_seconds(), 3),
         "events": [event.model_dump(mode="json") for event in recorded],
         "investigation_guidance_version": INVESTIGATION_GUIDANCE_VERSION,
+        "max_tool_calls_per_round": MAX_TOOL_CALLS_PER_ROUND,
         "model_calls": calls,
         "usage": usage_summary(calls),
     }

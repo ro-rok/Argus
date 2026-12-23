@@ -38,6 +38,7 @@ class ModelSpec:
     tools: bool = True
     structured_output: bool = True
     preview: bool = False
+    parallel_tool_calls: bool = True
 
 
 # The default limits are the lowest figures seen on Groq's own pages, which
@@ -45,8 +46,8 @@ class ModelSpec:
 MODELS = {
     spec.model: spec
     for spec in (
-        ModelSpec("openai/gpt-oss-120b", 0.33, 0.71),
-        ModelSpec("openai/gpt-oss-20b", 0.17, 0.36),
+        ModelSpec("openai/gpt-oss-120b", 0.33, 0.71, parallel_tool_calls=False),
+        ModelSpec("openai/gpt-oss-20b", 0.17, 0.36, parallel_tool_calls=False),
         ModelSpec("qwen/qwen3.8-27b", 0.80, 4.00, preview=True),
     )
 }
@@ -101,6 +102,11 @@ def pin_model(model: str):
         yield
     finally:
         _PINNED.reset(token)
+
+
+def one_tool_call_per_turn(task: str = DIAGNOSIS) -> bool:
+    """True when the model that will answer can only ask for one tool at a time."""
+    return not model_spec(models_for(task)[0]).parallel_tool_calls
 
 
 def models_for(task: str) -> tuple[str, ...]:
