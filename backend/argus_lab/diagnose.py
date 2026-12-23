@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.agent.investigation.run_context import use_run_context
+from app.providers.llm.routing import record_calls, usage_summary
 from app.repositories.investigation_events import InMemoryInvestigationEventRepository
 from argus_lab.audit import audit_hypothesis
 from argus_lab.bundle import BundleError, load_agent_view, load_ground_truth, load_manifest
@@ -49,7 +50,7 @@ def diagnose(root: Path, diagnosis_id: str, *, model_info: dict, graph=None) -> 
         "event_repository": events,
     }}
     started = datetime.now(timezone.utc)
-    with use_run_context(run_context_for(view)):
+    with use_run_context(run_context_for(view)), record_calls() as calls:
         state = graph.invoke(
             initial_state(alert["alert_text"], alert["service"], alert["symptoms"], incident_id=incident_id), config
         )
@@ -68,6 +69,8 @@ def diagnose(root: Path, diagnosis_id: str, *, model_info: dict, graph=None) -> 
         "started_at": started.isoformat(),
         "duration_seconds": round((finished - started).total_seconds(), 3),
         "events": [event.model_dump(mode="json") for event in recorded],
+        "model_calls": calls,
+        "usage": usage_summary(calls),
     }
     summary = {
         "structured_status": state.get("structured_causal_status_v3"),
