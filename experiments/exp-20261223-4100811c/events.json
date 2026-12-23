@@ -1,0 +1,447 @@
+{
+ "events": [
+  {
+   "at": "2026-12-23T21:03:17",
+   "detail": "preexisting_fault_cleaned=False",
+   "ended_at": "2026-12-23T21:03:17",
+   "phase": "prepare",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:17",
+   "detail": null,
+   "ended_at": "2026-12-23T21:03:17",
+   "phase": "verify_healthy_baseline",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:17",
+   "detail": "load-generator runs continuously as part of the M8.2 compose stack; not managed by this controller",
+   "ended_at": "2026-12-23T21:03:17",
+   "phase": "start_load",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:17",
+   "detail": null,
+   "ended_at": "2026-12-23T21:03:17",
+   "phase": "capture_baseline_signals",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:17",
+   "detail": null,
+   "ended_at": "2026-12-23T21:03:17",
+   "phase": "inject_fault",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:17",
+   "detail": null,
+   "ended_at": "2026-12-23T21:03:58",
+   "phase": "wait_for_expected_signal",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:17",
+   "type": "fault_injected"
+  },
+  {
+   "at": "2026-12-23T21:03:17",
+   "metric_semantic": "error_rate",
+   "observed_unit": null,
+   "observed_value": null,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "baseline_observation"
+  },
+  {
+   "at": "2026-12-23T21:03:58",
+   "detail": "on_alert_ready hook invoked",
+   "ended_at": "2026-12-23T21:03:58",
+   "phase": "mark_alert_ready",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:58",
+   "type": "alert_ready"
+  },
+  {
+   "at": "2026-12-23T21:03:58",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 22.500285669141007,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "fault_observation"
+  },
+  {
+   "at": "2026-12-23T21:04:58",
+   "detail": null,
+   "ended_at": "2026-12-23T21:04:58",
+   "phase": "restore",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:04:58",
+   "detail": null,
+   "ended_at": "2026-12-23T21:07:59",
+   "phase": "verify_recovery",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:04:58",
+   "type": "fault_removed"
+  },
+  {
+   "at": "2026-12-23T21:04:58",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 57.83117371746142,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:03",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 60.408540845530844,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:08",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 60.36277960144203,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:13",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 60.31858696759519,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:18",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 58.99280575539567,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:23",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 56.11510791366906,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:28",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 52.85714285714286,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:33",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 50.0,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:38",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 47.482014388489205,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:43",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 43.884892086330936,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:48",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 41.00719424460432,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:53",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 37.857142857142854,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:58",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 35.0,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:03",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 32.14285714285715,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:08",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 29.28571428571429,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:13",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 26.241134751773053,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:18",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 23.021582733812952,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:23",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 20.143884892086334,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:28",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 17.26618705035971,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:33",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 14.285714285714285,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:39",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 11.428571428571429,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:44",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 8.51063829787234,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:49",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 5.673758865248227,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:54",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 2.127659574468085,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:59",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:04",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:09",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:14",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:19",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:24",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:29",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:34",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:39",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:44",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:49",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:54",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:59",
+   "detail": null,
+   "ended_at": "2026-12-23T21:07:59",
+   "phase": "complete",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:07:59",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 0.0,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  }
+ ]
+}
