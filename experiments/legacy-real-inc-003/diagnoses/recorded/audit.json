@@ -1,0 +1,106 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "No cited observation shows anything wrong with checkout-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "checkout-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-13",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "No cited observation shows anything wrong with payment-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "payment-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-11",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "payment-service is unreachable or erroring",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "checkout-service alerts on a 5xx spike",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:REAL-INC-003:tool:search_logs:obs-1",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "dependency_or_resource",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "checkout-service's dependency on payment-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-13",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "No cited observation shows anything wrong with payment-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "payment-service",
+   "verdict": "unsupported"
+  }
+ ],
+ "computed": "after_the_run",
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:REAL-INC-003:tool:search_logs:obs-0",
+  "incident:REAL-INC-003:tool:search_logs:obs-1",
+  "incident:REAL-INC-003:tool:search_logs:obs-2",
+  "incident:REAL-INC-003:tool:search_logs:obs-6",
+  "incident:REAL-INC-003:tool:search_logs:obs-7",
+  "incident:REAL-INC-003:tool:search_logs:obs-8",
+  "incident:REAL-INC-003:tool:search_logs:obs-9",
+  "incident:REAL-INC-003:tool:search_logs:obs-10",
+  "incident:REAL-INC-003:tool:search_logs:obs-11"
+ ],
+ "failed_calls": [
+  "incident:REAL-INC-003:tool:query_metrics:obs-12"
+ ],
+ "first_observed_anomaly": {
+  "detail": "error rate 39.6%",
+  "evidence_id": "incident:REAL-INC-003:tool:query_metrics:obs-4",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

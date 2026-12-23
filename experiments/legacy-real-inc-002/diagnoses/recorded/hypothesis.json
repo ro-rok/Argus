@@ -1,0 +1,86 @@
+{
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-002:tool:query_metrics:obs-2",
+     "rationale": "The latency of payment-service is high.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:REAL-INC-002:tool:search_logs:obs-0",
+      "rationale": "No logs indicate DB connection pool exhaustion.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": null,
+    "value": "DB connection pool exhaustion"
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-002:tool:query_metrics:obs-1",
+     "rationale": "The alert was raised for a 5xx spike on checkout-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "5xx spike"
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "retrieval:chunk-59e63d5d57a5b5ee",
+     "rationale": "The dependency graph shows checkout-service calls payment-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service's dependency on payment-service"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-002:tool:query_metrics:obs-2",
+     "rationale": "The high latency of payment-service suggests it is unreachable or erroring.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "unreachable or erroring"
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-002:tool:query_metrics:obs-2",
+     "rationale": "The latency of payment-service is high.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-002:tool:query_metrics:obs-1",
+     "rationale": "The alert was raised for checkout-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": []
+ },
+ "incident_status": "completed"
+}

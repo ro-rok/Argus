@@ -1,0 +1,11 @@
+{
+ "contamination": "Potentially contaminated: the prompt named the expected symptom and root-cause services. Its passing result is not an independent successful evaluation.",
+ "recorded_dimension_matches": {
+  "causal_consequence_correct": true,
+  "dependency_or_resource_correct": true,
+  "failure_mechanism_correct": true,
+  "root_cause_component_correct": true,
+  "symptom_component_correct": true
+ },
+ "recorded_overall_pass": true
+}
