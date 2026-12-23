@@ -1,0 +1,80 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "retrieval:chunk-c6050a9ce51a21fb",
+     "kind": "runbook",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "checkout-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+     "kind": "runbook",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "payment-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "retrieval:chunk-ff0f91c2f132f913",
+     "kind": "runbook",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "payment-service timeouts caused checkout-service circuit breaker to open, returning errors for checkout requests",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "retrieval:chunk-c6050a9ce51a21fb",
+     "kind": "runbook",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "checkout-service error rate rose above the configured threshold, triggering a PagerDuty alert",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+     "kind": "runbook",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "payment-service",
+   "verdict": "unsupported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-SB-120:tool:search_logs:obs-0",
+  "incident:EXP-SB-120:tool:search_logs:obs-1",
+  "incident:EXP-SB-120:tool:search_logs:obs-2"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": null,
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

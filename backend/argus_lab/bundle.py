@@ -162,6 +162,32 @@ def write_bundle(
     return full
 
 
+def unpack(export: Path, out_root: Path) -> Path:
+    """Writes a single-file export (`{"files": {name: text}}`, as the browser
+    playground downloads it) to a bundle directory and verifies it."""
+    export = Path(export)
+    if export.stat().st_size > MAX_FILE_BYTES:
+        raise BundleError("export is too large")
+    document = _json(export.read_bytes(), export.name)
+    files = document.get("files") if isinstance(document, dict) else None
+    if not isinstance(files, dict) or MANIFEST not in files or not set(files) <= {*BUNDLE_FILES, MANIFEST}:
+        raise BundleError("export must hold only bundle files, including the manifest")
+    if not all(isinstance(text, str) for text in files.values()):
+        raise BundleError("export file contents must be text")
+    manifest = _json(files[MANIFEST].encode("utf-8"), MANIFEST)
+    experiment_id = str(manifest.get("experiment_id", "") if isinstance(manifest, dict) else "")
+    if not EXPERIMENT_ID.fullmatch(experiment_id):
+        raise BundleError("manifest.experiment_id is not a safe identifier")
+    target = Path(out_root) / experiment_id
+    if target.exists():
+        raise BundleError(f"{target} already exists")
+    target.mkdir(parents=True)
+    for name, text in files.items():
+        _path(target, name).write_bytes(text.encode("utf-8"))
+    verify_bundle(target)
+    return target
+
+
 @dataclass(frozen=True)
 class AgentView:
     """Everything an investigation of this experiment may see."""

@@ -1,0 +1,1 @@
+{"incident_id":"EXP-S25-120","service":"product-catalog-service","alert_text":"PagerDuty: product-catalog-service latency above threshold -- service: product-catalog-service, env: testbed","symptoms":["product-catalog-service latency above threshold"],"fired_at":"2026-01-01T12:02:00","observed_until":"2026-01-01T12:02:00"}
