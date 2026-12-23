@@ -1,60 +1,106 @@
-# Argus — Starter Scaffold
+# Argus
 
-This is Milestone 1 of the build: a notebook that prototypes the core agent + RAG
-mechanics against synthetic data, before any FastAPI/Next.js scaffolding exists.
-See `ROADMAP.md` for what comes after this notebook works end to end.
+An incident-investigation agent, and the tools to check whether it was right.
 
-**Dev setup, matching the "Mongo Atlas from the start, everything else local" plan:**
+Argus watches a small microservice system, investigates an alert with metrics,
+logs and deploy history, and proposes a cause. Every run can then be taken apart:
+what was asked, what came back, which claims the evidence actually supports, and
+what had really been broken.
 
-## 1. MongoDB Atlas (cloud, free forever)
-1. Create an account at cloud.mongodb.com and deploy a free **M0** cluster.
-2. Database Access → add a database user (username/password).
-3. Network Access → add your current IP. (For early dev only, `0.0.0.0/0` — allow
-   from anywhere — is simpler while you're iterating from different networks, but
-   lock this down to specific IPs before you have anything real in the cluster.)
-4. Database → Connect → Drivers → copy the connection string. It looks like
-   `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/`.
+**The honest headline:** on the recorded and simulated cases so far, the agent is
+often wrong about the cause, and the debugger shows why. See
+[the evaluation report](docs/chaos-lab/EVALUATION_REPORT.md).
 
-## 2. Groq (free tier, no credit card)
-Sign up at console.groq.com → API Keys → create one.
+## What is here
 
-## 3. OpenAI (used sparingly — embeddings + eval judge only, see design doc §11/§13/§20)
-Sign up at platform.openai.com → API Keys → create one. New accounts get a small
-free credit that covers most of this phase.
+- **Experiments**: three real fault captures from a Docker testbed, four seeded
+  simulations and five earlier investigations, each with its evidence.
+- **Debugger**: claim-by-claim verdicts, tool inputs and outputs, empty and failed
+  queries, execution timeline, model and cost, run comparison, ground truth on request.
+- **Chaos Lab**: a deterministic browser simulation of dependency failure, network
+  latency, CPU saturation and a false positive.
+- **Agent**: LangGraph over FastAPI and a Redis queue, with human approval before
+  a (simulated) remediation.
 
-## 4. Fill in your `.env`
-```bash
-cp .env.example .env
-# then edit .env and paste in GROQ_API_KEY, OPENAI_API_KEY, MONGODB_URI, REDIS_URL
+Exploring experiments needs no backend, database or API key.
+
+```mermaid
+flowchart LR
+  T[Docker testbed + faults] --> B[(experiment bundles)]
+  S[Seeded simulator] --> B
+  B --> R[Replay providers] --> A[LangGraph agent] --> H[hypothesis + evidence]
+  H --> D[Claim audit] --> U[Debugger UI]
+  B --> U
 ```
 
-## 5. Python environment
+## Run the site
+
+Node 22+ and pnpm.
+
 ```bash
-uv sync
-```
-This creates `.venv` and installs everything from `pyproject.toml`. To run Jupyter:
-```bash
-uv run jupyter lab notebooks/01_prototype_agent.ipynb
+cd frontend && pnpm install && pnpm dev
 ```
 
-## 6. Local Redis (everything except Mongo runs locally for now)
+Open `http://localhost:3000/experiments`.
+
+## Using it
+
+1. Pick an experiment. Play the telemetry and read the logs.
+2. Open **Investigation**. Select cited evidence to see exactly what it returned.
+3. Read the verdicts, then **Reveal ground truth**.
+4. **Compare runs** puts two investigations of the same incident side by side.
+5. In **Chaos**, configure a fault, generate telemetry and export it to run the
+   agent on it locally.
+
+## Develop
+
+Python 3.13 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv venv && uv pip install -r requirements.txt -r backend/requirements.txt
+```
+
+```bash
+.venv/bin/python -m pytest backend/tests -q
+```
+
+Tests run offline, with no keys.
+
+```bash
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e
+```
+
+For live investigation, copy `.env.example` to `.env`, add a Groq key, MongoDB
+and Redis, set `ARGUS_LIVE_API_ENABLED=true`, then:
+
 ```bash
 docker compose up -d
 ```
 
-## 7. Run the notebook
 ```bash
-uv run jupyter lab notebooks/01_prototype_agent.ipynb
+cd backend && ../.venv/bin/uvicorn app.main:app --reload
 ```
-Run cells top to bottom. It will: confirm your Atlas connection, generate a few
-synthetic incidents with Groq, embed a couple of hardcoded runbooks with OpenAI,
-and run a simplified 3-node LangGraph agent (Triage → Retrieve → Hypothesize) end
-to end against one synthetic incident — the core mechanics from the design doc,
-minus the tool-calling loop and human-approval interrupt, which come in Milestone 2.
 
-**If something in this notebook doesn't run as-is:** it was written without the
-ability to execute against a live API/DB, so treat it as a strong first draft, not
-a tested artifact — the fastest way to debug it is inside Claude Code, where you
-have network access and can iterate against your real keys.
+```bash
+cd backend && ../.venv/bin/arq app.worker.WorkerSettings
+```
 
-Once it runs cleanly, move to `ROADMAP.md` → Milestone 2.
+The live API is closed unless enabled. Do not expose it without an operator token.
+
+## Documentation
+
+| | |
+|---|---|
+| [Architecture](docs/chaos-lab/ARCHITECTURE.md) | bundles, replay, simulator, agent, debugger |
+| [Experiment guide](docs/chaos-lab/CHAOS_EXPERIMENT_GUIDE.md) | capturing and diagnosing |
+| [Models and cost](docs/chaos-lab/MODEL_CONFIGURATION.md) | routing, limits, own key |
+| [Evaluation](docs/chaos-lab/EVALUATION_REPORT.md) | results and what they cannot show |
+| [Testing](docs/chaos-lab/TEST_REPORT.md) | what was run |
+| [Security](docs/chaos-lab/SECURITY_AUDIT.md) | scans, access control, open items |
+| [Deployment](docs/chaos-lab/DEPLOYMENT_GUIDE.md) | hosting and cost |
+| [Known limitations](docs/chaos-lab/KNOWN_LIMITATIONS.md) | what does not work yet |
+
+The original design is in [docs/design-doc.md](docs/design-doc.md) and the
+prototype notebooks are in `notebooks/`.
+
+MIT licence.
