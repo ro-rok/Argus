@@ -1,0 +1,14 @@
+{
+  "contract_version": "ARGUS_SEMANTIC_GROUNDING_LABEL_REVIEW_V2",
+  "status": "proposed_not_applied",
+  "reviewed_on": "2026-12-24",
+  "reviewer": "AI coding assistant during a code review. Not independently adjudicated by a human.",
+  "disclosure": "These four labels were questioned after the judge's outputs had been observed, and because the judge disagreed with them. That is a biased selection: the other fifteen labels were not re-examined. The original labels in cases.py and the recorded v1 results are unchanged, and no accuracy figure has been recomputed from these proposals. Scoring against them would not show an improved judge or system.",
+  "before_adopting": "Have someone who has not seen the judge's verdicts label all cases from the cited evidence alone, then evaluate on cases that were written without reference to any model output.",
+  "proposals": [
+    {"case_id": "SG-003", "original_label": "supported", "proposed_label": "unsupported", "cited_evidence": "payment-service latency current=1.36 ms, baseline=null", "reason": "The claim rests on elevated latency. 1.36 ms is not shown to be elevated, and a single reading cannot establish that a service is the root cause."},
+    {"case_id": "SG-005", "original_label": "supported", "proposed_label": "unsupported", "cited_evidence": "checkout-service error_rate current=0.76 percent, baseline=null", "reason": "The claim asserts both latency and error rate elevation. The citation says nothing about latency and has no baseline for the error rate."},
+    {"case_id": "SG-011", "original_label": "supported", "proposed_label": "unsupported", "cited_evidence": "payment-service latency current=1.36 ms plus an unrelated checkout-service deploy record", "reason": "Neither item shows payment-service degradation. 'contradicted' is not proposed because there is no baseline to compare against."},
+    {"case_id": "SG-015", "original_label": "supported", "proposed_label": "unsupported", "cited_evidence": "checkout-service error_rate current=2.18 percent, baseline=null", "reason": "An error rate on the alerting service does not establish it as the root cause, and the scenario's recorded ground truth names payment-service."}
+  ]
+}

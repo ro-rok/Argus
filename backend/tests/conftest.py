@@ -11,6 +11,11 @@ os.environ["REDIS_URL"] = ""
 # have set for live M8.2 testbed work.
 os.environ["METRICS_PROVIDER"] = "mock"
 os.environ["LOG_PROVIDER"] = "mock"
+os.environ["ARGUS_RETRIEVAL_MODE"] = "lexical"
+# The offline suite must never reach a paid API, even when the shell or `.env`
+# holds real keys. Set (not popped) so `load_dotenv()` cannot fill them in.
+for _key in ("OPENAI_API_KEY", "GROQ_API_KEY", "GROQ_API_KEY_2", "GROQ_API_KEY_3"):
+    os.environ[_key] = ""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -39,6 +44,15 @@ class FakeInvestigationQueue(NoopInvestigationQueue):
     async def enqueue_investigation(self, incident_id: str) -> str:
         self.enqueued.append(incident_id)
         return f"investigation:{incident_id}"
+
+
+@pytest.fixture(autouse=True)
+def isolate_chaos_artifacts(monkeypatch, tmp_path):
+    """Controller runs in tests must not write "execution records" into the
+    repository, where they are indistinguishable from real experiment history."""
+    from chaos.controller import execution_record
+
+    monkeypatch.setattr(execution_record, "ARTIFACTS_DIR", tmp_path / "chaos-artifacts")
 
 
 @pytest.fixture(autouse=True)
@@ -101,7 +115,7 @@ def reset_state(monkeypatch):
             # the fake's citations are always genuinely grounded -- this
             # exercises the real M7.4B grounding-validation path end-to-end,
             # not just in the dedicated unit tests.
-            evidence_ids = re.findall(r"(?:retrieval|tool):[^\s'\"\],]+", messages)
+            evidence_ids = re.findall(r"(?:retrieval:|incident:[^:\s'\"]+:tool:)[^\s'\"\],]+", messages)
             primary = evidence_ids[0] if evidence_ids else "retrieval:none"
             secondary = evidence_ids[1] if len(evidence_ids) > 1 else primary
             return StructuredCausalHypothesis(
@@ -118,7 +132,7 @@ def reset_state(monkeypatch):
                     evidence_references=[EvidenceReference(evidence_id=primary, relationship="supports", rationale="fake test evidence")],
                 ),
             )
-        if schema is StructuredCausalHypothesisV3:
+        if issubclass(schema, StructuredCausalHypothesisV3):
             # M8.8: this fixture's canned incident (checkout-service's own
             # v2.14.0 deploy regressed) is a self-contained failure, not a
             # dependency failure -- symptom_component and root_cause_component
@@ -126,7 +140,7 @@ def reset_state(monkeypatch):
             # the V3 contract end-to-end (see the dependency-failure case
             # covered by test_causal_hypothesis_prompt_v3.py/test_causal_
             # schemas_v3.py instead).
-            evidence_ids = re.findall(r"(?:retrieval|tool):[^\s'\"\],]+", messages)
+            evidence_ids = re.findall(r"(?:retrieval:|incident:[^:\s'\"]+:tool:)[^\s'\"\],]+", messages)
             primary = evidence_ids[0] if evidence_ids else "retrieval:none"
             secondary = evidence_ids[1] if len(evidence_ids) > 1 else primary
             return StructuredCausalHypothesisV3(

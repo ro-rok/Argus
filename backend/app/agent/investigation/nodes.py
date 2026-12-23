@@ -11,6 +11,11 @@ from app.agent.investigation.causal_grounding import (
     validate_causal_grounding,
     validate_causal_grounding_v3,
 )
+from app.agent.investigation.causal_prompt_v4 import (
+    CAUSAL_PROMPT_VERSION,
+    StructuredCausalHypothesisV4,
+    build_causal_hypothesis_prompt_v4,
+)
 from app.agent.investigation.causal_schemas import (
     STRUCTURED_CAUSAL_SCHEMA_VERSION,
     STRUCTURED_CAUSAL_SCHEMA_VERSION_V3,
@@ -21,7 +26,7 @@ from app.agent.investigation.causal_schemas import (
 )
 from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V2, build_tool_evidence_id
 from app.agent.investigation.event_payloads import get_event_emitter
-from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
+from app.agent.investigation.retrieval_router import add_trusted_postmortem, retrieve_context_chunks
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.semantic_grounding import SEMANTIC_GROUNDING_CONTRACT_VERSION, validate_semantic_grounding_v3
 from app.agent.investigation.state import IncidentState
@@ -30,6 +35,7 @@ from app.agent.investigation.tools import SIMULATED_INFRA_STATE, TOOLS, TOOLS_BY
 from app.core.config import get_settings
 from app.domain.confidence import score_confidence
 from app.domain.memory_policy import memory_write_policy
+from app.domain.observation import EMPTY, FAILED, REJECTED, classify_evidence, classify_tool_evidence, unobserved_claims
 from app.domain.recovery import (
     READ_ONLY_VERIFICATION_TOOLS,
     build_metric_observation,
@@ -54,11 +60,20 @@ def format_context(chunks: list[dict]) -> str:
     return "\n\n".join(f"[{c['section']}] {c['text']}" for c in chunks) or "(no runbook context retrieved)"
 
 
+_EVIDENCE_MARKERS = {
+    FAILED: " [FAILED - nothing was observed]",
+    REJECTED: " [REJECTED - the query never ran]",
+    EMPTY: " [NO MATCHING DATA - not evidence that anything happened]",
+}
+
+RUNBOOK_LABEL = "Runbook context (general guidance written in advance, not observations of this incident):"
+
+
 def format_evidence(evidence: list[dict]) -> str:
     if not evidence:
         return "(no tool evidence gathered yet)"
     return "\n".join(
-        f"- {e['tool']}({e['args']}) -> {json.dumps(e['result'])}" + (" [FAILED]" if e.get("status") == "failed" else "")
+        f"- {e['tool']}({e['args']}) -> {json.dumps(e['result'])}" + _EVIDENCE_MARKERS.get(classify_tool_evidence(e), "")
         for e in evidence
     )
 
@@ -90,7 +105,7 @@ Classify this incident with severity, alert_type, and key_entities.
 
 def retrieve_context_node(state: IncidentState, config=None) -> dict:
     query = state["alert_text"] + "\n" + "\n".join(state["symptoms"])
-    chunks = retrieve_relevant_chunks_hybrid(query, service=state["service"], k=3)
+    chunks = retrieve_context_chunks(query, service=state["service"], k=3)
     # M7.4B: a stable evidence ID for each retrieved chunk, derived from its
     # already-stable `doc_id` -- survives graph-state serialization, Redis
     # checkpointing, Mongo persistence, and evaluation-record construction,
@@ -335,7 +350,9 @@ Use only the exact evidence IDs listed above. Never invent an evidence ID.
 """
 
 
-def invoke_structured_causal_hypothesis_v3(prompt: str) -> tuple[StructuredCausalHypothesisV3 | None, str]:
+def invoke_structured_causal_hypothesis_v3(
+    prompt: str, schema: type[StructuredCausalHypothesisV3] = StructuredCausalHypothesisV3
+) -> tuple[StructuredCausalHypothesisV3 | None, str]:
     """M8.8: additive sibling of `invoke_structured_causal_hypothesis()` (V2,
     unmodified) -- identical bounded-retry, fail-closed contract (never
     fabricates a degraded default; returns `(None, "generation_failed")`
@@ -344,7 +361,7 @@ def invoke_structured_causal_hypothesis_v3(prompt: str) -> tuple[StructuredCausa
     for attempt in range(2):
         message = prompt if attempt == 0 else f"{prompt}\n\nPrevious structured-output validation failed: {last_error}\nRespond again with the required schema."
         try:
-            return llm_client.invoke_structured(schema=StructuredCausalHypothesisV3, messages=message), "ok"
+            return llm_client.invoke_structured(schema=schema, messages=message), "ok"
         except Exception as error:
             last_error = error
     return None, "generation_failed"
@@ -370,7 +387,7 @@ def hypothesis_generator_node(state: IncidentState) -> dict:
 
 Alert: {state['alert_text']}
 Service: {state['service']}
-Relevant runbook context:
+{RUNBOOK_LABEL}
 {format_context(state['retrieved_chunks'])}
 Tool evidence:
 {format_evidence(state['evidence'])}
@@ -400,8 +417,11 @@ Tool evidence:
     # parallel structured-output call, never a replacement for the V2 call
     # above (which is completely unmodified up to this point). See
     # `causal_schemas.py`'s V3 section docstring for the M8.7 motivation.
-    causal_prompt_v3 = build_causal_hypothesis_prompt_v3(prompt, available_evidence_ids)
-    structured_hypothesis_v3, structured_status_v3 = invoke_structured_causal_hypothesis_v3(causal_prompt_v3)
+    # V4 wording on the V3 field set: see causal_prompt_v4.
+    causal_prompt_v3 = build_causal_hypothesis_prompt_v4(prompt, available_evidence_ids)
+    structured_hypothesis_v3, structured_status_v3 = invoke_structured_causal_hypothesis_v3(
+        causal_prompt_v3, StructuredCausalHypothesisV4
+    )
     grounding_errors_v3: list[str] = []
     contract_metadata_v3 = StructuredCausalContractMetadata(
         structured_causal_schema_version=STRUCTURED_CAUSAL_SCHEMA_VERSION_V3,
@@ -443,7 +463,7 @@ Tool evidence:
     # exactly what was sent without persisting an unbounded raw prompt.
     causal_prompt_trace = {
         "v2": _prompt_trace(STRUCTURED_CAUSAL_SCHEMA_VERSION, causal_prompt),
-        "v3": _prompt_trace(STRUCTURED_CAUSAL_SCHEMA_VERSION_V3, causal_prompt_v3),
+        "v3": {**_prompt_trace(STRUCTURED_CAUSAL_SCHEMA_VERSION_V3, causal_prompt_v3), "prompt_version": CAUSAL_PROMPT_VERSION},
     }
 
     return {
@@ -462,6 +482,10 @@ Tool evidence:
         "structured_causal_grounding_errors_v3": grounding_errors_v3,
         "structured_causal_contract_metadata_v3": contract_metadata_v3.model_dump(mode="json"),
         "causal_prompt_trace": causal_prompt_trace,
+        "unobserved_claims": unobserved_claims(
+            structured_hypothesis_v3_dict,
+            classify_evidence(state.get("evidence", []), state.get("retrieved_chunks", [])),
+        ),
         # M9.7 additive: ARGUS_CAUSAL_GROUNDING_V3 semantic result, None/
         # "skipped_disabled" unless Settings.semantic_grounding_v3_enabled.
         "structured_semantic_grounding_v3": semantic_grounding_v3,
@@ -475,7 +499,7 @@ def evidence_validator_node(state: IncidentState) -> dict:
 
 Hypothesis: {state['hypothesis']}
 Citations: {state.get('citations', [])}
-Runbook context:
+{RUNBOOK_LABEL}
 {format_context(state['retrieved_chunks'])}
 Tool evidence:
 {format_evidence(state['evidence'])}
@@ -538,6 +562,15 @@ def semantic_grounding_remediation_block_reason(state: IncidentState) -> str | N
     return None
 
 
+def unobserved_claim_block_reason(state: IncidentState) -> str | None:
+    """No automated action on a root cause or mechanism that only cites failed
+    calls, empty searches or runbook text."""
+    missing = state.get("unobserved_claims") or []
+    if not missing:
+        return None
+    return f"No observed evidence supports: {', '.join(missing)}. Manual investigation required."
+
+
 def propose_action_node(state: IncidentState) -> dict:
     if not state["verification_sufficient"] or state.get("hypothesis_degraded"):
         gaps = "; ".join(state.get("missing_evidence", [])) or "no further tool-derived progress possible"
@@ -554,7 +587,9 @@ Tool evidence:
     degrade = {"action_required": False, "action_type": "none", "action_target": None, "reasoning": "structured output degraded - defaulting to no action."}
     result, _ = invoke_structured(ActionDecision, prompt, degrade, "propose_action")
 
-    block_reason = semantic_grounding_remediation_block_reason(state) if result.action_required else None
+    block_reason = None
+    if result.action_required:
+        block_reason = unobserved_claim_block_reason(state) or semantic_grounding_remediation_block_reason(state)
     if block_reason:
         return {"action_required": False, "proposed_action": {"type": "none", "target": "", "reasoning": ""}, "escalation_reason": block_reason}
 
@@ -687,7 +722,7 @@ def update_knowledge_base_node(state: IncidentState) -> dict:
         return {"kb_doc_id": ""}
     incident_id = state.get("incident_id") or f"{state['service']}-{int(time.time())}"
     doc_id = f"postmortem-{incident_id}"
-    add_trusted_postmortem_chunk({
+    add_trusted_postmortem({
         "doc_id": doc_id,
         "service": state["service"],
         "section": f"{state['service']}: Postmortem - {state['hypothesis'][:60]}",

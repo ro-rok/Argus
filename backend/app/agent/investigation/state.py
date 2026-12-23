@@ -41,6 +41,8 @@ class IncidentState(TypedDict):
     structured_causal_contract_metadata_v3: dict | None
     # M8.8 Part B: prompt hash/length only (never the prompt text itself).
     causal_prompt_trace: dict | None
+    # Primary claims whose supporting references observed nothing.
+    unobserved_claims: list[str]
     # M9.7 additive: ARGUS_CAUSAL_GROUNDING_V3 semantic result -- None/
     # "skipped_disabled" unless Settings.semantic_grounding_v3_enabled.
     structured_semantic_grounding_v3: dict | None
@@ -94,6 +96,7 @@ def initial_state(alert_text: str, service: str, symptoms: list[str], incident_i
         "structured_causal_grounding_errors_v3": [],
         "structured_causal_contract_metadata_v3": None,
         "causal_prompt_trace": None,
+        "unobserved_claims": [],
         "structured_semantic_grounding_v3": None,
         "structured_semantic_grounding_status_v3": "skipped_disabled",
         "action_required": False,

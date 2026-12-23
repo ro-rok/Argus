@@ -46,12 +46,13 @@ from datetime import datetime, timedelta, timezone
 
 from langchain_core.tools import tool
 
+from app.agent.investigation.run_context import current_run_context
 from app.agent.investigation.tool_query_contract import SEARCH_LOGS_QUERY_CONTRACT_TEXT
 from app.core.config import get_settings
 from app.domain.metrics import infer_metric_semantic
 from app.providers.observability.logs.base import to_tool_result_dict as _log_result_to_dict
 from app.providers.observability.logs.mock import MockLogProvider
-from app.providers.observability.logs.structured import StructuredLogProvider
+from app.providers.observability.logs.recent import RecentStructuredLogProvider
 from app.providers.observability.metrics.base import to_tool_result_dict as _metric_result_to_dict
 from app.providers.observability.metrics.mock import (
     SIMULATED_INFRA_STATE,
@@ -83,7 +84,7 @@ METRICS_PROVIDER_REGISTRY: dict[str, type] = {
 }
 LOG_PROVIDER_REGISTRY: dict[str, type] = {
     "mock": MockLogProvider,
-    "structured": StructuredLogProvider,
+    "structured": RecentStructuredLogProvider,
 }
 
 # Provider name -> (settings) -> constructor kwargs, for the providers that
@@ -98,6 +99,9 @@ _LOG_PROVIDER_KWARGS = {
 
 
 def build_metrics_provider():
+    context = current_run_context()
+    if context is not None and context.metrics_provider is not None:
+        return context.metrics_provider
     settings = get_settings()
     provider_cls = METRICS_PROVIDER_REGISTRY.get(settings.metrics_provider)
     if provider_cls is None:
@@ -107,6 +111,9 @@ def build_metrics_provider():
 
 
 def build_log_provider():
+    context = current_run_context()
+    if context is not None and context.log_provider is not None:
+        return context.log_provider
     settings = get_settings()
     provider_cls = LOG_PROVIDER_REGISTRY.get(settings.log_provider)
     if provider_cls is None:
@@ -119,6 +126,9 @@ def _utcnow_naive() -> datetime:
     """Naive UTC now -- see app/providers/observability/logs/base.py's
     docstring for why log timestamps are compared as naive UTC throughout
     this module rather than tz-aware."""
+    context = current_run_context()
+    if context is not None and context.as_of is not None:
+        return context.as_of
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
@@ -134,7 +144,16 @@ _DEPLOY_HISTORY = {
 }
 
 
-@tool
+#: The metric semantics a real provider can answer, advertised to the model so
+#: it does not have to guess names that can only fail.
+QUERY_METRICS_CONTRACT_TEXT = (
+    "query_metrics supports exactly four metric names: error_rate (percent of requests that failed), "
+    "latency (milliseconds), error_count (failed requests in the window) and utilization (percent of the "
+    "service's CPU limit). Any other name fails on real telemetry. Not every service reports every metric."
+)
+
+
+@tool(description=f"Query a recent service metric.\n\n{QUERY_METRICS_CONTRACT_TEXT}")
 def query_metrics(service: str, metric: str, minutes_back: int = 30) -> dict:
     """Query a recent service metric."""
     provider = build_metrics_provider()
@@ -148,7 +167,16 @@ def query_metrics(service: str, metric: str, minutes_back: int = 30) -> dict:
     return _metric_result_to_dict(result)
 
 
-@tool(description=f"Search recent service logs.\n\n{SEARCH_LOGS_QUERY_CONTRACT_TEXT}")
+#: Vocabulary of the testbed's structured logs, so queries can use real terms.
+SEARCH_LOGS_VOCABULARY_TEXT = (
+    "Log lines are structured, with fields level, message, event, status_code, path, dependency and error. "
+    "The message is a short event name such as http_request or dependency_call, not a sentence. Results "
+    "report match_count (all matches), returned_count and truncated; the newest matches are returned. A "
+    "search that matches nothing returns hints listing the values present, and is not evidence of a failure."
+)
+
+
+@tool(description=f"Search recent service logs.\n\n{SEARCH_LOGS_QUERY_CONTRACT_TEXT}\n{SEARCH_LOGS_VOCABULARY_TEXT}")
 def search_logs(service: str, query: str, minutes_back: int = 30) -> dict:
     """Search recent service logs."""
     provider = build_log_provider()
@@ -161,6 +189,9 @@ def search_logs(service: str, query: str, minutes_back: int = 30) -> dict:
 @tool
 def list_recent_deploys(service: str, hours_back: int = 6) -> dict:
     """List recent deploys for a service."""
+    context = current_run_context()
+    if context is not None and context.deploys is not None:
+        return context.deploys(service, hours_back)
     return {"service": service, "window_hours": hours_back, "deploys": _DEPLOY_HISTORY.get(service, [])}
 
 

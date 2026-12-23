@@ -11,6 +11,7 @@ import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { useHasMounted } from "@/lib/hooks/use-has-mounted";
 import { useEngineeringEvolutionCorpus } from "@/lib/hooks/use-incident-corpus";
 import type { EngineeringEvolutionStep } from "@/lib/incidents/corpus";
+import { ContaminationNotice } from "./contamination-notice";
 
 /** M10.7 / Phase 5: "Engineering Evolution", REAL-INC-001 to 002 to 003, the
  * repeated investigation of the same real hard-dependency-outage fault
@@ -91,6 +92,11 @@ export function EngineeringEvolutionView() {
           REAL-INC-001, REAL-INC-002, and REAL-INC-003 all replay the same real hard dependency outage (chaos-001, a genuine SIGKILL of payment-service). Each run exposed a specific limitation, each
           limitation drove a specific engineering correction, and the next run shows exactly what that correction changed, no more and no less.
         </Body>
+      </div>
+
+      <div className="flex max-w-2xl flex-col gap-2">
+        <ContaminationNotice incidentId="REAL-INC-002" />
+        <ContaminationNotice incidentId="REAL-INC-003" />
       </div>
 
       <ol className="flex flex-col">

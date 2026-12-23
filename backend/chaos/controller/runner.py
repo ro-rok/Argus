@@ -36,8 +36,8 @@ from typing import Callable
 from app.providers.observability.logs.base import LogProvider, LogProviderError
 from app.providers.observability.metrics.base import MetricsProvider
 from chaos.controller.docker_client import DockerClient, DockerClientError
+from chaos.controller import execution_record as execution_records
 from chaos.controller.execution_record import (
-    ARTIFACTS_DIR,
     ExecutionRecord,
     FaultActionStatus,
     LogExcerpt,
@@ -113,7 +113,7 @@ class ChaosController:
         expected_signal_timeout_seconds: float | None = None,
         recovery_timeout_seconds: float | None = None,
         poll_interval_seconds: float = DEFAULT_POLL_INTERVAL_SECONDS,
-        artifacts_dir: Path = ARTIFACTS_DIR,
+        artifacts_dir: Path | None = None,
         persist: bool = True,
         sleep_fn=time.sleep,
         clock_fn=time.monotonic,
@@ -360,7 +360,7 @@ class ChaosController:
         )
 
         if persist:
-            save_execution_record(record, artifacts_dir=artifacts_dir)
+            save_execution_record(record, artifacts_dir=artifacts_dir or execution_records.ARTIFACTS_DIR)
         return record
 
     def _capture_log_excerpts(self, scenario: ChaosScenario) -> list[LogExcerpt]:

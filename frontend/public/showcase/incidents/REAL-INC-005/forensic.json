@@ -88,5 +88,5 @@
   "incident_id": "REAL-INC-005",
   "schema_version": "ARGUS_SHOWCASE_FORENSIC_PACKAGE_V1",
   "source_path": "backend/evaluations/chaos/forensics/REAL-INC-005/findings.json",
-  "source_sha256": "878ff5af045f284c5b6f5a45a13d5d1619dc78cb08ad6bdb9fa2237862ab9bc5"
+  "source_sha256": "bd1ea31b7fb936f2ee6623f41675b984b5dd3dcb06ccec5af1b7cccbafd8911c"
 }

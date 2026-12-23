@@ -21,7 +21,7 @@ import os
 
 from app.providers.observability.logs.base import LogProvider
 from app.providers.observability.logs.mock import MockLogProvider
-from app.providers.observability.logs.structured import StructuredLogProvider
+from app.providers.observability.logs.recent import RecentStructuredLogProvider
 from app.providers.observability.metrics.base import MetricsProvider
 from app.providers.observability.metrics.mock import MockMetricsProvider
 from app.providers.observability.metrics.prometheus import PrometheusMetricsProvider
@@ -32,7 +32,7 @@ METRICS_PROVIDER_REGISTRY: dict[str, type] = {
 }
 LOG_PROVIDER_REGISTRY: dict[str, type] = {
     "mock": MockLogProvider,
-    "structured": StructuredLogProvider,
+    "structured": RecentStructuredLogProvider,
 }
 
 

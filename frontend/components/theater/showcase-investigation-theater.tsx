@@ -13,6 +13,7 @@ import {
 import { buildEvidenceGraphFromReplay } from "@/lib/investigation/evidence-graph-projection";
 import { unavailable } from "@/lib/investigation/projection-types";
 import { ShowcaseAssetError } from "@/lib/api/showcase";
+import { ContaminationNotice } from "@/components/incidents/contamination-notice";
 import { useInvestigationTheaterStore } from "@/stores/investigation-theater";
 import { InvestigationTheater } from "./investigation-theater";
 
@@ -71,5 +72,10 @@ export function ShowcaseInvestigationTheater({ incidentId }: { incidentId: strin
     );
   }
 
-  return <InvestigationTheater projection={projection} isHistorical={!replayWindow!.isAtTip} evidenceGraph={evidenceGraph} />;
+  return (
+    <>
+      <ContaminationNotice incidentId={incidentId} />
+      <InvestigationTheater projection={projection} isHistorical={!replayWindow!.isAtTip} evidenceGraph={evidenceGraph} />
+    </>
+  );
 }

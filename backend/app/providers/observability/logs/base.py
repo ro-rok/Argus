@@ -64,10 +64,15 @@ class LogQueryResult:
     entries: tuple[LogEntry, ...]
     provider_source: str
     query_provenance: dict = field(default_factory=dict)
+    #: How many lines matched before the result limit. `None` means the
+    #: provider returns everything it matched.
+    total_match_count: int | None = None
+    #: Field names and values seen in the window, offered when nothing matched.
+    hints: dict = field(default_factory=dict)
 
     @property
     def match_count(self) -> int:
-        return len(self.entries)
+        return len(self.entries) if self.total_match_count is None else self.total_match_count
 
 
 class LogProvider(Protocol):
@@ -94,7 +99,10 @@ def to_tool_result_dict(result: LogQueryResult) -> dict:
         "query": result.query,
         "window_minutes": result.window_minutes,
         "match_count": result.match_count,
+        "returned_count": len(result.entries),
+        "truncated": result.match_count > len(result.entries),
         "log_lines": [entry.message for entry in result.entries],
+        "hints": result.hints,
         "provider_source": result.provider_source,
         "query_provenance": result.query_provenance,
     }
