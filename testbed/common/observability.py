@@ -19,6 +19,7 @@ from __future__ import annotations
 import contextvars
 import json
 import logging
+import os
 import sys
 import time
 import uuid
@@ -26,7 +27,7 @@ from typing import Any, Awaitable, Callable
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from starlette.middleware.base import BaseHTTPMiddleware
 
 REQUEST_ID_HEADER = "X-Request-Id"
@@ -111,6 +112,37 @@ DEPENDENCY_DURATION_SECONDS = Histogram(
 )
 
 
+CPU_UTILIZATION_PERCENT = Gauge(
+    "utilization_percent", "CPU used since the previous scrape, as a percent of the container's CPU limit", ["service"]
+)
+
+
+class CgroupCpuSampler:
+    """Reads the container's own cgroup v2 CPU accounting, so it includes every
+    process in the container. Returns `None` when there is nothing to compare
+    with, or no cgroup v2 (no value is better than an invented one)."""
+
+    def __init__(self, root: str = "/sys/fs/cgroup", clock: Callable[[], float] = time.monotonic):
+        self._root = root
+        self._clock = clock
+        self._previous: tuple[float, int] | None = None
+
+    def sample(self) -> float | None:
+        try:
+            with open(f"{self._root}/cpu.stat", encoding="ascii") as handle:
+                usage = int(dict(line.split() for line in handle)["usage_usec"])
+            with open(f"{self._root}/cpu.max", encoding="ascii") as handle:
+                quota, period = handle.read().split()
+        except (OSError, KeyError, ValueError):
+            return None
+        cpus = (os.cpu_count() or 1) if quota == "max" else int(quota) / int(period)
+        now = self._clock()
+        previous, self._previous = self._previous, (now, usage)
+        if previous is None or now <= previous[0]:
+            return None
+        return 100.0 * (usage - previous[1]) / ((now - previous[0]) * 1_000_000 * cpus)
+
+
 def _endpoint_label(request: Request) -> str:
     """Prefer the matched route template (e.g. /products/{product_id}) over
     the raw path, so per-request-id paths don't explode the label
@@ -164,8 +196,13 @@ class RequestIdAndMetricsMiddleware(BaseHTTPMiddleware):
 def install_observability(app: FastAPI, service_name: str, logger: logging.Logger) -> None:
     app.add_middleware(RequestIdAndMetricsMiddleware, service_name=service_name, logger=logger)
 
+    cpu_sampler = CgroupCpuSampler()
+
     @app.get("/metrics")
     async def metrics() -> Response:
+        utilization = cpu_sampler.sample()
+        if utilization is not None:
+            CPU_UTILIZATION_PERCENT.labels(service_name).set(utilization)
         return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/healthz")

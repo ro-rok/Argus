@@ -1,0 +1,78 @@
+name: Chaos capture
+
+# Runs real fault experiments on the Docker testbed of a throwaway runner and
+# uploads the bundles. It needs no secret and calls no model: diagnosis is a
+# separate, local step. It runs only when capture code changes on a dev branch,
+# or when started by hand, so it cannot spend Actions minutes on its own.
+
+on:
+  push:
+    branches: ["dev/**"]
+    paths:
+      - ".github/workflows/chaos-capture.yml"
+      - "testbed/**"
+      - "backend/chaos/controller/**"
+      - "backend/chaos/scenarios/**"
+      - "backend/argus_lab/capture.py"
+  workflow_dispatch:
+    inputs:
+      scenarios:
+        description: 'JSON list, e.g. ["chaos-001"]'
+        default: '["chaos-001","chaos-002","chaos-003"]'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chaos-capture-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        scenario: ${{ fromJSON(inputs.scenarios || '["chaos-001","chaos-002","chaos-003"]') }}
+    env:
+      # Read through the environment, never interpolated into a script.
+      SCENARIO: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: Install the controller's dependencies
+        run: pip install httpx pydantic pyyaml
+      - name: Load the netem kernel module
+        if: matrix.scenario == 'chaos-002'
+        run: |
+          sudo modprobe sch_netem || {
+            sudo apt-get update
+            sudo apt-get install -y "linux-modules-extra-$(uname -r)"
+            sudo modprobe sch_netem
+          }
+      - name: Capture
+        working-directory: backend
+        run: python -m argus_lab capture "$SCENARIO" ../captured --diagnostics ../diagnostics
+      - name: Verify bundle integrity
+        if: always()
+        working-directory: backend
+        run: python -m argus_lab verify ../captured/*
+      - name: Remove anything left behind
+        if: always()
+        run: docker compose -f testbed/docker-compose.yml down -v --remove-orphans || true
+      - name: Upload bundle and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capture-${{ matrix.scenario }}
+          path: |
+            captured/
+            diagnostics/
+          retention-days: 14
+          if-no-files-found: warn
