@@ -1,0 +1,12 @@
+{
+ "alert_text": "PagerDuty P1: Checkout error rate exceeded 20% over the recent window; payment dependency failures observed. PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
+ "fired_at": "2026-07-08T18:08:00",
+ "incident_id": "REAL-INC-003",
+ "observed_until": "2026-07-08T18:08:00",
+ "service": "checkout-service",
+ "symptoms": [
+  "checkout-service 5xx/error rate increased",
+  "checkout-service payment dependency calls failing",
+  "customer checkout requests failing"
+ ]
+}

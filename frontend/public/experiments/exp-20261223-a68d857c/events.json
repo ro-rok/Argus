@@ -1,0 +1,330 @@
+{
+ "events": [
+  {
+   "at": "2026-12-23T21:03:13",
+   "detail": "preexisting_fault_cleaned=False",
+   "ended_at": "2026-12-23T21:03:13",
+   "phase": "prepare",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:13",
+   "detail": null,
+   "ended_at": "2026-12-23T21:03:13",
+   "phase": "verify_healthy_baseline",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:13",
+   "detail": "load-generator runs continuously as part of the M8.2 compose stack; not managed by this controller",
+   "ended_at": "2026-12-23T21:03:13",
+   "phase": "start_load",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:13",
+   "detail": null,
+   "ended_at": "2026-12-23T21:03:13",
+   "phase": "capture_baseline_signals",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:13",
+   "detail": null,
+   "ended_at": "2026-12-23T21:03:13",
+   "phase": "inject_fault",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:13",
+   "detail": null,
+   "ended_at": "2026-12-23T21:04:44",
+   "phase": "wait_for_expected_signal",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:03:13",
+   "type": "fault_injected"
+  },
+  {
+   "at": "2026-12-23T21:03:13",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 15.661305264676031,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "baseline_observation"
+  },
+  {
+   "at": "2026-12-23T21:03:13",
+   "metric_semantic": "error_rate",
+   "observed_unit": null,
+   "observed_value": null,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "baseline_observation"
+  },
+  {
+   "at": "2026-12-23T21:04:44",
+   "detail": "on_alert_ready hook invoked",
+   "ended_at": "2026-12-23T21:04:44",
+   "phase": "mark_alert_ready",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:04:44",
+   "type": "alert_ready"
+  },
+  {
+   "at": "2026-12-23T21:04:44",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 710.8818350888876,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "fault_observation"
+  },
+  {
+   "at": "2026-12-23T21:04:44",
+   "metric_semantic": "error_rate",
+   "observed_unit": "percent",
+   "observed_value": 22.900442519335122,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "fault_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:44",
+   "detail": null,
+   "ended_at": "2026-12-23T21:05:44",
+   "phase": "restore",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:05:44",
+   "detail": null,
+   "ended_at": "2026-12-23T21:07:29",
+   "phase": "verify_recovery",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:05:44",
+   "type": "fault_removed"
+  },
+  {
+   "at": "2026-12-23T21:05:44",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 1173.9360453611123,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:49",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 1158.3398957534253,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:54",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 1061.0046471558449,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:05:59",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 985.6867975874998,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:04",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 914.6873622891554,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:09",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 824.3217648000009,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:14",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 754.6475193146084,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:19",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 698.0347525652181,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:24",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 645.1539453263176,
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:29",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 589.7886634545479,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:34",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 520.0159560396062,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:39",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 472.3663839142876,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:44",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 428.11568084403746,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:49",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 386.9310555398228,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:54",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 325.71108638793015,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:06:59",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 295.24688044067665,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:04",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 261.57721404098265,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:09",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 230.05286312698337,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:14",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 201.8872927054257,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:19",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 152.2966183409077,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:24",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 127.1056712074066,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  },
+  {
+   "at": "2026-12-23T21:07:29",
+   "detail": null,
+   "ended_at": "2026-12-23T21:07:29",
+   "phase": "complete",
+   "status": "succeeded",
+   "type": "phase"
+  },
+  {
+   "at": "2026-12-23T21:07:29",
+   "metric_semantic": "latency",
+   "observed_unit": "milliseconds",
+   "observed_value": 102.49880781294891,
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation"
+  }
+ ]
+}

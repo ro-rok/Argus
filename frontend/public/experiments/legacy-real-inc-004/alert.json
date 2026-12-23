@@ -1,0 +1,12 @@
+{
+ "alert_text": "PagerDuty P2: checkout-service latency and error rate elevated over the recent window; payment dependency degradation suspected. PagerDuty: checkout-service average latency on POST /checkout above 700ms (real measured baseline ~25-30ms) -- service: checkout-service, env: chaos-testbed; PagerDuty: checkout-service error rate on POST /checkout above 20% (baseline ~0%) -- service: checkout-service, env: chaos-testbed",
+ "fired_at": "2026-07-09T11:26:09",
+ "incident_id": "REAL-INC-004",
+ "observed_until": "2026-07-09T11:26:09",
+ "service": "checkout-service",
+ "symptoms": [
+  "checkout-service latency increased on customer checkout requests",
+  "checkout-service reporting elevated error rate on POST /checkout",
+  "customer checkout requests timing out"
+ ]
+}

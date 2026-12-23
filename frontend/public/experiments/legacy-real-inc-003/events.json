@@ -1,0 +1,361 @@
+{
+ "events": [
+  {
+   "at": "2026-07-08T18:07:49",
+   "type": "fault_injected"
+  },
+  {
+   "at": "2026-07-08T18:10:58",
+   "type": "fault_removed"
+  },
+  {
+   "at": "2026-07-08T18:07:49",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "baseline_observation",
+   "unit": null,
+   "value": null
+  },
+  {
+   "at": "2026-07-08T18:08:00",
+   "metric": "error_rate",
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "fault_observation",
+   "unit": "percent",
+   "value": 32.71290184669608
+  },
+  {
+   "at": "2026-07-08T18:10:58",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 69.23076923076924
+  },
+  {
+   "at": "2026-07-08T18:11:03",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 69.71830985915494
+  },
+  {
+   "at": "2026-07-08T18:11:08",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 67.60563380281691
+  },
+  {
+   "at": "2026-07-08T18:11:13",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 64.7887323943662
+  },
+  {
+   "at": "2026-07-08T18:11:18",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 61.267605633802816
+  },
+  {
+   "at": "2026-07-08T18:11:23",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 58.04195804195804
+  },
+  {
+   "at": "2026-07-08T18:11:28",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 55.244755244755254
+  },
+  {
+   "at": "2026-07-08T18:11:33",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 52.08333333333333
+  },
+  {
+   "at": "2026-07-08T18:11:38",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 48.95104895104896
+  },
+  {
+   "at": "2026-07-08T18:11:43",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 45.83333333333333
+  },
+  {
+   "at": "2026-07-08T18:11:48",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 43.05555555555556
+  },
+  {
+   "at": "2026-07-08T18:11:53",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 39.86013986013987
+  },
+  {
+   "at": "2026-07-08T18:11:58",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 37.06293706293707
+  },
+  {
+   "at": "2026-07-08T18:12:03",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 34.26573426573427
+  },
+  {
+   "at": "2026-07-08T18:12:08",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 31.250000000000007
+  },
+  {
+   "at": "2026-07-08T18:12:13",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 27.77777777777778
+  },
+  {
+   "at": "2026-07-08T18:12:18",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 25.000000000000007
+  },
+  {
+   "at": "2026-07-08T18:12:23",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 22.222222222222225
+  },
+  {
+   "at": "2026-07-08T18:12:28",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 18.750000000000004
+  },
+  {
+   "at": "2026-07-08T18:12:33",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 15.972222222222223
+  },
+  {
+   "at": "2026-07-08T18:12:38",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 13.194444444444445
+  },
+  {
+   "at": "2026-07-08T18:12:43",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 10.416666666666668
+  },
+  {
+   "at": "2026-07-08T18:12:48",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 6.993006993006993
+  },
+  {
+   "at": "2026-07-08T18:12:53",
+   "metric": "error_rate",
+   "satisfied": false,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 4.195804195804197
+  },
+  {
+   "at": "2026-07-08T18:12:58",
+   "metric": "error_rate",
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 0.6993006993006994
+  },
+  {
+   "at": "2026-07-08T18:13:03",
+   "metric": "error_rate",
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 0.0
+  },
+  {
+   "at": "2026-07-08T18:13:08",
+   "metric": "error_rate",
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 0.0
+  },
+  {
+   "at": "2026-07-08T18:13:13",
+   "metric": "error_rate",
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 0.0
+  },
+  {
+   "at": "2026-07-08T18:13:18",
+   "metric": "error_rate",
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 0.0
+  },
+  {
+   "at": "2026-07-08T18:13:23",
+   "metric": "error_rate",
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 0.0
+  },
+  {
+   "at": "2026-07-08T18:13:29",
+   "metric": "error_rate",
+   "satisfied": true,
+   "service": "checkout-service",
+   "type": "recovery_observation",
+   "unit": "percent",
+   "value": 0.0
+  },
+  {
+   "lines": [
+    "INFO payment-service: http_request {\"duration_ms\": 1.05, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 1.1, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.82, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.38, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.98, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.97, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.75, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 1.6, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.98, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.69, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.45, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 1.0, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 1.01, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 2.42, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.68, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.72, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.4, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.74, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.76, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}",
+    "INFO payment-service: http_request {\"duration_ms\": 0.74, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/charge\", \"status_code\": 200}"
+   ],
+   "service": "payment-service",
+   "type": "log_excerpt"
+  },
+  {
+   "lines": [
+    "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 33.25, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+    "INFO checkout-service: http_request {\"duration_ms\": 34.15, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+    "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 22.07, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+    "INFO checkout-service: http_request {\"duration_ms\": 22.95, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+    "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 22.36, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+    "INFO checkout-service: http_request {\"duration_ms\": 25.03, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+    "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 22.92, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+    "INFO checkout-service: http_request {\"duration_ms\": 23.84, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+    "INFO checkout-service: http_request {\"duration_ms\": 2.06, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+    "INFO checkout-service: http_request {\"duration_ms\": 0.36, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/healthz\", \"status_code\": 200}",
+    "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 23.3, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+    "INFO checkout-service: http_request {\"duration_ms\": 24.06, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+    "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 23.52, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+    "INFO checkout-service: http_request {\"duration_ms\": 24.4, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+    "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 23.46, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+    "INFO checkout-service: http_request {\"duration_ms\": 24.34, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+    "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 31.22, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}",
+    "INFO checkout-service: http_request {\"duration_ms\": 32.15, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+    "INFO checkout-service: http_request {\"duration_ms\": 1.72, \"event\": \"http_request\", \"method\": \"GET\", \"path\": \"/metrics\", \"status_code\": 200}",
+    "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 23.07, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": \"connection_error\", \"url\": \"http://payment-service:8080/charge\"}"
+   ],
+   "service": "checkout-service",
+   "type": "log_excerpt"
+  }
+ ]
+}

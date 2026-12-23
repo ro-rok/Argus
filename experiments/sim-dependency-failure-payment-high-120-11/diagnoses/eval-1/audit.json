@@ -1,0 +1,83 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 50.0%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show error rate 50.0%, which alone does not establish a root cause.",
+   "value": "checkout-service",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "retrieval:chunk-c6050a9ce51a21fb",
+     "kind": "runbook",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "Regression introduced in the latest deployment \u2013 likely an unhandled exception in a newly\u2011refactored optional\u2011field code path (e.g., discount code handling).",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "checkout-service error rate exceeded the alert threshold (50% error rate over 5\u202fminutes).",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show error rate 50.0%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-SB-120:tool:search_logs:obs-1",
+  "incident:EXP-SB-120:tool:search_logs:obs-2"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "error rate 50.0%",
+  "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

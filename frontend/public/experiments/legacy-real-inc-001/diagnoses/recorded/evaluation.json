@@ -1,0 +1,12 @@
+{
+ "contamination": null,
+ "recorded_dimension_matches": {
+  "affected_component_match": false,
+  "causal_consequence_match": true,
+  "dependency_match": true,
+  "failure_mechanism_match": false,
+  "grounding_valid": true,
+  "overall_real_incident_pass": false
+ },
+ "recorded_overall_pass": false
+}

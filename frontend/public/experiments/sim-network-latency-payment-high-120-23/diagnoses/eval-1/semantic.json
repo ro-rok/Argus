@@ -1,0 +1,63 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001538,
+     "input_tokens": 1028,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 102,
+     "reason": "The observed error rate does not establish that checkout-service was the root-cause component.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The observed error rate does not establish that checkout-service was the root-cause component.",
+   "status": "unsupported",
+   "value": "checkout-service"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001799,
+     "input_tokens": 1044,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 151,
+     "reason": "The metric shows a 50% error rate but does not establish that internal processing failures caused the errors.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The metric shows a 50% error rate but does not establish that internal processing failures caused the errors.",
+   "status": "unsupported",
+   "value": "internal processing failures causing error responses (e.g., unhandled exceptions or invalid request handling)"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001934,
+     "input_tokens": 1039,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 179,
+     "reason": "The metric shows a 50% error rate, but the evidence does not identify the alert threshold or establish that a PagerDuty incident was generated.",
+     "status": "insufficient_evidence"
+    },
+    {
+     "estimated_cost_usd": 0.003048,
+     "input_tokens": 1039,
+     "model": "gpt-6.2-sol",
+     "output_tokens": 97,
+     "reason": "The metric shows a 50% checkout-service error rate, but it does not specify the alert threshold or show that the reading triggered a PagerDuty incident.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric shows a 50% checkout-service error rate, but it does not specify the alert threshold or show that the reading triggered a PagerDuty incident.",
+   "status": "unsupported",
+   "value": "checkout-service error rate exceeded the alert threshold, generating a PagerDuty incident"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.008319,
+ "judged_at": "2026-12-23T21:26:34+00:00"
+}

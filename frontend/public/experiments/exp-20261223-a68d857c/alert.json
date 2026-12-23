@@ -1,0 +1,11 @@
+{
+ "alert_text": "PagerDuty: checkout-service average latency on POST /checkout above 700ms -- service: checkout-service; PagerDuty: checkout-service error rate on POST /checkout above 20% -- service: checkout-service",
+ "fired_at": "2026-12-23T21:04:44",
+ "incident_id": "EXP-A68D857C",
+ "observed_until": "2026-12-23T21:05:44",
+ "service": "checkout-service",
+ "symptoms": [
+  "checkout-service latency above threshold",
+  "checkout-service error rate above threshold"
+ ]
+}

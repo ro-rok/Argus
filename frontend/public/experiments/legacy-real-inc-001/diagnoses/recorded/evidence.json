@@ -1,0 +1,56 @@
+{
+ "retrieved": [],
+ "tool_evidence": [
+  {
+   "args": {
+    "query": "connection pool exhausted OR payment dependency timeout",
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+   "result": {
+    "recorded_text": "match_count=0, raw_line_count_scanned=168"
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": null,
+   "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+   "result": {
+    "recorded_text": "Cited by the structured hypothesis as supporting evidence for affected_component and causal_consequence."
+   },
+   "status": "ok",
+   "tool": "query_metrics"
+  },
+  {
+   "args": null,
+   "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+   "result": {
+    "recorded_text": null
+   },
+   "status": "ok",
+   "tool": "list_recent_deploys"
+  },
+  {
+   "args": {
+    "query": "5xx error",
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-4",
+   "result": {
+    "recorded_text": "match_count=0, raw_line_count_scanned=170"
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": null,
+   "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+   "result": {
+    "recorded_text": null
+   },
+   "status": "ok",
+   "tool": "list_recent_deploys"
+  }
+ ]
+}
