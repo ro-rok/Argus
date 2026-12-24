@@ -67,6 +67,23 @@ def test_structured_output_method_follows_the_model(client, monkeypatch, model, 
     assert seen == [options]
 
 
+@pytest.mark.parametrize("status", [413, 429])
+def test_a_refused_request_does_not_count_as_used_tokens(client, monkeypatch, status):
+    model_client, _, _ = client
+
+    class Refused:
+        def invoke(self, messages):
+            error = RuntimeError("refused")
+            error.status_code = status
+            raise error
+
+    monkeypatch.setattr(groq.GroqFailoverClient, "_build", lambda self, model, key: Refused())
+    with pytest.raises(RuntimeError):
+        model_client.invoke("x" * 4_000)
+    assert all(used == 0 for window in routing.limiter._windows.values() for _, used in window)
+    assert any(routing.limiter._windows.values())  # the request itself is still counted
+
+
 def test_no_retired_model_is_routed():
     for models in routing.DEFAULT_ROUTES.values():
         assert not any("llama" in model for model in models)

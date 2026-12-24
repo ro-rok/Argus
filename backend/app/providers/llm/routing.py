@@ -223,7 +223,8 @@ class RateLimiter:
         over_requests = len(minute) + 1 > spec.requests_per_minute
         # A single call larger than the whole minute budget is let through on an
         # empty window, or it could never run at all.
-        over_tokens = bool(minute) and sum(used for _, used in minute) + tokens > spec.tokens_per_minute
+        spent = sum(used for _, used in minute)
+        over_tokens = spent > 0 and spent + tokens > spec.tokens_per_minute
         return max(0.05, 60 - (now - minute[0][0])) if (over_requests or over_tokens) else 0.0
 
     def acquire(self, model: str, tokens: int, max_wait: float) -> list:

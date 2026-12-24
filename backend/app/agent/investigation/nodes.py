@@ -70,11 +70,27 @@ _EVIDENCE_MARKERS = {
 RUNBOOK_LABEL = "Runbook context (general guidance written in advance, not observations of this incident):"
 
 
+# A search returns up to 50 lines. A few of those in one prompt exceed the size a
+# single request may have on Groq's free tier, and the run ends with no answer.
+MAX_LOG_LINES_IN_PROMPT = 8
+
+
+def _prompt_result(result):
+    lines = result.get("log_lines") if isinstance(result, dict) else None
+    if not lines or len(lines) <= MAX_LOG_LINES_IN_PROMPT:
+        return result
+    return {
+        **result,
+        "log_lines": lines[:MAX_LOG_LINES_IN_PROMPT],
+        "log_lines_not_shown": len(lines) - MAX_LOG_LINES_IN_PROMPT,
+    }
+
+
 def format_evidence(evidence: list[dict]) -> str:
     if not evidence:
         return "(no tool evidence gathered yet)"
     return "\n".join(
-        f"- {e['tool']}({e['args']}) -> {json.dumps(e['result'])}" + _EVIDENCE_MARKERS.get(classify_tool_evidence(e), "")
+        f"- {e['tool']}({e['args']}) -> {json.dumps(_prompt_result(e['result']))}" + _EVIDENCE_MARKERS.get(classify_tool_evidence(e), "")
         for e in evidence
     )
 

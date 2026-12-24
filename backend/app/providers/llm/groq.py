@@ -195,7 +195,14 @@ class GroqFailoverClient:
             slot = routing.limiter.acquire(model, estimate + OUTPUT_TOKEN_ALLOWANCE, routing.max_wait_seconds())
         with routing.concurrency_slot(), get_usage_metadata_callback() as usage:
             started = time.perf_counter()
-            result = invoke_fn(self._build(model, api_key))
+            try:
+                result = invoke_fn(self._build(model, api_key))
+            except Exception as error:
+                # A refused request used no tokens. Counting its estimate
+                # throttles later calls and can exhaust the daily limit.
+                if slot is not None and (is_rate_limit_error(error) or getattr(error, "status_code", None) == 413):
+                    routing.limiter.settle(slot, 0)
+                raise
             latency = time.perf_counter() - started
         totals = list(usage.usage_metadata.values())
         input_tokens = sum(t.get("input_tokens", 0) for t in totals) if totals else None
