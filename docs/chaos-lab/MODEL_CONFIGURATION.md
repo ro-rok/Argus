@@ -23,11 +23,18 @@ on it.
 - A fallback is recorded as an event with its reason.
 - A pinned model (evaluations, `diagnose --model`) has no fallback, so another
   model can never answer in its place.
-- Per model: requests per minute, tokens per minute and per day. Defaults are the
-  lowest free-tier figures seen on Groq's pages, which disagree with each other:
-  10 requests and 8,000 tokens a minute, 200,000 tokens a day. Raise with
-  `ARGUS_MODEL_LIMITS` on a paid tier.
+- Per model: requests per minute, tokens per minute and per day. The defaults are
+  10 requests and 8,000 tokens a minute, 200,000 tokens a day, taken from Groq's
+  pages. Raise with `ARGUS_MODEL_LIMITS` on a paid tier.
+- **The account's binding limit is one the code does not count:** Groq refused
+  `gpt-oss-120b` at 100 requests a day per organisation (observed 2026-12-24),
+  refilling at one every 14 minutes. A diagnosis uses 20 to 25, so about four a
+  day. Groq's 429 is what enforces it.
 - `ARGUS_LLM_MAX_CONCURRENCY` (2) and `ARGUS_LLM_MAX_WAIT_SECONDS` (120).
+- A request the provider refuses (429 or 413) counts as a request, not as tokens.
+- For a comparison that must use one model, set
+  `ARGUS_MODEL_DIAGNOSIS_FALLBACK` to the primary, or pin with `--model`.
+- `gpt-oss-20b` is asked for a JSON schema; its forced tool calls are rejected.
 - Limits are **per process**. They do not protect an organisation quota shared by
   several processes; Groq's own 429 is the backstop.
 - `ARGUS_SPEND_LEDGER` + `ARGUS_BUDGET_USD` stop paid calls before the cap.

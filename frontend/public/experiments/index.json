@@ -205,6 +205,23 @@
      "durationSeconds": 364.65,
      "hasJudgeRequest": true,
      "hasSemantic": true
+    },
+    {
+     "id": "eval-2",
+     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+     "promptVersion": "ARGUS_INVESTIGATION_GUIDANCE_V2",
+     "verdicts": {
+      "unsupported": 3,
+      "needs_semantic_judgment": 2
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 6,
+     "inputTokens": 39313,
+     "outputTokens": 15236,
+     "costUsd": 0.023103,
+     "durationSeconds": 909.703,
+     "hasJudgeRequest": true,
+     "hasSemantic": true
     }
    ]
   },

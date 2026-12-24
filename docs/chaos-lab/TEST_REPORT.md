@@ -6,7 +6,7 @@ Date: 2026-12-24. Run on macOS with Python 3.13 and Node; CI runs on Linux.
 
 | Check | Result |
 |---|---|
-| Backend tests (offline, keys blank) | 1938 passed, 1 skipped |
+| Backend tests (offline, keys blank) | 1943 passed, 1 skipped |
 | Frontend unit and component tests | 574 passed, 70 files |
 | Browser tests (Playwright, Chromium) | 135 passed |
 | Typecheck, lint, production build | pass |
@@ -27,6 +27,8 @@ The skipped test is a live retrieval parity check that needs OpenAI.
 - **Simulator**: same seed gives identical output, severity changes the telemetry,
   the healthy case is distinguishable, ground truth is not in agent files.
 - **Models**: routing, pinned evaluations, limits, bounded retry, spend cap.
+  Refused requests release their tokens; the structured-output method follows
+  the model; long log searches are shortened in prompts.
 - **Tool calls**: up to four per round for a sequential model, one request for a
   model that batches.
 - **API access**: every route refused when disabled or without the token;

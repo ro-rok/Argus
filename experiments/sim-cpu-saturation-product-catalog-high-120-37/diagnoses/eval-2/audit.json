@@ -1,0 +1,81 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "No cited observation shows anything wrong with product-catalog-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "product-catalog-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "No cited observation shows anything wrong with product-catalog-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "product-catalog-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "CPU contention caused increased processing time per request, manifesting as high latency.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Request latency rose to ~442\u202fms, exceeding the alert threshold and triggering a PagerDuty incident.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "No cited observation shows anything wrong with product-catalog-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "product-catalog-service",
+   "verdict": "unsupported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S25-120:tool:search_logs:obs-5"
+ ],
+ "failed_calls": [
+  "incident:EXP-S25-120:tool:query_metrics:obs-2",
+  "incident:EXP-S25-120:tool:query_metrics:obs-4"
+ ],
+ "first_observed_anomaly": null,
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

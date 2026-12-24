@@ -1,0 +1,97 @@
+{
+ "action_required": false,
+ "confidence": 0.23333333333333334,
+ "escalation_reason": "insufficient evidence after 3 round(s): Direct CPU utilization metrics for product-catalog-service during the incident.; Logs or traces showing in\u2011process fuzzy matching being executed (e.g., function entry/exit, duration, stack traces).; Evidence that the dedicated search index is being bypassed or that fallback to in\u2011process matching is occurring.; Comparative baseline latency for the service to quantify how abnormal the 442\u202fms value is.; Correlation between request patterns (search\u2011related endpoints) and the latency spike.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "rationale": "The service itself exhibited degraded performance without upstream errors.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+      "rationale": "Latency spike coincides with the period when cache clearing could have occurred, suggesting downstream load.",
+      "relationship": "supports"
+     }
+    ],
+    "uncertainty": null,
+    "value": "Cache layer clearing caused a thundering herd of DB queries, saturating the database and increasing request latency."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+      "rationale": "Elevated latency is consistent with CPU\u2011bound processing delays described in the runbook.",
+      "relationship": "supports"
+     }
+    ],
+    "uncertainty": null,
+    "value": "In\u2011process fuzzy matching for the Search feature exhausted CPU, slowing all request handling on the pod."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "rationale": "Observed latency metric for product\u2011catalog\u2011service in the last 5\u202fminutes is 442\u202fms.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Request latency rose to ~442\u202fms, exceeding the alert threshold and triggering a PagerDuty incident."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "rationale": "The latency increase indicates the service is spending more CPU time per request.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "CPU contention caused increased processing time per request, manifesting as high latency."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "rationale": "The service itself exhibited degraded performance without upstream errors.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "rationale": "PagerDuty alert was raised by product\u2011catalog\u2011service due to its latency metric.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": []
+ },
+ "narrative": "Search Feature CPU Exhaustion: in-process fuzzy matching against the full product catalog is consuming excessive CPU, causing elevated latency in product-catalog-service.",
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

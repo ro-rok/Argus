@@ -13,8 +13,9 @@ production traffic or an accuracy improvement.
 - Designed a versioned experiment format that keeps ground truth unreadable by
   the agent, with deterministic replay of metrics, logs and deploys.
 - Built a claim-level debugger that separates what evidence shows from what a
-  model asserted, and used it to find leaked answers in the project's own prompts
-  and alert text.
+  model asserted.
+- Found answers leaked into the project's own prompt and alert text, removed
+  them, labelled the affected results and added regression tests.
 - Added model routing with per-model rate limits, a spend ledger with a hard cap
   and pinned-model evaluations.
 
@@ -27,8 +28,8 @@ same class of bug appeared again: an alert said "without CPU pressure".
 
 **A model migration that quietly removed evidence.** Moving to a model that makes
 one tool call per reply cut each investigation to three observations. Nothing
-failed; only reading the traces showed it. The fix asks again within a round, and
-the before and after runs are both kept.
+failed; only reading the traces showed it. The fix asks again within a round; one
+later run made six observations. Its effect on accuracy has not been measured.
 
 **Deterministic checks first.** An LLM judge alone would have been easier. Rules
 that can only say "this cites nothing observed" are cheap, reproducible and

@@ -32,6 +32,8 @@ deployed: nothing was.
   real key.
 - The protected API with real MongoDB and Redis.
 - Behaviour on Vercel and Render.
+- The fixes for triage, limiter accounting and prompt size: unit tested; the
+  agent has not been evaluated with them.
 
 ## Proposed, not built
 
@@ -43,6 +45,8 @@ deployed: nothing was.
 
 ## Blocked or waiting for you
 
+- Evaluating the current code and diagnosing the real captures: blocked by
+  Groq's daily request limit.
 - Changing repository visibility and deploying: yours to do.
 - Git history carries your personal commit email. Changing it needs a history
   rewrite, which was not done.

@@ -3,6 +3,8 @@
 ## Diagnosis quality
 
 - The agent is often wrong. See `EVALUATION_REPORT.md` for every run.
+- The current code has not been evaluated, and no real capture has a usable
+  diagnosis.
 - Only the named components are scored by rule. Whether the stated mechanism is
   right needs a person or the semantic judge.
 - Each case was run once per configuration. That cannot separate skill from
@@ -44,8 +46,15 @@ retries, connection pools, garbage collection or partial network loss.
 
 ## Models and limits
 
-- Groq's published free-tier figures disagree. Under them, a diagnosis can take
-  from 5 minutes to more than 25, because calls are throttled.
+- This Groq account allows 100 `gpt-oss-120b` requests a day per organisation:
+  about four diagnoses. After that, live diagnosis moves to the fallback model or
+  fails. The code does not count this limit itself.
+- A single request over about 8,000 tokens was refused.
+- Only the first 8 log lines of each search are put into the hypothesis prompt.
+  The full result is kept in the record.
+- `qwen/qwen3.8-27b`, the diagnosis fallback, gave answers with no evidence
+  references in the runs where it took over, so the audit could support none of
+  them. Treat a run that used it as unverified.
 - Rate, concurrency and submission limits are counted per process.
 - Costs are token counts times list prices, not a bill. A run that is killed or
   fails part way still spends.
