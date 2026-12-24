@@ -14,6 +14,7 @@ Date: 2026-12-24. Branch `dev/chaos-lab-debugger`.
 | `.env` files in any commit | `git log` | none |
 | Local paths, personal email, real hostnames in tracked files | manual regex | only the Codespace path `/workspaces/Argus` and placeholders |
 | Real captures | Gitleaks | no findings |
+| Patches and the unpacked delivery archive (2026-12-24) | Gitleaks, pattern search | 2 findings, both empty `GROQ_API_KEY=` lines in an env example inside a patch |
 
 The Gitleaks findings are empty `GROQ_API_KEY=` lines in the example env files
 and a deliberately fake credential in
