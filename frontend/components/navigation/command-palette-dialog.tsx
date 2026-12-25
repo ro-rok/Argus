@@ -11,6 +11,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { SHOWCASE } from "@/lib/showcase";
 import { GUIDE_NAV_ITEMS, PRIMARY_NAV_ITEMS, WORKSPACE_NAV_ITEMS } from "@/components/navigation/nav-config";
 import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { useTheme } from "@/lib/hooks/use-theme";
@@ -60,10 +61,12 @@ export default function CommandPaletteDialog({
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
         <CommandGroup heading="Navigate">
-          <CommandItem onSelect={() => runCommand(() => router.push("/"))}>
-            <Home className="size-4" />
-            Open Home
-          </CommandItem>
+          {SHOWCASE ? null : (
+            <CommandItem onSelect={() => runCommand(() => router.push("/"))}>
+              <Home className="size-4" />
+              Open Home
+            </CommandItem>
+          )}
           {[...PRIMARY_NAV_ITEMS, ...GUIDE_NAV_ITEMS].map((item) => {
             const Icon = NAV_ICONS[item.href] ?? BookOpenText;
             return (
@@ -75,6 +78,7 @@ export default function CommandPaletteDialog({
           })}
         </CommandGroup>
         <CommandSeparator />
+        {SHOWCASE ? null : (
         <CommandGroup heading="Workspace">
           {WORKSPACE_NAV_ITEMS.filter((item) => !PRIMARY_NAV_ITEMS.some((primary) => primary.href === item.href)).map((item) => {
             const Icon = NAV_ICONS[item.href] ?? BookOpenText;
@@ -86,7 +90,8 @@ export default function CommandPaletteDialog({
             );
           })}
         </CommandGroup>
-        <CommandSeparator />
+        )}
+        {SHOWCASE ? null : <CommandSeparator />}
         <CommandGroup heading="Preferences">
           <CommandItem onSelect={() => runCommand(toggleTheme)}>
             <SunMoon className="size-4" />

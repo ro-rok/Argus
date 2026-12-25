@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SOURCE, TARGET, buildIndex, indexText } from "../../scripts/sync-experiments.mjs";
+import { FEATURED, SOURCE, TARGET, buildIndex, indexText, publishedFiles } from "../../scripts/sync-experiments.mjs";
 
 const files = (root: string): string[] =>
   readdirSync(root, { recursive: true, withFileTypes: true })
@@ -10,12 +10,33 @@ const files = (root: string): string[] =>
     .sort();
 
 describe("published experiments", () => {
-  it("are an exact copy of experiments/ (run `pnpm sync:experiments`)", () => {
-    expect(files(TARGET)).toEqual([...files(SOURCE), "index.json"].sort());
-    for (const file of files(SOURCE)) {
-      expect(readFileSync(join(TARGET, file), "utf-8"), file).toBe(readFileSync(join(SOURCE, file), "utf-8"));
+  it("match the selection in experiments/ (run `pnpm sync:experiments`)", () => {
+    const expected = publishedFiles();
+    expect(files(TARGET)).toEqual([...expected.keys(), "index.json"].sort());
+    for (const [file, text] of expected) {
+      expect(readFileSync(join(TARGET, file), "utf-8"), file).toBe(text);
     }
     expect(readFileSync(join(TARGET, "index.json"), "utf-8")).toBe(indexText(buildIndex()));
+  });
+
+  it("carry no prompt text", () => {
+    for (const file of files(TARGET)) {
+      expect(file).not.toContain("judge_request");
+      expect(readFileSync(join(TARGET, file), "utf-8"), file).not.toMatch(/You are |"prompt|investigation_guidance/);
+    }
+  });
+
+  it("feature only runs that named the right component, unaltered", () => {
+    const experiments = buildIndex();
+    expect(experiments.map((e) => e.id).sort()).toEqual(Object.keys(FEATURED).sort());
+    for (const experiment of experiments) {
+      expect(experiment.diagnoses.map((d) => d.id).sort()).toEqual([...FEATURED[experiment.id]].sort());
+      for (const diagnosis of experiment.diagnoses) {
+        expect(diagnosis.rootCauseOutcome, `${experiment.id}/${diagnosis.id}`).toBe("correct");
+        const audit = `${experiment.id}/diagnoses/${diagnosis.id}/audit.json`;
+        expect(readFileSync(join(TARGET, audit), "utf-8")).toBe(readFileSync(join(SOURCE, audit), "utf-8"));
+      }
+    }
   });
 
   it("cite only evidence the run recorded", () => {

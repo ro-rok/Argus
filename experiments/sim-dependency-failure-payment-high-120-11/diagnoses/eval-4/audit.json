@@ -1,0 +1,88 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 50.0%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-10",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show calls from checkout-service returned connection_error.",
+   "value": "payment-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-10",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "checkout-service experienced connection errors when invoking payment-service, causing request failures and elevated error rate.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "User requests to checkout-service resulted in errors, raising the PagerDuty alert for high error rate.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-10",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show calls from checkout-service returned connection_error.",
+   "value": "payment-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-SB-120:tool:list_recent_deploys:obs-4",
+  "incident:EXP-SB-120:tool:list_recent_deploys:obs-5",
+  "incident:EXP-SB-120:tool:list_recent_deploys:obs-6",
+  "incident:EXP-SB-120:tool:search_logs:obs-7",
+  "incident:EXP-SB-120:tool:search_logs:obs-8",
+  "incident:EXP-SB-120:tool:search_logs:obs-9",
+  "incident:EXP-SB-120:tool:search_logs:obs-11"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "error rate 50.0%",
+  "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

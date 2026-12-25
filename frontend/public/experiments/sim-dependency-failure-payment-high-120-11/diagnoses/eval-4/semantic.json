@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002458,
+     "input_tokens": 1528,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 186,
+     "reason": "The logs show connection errors when checkout-service called payment-service, but they do not establish resulting request failures or an elevated error rate.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The logs show connection errors when checkout-service called payment-service, but they do not establish resulting request failures or an elevated error rate.",
+   "status": "unsupported",
+   "value": "checkout-service experienced connection errors when invoking payment-service, causing request failures and elevated error rate."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002283,
+     "input_tokens": 1043,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 248,
+     "reason": "The metric shows a 50% error rate for checkout-service, but it does not establish that a PagerDuty alert was raised.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric shows a 50% error rate for checkout-service, but it does not establish that a PagerDuty alert was raised.",
+   "status": "unsupported",
+   "value": "User requests to checkout-service resulted in errors, raising the PagerDuty alert for high error rate."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.004741,
+ "judged_at": "2026-12-25T18:03:56+00:00"
+}

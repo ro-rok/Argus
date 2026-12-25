@@ -23,7 +23,6 @@ function againstTruth(field: string, value: string | null, truth: GroundTruth): 
 export function RunFacts({ summary }: { summary: DiagnosisSummary }) {
   const facts: [string, string][] = [
     ["Model", summary.models],
-    ["Prompt", summary.promptVersion],
     ["Tool calls", String(summary.toolCalls)],
     ["Tokens", summary.inputTokens === null ? "not captured" : `${summary.inputTokens} in, ${summary.outputTokens} out`],
     ["Cost", summary.costUsd === null ? "not captured" : `$${summary.costUsd.toFixed(4)} estimated`],

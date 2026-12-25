@@ -58,3 +58,23 @@ A simulated diagnosis cost a few US cents at list price. See
   2026-12-23. The cause was not established. Check the Vercel dashboard.
 - Free-tier memory has not been tested with the worker and API in one process
   group on current dependencies.
+
+## Putting it on a portfolio site
+
+Set `NEXT_PUBLIC_ARGUS_SHOWCASE=true` on the frontend host and redeploy. The
+value is read at build time.
+
+- The site offers Experiments, the Chaos Lab and Architecture. Every other page
+  redirects to the experiments. Nothing is deleted; unset the variable to get
+  them back.
+- No backend, database or key is needed.
+- It publishes only the runs in `frontend/featured-runs.json`. They are unaltered
+  and labelled as selected, so they are not a measure of accuracy. The full
+  record stays in `experiments/` and `EVALUATION_REPORT.md`.
+- No prompt text is published. This hides prompts from the site, not from anyone
+  reading the source once the repository is public.
+
+To change the selection, edit that file and run `pnpm sync:experiments`. A test
+refuses a featured run that named the wrong component.
+
+Check the build with `pnpm test:e2e:showcase`.

@@ -74,7 +74,7 @@ export function ExperimentWorkspace({ experimentId }: { experimentId: string }) 
           summaries.length ? (
             <CompareView experimentId={experimentId} summaries={summaries} revealed={truth !== null} />
           ) : (
-            <NoRuns experimentId={experimentId} />
+            <NoRuns />
           )
         ) : null}
       </RouteViewSwitcher>
@@ -82,11 +82,11 @@ export function ExperimentWorkspace({ experimentId }: { experimentId: string }) 
   );
 }
 
-function NoRuns({ experimentId }: { experimentId: string }) {
+function NoRuns() {
   return (
     <EmptyState
-      title="No investigation has been recorded for this experiment"
-      description={`Run one locally: python -m argus_lab diagnose ../experiments/${experimentId} my-run`}
+      title="No investigation is shown for this experiment"
+      description="Its telemetry, ground truth and record can still be explored."
     />
   );
 }
@@ -111,7 +111,7 @@ function Investigations({
     staleTime: Infinity,
   });
 
-  if (!summary) return <NoRuns experimentId={experimentId} />;
+  if (!summary) return <NoRuns />;
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <label className="flex flex-wrap items-center gap-2 text-xs text-text-muted">

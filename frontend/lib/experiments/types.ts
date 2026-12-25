@@ -178,7 +178,6 @@ export interface Diagnosis {
 export interface DiagnosisSummary {
   id: string;
   models: string;
-  promptVersion: string;
   verdicts: Partial<Record<Verdict, number>>;
   rootCauseOutcome: string;
   toolCalls: number;

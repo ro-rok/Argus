@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { HIDDEN_IN_SHOWCASE, SHOWCASE } from "./lib/showcase";
 
 const nextConfig: NextConfig = {
   /* The dev-only on-screen indicator overlaps bottom-left UI during visual
@@ -6,6 +7,10 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Do not add upgrade instructions for coding agents to AGENTS.md.
   experimental: { agentUpgrade: false },
+  async redirects() {
+    if (!SHOWCASE) return [];
+    return HIDDEN_IN_SHOWCASE.map((source) => ({ source, destination: "/experiments", permanent: false }));
+  },
   async headers() {
     return [
       {

@@ -128,7 +128,7 @@
    "node_name": "plan_investigation",
    "occurred_at": "2026-12-23T21:43:14.726332Z",
    "payload": {
-    "plan_excerpt": "- **query_metrics** on `product-catalog-service` (error_rate, latency, utilization) \u2013 to confirm whether the service itself is experiencing spikes or failures that could drive the alert.  \n- **query_metrics** on downstream callers (`checkout-service`, `cart-service`) \u2013 to see if their latency or error rates have risen, indicating a cascading effect from the catalog.  \n- **search_logs** on `product-catalog-service` for literal terms like \u201cerror\u201d, \u201ccache\u201d, or \u201cthundering herd\u201d \u2013 to capture concret... [+91 chars truncated]",
+    "plan_excerpt": "- **query_metrics** on `product-catalog-service` (error_rate, latency, utilization) – to confirm whether the service itself is experiencing spikes or failures that could drive the alert.  \n- **query_metrics** on downstream callers (`checkout-service`, `cart-service`) – to see if their latency or error rates have risen, indicating a cascading effect from the catalog.  \n- **search_logs** on `product-catalog-service` for literal terms like “error”, “cache”, or “thundering herd” – to capture concret... [+91 chars truncated]",
     "status": "completed"
    },
    "producer": "graph",
@@ -247,7 +247,7 @@
    "payload": {
     "bounded_result_projection": {
      "baseline": null,
-     "current": 0.0,
+     "current": 0,
      "metric": "error_rate",
      "metric_semantic": "error_rate",
      "provider_source": "experiment_replay",
@@ -374,7 +374,7 @@
    "payload": {
     "bounded_result_projection": {
      "baseline": null,
-     "current": 0.0,
+     "current": 0,
      "metric": "error_count",
      "metric_semantic": "error_rate",
      "provider_source": "experiment_replay",
@@ -629,7 +629,7 @@
     "grounding_errors_count": 0,
     "grounding_errors_count_v3": 0,
     "hypothesis_degraded": false,
-    "hypothesis_excerpt": "Search Feature CPU Exhaustion: recent activation of in-process fuzzy matching for search requests is saturating CPU on product-catalog-service pods, causing latency to rise well above normal while error rates remain at 0%. This matches the runbook scenario where search\u2011related features consume excessive CPU, degrading overall request handling latency.",
+    "hypothesis_excerpt": "Search Feature CPU Exhaustion: recent activation of in-process fuzzy matching for search requests is saturating CPU on product-catalog-service pods, causing latency to rise well above normal while error rates remain at 0%. This matches the runbook scenario where search‑related features consume excessive CPU, degrading overall request handling latency.",
     "status": "completed",
     "structured_causal_status": "ok",
     "structured_causal_status_v3": "ok"
@@ -909,7 +909,7 @@
    "payload": {
     "action_required": false,
     "action_type": "none",
-    "escalation_reason": "insufficient evidence after 3 round(s): Direct CPU utilization metrics for product-catalog-service during the incident.; Logs or traces showing in\u2011process fuzzy matching being executed (e.g., function entry/exit, duration, stack traces).; Evidence that the dedicated search index is being bypassed or that fallback to in\u2011process matching is occurring.; Comparative baseline latency for the service to quantify how abnormal the 442\u202fms value is.; Correlation between request patterns (search\u2011related en... [+31 chars truncated]",
+    "escalation_reason": "insufficient evidence after 3 round(s): Direct CPU utilization metrics for product-catalog-service during the incident.; Logs or traces showing in‑process fuzzy matching being executed (e.g., function entry/exit, duration, stack traces).; Evidence that the dedicated search index is being bypassed or that fallback to in‑process matching is occurring.; Comparative baseline latency for the service to quantify how abnormal the 442 ms value is.; Correlation between request patterns (search‑related en... [+31 chars truncated]",
     "status": "completed"
    },
    "producer": "graph",
@@ -947,7 +947,7 @@
    "node_name": "execute_report",
    "occurred_at": "2026-12-23T21:58:20.887232Z",
    "payload": {
-    "detail_excerpt": "insufficient evidence after 3 round(s): Direct CPU utilization metrics for product-catalog-service during the incident.; Logs or traces showing in\u2011process fuzzy matching being executed (e.g., function entry/exit, duration, stack traces).; Evidence that the dedicated search index is being bypassed or that fallback to in\u2011process matching is occurring.; Comparative baseline latency for the service to quantify how abnormal the 442\u202fms value is.; Correlation between request patterns (search\u2011related en... [+31 chars truncated]",
+    "detail_excerpt": "insufficient evidence after 3 round(s): Direct CPU utilization metrics for product-catalog-service during the incident.; Logs or traces showing in‑process fuzzy matching being executed (e.g., function entry/exit, duration, stack traces).; Evidence that the dedicated search index is being bypassed or that fallback to in‑process matching is occurring.; Comparative baseline latency for the service to quantify how abnormal the 442 ms value is.; Correlation between request patterns (search‑related en... [+31 chars truncated]",
     "status": "escalated_insufficient_evidence"
    },
    "producer": "graph",
@@ -999,7 +999,7 @@
    "node_name": "draft_postmortem",
    "occurred_at": "2026-12-23T21:58:22.138677Z",
    "payload": {
-    "postmortem_excerpt": "**Post\u2011mortem \u2013 Product\u2011Catalog Service Latency Spike**  \n*Incident ID:* 2026\u201112\u201123\u2011PDS\u2011LAT  \n*Date/Time:* 2026\u201112\u201123 14:32\u202fUTC \u2013 14:45\u202fUTC  \n*Alert:* PagerDuty \u2013 *product\u2011catalog\u2011service latency above threshold* (testbed env)  \n\n---\n\n### 1. Incident Summary  \n- **What happened?**  \n  The `product-catalog-service` in the testbed environment exhibited a latency spike to **442\u202fms** (threshold 300\u202fms) for search\u2011related requests.  \n- **How was it detected?**  \n  PagerDuty alert triggered by the lat... [+2580 chars truncated]",
+    "postmortem_excerpt": "**Post‑mortem – Product‑Catalog Service Latency Spike**  \n*Incident ID:* 2026‑12‑23‑PDS‑LAT  \n*Date/Time:* 2026‑12‑23 14:32 UTC – 14:45 UTC  \n*Alert:* PagerDuty – *product‑catalog‑service latency above threshold* (testbed env)  \n\n---\n\n### 1. Incident Summary  \n- **What happened?**  \n  The `product-catalog-service` in the testbed environment exhibited a latency spike to **442 ms** (threshold 300 ms) for search‑related requests.  \n- **How was it detected?**  \n  PagerDuty alert triggered by the lat... [+2580 chars truncated]",
     "status": "completed"
    },
    "producer": "graph",
@@ -1034,7 +1034,6 @@
   }
  ],
  "experiment_id": "sim-cpu-saturation-product-catalog-high-120-37",
- "investigation_guidance_version": "ARGUS_INVESTIGATION_GUIDANCE_V2",
  "max_tool_calls_per_round": 4,
  "model": {
   "pinned": null,
@@ -1228,21 +1227,6 @@
    "output_tokens": 867
   }
  ],
- "prompt_trace": {
-  "v2": {
-   "prompt_length_bytes": 6813,
-   "prompt_length_chars": 6805,
-   "prompt_sha256": "80b077cd438d8190bad95f589f84a2e7f38ec23c05e85b79450da0b2c0977867",
-   "schema_version": "ARGUS_STRUCTURED_CAUSAL_V2"
-  },
-  "v3": {
-   "prompt_length_bytes": 7266,
-   "prompt_length_chars": 7258,
-   "prompt_sha256": "dc74e9ff1ca916cd7a62cc5c05c88bb8272868dc0ddd668c1340c68dc4468a22",
-   "prompt_version": "ARGUS_CAUSAL_PROMPT_V4",
-   "schema_version": "ARGUS_STRUCTURED_CAUSAL_V3"
-  }
- },
  "started_at": "2026-12-23T21:43:12.436182+00:00",
  "usage": {
   "by_model": {

@@ -7,6 +7,7 @@ import { CommandPalette } from "@/components/navigation/command-palette";
 import { ThemeToggle } from "@/components/navigation/theme-toggle";
 import { BackendHealthBadge } from "@/components/shell/backend-health-badge";
 import { ArgusMark } from "@/components/shell/argus-mark";
+import { SHOWCASE } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
 
 const REFERENCE_PAGES = new Set<string>(["/architecture", "/engineering"]);
@@ -37,7 +38,7 @@ export function TopNavigation() {
                 href={item.href}
                 // The two reference pages join the bar when there is room; they
                 // stay in the command palette, menu and homepage below that.
-                className={cn("whitespace-nowrap", REFERENCE_PAGES.has(item.href) && "hidden min-[1520px]:block")}
+                className={cn("whitespace-nowrap", !SHOWCASE && REFERENCE_PAGES.has(item.href) && "hidden min-[1520px]:block")}
               >
                 {item.label}
               </NavLink>
@@ -47,18 +48,15 @@ export function TopNavigation() {
 
         <div className="flex shrink-0 items-center gap-2.5">
           <CommandPalette />
-          <BackendHealthBadge className="hidden min-[1200px]:inline-flex" />
+          {SHOWCASE ? null : <BackendHealthBadge className="hidden min-[1200px]:inline-flex" />}
           {/* Narrower windows change this from the menu or the command palette. */}
           <ModeToggle className="hidden min-[1400px]:flex" />
           <ThemeToggle />
-          <Button
-            size="sm"
-            className="hidden sm:inline-flex"
-            nativeButton={false}
-            render={<Link href="/investigate" />}
-          >
-            Start Investigation
-          </Button>
+          {SHOWCASE ? null : (
+            <Button size="sm" className="hidden sm:inline-flex" nativeButton={false} render={<Link href="/investigate" />}>
+              Start Investigation
+            </Button>
+          )}
         </div>
       </div>
     </header>

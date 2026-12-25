@@ -19,6 +19,11 @@
 
 ## Scope of what was built
 
+- The published experiments are a selection of runs that named the right
+  component. The site does not show how often the agent is wrong.
+- The published copy has no judge request, so the bring-your-own-key judge is not
+  available from it.
+
 - The evidence graph exists for the five older recorded investigations. Experiment
   runs show claims linked to their evidence as a list, not as a drawn graph.
 - Token use, cost and duration are recorded per run, and model calls in

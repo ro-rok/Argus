@@ -28,7 +28,6 @@ export function CompareView({
   const fields = [...new Set(results.flatMap((r) => r.data?.audit.claims.map((c) => c.field) ?? []))];
   const rows: [string, (s: DiagnosisSummary) => string][] = [
     ["Model", (s) => s.models],
-    ["Prompt", (s) => s.promptVersion],
     ["Root cause named", (s) => (revealed ? s.rootCauseOutcome.replace(/_/g, " ") : "reveal ground truth to see")],
     ["Tool calls", (s) => String(s.toolCalls)],
     ["Estimated cost", (s) => (s.costUsd === null ? "not captured" : `$${s.costUsd.toFixed(4)}`)],

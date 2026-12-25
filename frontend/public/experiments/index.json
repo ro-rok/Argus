@@ -34,151 +34,6 @@
    "diagnoses": []
   },
   {
-   "id": "legacy-real-inc-001",
-   "origin": "recorded_real_legacy",
-   "capturedAt": "2026-07-08T09:55:09.906005+00:00",
-   "service": "checkout-service",
-   "alertText": "PagerDuty P1: Checkout error rate exceeded 20% over the recent window; payment dependency failures observed. PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
-   "incidentId": "REAL-INC-001",
-   "hasLogs": false,
-   "hasMetrics": false,
-   "diagnoses": [
-    {
-     "id": "recorded",
-     "models": "[object Object]",
-     "promptVersion": "as recorded",
-     "verdicts": {
-      "needs_semantic_judgment": 4
-     },
-     "rootCauseOutcome": "incorrect",
-     "toolCalls": 5,
-     "inputTokens": null,
-     "outputTokens": null,
-     "costUsd": null,
-     "durationSeconds": null,
-     "hasJudgeRequest": false,
-     "hasSemantic": false
-    }
-   ]
-  },
-  {
-   "id": "legacy-real-inc-002",
-   "origin": "recorded_real_legacy",
-   "capturedAt": "2026-07-08T17:06:20.767928+00:00",
-   "service": "checkout-service",
-   "alertText": "PagerDuty P1: Checkout error rate exceeded 20% over the recent window; payment dependency failures observed. PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
-   "incidentId": "REAL-INC-002",
-   "hasLogs": false,
-   "hasMetrics": false,
-   "diagnoses": [
-    {
-     "id": "recorded",
-     "models": "[object Object]",
-     "promptVersion": "as recorded",
-     "verdicts": {
-      "supported": 1,
-      "unsupported": 3,
-      "needs_semantic_judgment": 2
-     },
-     "rootCauseOutcome": "correct",
-     "toolCalls": 5,
-     "inputTokens": null,
-     "outputTokens": null,
-     "costUsd": null,
-     "durationSeconds": null,
-     "hasJudgeRequest": false,
-     "hasSemantic": false
-    }
-   ]
-  },
-  {
-   "id": "legacy-real-inc-003",
-   "origin": "recorded_real_legacy",
-   "capturedAt": "2026-07-08T18:07:49.430777+00:00",
-   "service": "checkout-service",
-   "alertText": "PagerDuty P1: Checkout error rate exceeded 20% over the recent window; payment dependency failures observed. PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service, env: chaos-testbed",
-   "incidentId": "REAL-INC-003",
-   "hasLogs": false,
-   "hasMetrics": false,
-   "diagnoses": [
-    {
-     "id": "recorded",
-     "models": "[object Object]",
-     "promptVersion": "as recorded",
-     "verdicts": {
-      "unsupported": 5,
-      "needs_semantic_judgment": 1
-     },
-     "rootCauseOutcome": "correct",
-     "toolCalls": 14,
-     "inputTokens": null,
-     "outputTokens": null,
-     "costUsd": null,
-     "durationSeconds": null,
-     "hasJudgeRequest": false,
-     "hasSemantic": false
-    }
-   ]
-  },
-  {
-   "id": "legacy-real-inc-004",
-   "origin": "recorded_real_legacy",
-   "capturedAt": "2026-07-09T11:25:02.654063+00:00",
-   "service": "checkout-service",
-   "alertText": "PagerDuty P2: checkout-service latency and error rate elevated over the recent window; payment dependency degradation suspected. PagerDuty: checkout-service average latency on POST /checkout above 700ms (real measured baseline ~25-30ms) -- service: checkout-service, env: chaos-testbed; PagerDuty: checkout-service error rate on POST /checkout above 20% (baseline ~0%) -- service: checkout-service, env: chaos-testbed",
-   "incidentId": "REAL-INC-004",
-   "hasLogs": false,
-   "hasMetrics": false,
-   "diagnoses": [
-    {
-     "id": "recorded",
-     "models": "[object Object]",
-     "promptVersion": "as recorded",
-     "verdicts": {
-      "unsupported": 4,
-      "needs_semantic_judgment": 2
-     },
-     "rootCauseOutcome": "correct",
-     "toolCalls": 6,
-     "inputTokens": null,
-     "outputTokens": null,
-     "costUsd": null,
-     "durationSeconds": null,
-     "hasJudgeRequest": false,
-     "hasSemantic": false
-    }
-   ]
-  },
-  {
-   "id": "legacy-real-inc-005",
-   "origin": "recorded_real_legacy",
-   "capturedAt": "2026-07-09T11:32:51.250564+00:00",
-   "service": "product-catalog-service",
-   "alertText": "PagerDuty P2: product-catalog-service latency elevated over the recent window. PagerDuty: product-catalog-service average latency on GET /products above 50ms (real measured baseline ~1ms unloaded / ~35ms under equivalent concurrent load without CPU pressure) -- service: product-catalog-service, env: chaos-testbed",
-   "incidentId": "REAL-INC-005",
-   "hasLogs": false,
-   "hasMetrics": false,
-   "diagnoses": [
-    {
-     "id": "recorded",
-     "models": "[object Object]",
-     "promptVersion": "as recorded",
-     "verdicts": {
-      "unsupported": 2,
-      "insufficient_evidence": 3
-     },
-     "rootCauseOutcome": "correct",
-     "toolCalls": 9,
-     "inputTokens": null,
-     "outputTokens": null,
-     "costUsd": null,
-     "durationSeconds": null,
-     "hasJudgeRequest": false,
-     "hasSemantic": false
-    }
-   ]
-  },
-  {
    "id": "sim-cpu-saturation-product-catalog-high-120-37",
    "origin": "simulated",
    "capturedAt": "2026-01-01T12:00:04",
@@ -189,27 +44,8 @@
    "hasMetrics": true,
    "diagnoses": [
     {
-     "id": "eval-1",
-     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
-     "promptVersion": "ARGUS_INVESTIGATION_GUIDANCE_V2",
-     "verdicts": {
-      "unsupported": 3,
-      "insufficient_evidence": 1,
-      "needs_semantic_judgment": 1
-     },
-     "rootCauseOutcome": "correct",
-     "toolCalls": 3,
-     "inputTokens": 24886,
-     "outputTokens": 13878,
-     "costUsd": 0.017383,
-     "durationSeconds": 364.65,
-     "hasJudgeRequest": true,
-     "hasSemantic": true
-    },
-    {
      "id": "eval-2",
      "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
-     "promptVersion": "ARGUS_INVESTIGATION_GUIDANCE_V2",
      "verdicts": {
       "unsupported": 3,
       "needs_semantic_judgment": 2
@@ -220,7 +56,7 @@
      "outputTokens": 15236,
      "costUsd": 0.023103,
      "durationSeconds": 909.703,
-     "hasJudgeRequest": true,
+     "hasJudgeRequest": false,
      "hasSemantic": true
     }
    ]
@@ -236,112 +72,19 @@
    "hasMetrics": true,
    "diagnoses": [
     {
-     "id": "eval-1",
+     "id": "eval-4",
      "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
-     "promptVersion": "ARGUS_INVESTIGATION_GUIDANCE_V2",
      "verdicts": {
-      "supported": 2,
-      "needs_semantic_judgment": 2,
-      "unsupported": 1
-     },
-     "rootCauseOutcome": "incorrect",
-     "toolCalls": 3,
-     "inputTokens": 27305,
-     "outputTokens": 14930,
-     "costUsd": 0.018999,
-     "durationSeconds": 364.571,
-     "hasJudgeRequest": true,
-     "hasSemantic": true
-    },
-    {
-     "id": "groq-routed-1",
-     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
-     "promptVersion": "as recorded",
-     "verdicts": {
-      "unsupported": 5
-     },
-     "rootCauseOutcome": "correct",
-     "toolCalls": 3,
-     "inputTokens": 26575,
-     "outputTokens": 15341,
-     "costUsd": 0.019018,
-     "durationSeconds": 366.444,
-     "hasJudgeRequest": false,
-     "hasSemantic": false
-    },
-    {
-     "id": "groq-routed-2",
-     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
-     "promptVersion": "ARGUS_INVESTIGATION_GUIDANCE_V2",
-     "verdicts": {
-      "supported": 2,
-      "needs_semantic_judgment": 3
-     },
-     "rootCauseOutcome": "incorrect",
-     "toolCalls": 3,
-     "inputTokens": 25277,
-     "outputTokens": 15464,
-     "costUsd": 0.018599,
-     "durationSeconds": 310.413,
-     "hasJudgeRequest": true,
-     "hasSemantic": true
-    }
-   ]
-  },
-  {
-   "id": "sim-healthy-checkout-low-120-41",
-   "origin": "simulated",
-   "capturedAt": "2026-01-01T12:00:04",
-   "service": "checkout-service",
-   "alertText": "PagerDuty: checkout-service error rate above threshold -- service: checkout-service, env: testbed",
-   "incidentId": "EXP-S29-120",
-   "hasLogs": true,
-   "hasMetrics": true,
-   "diagnoses": [
-    {
-     "id": "eval-1",
-     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
-     "promptVersion": "ARGUS_INVESTIGATION_GUIDANCE_V2",
-     "verdicts": {
-      "unsupported": 3,
+      "supported": 3,
       "needs_semantic_judgment": 2
      },
-     "rootCauseOutcome": "false_positive",
-     "toolCalls": 3,
-     "inputTokens": 25559,
-     "outputTokens": 16396,
-     "costUsd": 0.019397,
-     "durationSeconds": 365.921,
-     "hasJudgeRequest": true,
-     "hasSemantic": true
-    }
-   ]
-  },
-  {
-   "id": "sim-network-latency-payment-high-120-23",
-   "origin": "simulated",
-   "capturedAt": "2026-01-01T12:00:04",
-   "service": "checkout-service",
-   "alertText": "PagerDuty: checkout-service error rate above threshold -- service: checkout-service, env: testbed",
-   "incidentId": "EXP-S17-120",
-   "hasLogs": true,
-   "hasMetrics": true,
-   "diagnoses": [
-    {
-     "id": "eval-1",
-     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
-     "promptVersion": "ARGUS_INVESTIGATION_GUIDANCE_V2",
-     "verdicts": {
-      "supported": 2,
-      "needs_semantic_judgment": 3
-     },
-     "rootCauseOutcome": "incorrect",
-     "toolCalls": 3,
-     "inputTokens": 26738,
-     "outputTokens": 15300,
-     "costUsd": 0.019014,
-     "durationSeconds": 309.085,
-     "hasJudgeRequest": true,
+     "rootCauseOutcome": "correct",
+     "toolCalls": 12,
+     "inputTokens": 60658,
+     "outputTokens": 15822,
+     "costUsd": 0.030392,
+     "durationSeconds": 792.553,
+     "hasJudgeRequest": false,
      "hasSemantic": true
     }
    ]

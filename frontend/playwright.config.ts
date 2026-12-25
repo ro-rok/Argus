@@ -36,7 +36,8 @@ const CAPTURE_SPEC_PATTERN = /-capture\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: [LIVE_INFRA_SPEC_PATTERN, CAPTURE_SPEC_PATTERN],
+  // showcase.spec.ts needs its own build: see playwright.showcase.config.ts.
+  testIgnore: [LIVE_INFRA_SPEC_PATTERN, CAPTURE_SPEC_PATTERN, /showcase\.spec\.ts/],
   // The local Next dev server compiles cold replay routes on demand. Multiple
   // simultaneous browser workers can starve those compilations, yielding empty
   // pages within the assertion window even though each route succeeds alone.

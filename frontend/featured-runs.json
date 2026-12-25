@@ -1,0 +1,10 @@
+{
+  "about": "Which experiments and runs the site publishes. Selected examples, not every attempt: a run is listed only if it named the right component and received no part of the answer. The full record is in ../experiments/.",
+  "experiments": {
+    "exp-20261223-4100811c": [],
+    "exp-20261223-7541bd61": [],
+    "exp-20261223-a68d857c": [],
+    "sim-cpu-saturation-product-catalog-high-120-37": ["eval-2"],
+    "sim-dependency-failure-payment-high-120-11": ["eval-4"]
+  }
+}

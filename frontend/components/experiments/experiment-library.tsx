@@ -23,7 +23,7 @@ export function ExperimentLibrary() {
     <div className="flex min-w-0 flex-col gap-10">
       <section aria-label="Experiments" className="flex min-w-0 flex-col gap-3">
         <div role="group" aria-label="Filter by origin" className="flex flex-wrap gap-1">
-          {(["all", ...ORIGINS] as const).map((key) => (
+          {(["all", ...ORIGINS.filter((origin) => library.data.some((e) => e.origin === origin))] as const).map((key) => (
             <button
               key={key}
               type="button"
@@ -75,10 +75,10 @@ function Evaluation({ experiments }: { experiments: LibraryEntry[] }) {
   return (
     <section aria-label="Model evaluation" className="flex min-w-0 flex-col gap-6">
       <div>
-        <h2 className="text-section-title font-medium text-text-primary">Recorded runs</h2>
+        <h2 className="text-section-title font-medium text-text-primary">Selected runs</h2>
         <p className="mt-1 max-w-[70ch] text-sm text-text-secondary">
-          One row per run. Real, partial and simulated records are listed separately and are not combined into one score: there
-          are too few cases, some older runs received part of the answer, and simulated telemetry is far cleaner than production.
+          Selected runs, not every attempt, so they are not a measure of accuracy. Real and simulated records are listed
+          separately, and simulated telemetry is far cleaner than production.
         </p>
       </div>
       {ORIGINS.map((origin) => {
