@@ -2,14 +2,16 @@
 
 2026-12-26, offline (model keys blank) unless stated.
 
+Run on commit `aba9bf2`, the last commit that changes code.
+
 | Check | Result |
 |---|---|
 | Backend `pytest backend/tests` | 1981 passed, 1 skipped (live retrieval parity, needs OpenAI) |
+| `argus_lab verify`, all experiment and held-out bundles | pass |
 | Frontend `pnpm lint`, `pnpm typecheck` | pass |
 | Frontend unit and component (`pnpm test`) | 590 passed, 71 files |
 | Production build | pass, seven preview routes prerendered |
-| Browser, full suite | 147 passed, 1 failed on first run (below) |
-| Browser, previews alone | 13 passed |
+| Browser, full suite, including 13 preview tests | 148 passed |
 | Browser, showcase build | 4 passed |
 
 Baseline before the work, at `f674da0`: backend 1943 passed and 1 skipped;
@@ -18,9 +20,9 @@ Baseline before the work, at `f674da0`: backend 1943 passed and 1 skipped;
 ## Flaky
 
 `experiments.spec.ts` "a real capture is explored from the library to ground
-truth" failed once in the full run: the first visit to the experiment page was
+truth" failed in one earlier full run: the first visit to the experiment page was
 still compiling on the dev server after the 5-second wait, and the page shown was
-still the library. It passed on immediate rerun.
+still the library. It passed on immediate rerun and in the run above.
 
 ## Test setup to know about
 

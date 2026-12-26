@@ -7,7 +7,7 @@ repository holds no secrets.**
 
 | Scope | Tool | Result |
 |---|---|---|
-| History, all refs (141 commits at scan time) | Gitleaks 8.30.1 | 5 findings, all false positives |
+| History, all refs (144 commits at scan time) | Gitleaks 8.30.1 | 5 findings, all false positives |
 | Tracked and non-ignored files | Gitleaks 8.30.1 | 4 findings, all false positives |
 | `.env` files in any commit | `git log` | none |
 | Delivery archive | Gitleaks | recorded in the archive's `MANIFEST.json` |
