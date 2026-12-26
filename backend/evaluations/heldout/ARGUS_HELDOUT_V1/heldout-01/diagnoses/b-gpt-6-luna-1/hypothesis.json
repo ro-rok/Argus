@@ -1,0 +1,174 @@
+{
+ "action_required": false,
+ "confidence": 0.4666666666666667,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "Checkout's calls to payment-service show 39 connection errors and a degraded dependency error rate, identifying the furthest failing service on the call path.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "rationale": "Checkout logs show calls to payment-service returning connection_error.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-4",
+     "rationale": "Gateway-to-checkout calls show 39 failures with status 502 and a degraded error rate.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+     "rationale": "Checkout-service has a degraded error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Checkout errors are accompanied by gateway 502 failures when the gateway calls checkout-service."
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "The failing dependency is checkout-service calling payment-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "The dependency comparison records 39 connection_error failures.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "rationale": "The sampled checkout logs record payment-service calls with status_code connection_error.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Calls from checkout-service to payment-service are failing with connection errors, indicating payment-service is unreachable from checkout."
+  },
+  "mechanism_class": "unavailable",
+  "missing_evidence": [
+   "The observations identify payment-service as unreachable from checkout but do not establish the internal reason for the connection failures; payment-service's own telemetry is normal."
+  ],
+  "recommended_observations": [
+   "Inspect payment-service listener/endpoint health and its inbound request/network logs around 12:01:00.",
+   "Check connectivity, DNS/service discovery, and network path between checkout-service and payment-service during the incident."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "Checkout's calls to payment-service show 39 connection errors and a degraded dependency error rate, identifying the furthest failing service on the call path.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "rationale": "Checkout logs show calls to payment-service returning connection_error.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+     "rationale": "The alerting service's error rate is degraded from a baseline of 0 to 63.33.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: payment-service. Calls from checkout-service to payment-service are failing with connection errors, indicating payment-service is unreachable from checkout.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "Calls from checkout-service to payment-service are failing with connection errors, indicating payment-service is unreachable from checkout.",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "checkout-service error rate 63.33 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from checkout-service to payment-service degraded (connection error)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a unavailable failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from checkout-service down to payment-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "incident:EXP-S14B5-120:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "payment-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Do not perform a state-changing remediation yet. Checkout-to-payment connection errors and checkout/gateway degradation are confirmed, but payment-service's error rate, latency, and utilization are normal. The evidence does not establish a payment-service fault or identify a safe rollback/restart target; investigate connectivity/routing or service endpoints first.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

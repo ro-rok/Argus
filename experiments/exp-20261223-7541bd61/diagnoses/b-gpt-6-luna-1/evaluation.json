@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "CPU/resource saturation at the service limit is associated with degraded service latency.",
+  "expected": "Bounded synthetic CPU load, capped well below 100% as a safety measure, competes with product-catalog-service's own request-handling threads, increasing request queueing and response latency proportionally to the injected load",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "product-catalog-service",
+  "expected": "product-catalog-service",
+  "outcome": "correct"
+ },
+ "symptom_component": {
+  "answered": "product-catalog-service",
+  "expected": "product-catalog-service",
+  "outcome": "correct"
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002754,
+     "input_tokens": 1034,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 344,
+     "reason": "The metric does not identify a root-cause component, but it does not establish that the full available incident evidence is insufficient to determine one.",
+     "status": "insufficient_evidence"
+    },
+    {
+     "estimated_cost_usd": 0.003068,
+     "input_tokens": 1034,
+     "model": "gpt-6.2-sol",
+     "output_tokens": 100,
+     "reason": "The metric reports a 25% gateway error rate but provides no causal attribution. The sole cited observation therefore supports leaving the root-cause component undetermined.",
+     "status": "supported"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The metric reports a 25% gateway error rate but provides no causal attribution. The sole cited observation therefore supports leaving the root-cause component undetermined.",
+   "status": "supported",
+   "value": "Undetermined from the available incident evidence"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001745,
+     "input_tokens": 1045,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 140,
+     "reason": "The metric reports a 25% gateway error rate and does not identify how the errors were produced.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The metric reports a 25% gateway error rate and does not identify how the errors were produced.",
+   "status": "supported",
+   "value": "Undetermined; gateway errors are observed, but the evidence does not show how they were produced."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002256,
+     "input_tokens": 1046,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 242,
+     "reason": "The metric reports a gateway error rate of 25% for the five-minute query, but it does not establish that an above-threshold alert was triggered.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric reports a gateway error rate of 25% for the five-minute query, but it does not establish that an above-threshold alert was triggered.",
+   "status": "unsupported",
+   "value": "Gateway error rate was 25% during the queried five-minute window, triggering the above-threshold alert."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002222,
+     "input_tokens": 1032,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 238,
+     "reason": "The cited metric identifies the gateway as experiencing a 25% error rate, contradicting the assertion that the affected component is undetermined.",
+     "status": "contradicted"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "The cited metric identifies the gateway as experiencing a 25% error rate, contradicting the assertion that the affected component is undetermined.",
+   "status": "contradicted",
+   "value": "Undetermined from the available incident evidence"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.012045,
+ "judged_at": "2026-12-26T14:26:01+00:00"
+}

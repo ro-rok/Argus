@@ -1,0 +1,206 @@
+{
+ "action_required": false,
+ "confidence": 0.4022727272727273,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout to payment have 23 timeouts and degraded latency; the failing call path identifies payment-service as the furthest failing component.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-1",
+     "rationale": "Payment's own service-level error rate, latency, and utilization comparisons are reported as normal; absence of service-level degradation does not negate the observed failing calls to it.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:search_logs:obs-6",
+     "rationale": "Checkout logs record repeated 3000 ms payment-service calls ending in timeout.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+      "rationale": "Checkout itself has degraded errors and latency.",
+      "relationship": "supports"
+     },
+     {
+      "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+      "rationale": "The observed timed-out dependency calls point to payment-service as the furthest failing hop.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "No direct evidence establishes an independent checkout-local fault.",
+    "value": "A checkout-service local fault could be contributing to its symptoms, but the observations point further downstream to payment call timeouts."
+   }
+  ],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "Checkout-to-payment dependency failures and latency are degraded.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "rationale": "Checkout error rate and latency are degraded.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-4",
+     "rationale": "Gateway-to-checkout calls show 23 504 failures and degraded latency, consistent with downstream impact.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Payment call timeouts coincide with degraded checkout errors and latency, and gateway calls to checkout return 504s."
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "The measured failing dependency is checkout-service calling payment-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service depends on payment-service for payment processing."
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "The dependency comparison reports 23 timeout failures and latency degraded to 2758.6 ms.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:search_logs:obs-6",
+     "rationale": "Checkout logs show payment calls taking 3000 ms and returning timeout.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Payment-service calls are timing out after approximately 3000 ms."
+  },
+  "mechanism_class": "latency",
+  "missing_evidence": [
+   "Payment-service internal logs, traces, and resource/dependency telemetry to establish why the payment calls time out; the timeout search returned no matching payment logs."
+  ],
+  "recommended_observations": [
+   "Inspect payment-service request traces and logs for the timed-out requests, including its external PayFlow calls.",
+   "Compare payment-service health, saturation, and dependency latency during the incident window, and correlate request IDs across checkout and payment."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout to payment have 23 timeouts and degraded latency; the failing call path identifies payment-service as the furthest failing component.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-1",
+     "rationale": "Payment's own service-level error rate, latency, and utilization comparisons are reported as normal; absence of service-level degradation does not negate the observed failing calls to it.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:search_logs:obs-6",
+     "rationale": "Checkout logs record repeated 3000 ms payment-service calls ending in timeout.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "rationale": "Checkout error rate and latency are degraded versus baseline, matching the alert.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: payment-service. Payment-service calls are timing out after approximately 3000 ms.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "Payment-service calls are timing out after approximately 3000 ms.",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "checkout-service error rate 51.11 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-6"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from checkout-service to payment-service degraded (slow, timeout)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-6"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a latency failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-6"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from checkout-service down to payment-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-6"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-6",
+     "incident:EXP-S190D-180:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "payment-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Evidence does not support the hypothesis that payment-service is the cause: its observed latency, error rate, and utilization are normal, and payment-service logs show successful HTTP 200 requests. The timeout evidence is from checkout-service's dependency calls, while gateway and checkout are degraded. The causal target remains uncertain, so a rollback or restart is not warranted on this evidence.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

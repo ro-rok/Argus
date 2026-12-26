@@ -1,0 +1,98 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "No cited observation shows anything wrong with checkout-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "checkout-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-1",
+     "kind": "observed",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-2",
+     "kind": "observed",
+     "relationship": "context"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The claim does not name exactly one service.",
+   "value": "Undetermined",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Undetermined; checkout requests are encountering errors.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Checkout-service recorded a 1.6667% error rate during the observed window.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-1",
+     "kind": "observed",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-2",
+     "kind": "observed",
+     "relationship": "context"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "The claim does not name exactly one service.",
+   "value": "Undetermined",
+   "verdict": "needs_semantic_judgment"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [],
+ "failed_calls": [
+  "incident:EXP-S4EB-120:tool:query_metrics:obs-3"
+ ],
+ "first_observed_anomaly": null,
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

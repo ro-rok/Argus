@@ -1,0 +1,84 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 25.0%.",
+   "value": "gateway",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show error rate 25.0%, which alone does not establish a root cause.",
+   "value": "gateway (the only component with observed errors; underlying cause not localized)",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Gateway requests were returning errors at a 25% rate during the observed window; the specific technical mechanism is unknown.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "A quarter of gateway requests errored during the observed window, triggering the gateway error-rate alert.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show error rate 25.0%.",
+   "value": "gateway (the only component with observed errors; underlying cause not localized)",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [],
+ "failed_calls": [
+  "incident:EXP-S943-120:tool:query_metrics:obs-2",
+  "incident:EXP-S943-120:tool:query_metrics:obs-5",
+  "incident:EXP-S943-120:tool:query_metrics:obs-6"
+ ],
+ "first_observed_anomaly": {
+  "detail": "error rate 25.0%",
+  "evidence_id": "incident:EXP-S943-120:tool:query_metrics:obs-0",
+  "service": "gateway"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

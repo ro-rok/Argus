@@ -1,13 +1,15 @@
 """Runs the investigation graph against a stored experiment.
 
 Writes `diagnoses/<id>/{trace,hypothesis,evidence,audit,evaluation}.json`
-inside the bundle, and `chain.json` for a gated run. Ground truth is loaded only after the graph has finished.
+inside the bundle, and `chain.json` for a gated run. Ground truth is loaded only
+after the graph has finished.
 """
 
 from __future__ import annotations
 
 import json
 import re
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -55,7 +57,10 @@ def diagnose(root: Path, diagnosis_id: str, *, model_info: dict, graph=None, mod
     start_state = initial_state(
         alert["alert_text"], alert["service"], alert["symptoms"], incident_id=incident_id, investigation_mode=mode
     )
-    with use_run_context(run_context_for(view)), record_calls() as calls, use_budget() as budget:
+    # The budget belongs to the gated investigation. The baseline never had one,
+    # and imposing it would change what it is being compared as.
+    limits = use_budget() if mode == "gated" else nullcontext()
+    with use_run_context(run_context_for(view)), record_calls() as calls, limits as budget:
         state = graph.invoke(start_state, config)
     finished = datetime.now(timezone.utc)
 

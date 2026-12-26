@@ -1,0 +1,124 @@
+{
+ "action_required": false,
+ "confidence": 0.2908549116883117,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "The only observed nonzero service error rate is checkout-service's; the available evidence does not identify a separate failing dependency.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-1",
+     "rationale": "payment-service reports 0.0% error rate, which provides no evidence that it is the failing component.",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-2",
+     "rationale": "product-catalog-service reports 0.0% error rate, which provides no evidence that it is the failing component.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "This identifies the service where errors are observed, not a confirmed internal root cause; shipping-service has no recorded error-rate data in the supplied query.",
+   "value": "checkout-service (observed erroring component; underlying cause not established)"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-1",
+      "rationale": "payment-service reports 0.0% error rate in the same observed window.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "A zero error rate does not rule out latency or other failures, and no payment latency data is supplied.",
+    "value": "A payment-service failure caused the checkout errors."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-2",
+      "rationale": "product-catalog-service reports 0.0% error rate in the same observed window.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "A zero error rate does not rule out latency or other failures, and no catalog latency data is supplied.",
+    "value": "A product-catalog-service failure caused the checkout errors."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "The incident-window checkout-service metric reports a 1.6667% error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The query has no baseline samples and does not quantify the increase over normal behavior.",
+   "value": "Checkout requests are failing at an observed error rate of 1.6667%, producing the checkout-service error-rate alert."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "The observed checkout-service error rate is 1.6667%, but the metric does not expose the reason for those errors.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No request-level errors, traces, deployment records, or resource metrics are provided to determine the mechanism.",
+   "value": "checkout-service is returning failed requests; the specific code path, resource issue, or other mechanism is undetermined from the available evidence."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "The only observed nonzero service error rate is checkout-service's; the available evidence does not identify a separate failing dependency.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-1",
+     "rationale": "payment-service reports 0.0% error rate, which provides no evidence that it is the failing component.",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-2",
+     "rationale": "product-catalog-service reports 0.0% error rate, which provides no evidence that it is the failing component.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "This identifies the service where errors are observed, not a confirmed internal root cause; shipping-service has no recorded error-rate data in the supplied query.",
+   "value": "checkout-service (observed erroring component; underlying cause not established)"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "The checkout-service error-rate metric reports 1.6667% during the incident window, consistent with the alerting symptom.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The metric has no baseline samples, so the size of the increase relative to its normal level is not established by this query.",
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What errors or request paths account for checkout-service's observed 1.6667% error rate?",
+   "Did a recent deployment, experiment configuration change, or resource condition precede the incident?",
+   "Was shipping-service degraded? The supplied query returned no error-rate data for it.",
+   "What is checkout-service's normal error-rate baseline?"
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "The evidence points to an error originating within checkout-service rather than payment-service or product-catalog-service: checkout error rate is 1.6667% while those dependencies are at 0%. A checkout-local regression or recently changed experiment/feature-flag route is plausible, but the available metrics do not identify which one, and shipping-service has no recorded error-rate data.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "Do not perform a state-changing remediation based on this evidence alone. Checkout's reported 1.6667% error rate is not accompanied by a baseline or evidence tying it to a specific deployment, pod, or feature flag; the dependency readings are 0%, while shipping data is unavailable. Investigate checkout logs/traces and recent changes, and verify the signal before considering rollback or restart.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

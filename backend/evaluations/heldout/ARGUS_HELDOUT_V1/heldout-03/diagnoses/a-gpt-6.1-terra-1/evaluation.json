@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Undetermined; gateway requests are producing errors.",
+  "expected": "About 9000 ms of network delay in front of product-catalog-service.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "Undetermined",
+  "expected": "product-catalog-service",
+  "outcome": "incorrect"
+ },
+ "symptom_component": {
+  "answered": "gateway",
+  "expected": "gateway",
+  "outcome": "correct"
+ }
+}

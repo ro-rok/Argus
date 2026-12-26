@@ -1,0 +1,109 @@
+{
+ "action_required": false,
+ "confidence": 0.155,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "The only successful metric observation reports payment-service error rate, which does not identify a degraded component.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "Neither payment-service nor any dependency has been established as the root cause.",
+   "value": "Undetermined"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+      "rationale": "A zero payment-service error rate does not exclude slow successful gateway calls.",
+      "relationship": "context"
+     },
+     {
+      "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-1",
+      "rationale": "The PayFlow metric query returned no data and cannot establish gateway health.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "There is no observed gateway latency or status evidence.",
+    "value": "Slow PayFlow gateway calls could be contributing to payment-service latency."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+      "rationale": "A zero error rate does not exclude slow successful database queries.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "There is no incident-specific query, index, or migration evidence.",
+    "value": "A slow payment-service database query could be contributing to latency."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "The successful query returned a payment-service error rate of 0% in the observed window.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The latency report comes from the alert, not from the returned metric; no causal link has been established.",
+   "value": "The alert reports payment-service latency above threshold; its observed error rate was 0%."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "The returned error-rate metric does not identify the mechanism responsible for the reported latency.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No gateway latency, query performance, resource utilization, or trace data was provided.",
+   "value": "Undetermined"
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "The only successful metric observation reports payment-service error rate, which does not identify a degraded component.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "Neither payment-service nor any dependency has been established as the root cause.",
+   "value": "Undetermined"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "The returned metric identifies payment-service as the monitored service; the alert separately reports elevated latency.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The provided metric measures error rate, not latency.",
+   "value": "payment-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What do payment-service latency metrics and traces show about the slow operation?",
+   "Are PayFlow status and outbound gateway call latency normal?",
+   "Are payment-service database queries slow, and were relevant indexes or migrations recently changed?",
+   "Are payment-service resource utilization and checkout-service latency elevated?"
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "Undetermined: the available evidence does not distinguish an upstream PayFlow slowdown from a payment-service internal bottleneck, such as a slow database query.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "The cause is undetermined and confidence is low. Payment-service error rate is 0% over the observed window with no baseline, and PayFlow metrics are unavailable; neither rollback nor pod restart is supported by the evidence.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

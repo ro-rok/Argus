@@ -1,0 +1,147 @@
+{
+ "action_required": false,
+ "confidence": 0.28666666666666674,
+ "escalation_reason": "Contradictory evidence: no automated action without a confirmed cause. A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "rationale": "checkout-service latency is DEGRADED (2765.87\u202fms) showing internal performance degradation.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "checkout-service calls to payment-service are timing out, contributing to its high latency and error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "rationale": "Latency increased from 4.52\u202fms to 2765.87\u202fms (DEGRADED).",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "Dependency calls exhibit timeouts, indicating latency\u2011related failures.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "latency"
+  },
+  "mechanism_class": "latency",
+  "missing_evidence": [],
+  "recommended_observations": [],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "rationale": "checkout-service latency is DEGRADED (2765.87\u202fms) showing internal performance degradation.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "checkout-service calls to payment-service are timing out, contributing to its high latency and error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "rationale": "checkout-service error rate is DEGRADED (51.11%) indicating the symptom.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Contradictory evidence: a root cause cannot be confirmed. Unconfirmed idea: checkout-service.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": null,
+  "label": "Contradictory evidence",
+  "links": [
+   {
+    "detail": "checkout-service error rate 51.11 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-6",
+     "incident:EXP-S190D-180:tool:search_logs:obs-7"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "checkout-service error rate 51.11 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-4",
+     "incident:EXP-S190D-180:tool:search_logs:obs-8"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a latency failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-4",
+     "incident:EXP-S190D-180:tool:search_logs:obs-8",
+     "incident:EXP-S190D-180:tool:compare_service:obs-0"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+   "The observations do not show the cause reaching the symptom.",
+   "checkout-service is itself failing to call payment-service, so the cause may lie further down."
+  ],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [
+   "Inspect payment-service: its metrics against baseline and its logs for the same period."
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": null,
+  "status": "contradictory_evidence",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": "latency",
+   "root_cause_component": "checkout-service"
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

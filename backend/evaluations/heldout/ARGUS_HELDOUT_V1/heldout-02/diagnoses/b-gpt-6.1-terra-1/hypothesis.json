@@ -1,0 +1,197 @@
+{
+ "action_required": false,
+ "confidence": 0.43333333333333335,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout to payment degraded from 2.75 ms to 2758.6 ms and recorded 23 timeouts.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-1",
+     "rationale": "Payment's own reported error rate, latency and utilization remained normal.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "The failure is observed on calls to payment; the measurements do not locate the delay within payment or the connecting path.",
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-1",
+      "rationale": "Payment's own reported latency and error rate were normal despite degraded caller-side measurements.",
+      "relationship": "supports"
+     },
+     {
+      "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+      "rationale": "The latency and timeouts are measured on the checkout-to-payment call.",
+      "relationship": "supports"
+     }
+    ],
+    "uncertainty": "No network or distributed trace data was supplied to distinguish these locations.",
+    "value": "Delay in the network or client-side path to payment rather than inside payment-service."
+   }
+  ],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "rationale": "Checkout error rate and latency degraded.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-4",
+     "rationale": "Gateway-to-checkout calls degraded and recorded 23 HTTP 504 failures.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "Payment-call timeouts and latency degraded in the same interval.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The matching timings and failure counts support propagation, but request-level linkage was not supplied.",
+   "value": "Checkout error rate and latency rose, while gateway calls to checkout recorded 23 HTTP 504 failures."
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "This dependency is the observed slow, timing-out hop.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service \u2192 payment-service"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "Dependency latency degraded and 23 timeouts were recorded.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:search_logs:obs-5",
+     "rationale": "Checkout logs also show several successful payment calls taking over two seconds.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The cause and precise location of the delay are not established.",
+   "value": "Calls to payment-service became slow and timed out."
+  },
+  "mechanism_class": "latency",
+  "missing_evidence": [
+   "Distributed traces or correlated client and server timestamps to locate the delay within checkout, the network, or payment-service.",
+   "Payment-side request and infrastructure details explaining the slow calls and timeouts."
+  ],
+  "recommended_observations": [
+   "Compare correlated checkout and payment request timings, including connection setup and time to first byte.",
+   "Inspect network, connection-pool and payment-service telemetry for the incident window."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout to payment degraded from 2.75 ms to 2758.6 ms and recorded 23 timeouts.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-1",
+     "rationale": "Payment's own reported error rate, latency and utilization remained normal.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "The failure is observed on calls to payment; the measurements do not locate the delay within payment or the connecting path.",
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "rationale": "Checkout error rate and latency both degraded from baseline.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: payment-service. Calls to payment-service became slow and timed out.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "Calls to payment-service became slow and timed out.",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "checkout-service error rate 51.11 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-5"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from checkout-service to payment-service degraded (slow, timeout)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-5"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a latency failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-5"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from checkout-service down to payment-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-5"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S190D-180:tool:search_logs:obs-5",
+     "incident:EXP-S190D-180:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "payment-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Checkout-to-payment calls remain slow, but payment-service itself reports normal latency, errors, and CPU. The evidence does not identify a faulty deployment or pod, so a rollback or restart is not justified. Continue investigating the network and client path while monitoring persistent latency.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

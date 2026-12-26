@@ -1,0 +1,199 @@
+{
+ "action_required": false,
+ "confidence": 0.43333333333333335,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout to payment degraded from a zero error baseline to 63.93%, with 39 connection errors.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-1",
+     "rationale": "Payment's own reported error rate, latency and utilization remained normal; these metrics do not locate the source of the connection failures.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "Payment was unavailable to checkout for some calls; the observations do not establish whether the underlying fault was in payment, the network path, or the checkout client.",
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+      "rationale": "Connection errors establish failures on the call path but do not localize their origin.",
+      "relationship": "supports"
+     },
+     {
+      "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-1",
+      "rationale": "Payment's reported metrics remained normal.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No connection-level diagnostics or correlated traces are provided.",
+    "value": "A network-path or checkout client-side problem caused the payment connection errors rather than a fault inside payment-service."
+   }
+  ],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+     "rationale": "Checkout's error rate increased from baseline.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-4",
+     "rationale": "Gateway-to-checkout calls recorded 39 HTTP 502 failures.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "Payment connection failures have the same count and degraded call error rate.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "The observations do not include request-level traces proving that each 502 resulted from a payment connection failure.",
+   "value": "Checkout errors and gateway-to-checkout 502 responses rose during the same incident."
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "The degraded dependency is checkout-service calling payment-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service to payment-service connection"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "The dependency comparison reports 39 connection errors and a degraded error rate.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "rationale": "Checkout logs record connection_error statuses for POST calls to payment-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The connection-error subtype and precise failure location are not shown.",
+   "value": "Intermittent connection failures on checkout-service calls to payment-service."
+  },
+  "mechanism_class": "unavailable",
+  "missing_evidence": [
+   "Connection-error details and correlated client, network and payment-side telemetry to locate the underlying fault.",
+   "Request-level traces establishing how payment connection failures relate to checkout errors and gateway 502s.",
+   "The internal cause of the connection failures."
+  ],
+  "recommended_observations": [
+   "Inspect checkout client logs for connection-error subtypes and endpoint addresses, and correlate affected requests with payment-side logs and traces.",
+   "Check DNS, service discovery, network connectivity and payment endpoint health over the incident window.",
+   "Compare deployment and configuration timelines with the onset before considering rollback."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout to payment degraded from a zero error baseline to 63.93%, with 39 connection errors.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-1",
+     "rationale": "Payment's own reported error rate, latency and utilization remained normal; these metrics do not locate the source of the connection failures.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "Payment was unavailable to checkout for some calls; the observations do not establish whether the underlying fault was in payment, the network path, or the checkout client.",
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+     "rationale": "Checkout error rate rose from 0 to 63.33%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: payment-service. Intermittent connection failures on checkout-service calls to payment-service.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "Intermittent connection failures on checkout-service calls to payment-service.",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "checkout-service error rate 63.33 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from checkout-service to payment-service degraded (connection error)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a unavailable failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from checkout-service down to payment-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "incident:EXP-S14B5-120:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "payment-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Checkout-to-payment connection errors are confirmed, but their cause and affected component are not. Payment-service metrics are normal, and no deployment change or unhealthy pod is identified; neither rollback nor restart has an evidence-backed target. Investigate connection error details, endpoints, network path, and recent changes while monitoring impact.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

@@ -1,0 +1,115 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-15",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 50.0%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-11",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-2",
+     "kind": "observed",
+     "relationship": "context"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show responded 502, which alone does not establish a root cause.",
+   "value": "checkout-service",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-11",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "checkout requests are returning HTTP 502 errors; the underlying internal or downstream cause is not established.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-11",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Checkout requests fail with HTTP 502 responses, producing the elevated checkout-service error rate and PagerDuty alert.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-11",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-2",
+     "kind": "observed",
+     "relationship": "context"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show responded 502.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-SDFF-120:tool:list_recent_deploys:obs-8",
+  "incident:EXP-SDFF-120:tool:search_logs:obs-9",
+  "incident:EXP-SDFF-120:tool:search_logs:obs-10",
+  "incident:EXP-SDFF-120:tool:search_logs:obs-13",
+  "incident:EXP-SDFF-120:tool:search_logs:obs-14",
+  "incident:EXP-SDFF-120:tool:list_recent_deploys:obs-18",
+  "incident:EXP-SDFF-120:tool:list_recent_deploys:obs-19"
+ ],
+ "failed_calls": [
+  "incident:EXP-SDFF-120:tool:query_metrics:obs-1",
+  "incident:EXP-SDFF-120:tool:query_metrics:obs-3",
+  "incident:EXP-SDFF-120:tool:query_metrics:obs-5",
+  "incident:EXP-SDFF-120:tool:query_metrics:obs-6",
+  "incident:EXP-SDFF-120:tool:query_metrics:obs-16",
+  "incident:EXP-SDFF-120:tool:query_metrics:obs-17"
+ ],
+ "first_observed_anomaly": {
+  "detail": "error rate 50.0%",
+  "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

@@ -1,0 +1,32 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-5",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "No cited observation shows anything wrong with checkout-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "checkout-service",
+   "verdict": "unsupported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S4EB-120:tool:search_logs:obs-6",
+  "incident:EXP-S4EB-120:tool:search_logs:obs-7"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": null,
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

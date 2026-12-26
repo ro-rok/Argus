@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002633,
+     "input_tokens": 1773,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 172,
+     "reason": "Both items show connection errors on gateway calls to checkout-service, but neither establishes that the calls were refused or that the service was unreachable.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Both items show connection errors on gateway calls to checkout-service, but neither establishes that the calls were refused or that the service was unreachable.",
+   "status": "unsupported",
+   "value": "Gateway's calls to checkout-service were refused or unreachable, producing connection errors."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002597,
+     "input_tokens": 1347,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 250,
+     "reason": "The gateway service error rate rose from a 0% baseline to 50%. The dependency comparison also records failed gateway calls and an elevated dependency-call error rate.",
+     "status": "supported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The gateway service error rate rose from a 0% baseline to 50%. The dependency comparison also records failed gateway calls and an elevated dependency-call error rate.",
+   "status": "supported",
+   "value": "Gateway requests failed, raising the gateway error rate above baseline."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.00523,
+ "judged_at": "2026-12-26T14:27:51+00:00"
+}

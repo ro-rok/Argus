@@ -1,0 +1,129 @@
+{
+ "action_required": false,
+ "confidence": 0.14345238095238094,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "Checkout errors are observed, but this metric does not identify the component that caused them.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-1",
+     "rationale": "Payment-service reported 0% errors in the observed window, but that does not rule out every dependency failure.",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-2",
+     "rationale": "Product-catalog-service reported 0% errors in the observed window, but that does not establish where the fault lies.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "The evidence does not distinguish a checkout-local failure from a dependency or other upstream failure.",
+   "value": "Undetermined"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+      "rationale": "Checkout errors are consistent with a local issue but do not establish one.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No deployment, configuration change, error details, or affected-session breakdown is provided.",
+    "value": "A checkout-local code or experiment-configuration issue caused some requests to fail."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+      "rationale": "Checkout errors are consistent with a dependency issue but do not establish one.",
+      "relationship": "context"
+     },
+     {
+      "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-3",
+      "rationale": "The shipping error-rate query returned no data, leaving its status unresolved.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No shipping failure or other dependency failure was observed in the supplied data.",
+    "value": "A dependency issue, potentially involving shipping-service, caused checkout errors."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "The metric reports a current error rate of 19.1667%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No baseline samples were available, and the underlying cause is unknown.",
+   "value": "Checkout-service recorded a 19.1667% error rate in the observed window"
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "The observed error-rate metric establishes errors but provides no error types, traces, or failure mechanism.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No specific exception, timeout, routing issue, or other mechanism is established.",
+   "value": "Undetermined; checkout-service recorded errors"
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "Checkout errors are observed, but this metric does not identify the component that caused them.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-1",
+     "rationale": "Payment-service reported 0% errors in the observed window, but that does not rule out every dependency failure.",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-2",
+     "rationale": "Product-catalog-service reported 0% errors in the observed window, but that does not establish where the fault lies.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "The evidence does not distinguish a checkout-local failure from a dependency or other upstream failure.",
+   "value": "Undetermined"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "The checkout-service error rate was measured at 19.1667%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What do checkout error logs and distributed traces show for failing requests?",
+   "Are shipping-service latency, availability, or errors elevated during the same window?",
+   "Did a checkout deployment or experiment configuration change coincide with symptom onset?",
+   "What is the normal checkout error rate, and are failures concentrated in a particular route or session cohort?"
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "The failures may originate in checkout-service itself, but the available evidence is insufficient to identify a specific root cause or rule out shipping-service.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "Checkout has a 19.17% observed error rate, but the cause is unknown, shipping-service has no available data, and there is no evidence identifying a faulty deployment or pod. A rollback or restart would therefore be speculative; investigate logs, traces, deployment history, and shipping-service health first.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

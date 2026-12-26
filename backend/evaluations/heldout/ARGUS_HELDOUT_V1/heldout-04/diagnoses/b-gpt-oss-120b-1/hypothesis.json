@@ -1,0 +1,155 @@
+{
+ "action_required": false,
+ "confidence": 0.45,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "payment-service latency is DEGRADED",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "payment-service utilization is DEGRADED (89% of limit)",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_dependency:obs-2",
+     "rationale": "checkout-service call to payment-service shows DEGRADED latency",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-1",
+     "rationale": "checkout-service latency is DEGRADED while its own utilization is normal",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service latency degradation"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "Observed latency increase indicates slow processing",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "latency"
+  },
+  "mechanism_class": "resource_saturation",
+  "missing_evidence": [
+   "Detailed CPU/memory usage metrics for payment-service",
+   "Thread pool or connection pool saturation data"
+  ],
+  "recommended_observations": [
+   "payment-service CPU utilization",
+   "payment-service memory usage",
+   "payment-service thread pool metrics",
+   "external PayFlow gateway latency (to rule out upstream issue)"
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "payment-service latency is DEGRADED",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "payment-service utilization is DEGRADED (89% of limit)",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "payment-service latency is DEGRADED relative to baseline",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: payment-service. latency",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "latency",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "payment-service latency ms 221.35 against a baseline of 1.83",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "payment-service latency ms 221.35 against a baseline of 1.83",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "incident:EXP-S2287-120:tool:compare_dependency:obs-2"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a resource saturation failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The fault is within payment-service: its own resource or behaviour, with no failing dependency.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "payment-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "The hypothesis that payment-service latency is the root cause has only 45% confidence. While both payment-service and checkout-service show degraded latency, there is no error evidence or clear failure pattern, and CPU utilization is high but not necessarily indicative of a fault. Given the low confidence and lack of concrete failure signals, a state-changing remediation (e.g., restart or rollback) is not warranted at this time. Further observation and investigation are recommended before taking corrective action.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

@@ -1,0 +1,72 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show failure rate 63.33 % against a baseline of 0.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show calls from checkout-service degraded (failure rate 63.93 % against 0).",
+   "value": "payment-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "refused or unreachable calls",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show calls from checkout-service degraded (failure rate 63.93 % against 0).",
+   "value": "payment-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S14B5-120:tool:list_recent_deploys:obs-6",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-7",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-10",
+  "incident:EXP-S14B5-120:tool:list_recent_deploys:obs-11"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "failure rate 63.33 % against a baseline of 0",
+  "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

@@ -1,0 +1,189 @@
+{
+ "action_required": false,
+ "confidence": 0.35625000000000007,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:compare_service:obs-0",
+     "rationale": "Its own utilization has reached the limit while its latency is degraded; the observations show resource saturation at the alerting service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The internal trigger for saturation is not shown.",
+   "value": "product-catalog-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-7541BD61:tool:compare_service:obs-0",
+      "rationale": "Service utilization is at its limit, but no observation attributes the load to search.",
+      "relationship": "supports"
+     },
+     {
+      "evidence_id": "incident:EXP-7541BD61:tool:search_logs:obs-3",
+      "rationale": "The search query returned no matching data, so it neither confirms nor rules out search activity.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "Runbook guidance is not incident evidence; search logs returned no matching data.",
+    "value": "An internal CPU-intensive search path could be contributing to service saturation, but the available observations do not establish that it occurred."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-7541BD61:tool:search_logs:obs-4",
+      "rationale": "The cache query returned no matching data and does not establish a cache event.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No cache hit-rate, DB-pool, or cache-clear observation is provided.",
+    "value": "A cache-clear/thundering-herd event could cause load, but the observations do not show cache behavior or DB pool exhaustion."
+   }
+  ],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:compare_service:obs-0",
+     "rationale": "The service latency rose to 54.53 ms from a 0.39 ms baseline.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:compare_service:obs-1",
+     "rationale": "Gateway latency is also degraded, rising to 150.39 ms.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:compare_dependency:obs-2",
+     "rationale": "Gateway-to-catalog call latency rose to 189.73 ms.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service latency increased, with downstream gateway latency also degraded."
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:compare_service:obs-0",
+     "rationale": "The service comparison reports utilization at 100.01% of limit.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service utilization reached 100.01% of limit."
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:compare_service:obs-0",
+     "rationale": "Utilization is DEGRADED at 100.01% of limit alongside degraded latency.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The utilization metric does not identify which resource or what workload caused saturation.",
+   "value": "CPU/resource saturation at the service limit is associated with degraded service latency."
+  },
+  "mechanism_class": "resource_saturation",
+  "missing_evidence": [
+   "The utilization metric's resource type and underlying cause of saturation.",
+   "CPU, request mix, and search-path telemetry to determine whether search drove the saturation.",
+   "Cache hit rate, cache-clear activity, and database connection-pool telemetry."
+  ],
+  "recommended_observations": [
+   "Inspect CPU and other resource utilization by pod alongside request volume and request mix.",
+   "Check search-feature execution traces or profiling to determine whether requests use in-process matching.",
+   "Check cache hit rate, cache-clear events, and database connection-pool utilization."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:compare_service:obs-0",
+     "rationale": "Its own utilization has reached the limit while its latency is degraded; the observations show resource saturation at the alerting service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The internal trigger for saturation is not shown.",
+   "value": "product-catalog-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:compare_service:obs-0",
+     "rationale": "The alerting service's latency is degraded to 54.53 ms, and its utilization is at 100.01% of limit.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: product-catalog-service. CPU/resource saturation at the service limit is associated with degraded service latency.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "CPU/resource saturation at the service limit is associated with degraded service latency.",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "product-catalog-service latency ms 54.53 against a baseline of 0.39",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-7541BD61:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "product-catalog-service latency ms 54.53 against a baseline of 0.39",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-7541BD61:tool:compare_service:obs-0",
+     "incident:EXP-7541BD61:tool:compare_dependency:obs-2"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a resource saturation failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-7541BD61:tool:compare_service:obs-0"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The fault is within product-catalog-service: its own resource or behaviour, with no failing dependency.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-7541BD61:tool:compare_service:obs-0"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-7541BD61:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "product-catalog-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Do not perform a state-changing remediation yet. CPU utilization at the service limit and the dependency latency impact are concerning, but the hypothesis confidence is low, product-catalog-service latency is no longer abnormal, and there is no evidence of a bad deployment or a restart-resolvable failure. A rollback or restart would be speculative; continue investigation and verify current impact first.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

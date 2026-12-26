@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Gateway could not establish successful connections to checkout-service.",
+  "expected": "100% of calls to checkout-service were refused before reaching it.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ },
+ "symptom_component": {
+  "answered": "gateway",
+  "expected": "gateway",
+  "outcome": "correct"
+ }
+}

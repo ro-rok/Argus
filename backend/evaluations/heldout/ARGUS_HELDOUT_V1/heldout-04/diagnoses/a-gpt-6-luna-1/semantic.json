@@ -1,0 +1,55 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002205,
+     "input_tokens": 1040,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 233,
+     "reason": "The zero error-rate reading does not establish whether the available incident evidence identifies a failed component.",
+     "status": "insufficient_evidence"
+    },
+    {
+     "estimated_cost_usd": 0.00451,
+     "input_tokens": 1040,
+     "model": "gpt-6.2-sol",
+     "output_tokens": 243,
+     "reason": "The metric reports a 0% error rate for payment-service in the sampled interval. It does not establish whether the available incident evidence as a whole identifies a failed component.",
+     "status": "insufficient_evidence"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The metric reports a 0% error rate for payment-service in the sampled interval. It does not establish whether the available incident evidence as a whole identifies a failed component.",
+   "status": "insufficient_evidence",
+   "value": "Undetermined; no failed component is established by the available incident evidence"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002003,
+     "input_tokens": 1038,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 193,
+     "reason": "The zero error-rate reading is limited to payment-service and does not establish that the available incident evidence identifies no failed component.",
+     "status": "insufficient_evidence"
+    },
+    {
+     "estimated_cost_usd": 0.003156,
+     "input_tokens": 1038,
+     "model": "gpt-6.2-sol",
+     "output_tokens": 108,
+     "reason": "The metric shows a 0.0% error rate for payment-service in the sampled interval. This narrow observation does not establish the broader claim that the available incident evidence identifies no failed component.",
+     "status": "insufficient_evidence"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "The metric shows a 0.0% error rate for payment-service in the sampled interval. This narrow observation does not establish the broader claim that the available incident evidence identifies no failed component.",
+   "status": "insufficient_evidence",
+   "value": "Undetermined; no failed component is established by the available incident evidence"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.011874,
+ "judged_at": "2026-12-26T14:26:35+00:00"
+}

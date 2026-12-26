@@ -1,0 +1,64 @@
+{
+ "contract_version": "ARGUS_CAUSAL_CHAIN_V1",
+ "links": [
+  {
+   "detail": "checkout-service error rate 51.11 against a baseline of 0",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S190D-180:tool:compare_service:obs-0",
+    "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+    "incident:EXP-S190D-180:tool:search_logs:obs-6",
+    "incident:EXP-S190D-180:tool:search_logs:obs-7"
+   ],
+   "link": "observed_symptom"
+  },
+  {
+   "detail": "checkout-service error rate 51.11 against a baseline of 0",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S190D-180:tool:compare_service:obs-0",
+    "incident:EXP-S190D-180:tool:compare_dependency:obs-4",
+    "incident:EXP-S190D-180:tool:search_logs:obs-8"
+   ],
+   "link": "affected_component"
+  },
+  {
+   "detail": "The observations are of the kind a latency failure produces.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S190D-180:tool:compare_dependency:obs-4",
+    "incident:EXP-S190D-180:tool:search_logs:obs-8",
+    "incident:EXP-S190D-180:tool:compare_service:obs-0"
+   ],
+   "link": "failure_mechanism"
+  },
+  {
+   "detail": "A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+   "established": false,
+   "evidence_ids": [],
+   "link": "dependency_or_resource"
+  },
+  {
+   "detail": "The observations do not show the cause reaching the symptom.",
+   "established": false,
+   "evidence_ids": [],
+   "link": "causal_consequence"
+  }
+ ],
+ "mechanism_class": "latency",
+ "missing_evidence": [
+  "A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+  "The observations do not show the cause reaching the symptom.",
+  "checkout-service is itself failing to call payment-service, so the cause may lie further down."
+ ],
+ "points_further_to": [
+  "payment-service"
+ ],
+ "recommended_observations": [
+  "Inspect payment-service: its metrics against baseline and its logs for the same period."
+ ],
+ "root_cause_component": "checkout-service",
+ "status": "contradictory_evidence",
+ "symptom_component": "checkout-service",
+ "unobserved_dependencies": []
+}

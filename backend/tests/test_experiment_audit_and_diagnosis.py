@@ -115,3 +115,21 @@ def test_diagnosis_runs_on_the_bundle_and_is_recorded(tmp_path, monkeypatch):
     assert seen and not any("SECRET-ANSWER" in text for text in seen)
     with pytest.raises(BundleError, match="not overwritten"):
         diagnose(root, "fake-run-1", model_info={})
+
+
+@pytest.mark.parametrize("mode, limited", [("baseline", False), ("gated", True)])
+def test_only_the_gated_investigation_runs_under_a_budget(tmp_path, mode, limited):
+    """The baseline never had one; imposing it would change what it is compared as."""
+    from app.agent.investigation.budget import current_budget
+
+    seen = []
+
+    class Graph:
+        def invoke(self, state, config):
+            seen.append(current_budget() is not None)
+            return state
+
+    root = tmp_path / "exp"
+    make_bundle(root)
+    diagnose(root, "fake-run-1", model_info={}, graph=Graph(), mode=mode)
+    assert seen == [limited]

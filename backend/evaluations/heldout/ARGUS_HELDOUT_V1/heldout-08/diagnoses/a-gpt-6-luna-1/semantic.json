@@ -1,0 +1,55 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002069,
+     "input_tokens": 1599,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 94,
+     "reason": "The logs show 502 responses from checkout-service, but do not establish it as the root cause component.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The logs show 502 responses from checkout-service, but do not establish it as the root cause component.",
+   "status": "unsupported",
+   "value": "checkout-service"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002125,
+     "input_tokens": 1615,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 102,
+     "reason": "The logs show checkout requests returning HTTP 502 and do not establish an underlying internal or downstream cause.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The logs show checkout requests returning HTTP 502 and do not establish an underlying internal or downstream cause.",
+   "status": "supported",
+   "value": "checkout requests are returning HTTP 502 errors; the underlying internal or downstream cause is not established."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.003739,
+     "input_tokens": 1809,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 386,
+     "reason": "The logs show checkout requests returning 502, and the metric shows a 50% error rate. Neither establishes that those responses produced the error rate or that a PagerDuty alert occurred.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The logs show checkout requests returning 502, and the metric shows a 50% error rate. Neither establishes that those responses produced the error rate or that a PagerDuty alert occurred.",
+   "status": "unsupported",
+   "value": "Checkout requests fail with HTTP 502 responses, producing the elevated checkout-service error rate and PagerDuty alert."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.007933,
+ "judged_at": "2026-12-26T14:28:24+00:00"
+}

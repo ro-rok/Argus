@@ -1,0 +1,132 @@
+{
+ "action_required": false,
+ "confidence": 0.3448717948717949,
+ "escalation_reason": "Plausible hypothesis: no automated action without a confirmed cause. No timestamps place the cause before the symptom.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-6",
+     "rationale": "Error responses originate from checkout-service itself while its dependencies are healthy, pointing to an internal application error.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-6",
+     "rationale": "HTTP 500 status codes indicate the service is returning application errors rather than successful responses.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "application_error"
+  },
+  "mechanism_class": "application_error",
+  "missing_evidence": [
+   "list_recent_deploys",
+   "search_logs for exception"
+  ],
+  "recommended_observations": [
+   "list_recent_deploys",
+   "search_logs for exception"
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-6",
+     "rationale": "Error responses originate from checkout-service itself while its dependencies are healthy, pointing to an internal application error.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-6",
+     "rationale": "Two log lines show checkout-service returning HTTP 500 responses, indicating elevated error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Plausible hypothesis, not confirmed: checkout-service. application_error",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "application_error",
+  "label": "Plausible hypothesis",
+  "links": [
+   {
+    "detail": "checkout-service responded 500",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2351-180:tool:search_logs:obs-6"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "checkout-service responded 500",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2351-180:tool:search_logs:obs-6"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a application error failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2351-180:tool:search_logs:obs-6"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The fault is within checkout-service: its own resource or behaviour, with no failing dependency.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2351-180:tool:search_logs:obs-6"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "No timestamps place the cause before the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "No timestamps place the cause before the symptom."
+  ],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [
+   "list_recent_deploys",
+   "search_logs for exception"
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": "checkout-service",
+  "status": "plausible_hypothesis",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": "application_error",
+   "root_cause_component": "checkout-service"
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

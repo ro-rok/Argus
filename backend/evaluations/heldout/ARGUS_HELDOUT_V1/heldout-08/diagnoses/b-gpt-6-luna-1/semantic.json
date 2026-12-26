@@ -1,0 +1,23 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001437,
+     "input_tokens": 1082,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 71,
+     "reason": "The gateway-to-checkout-service dependency observation records 61 failures of kind 502.",
+     "status": "supported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The gateway-to-checkout-service dependency observation records 61 failures of kind 502.",
+   "status": "supported",
+   "value": "gateway requests to checkout-service received HTTP 502 responses"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.001437,
+ "judged_at": "2026-12-26T14:28:53+00:00"
+}

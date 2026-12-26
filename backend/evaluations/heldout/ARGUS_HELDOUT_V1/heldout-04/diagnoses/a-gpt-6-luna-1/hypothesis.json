@@ -1,0 +1,104 @@
+{
+ "action_required": false,
+ "confidence": 0.25928571428571434,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "The only successful incident metric observation reports payment-service error_rate at 0.0%, which does not establish a failure or identify a root cause.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The evidence is insufficient to determine whether payment-service, PayFlow, or another dependency degraded.",
+   "value": "Undetermined; no failed component is established by the available incident evidence"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-1",
+      "rationale": "The query failed because no PayFlow error-rate data was recorded, so it neither confirms nor rules out gateway degradation.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No successful PayFlow status, latency, or error measurement is available.",
+    "value": "PayFlow gateway degradation is a possible but unconfirmed explanation; the supplied PayFlow error-rate query returned no data, which is not evidence that PayFlow degraded."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+      "rationale": "Runbook context describes index-related query regressions as a recurring risk, but does not show one occurred in this incident.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No query latency, database metric, or migration evidence is provided.",
+    "value": "A payment-service database query regression is another possible but unconfirmed explanation; the runbook identifies this class of risk, but no incident query or database observation is supplied."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "The observed error rate is 0.0%, so this evidence does not show an error-rate consequence.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The observation does not establish whether latency affected checkout or charge processing.",
+   "value": "No increase in payment-service error rate is demonstrated; the reported latency alert remains unexplained."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "This successful query is the only incident observation with returned metric data and reports a current error rate of 0.0%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "Latency, resource, query, and outbound-call measurements are not provided.",
+   "value": "No failure mechanism can be established from the available observations; payment-service error rate was 0.0% in the queried window."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "The only successful incident metric observation reports payment-service error_rate at 0.0%, which does not establish a failure or identify a root cause.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The evidence is insufficient to determine whether payment-service, PayFlow, or another dependency degraded.",
+   "value": "Undetermined; no failed component is established by the available incident evidence"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:query_metrics:obs-0",
+     "rationale": "The incident metric query is for payment-service, the service named in the alert, and reports its observed error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The alert reports elevated latency, but the supplied incident observations do not include a latency measurement.",
+   "value": "payment-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What was payment-service latency during the alert window, and which operation was slow?",
+   "Were outbound PayFlow call latency/timeouts elevated, and what did PayFlow's status page report?",
+   "Were payment-service database query timings, index changes, or resource metrics abnormal?",
+   "Did checkout-service also experience latency or trigger its payment-service circuit breaker?"
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "The evidence is insufficient to identify a root cause; the alert establishes elevated payment-service latency, but does not show whether time is spent in PayFlow calls or payment-service queries/infra.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "The evidence confirms no payment-service errors in the sampled window but provides no latency breakdown or causal evidence. PayFlow error-rate data is unavailable, so a rollback or restart is not justified.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

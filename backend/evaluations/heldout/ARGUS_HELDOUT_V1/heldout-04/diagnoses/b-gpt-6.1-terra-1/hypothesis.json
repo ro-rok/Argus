@@ -1,0 +1,115 @@
+{
+ "action_required": false,
+ "confidence": 0.2633333333333334,
+ "escalation_reason": "Insufficient evidence: no automated action without a confirmed cause. No observation shows a named component failing.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "alternative_hypotheses": [],
+  "assessment": "cannot_determine",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-1",
+     "rationale": "Checkout latency increased from 4.43 ms to 224.1 ms, with no change in error rate.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_dependency:obs-2",
+     "rationale": "Checkout-to-payment call latency increased from 2.75 ms to 222.08 ms, with no change in error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The observed timing and dependency latency suggest propagation, but do not establish the underlying cause.",
+   "value": "Checkout-service and its calls to payment-service also experienced elevated latency; their error rates remained normal."
+  },
+  "mechanism_class": "unknown",
+  "missing_evidence": [
+   "Baseline comparisons or traces for payment-service's outbound dependencies, including PayFlow and any database calls, are unavailable; their health and contribution cannot be determined.",
+   "The specific resource represented by the elevated utilization metric and its relationship to the latency are not established.",
+   "No evidence identifies the internal bottleneck or proves that downstream dependencies are healthy."
+  ],
+  "recommended_observations": [
+   "Inspect baseline comparisons and distributed traces for each payment-service dependency, including gateway calls and any database queries.",
+   "Identify the resource behind the utilization metric and inspect its saturation, queueing, and timing relative to latency.",
+   "Check PayFlow status and compare outbound gateway latency and error rates with baseline."
+  ],
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "Payment-service latency increased from 1.83 ms to 221.35 ms relative to baseline.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Insufficient evidence: a root cause cannot be confirmed.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": null,
+  "label": "Insufficient evidence",
+  "links": [
+   {
+    "detail": "payment-service latency ms 221.35 against a baseline of 1.83",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "No observation shows a named component failing.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "affected_component"
+   },
+   {
+    "detail": "No observation is specific to the stated mechanism (unknown).",
+    "established": false,
+    "evidence_ids": [],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The calls from payment-service down to None are not all observed to be failing or slow.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "No observation shows a named component failing.",
+   "No observation is specific to the stated mechanism (unknown).",
+   "The calls from payment-service down to None are not all observed to be failing or slow.",
+   "The observations do not show the cause reaching the symptom."
+  ],
+  "model_assessment": "cannot_determine",
+  "recommended_observations": [
+   "Inspect baseline comparisons and distributed traces for each payment-service dependency, including gateway calls and any database queries.",
+   "Identify the resource behind the utilization metric and inspect its saturation, queueing, and timing relative to latency.",
+   "Check PayFlow status and compare outbound gateway latency and error rates with baseline."
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": null,
+  "status": "insufficient_evidence",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": null,
+   "root_cause_component": null
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

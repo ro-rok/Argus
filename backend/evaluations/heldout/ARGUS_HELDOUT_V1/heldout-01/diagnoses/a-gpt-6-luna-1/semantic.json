@@ -1,0 +1,55 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001802,
+     "input_tokens": 1047,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 151,
+     "reason": "The metric shows an error rate for checkout-service, but it does not establish that the service is the root-cause component, even provisionally.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The metric shows an error rate for checkout-service, but it does not establish that the service is the root-cause component, even provisionally.",
+   "status": "unsupported",
+   "value": "checkout-service (provisional; the specific failing code path or internal resource is not identified)"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001676,
+     "input_tokens": 1046,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 126,
+     "reason": "The checkout-service error rate shows that requests are failing, while the metric does not identify a specific failure mechanism.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The checkout-service error rate shows that requests are failing, while the metric does not identify a specific failure mechanism.",
+   "status": "supported",
+   "value": "Checkout requests are failing, but the specific failure mechanism is undetermined from the available metrics."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001968,
+     "input_tokens": 1043,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 185,
+     "reason": "The metric shows a 31.6667% checkout-service error rate, but it does not establish that an alert was triggered.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric shows a 31.6667% checkout-service error rate, but it does not establish that an alert was triggered.",
+   "status": "unsupported",
+   "value": "A high proportion of checkout requests failed, triggering the checkout-service error-rate alert."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.005446,
+ "judged_at": "2026-12-26T14:24:43+00:00"
+}

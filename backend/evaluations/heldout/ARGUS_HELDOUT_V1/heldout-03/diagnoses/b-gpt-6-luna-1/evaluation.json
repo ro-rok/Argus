@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Gateway calls to product-catalog-service are timing out after 5000 ms.",
+  "expected": "About 9000 ms of network delay in front of product-catalog-service.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "product-catalog-service",
+  "expected": "product-catalog-service",
+  "outcome": "correct"
+ },
+ "symptom_component": {
+  "answered": "gateway",
+  "expected": "gateway",
+  "outcome": "correct"
+ }
+}

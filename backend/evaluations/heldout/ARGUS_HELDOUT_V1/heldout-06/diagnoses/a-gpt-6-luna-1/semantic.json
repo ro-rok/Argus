@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.00162,
+     "input_tokens": 1050,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 114,
+     "reason": "The metric reports a 1.6667% checkout-service error rate, and the cited evidence does not identify an underlying code path or mechanism.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The metric reports a 1.6667% checkout-service error rate, and the cited evidence does not identify an underlying code path or mechanism.",
+   "status": "supported",
+   "value": "A small fraction of checkout requests are returning errors; the available evidence does not reveal the underlying code path or mechanism."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001905,
+     "input_tokens": 1040,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 173,
+     "reason": "The metric reports a 1.6667% error rate but provides no baseline to establish that it was elevated and no evidence that it triggered a PagerDuty alert.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric reports a 1.6667% error rate but provides no baseline to establish that it was elevated and no evidence that it triggered a PagerDuty alert.",
+   "status": "unsupported",
+   "value": "Checkout requests experience an elevated error rate, triggering the PagerDuty alert."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.003525,
+ "judged_at": "2026-12-26T14:27:09+00:00"
+}

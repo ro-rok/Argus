@@ -1,0 +1,139 @@
+{
+ "action_required": false,
+ "confidence": 0.14345238095238094,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "The checkout error-rate observation identifies the symptom but does not identify the failing component.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-1",
+     "rationale": "Payment-service recorded a 0% error rate in the observed window; this does not rule out every payment-related failure.",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-2",
+     "rationale": "Product-catalog-service recorded a 0% error rate in the observed window; this does not rule out every catalog-related failure.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "There is insufficient incident evidence to identify whether checkout-service, a dependency, or another resource is the root cause.",
+   "value": "Undetermined"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+      "rationale": "Checkout errors were observed, consistent with but not diagnostic of an internal regression or configuration issue.",
+      "relationship": "supports"
+     }
+    ],
+    "uncertainty": "No deployment, configuration change, exception, or affected-session evidence is provided.",
+    "value": "An internal checkout code regression or experiment configuration issue caused errors in a subset of requests."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+      "rationale": "Checkout errors were observed, but the metric alone cannot distinguish downstream failures from internal errors.",
+      "relationship": "supports"
+     },
+     {
+      "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-1",
+      "rationale": "Payment-service recorded 0% errors in the observed window.",
+      "relationship": "context"
+     },
+     {
+      "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-2",
+      "rationale": "Product-catalog-service recorded 0% errors in the observed window.",
+      "relationship": "context"
+     },
+     {
+      "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-3",
+      "rationale": "The shipping-service error-rate query returned no data, so shipping health is unknown.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No dependency traces or shipping-service error-rate observations are available.",
+    "value": "A downstream dependency or its network path contributed to checkout errors."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "The recorded checkout error-rate metric is 1.6667%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No baseline was provided, and the observation does not establish the underlying cause.",
+   "value": "Checkout-service recorded a 1.6667% error rate during the observed window."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "The metric records checkout errors but does not reveal their mechanism.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No error details, traces, deployment observations, or experiment-config observations are available.",
+   "value": "Undetermined; checkout requests are encountering errors."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "The checkout error-rate observation identifies the symptom but does not identify the failing component.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-1",
+     "rationale": "Payment-service recorded a 0% error rate in the observed window; this does not rule out every payment-related failure.",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-2",
+     "rationale": "Product-catalog-service recorded a 0% error rate in the observed window; this does not rule out every catalog-related failure.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "There is insufficient incident evidence to identify whether checkout-service, a dependency, or another resource is the root cause.",
+   "value": "Undetermined"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "Checkout-service recorded a 1.6667% error rate in the observed window.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What error codes, exceptions, and traces correspond to the checkout failures?",
+   "Did a deployment or experiment configuration change precede the errors?",
+   "Were shipping-service or its carrier API failing or timing out during the incident?",
+   "What was the checkout error-rate baseline and exact symptom onset?"
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "The root cause is undetermined; a checkout-specific failure is a plausible hypothesis, but a shipping dependency failure cannot be ruled out.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "The root cause is undetermined and confidence is low. Checkout shows a 1.6667% error rate without a baseline, and shipping has no recorded error-rate data; no evidence ties the failure to a deployment or a specific pod. A rollback or restart is not justified.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

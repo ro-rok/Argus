@@ -1,0 +1,80 @@
+{
+ "action_required": false,
+ "confidence": 0.4166666,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S1E2F-120:tool:query_metrics:obs-0",
+     "rationale": "The only incident observation is an aggregate gateway error rate; it does not identify the failing component.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The gateway itself or an upstream dependency could be responsible; neither is established by the available evidence.",
+   "value": "Undetermined"
+  },
+  "alternative_hypotheses": [],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S1E2F-120:tool:query_metrics:obs-0",
+     "rationale": "The returned gateway error-rate value is 25%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No baseline or breakdown by error type is available, and the cause of the observed errors is unknown.",
+   "value": "The gateway reported a 25% error rate in the queried window."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S1E2F-120:tool:query_metrics:obs-0",
+     "rationale": "The metric reports a 25% gateway error rate but does not identify an underlying failure mechanism.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No error details, traces, or dependency metrics are available to establish the mechanism.",
+   "value": "Undetermined; gateway requests are producing errors."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S1E2F-120:tool:query_metrics:obs-0",
+     "rationale": "The only incident observation is an aggregate gateway error rate; it does not identify the failing component.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The gateway itself or an upstream dependency could be responsible; neither is established by the available evidence.",
+   "value": "Undetermined"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S1E2F-120:tool:query_metrics:obs-0",
+     "rationale": "The gateway error-rate query returned 25%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "gateway"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "Which gateway errors and routes account for the elevated rate?",
+   "Do traces and dependency metrics identify a failing downstream service or an internal gateway fault?",
+   "Was there a relevant deployment, configuration change, traffic shift, or resource exhaustion?"
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "The root cause is undetermined: the gateway has an elevated reported error rate, but the available evidence does not identify a failing component or dependency.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "The reported gateway error rate is 25%, but there is no baseline or evidence identifying a failing component, pod, dependency, or problematic deployment. A restart or rollback is not sufficiently supported; investigate further before changing state.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

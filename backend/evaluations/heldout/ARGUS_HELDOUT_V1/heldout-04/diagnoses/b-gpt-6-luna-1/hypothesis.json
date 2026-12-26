@@ -1,0 +1,165 @@
+{
+ "action_required": false,
+ "confidence": 0.4116666666666667,
+ "escalation_reason": "Plausible hypothesis: no automated action without a confirmed cause. No observation is specific to the stated mechanism (latency).",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_dependency:obs-2",
+     "rationale": "Checkout's calls to payment-service are degraded at 222.08 ms versus a 2.75 ms baseline, locating the slow hop at payment-service.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "payment-service's own latency is degraded versus baseline.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-1",
+     "rationale": "checkout-service latency rose to 224.1 ms from a 4.43 ms baseline.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_dependency:obs-2",
+     "rationale": "The checkout-service-to-payment-service call is itself slow.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service latency is also degraded, consistent with the slow payment-service call affecting its critical path"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_dependency:obs-2",
+     "rationale": "Calls from checkout-service to payment-service have degraded latency.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "payment-service's measured latency is degraded.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service is responding slowly; observations establish latency degradation but not its internal cause"
+  },
+  "mechanism_class": "latency",
+  "missing_evidence": [
+   "Payment-service internal telemetry or traces identifying why its latency increased; current utilization is elevated, but no specific constrained resource is identified.",
+   "Timing or telemetry for payment-service's outbound PayFlow calls, so an upstream gateway contribution cannot be assessed."
+  ],
+  "recommended_observations": [
+   "Inspect payment-service traces and internal request/query timings during the degradation.",
+   "Compare payment-service CPU, memory, database, and outbound PayFlow latency against baseline."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_dependency:obs-2",
+     "rationale": "Checkout's calls to payment-service are degraded at 222.08 ms versus a 2.75 ms baseline, locating the slow hop at payment-service.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "payment-service's own latency is degraded versus baseline.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "rationale": "The alerting service's latency is degraded versus baseline (221.35 ms versus 1.83 ms).",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Plausible hypothesis, not confirmed: payment-service. payment-service is responding slowly; observations establish latency degradation but not its internal cause",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "payment-service is responding slowly; observations establish latency degradation but not its internal cause",
+  "label": "Plausible hypothesis",
+  "links": [
+   {
+    "detail": "payment-service latency ms 221.35 against a baseline of 1.83",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "payment-service latency ms 221.35 against a baseline of 1.83",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "incident:EXP-S2287-120:tool:compare_dependency:obs-2"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "No observation is specific to the stated mechanism (latency).",
+    "established": false,
+    "evidence_ids": [],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The fault is within payment-service: its own resource or behaviour, with no failing dependency.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2287-120:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "No observation is specific to the stated mechanism (latency)."
+  ],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [
+   "Capture the error returned by failing calls to payment-service, and payment-service's CPU and latency, with a baseline.",
+   "Inspect payment-service traces and internal request/query timings during the degradation.",
+   "Compare payment-service CPU, memory, database, and outbound PayFlow latency against baseline."
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": "payment-service",
+  "status": "plausible_hypothesis",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": "payment-service is responding slowly; observations establish latency degradation but not its internal cause",
+   "root_cause_component": "payment-service"
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

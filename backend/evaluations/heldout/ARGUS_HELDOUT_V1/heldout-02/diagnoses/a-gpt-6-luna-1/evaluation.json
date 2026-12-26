@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Elevated checkout request errors are observed, but the underlying failure mechanism cannot be determined from the available evidence.",
+  "expected": "About 2800 ms of network delay in front of payment-service.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "checkout-service (provisional; the actual failing component is not established)",
+  "expected": "payment-service",
+  "outcome": "incorrect"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

@@ -1,0 +1,150 @@
+{
+ "action_required": false,
+ "confidence": 0.43333333333333335,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout-service to payment-service show 61 connection errors and a degraded error rate of 100%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The failing service is identified, but the internal reason for its connection failures is not shown.",
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:compare_dependency:obs-4",
+     "rationale": "Gateway calls to checkout-service show 61 failures with status 502 and a degraded error rate of 100%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service errors surfaced as 502 failures to gateway callers."
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:compare_dependency:obs-3",
+     "rationale": "The degraded calls are checkout-service calls to payment-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service dependency of checkout-service"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:compare_dependency:obs-3",
+     "rationale": "The failing dependency calls are specifically recorded as connection_error.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service calls to payment-service were unreachable, producing connection errors."
+  },
+  "mechanism_class": "unavailable",
+  "missing_evidence": [
+   "Payment-service health and availability data during the incident; its service comparison has no data.",
+   "The underlying reason payment-service calls were unreachable, such as a process failure or a network/connectivity issue."
+  ],
+  "recommended_observations": [
+   "Check payment-service instance health and readiness around 12:01.",
+   "Inspect payment-service and network/connection logs for the failing calls around 12:01."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout-service to payment-service show 61 connection errors and a degraded error rate of 100%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The failing service is identified, but the internal reason for its connection failures is not shown.",
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:compare_service:obs-0",
+     "rationale": "checkout-service error rate rose from a baseline of 0 to 100.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: payment-service. checkout-service calls to payment-service were unreachable, producing connection errors.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "checkout-service calls to payment-service were unreachable, producing connection errors.",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "checkout-service error rate 100 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-SB-120:tool:compare_service:obs-0",
+     "incident:EXP-SB-120:tool:compare_dependency:obs-3"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from checkout-service to payment-service degraded (connection error)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-SB-120:tool:compare_dependency:obs-3"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a unavailable failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-SB-120:tool:compare_dependency:obs-3"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from checkout-service down to payment-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-SB-120:tool:compare_dependency:obs-3"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-SB-120:tool:compare_dependency:obs-3",
+     "incident:EXP-SB-120:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "payment-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Checkout-to-payment calls are failing with connection errors, but payment-service health evidence does not establish an unhealthy deployment: utilization is normal, error/latency baselines are unavailable, and the log search found no matching errors (which is not proof of health). The low-confidence hypothesis is insufficient to justify a state-changing rollback or restart; gather targeted payment-service instance, endpoint, and network evidence first.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}
