@@ -1,0 +1,58 @@
+{
+ "schema_version": "ARGUS_EXPERIMENT_V1",
+ "experiment_id": "heldout-03",
+ "origin": "simulated",
+ "title": "heldout-03",
+ "replayable": true,
+ "captured_at": "2026-01-01T12:00:04",
+ "reproducibility": {
+  "generator": "argus-sim-1",
+  "config": {
+   "scenario": "network_latency",
+   "service": "product-catalog-service",
+   "severity": "high",
+   "durationSeconds": 120,
+   "seed": 7727
+  },
+  "edited": false
+ },
+ "telemetry": {
+  "logs": {
+   "available": true
+  },
+  "metrics": {
+   "available": true
+  },
+  "traces": {
+   "available": false,
+   "reason": "The simulator generates no distributed traces."
+  }
+ },
+ "models": [],
+ "files": {
+  "alert.json": {
+   "sha256": "5dc3980af218a89a0ca9948a9b890313249fb6c14d1fdb8e24e9dceeff72a981",
+   "size_bytes": 269
+  },
+  "logs.jsonl": {
+   "sha256": "3918811551706db58f6817bb0c3685beba167896a04c21235456de54890a2ea7",
+   "size_bytes": 444877
+  },
+  "metrics.json": {
+   "sha256": "78b9ea6b727394d5cec0b871f759bb96cf2e2fe68d84e8ef90c0ec2371855655",
+   "size_bytes": 6442
+  },
+  "deploys.json": {
+   "sha256": "d019f9c5cf72905427dac4571bd71052a1c6ac1c52c8fd1fb163243cdaec7c89",
+   "size_bytes": 15
+  },
+  "events.json": {
+   "sha256": "27155e830ab012ea88e032bad442ecbc1eaeeb4670ec35edb279fedef95b3acf",
+   "size_bytes": 168
+  },
+  "ground_truth.json": {
+   "sha256": "68c4e5ea28c8edbe9785d6fcf6a84828ad09fd7adb2b32eba0bf80d473a8f75f",
+   "size_bytes": 305
+  }
+ }
+}

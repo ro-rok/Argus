@@ -1,0 +1,1 @@
+{"events":[{"at":"2026-01-01T12:01:00","type":"fault_injected"},{"at":"2026-01-01T12:02:00","type":"alert_ready"},{"at":"2026-01-01T12:04:00","type":"fault_removed"}]}

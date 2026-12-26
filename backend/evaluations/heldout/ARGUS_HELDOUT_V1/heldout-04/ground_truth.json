@@ -1,0 +1,1 @@
+{"fault_type":"cpu_saturation","severity":"medium","expected_root_cause_component":"payment-service","expected_symptom_component":"payment-service","mechanism_summary":"payment-service ran at about 88% of its CPU limit and answered slowly.","expected_outcome":"cause","category":"cpu_saturation"}

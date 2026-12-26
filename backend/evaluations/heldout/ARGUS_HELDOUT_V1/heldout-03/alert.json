@@ -1,0 +1,1 @@
+{"incident_id":"EXP-S1E2F-120","service":"gateway","alert_text":"PagerDuty: gateway error rate above threshold -- service: gateway, env: testbed","symptoms":["gateway error rate above threshold"],"fired_at":"2026-01-01T12:02:00","observed_until":"2026-01-01T12:02:00"}

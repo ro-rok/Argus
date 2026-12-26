@@ -1,0 +1,1 @@
+{"fault_type":"dependency_failure","severity":"medium","expected_root_cause_component":"payment-service","expected_symptom_component":"checkout-service","mechanism_summary":"70% of calls to payment-service were refused before reaching it.","expected_outcome":"cause","category":"dependency_failure"}

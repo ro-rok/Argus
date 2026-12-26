@@ -1,0 +1,1 @@
+{"fault_type":"network_latency","severity":"medium","expected_root_cause_component":"payment-service","expected_symptom_component":"checkout-service","mechanism_summary":"About 2800 ms of network delay in front of payment-service.","expected_outcome":"cause","category":"network_latency_lower_severity"}
