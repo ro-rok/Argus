@@ -34,11 +34,14 @@ covers calls that earlier sessions did not record. Ask before spending past it.
 |---|---|
 | Verify repo, read reports, run baseline tests | done |
 | Freeze held-out set, rules, scorer (commit `23a11f0`) | done |
-| Dependency-aware, evidence-gated diagnosis | written, offline tests passing |
-| Model compatibility checks and held-out evaluation | not started |
-| Five design previews under `/design-preview` | not started |
-| Full test pass and screenshots | not started |
-| Security recheck, documents, ZIP | not started |
+| Dependency-aware, evidence-gated diagnosis (commit `fb6f7b1`) | done |
+| Held-out evaluation: `backend/evaluations/heldout/results/` | done, see `docs/reliability-upgrade/EVALUATION_REPORT.md` |
+| Five design previews under `/design-preview` | done; none replaces the default |
+| Tests and screenshots | see `docs/reliability-upgrade/TEST_REPORT.md` |
+| Security recheck, documents, ZIP | see `docs/reliability-upgrade/` |
+
+Rebuild the published data with `pnpm sync:experiments` after any new run.
+Screenshots: `npx playwright test -c playwright.capture.config.ts design-preview-capture`.
 
 ## The gated investigation
 
@@ -49,5 +52,5 @@ default of `initial_state()` and `diagnose()`. Backend modules:
 `app/agent/investigation/`: `telemetry_probe.py`, `causal_chain.py`, `gated.py`,
 `budget.py`.
 
-Do not run the probe or a model on `backend/evaluations/heldout/` until the logic
-is final, and do not change cases or rules after seeing a result.
+Held-out results have been seen. Do not change the cases, the scorer or the gated
+logic and report against the same set again; freeze a new one.

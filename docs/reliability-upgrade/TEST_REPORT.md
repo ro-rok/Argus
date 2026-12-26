@@ -1,0 +1,38 @@
+# Test report
+
+2026-12-26, offline (model keys blank) unless stated.
+
+| Check | Result |
+|---|---|
+| Backend `pytest backend/tests` | 1981 passed, 1 skipped (live retrieval parity, needs OpenAI) |
+| Frontend `pnpm lint`, `pnpm typecheck` | pass |
+| Frontend unit and component (`pnpm test`) | 590 passed, 71 files |
+| Production build | pass, seven preview routes prerendered |
+| Browser, full suite | 147 passed, 1 failed on first run (below) |
+| Browser, previews alone | 13 passed |
+| Browser, showcase build | 4 passed |
+
+Baseline before the work, at `f674da0`: backend 1943 passed and 1 skipped;
+577 unit and 135 browser tests passed. No test was removed or weakened.
+
+## Flaky
+
+`experiments.spec.ts` "a real capture is explored from the library to ground
+truth" failed once in the full run: the first visit to the experiment page was
+still compiling on the dev server after the 5-second wait, and the page shown was
+still the library. It passed on immediate rerun.
+
+## Test setup to know about
+
+`backend/tests/conftest.py` sets `ARGUS_INVESTIGATION_MODE=baseline`, because
+older fixtures script the baseline's model calls. The gated path is covered by
+`test_gated_investigation.py`, which sets its own mode.
+
+The backend suite must be run from the repository root; two tests use paths
+relative to it.
+
+## Not run
+
+- `live-real-infra-*.spec.ts`: needs a running backend with real MongoDB, Redis
+  and model keys.
+- No live investigation through the service with real infrastructure.
