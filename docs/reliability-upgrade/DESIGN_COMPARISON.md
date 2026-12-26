@@ -19,15 +19,15 @@ Then open <http://localhost:3000/design-preview>. No backend or key is needed.
 
 Also `/design-preview/failures`: where investigations went wrong.
 
-## Recommendation
+## Chosen: E is the homepage
 
-**E as the way in, with B behind its "Open the full debugger" link.** For a
-portfolio visitor the question is whether they understand what the project does
-before they leave, and E is the only one that answers it without prior knowledge.
-B is the depth an interviewer will probe. D is worth linking from E's last
-chapter, as it now is.
+Decided 2026-12-27. `/` serves the Showcase, in showcase mode too, without the
+preview banner or design switcher. The earlier homepage is at `/recorded-run`.
 
-If you want one screen as the everyday experiment view instead, choose A.
+For a portfolio visitor the question is whether they understand what the project
+does before they leave, and E answers it without prior knowledge. Its "Open the
+full debugger" link goes to the existing `/experiments/<id>` page, not to B; B
+remains a preview.
 
 This is a judgement from building and testing them. No user has tried them.
 

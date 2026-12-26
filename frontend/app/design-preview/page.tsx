@@ -12,7 +12,7 @@ export default function DesignPreviewPage() {
       <div className="flex flex-col gap-5 py-8">
         <PageTitle>Design preview</PageTitle>
         <p className="text-sm text-text-secondary">
-          Five ways to present the same recorded experiments. They share data and components; the current pages are unchanged.
+          Five ways to present the same recorded experiments. They share data and components. E is the homepage.
         </p>
         <ul className="border-t border-rule-standard">
           {DESIGNS.map((design, i) => (

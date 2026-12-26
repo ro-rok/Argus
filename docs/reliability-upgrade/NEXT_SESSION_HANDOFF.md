@@ -4,9 +4,8 @@ Start with `PROGRESS.md`.
 
 ## Waiting on you
 
-1. Choose a design (recommendation in `DESIGN_COMPARISON.md`).
-2. Review and merge `dev/reliability-design-upgrade`. Nothing was pushed.
-3. Decide on the personal email in commit history before going public.
+1. Review and merge `dev/reliability-design-upgrade`. Nothing was pushed.
+2. Decide on the personal email in commit history before going public.
 
 ## Worth doing next
 

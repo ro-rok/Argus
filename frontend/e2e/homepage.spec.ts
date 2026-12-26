@@ -3,10 +3,10 @@ import { installConsoleGuard } from "./utils/console-guard";
 
 const tab = (name: string) => ({ name: new RegExp(`^${name}`) });
 
-test.describe("Homepage: one recorded run in three views", () => {
+test.describe("Recorded run: one run in three views", () => {
   test("opens on the recorded answer, then shows the evidence and the full timeline", async ({ page }) => {
     const guard = installConsoleGuard(page);
-    await page.goto("/");
+    await page.goto("/recorded-run");
     await expect(page.locator("h1")).toHaveCount(1);
     const scene = page.locator(".scene");
     await expect(scene.getByRole("heading", { name: /The right service/ })).toBeVisible();
@@ -26,7 +26,7 @@ test.describe("Homepage: one recorded run in three views", () => {
   });
 
   test("scrolling moves through the three views and back", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/recorded-run");
     await expect(page.locator(".scene")).toHaveAttribute("data-ready", "true");
     const length = await page.evaluate(() => {
       const wrap = document.querySelector<HTMLElement>(".stage-wrap")!;
@@ -40,7 +40,7 @@ test.describe("Homepage: one recorded run in three views", () => {
   });
 
   test("the keyboard reaches every view, and hidden views take no focus", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/recorded-run");
     await page.getByRole("tab", tab("Answer")).focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tab", tab("Evidence"))).toBeFocused();
@@ -57,7 +57,7 @@ test.describe("Homepage: one recorded run in three views", () => {
   });
 
   test("the list view holds the same run without the scene", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/recorded-run");
     await page.getByRole("button", { name: "Show as a list" }).click();
     await expect(page.locator(".scene")).toHaveCount(0);
     await page.getByRole("tab", tab("Timeline")).click();
@@ -66,7 +66,7 @@ test.describe("Homepage: one recorded run in three views", () => {
 
   test("with reduced motion the views switch in place and nothing depends on scrolling", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
+    await page.goto("/recorded-run");
     const slack = await page.evaluate(
       () => document.querySelector<HTMLElement>(".stage-wrap")!.offsetHeight - document.querySelector<HTMLElement>(".stage")!.offsetHeight,
     );
@@ -77,7 +77,7 @@ test.describe("Homepage: one recorded run in three views", () => {
   });
 
   test("the theme choice is applied before paint and survives a reload", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/recorded-run");
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     await page.getByRole("button", { name: "Light theme" }).click();
     await expect(page.locator("html")).toHaveClass(/\blight\b/);

@@ -3,10 +3,19 @@ import { expect, test } from "@playwright/test";
 /** What a visitor to the portfolio copy can reach and read. */
 test.describe("showcase mode", () => {
   test("sends the hidden pages to the experiments", async ({ page }) => {
-    for (const path of ["/", "/dashboard", "/incidents", "/incidents/REAL-INC-005", "/investigate", "/lab", "/walkthrough", "/design-preview", "/design-preview/workbench"]) {
+    for (const path of ["/recorded-run", "/dashboard", "/incidents", "/incidents/REAL-INC-005", "/investigate", "/lab", "/walkthrough", "/design-preview", "/design-preview/workbench"]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/experiments$/);
     }
+  });
+
+  test("lands on the guided incident and links only to pages it serves", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1, name: /is failing\. Which service caused it/ })).toBeVisible();
+    await page.getByRole("button", { name: /6\. When ARGUS says no/ }).click();
+    await expect(page.getByRole("link", { name: "Open the full debugger" })).toBeVisible();
+    await expect(page.locator('a[href^="/design-preview"], a[href="/recorded-run"]')).toHaveCount(0);
   });
 
   test("offers only the showcase pages", async ({ page }) => {

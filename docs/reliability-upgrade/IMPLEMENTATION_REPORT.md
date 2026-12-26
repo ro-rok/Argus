@@ -46,7 +46,8 @@ runs are unchanged.
 
 Five previews under `/design-preview`, plus `/design-preview/failures`. They share
 `lib/design-preview/` (data and logic) and `components/design-preview/` (shell
-and parts). The current pages are still the default. See `DESIGN_COMPARISON.md`.
+and parts). E, the Engineering Showcase, is the homepage
+(chosen 2026-12-27); the earlier homepage is at `/recorded-run`. See `DESIGN_COMPARISON.md`.
 
 Two visible changes to the current pages:
 
@@ -59,6 +60,6 @@ none of the previews are public until one is chosen.
 
 ## Not done
 
-- No preview replaces the default. That is your decision.
+- Only E replaced a current page, on your decision. The rest stay previews.
 - The gated investigation was not run against a live backend with real MongoDB
   and Redis.

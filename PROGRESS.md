@@ -36,7 +36,7 @@ covers calls that earlier sessions did not record. Ask before spending past it.
 | Freeze held-out set, rules, scorer (commit `23a11f0`) | done |
 | Dependency-aware, evidence-gated diagnosis (commit `fb6f7b1`) | done |
 | Held-out evaluation: `backend/evaluations/heldout/results/` | done, see `docs/reliability-upgrade/EVALUATION_REPORT.md` |
-| Five design previews under `/design-preview` | done; none replaces the default |
+| Five design previews under `/design-preview` | done; E is the homepage, the old one is at `/recorded-run` |
 | Tests and screenshots | see `docs/reliability-upgrade/TEST_REPORT.md` |
 | Security recheck, documents, ZIP | see `docs/reliability-upgrade/` |
 

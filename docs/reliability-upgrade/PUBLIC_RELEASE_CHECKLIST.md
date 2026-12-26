@@ -2,11 +2,12 @@
 
 Nothing here has been deployed, pushed or made public.
 
-- [ ] Choose a design, or keep the current pages
+- [x] Design chosen: the Engineering Showcase is the homepage
 - [ ] Decide on the personal email in commit history
 - [ ] Review the diff and merge `dev/reliability-design-upgrade`
 - [x] Recorded-only public mode unchanged; BYOK off
-- [x] Preview routes redirected in showcase mode
+- [x] Preview routes redirected in showcase mode; `/` now serves the Showcase
+      there too, where it used to redirect to the experiments
 - [x] Published runs carry no prompt text
 - [x] No secret found by the scans in `SECURITY_AUDIT.md`
 - [ ] Run one live gated investigation with real MongoDB and Redis before

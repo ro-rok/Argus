@@ -2,7 +2,8 @@
 
 2026-12-26, offline (model keys blank) unless stated.
 
-Run on commit `aba9bf2`, the last commit that changes code.
+Backend results are from commit `aba9bf2`, the last to change the backend.
+Frontend results are from the commit that made the Showcase the homepage.
 
 | Check | Result |
 |---|---|
@@ -10,9 +11,9 @@ Run on commit `aba9bf2`, the last commit that changes code.
 | `argus_lab verify`, all experiment and held-out bundles | pass |
 | Frontend `pnpm lint`, `pnpm typecheck` | pass |
 | Frontend unit and component (`pnpm test`) | 590 passed, 71 files |
-| Production build | pass, seven preview routes prerendered |
-| Browser, full suite, including 13 preview tests | 148 passed |
-| Browser, showcase build | 4 passed |
+| Production build (showcase-mode tests build first) | pass |
+| Browser, full suite, including 14 preview tests | 152 passed |
+| Browser, showcase build | 5 passed |
 
 Baseline before the work, at `f674da0`: backend 1943 passed and 1 skipped;
 577 unit and 135 browser tests passed. No test was removed or weakened.
