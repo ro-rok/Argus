@@ -23,9 +23,14 @@ from app.providers.llm import routing
 from argus_lab.score import score_run, summarize
 
 HERE = Path(__file__).resolve().parent
-CASES = HERE / "ARGUS_HELDOUT_V1"
-RESULTS = HERE / "results"
-CONFIGS = {"A": "baseline", "B": "gated"}
+#: C and D are the gated investigation before and after the second reliability pass.
+CONFIGS = {"A": "baseline", "B": "gated", "C": "gated", "D": "gated"}
+
+
+def case_set() -> tuple[Path, Path]:
+    """`ARGUS_HELDOUT_SET=V2` selects the second set; its results are kept apart."""
+    version = os.getenv("ARGUS_HELDOUT_SET", "V1")
+    return HERE / f"ARGUS_HELDOUT_{version}", HERE / ("results" if version == "V1" else f"results_{version.lower()}")
 
 
 def redact(message: str) -> str:
@@ -38,6 +43,7 @@ def diagnosis_id(config: str, model: str, repeat: int) -> str:
 
 
 def run(config: str, model: str, repeat: int, cases: list[str]) -> None:
+    CASES, RESULTS = case_set()
     from argus_lab.diagnose import diagnose
 
     if not os.getenv("ARGUS_SPEND_LEDGER"):
@@ -108,6 +114,7 @@ def case_info(bundle: Path) -> dict:
 
 
 def report() -> None:
+    CASES, RESULTS = case_set()
     rows = []
     for bundle in sorted(CASES.iterdir()):
         for folder in sorted((bundle / "diagnoses").glob("*")):
@@ -119,7 +126,7 @@ def report() -> None:
         groups.setdefault(row["diagnosis_id"], []).append(row)
     RESULTS.mkdir(exist_ok=True)
     document = {
-        "protocol": "ARGUS_HELDOUT_V1",
+        "protocol": CASES.name,
         "cases": [case_info(bundle) for bundle in sorted(CASES.iterdir())],
         "failures": failures,
         "summaries": {name: summarize(group) for name, group in sorted(groups.items())},
@@ -142,7 +149,7 @@ def main() -> None:
     if args.command == "report":
         report()
     else:
-        run(args.config, args.model, args.repeat, args.cases or sorted(p.name for p in CASES.iterdir()))
+        run(args.config, args.model, args.repeat, args.cases or sorted(p.name for p in case_set()[0].iterdir()))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1 @@
+{"incident_id":"EXP-S3437-120","service":"checkout-service","alert_text":"PagerDuty: checkout-service latency above threshold -- service: checkout-service, env: testbed","symptoms":["checkout-service latency above threshold"],"fired_at":"2026-01-01T12:02:00","observed_until":"2026-01-01T12:02:00"}

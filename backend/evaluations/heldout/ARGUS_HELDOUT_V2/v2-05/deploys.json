@@ -1,0 +1,1 @@
+{"records":[{"service":"payment-service","version":"v3.1.0","timestamp":"2026-01-01T12:00:35","author":"release-bot","commit_message":"feat(payment): new retry policy for the card processor"}]}

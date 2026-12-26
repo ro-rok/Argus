@@ -1,0 +1,58 @@
+{
+ "schema_version": "ARGUS_EXPERIMENT_V1",
+ "experiment_id": "v2-04",
+ "origin": "simulated",
+ "title": "v2-04",
+ "replayable": true,
+ "captured_at": "2026-01-01T12:00:04",
+ "reproducibility": {
+  "generator": "argus-sim-1",
+  "config": {
+   "scenario": "healthy",
+   "service": "checkout-service",
+   "severity": "low",
+   "durationSeconds": 300,
+   "seed": 14489
+  },
+  "edited": false
+ },
+ "telemetry": {
+  "logs": {
+   "available": true
+  },
+  "metrics": {
+   "available": true
+  },
+  "traces": {
+   "available": false,
+   "reason": "The simulator generates no distributed traces."
+  }
+ },
+ "models": [],
+ "files": {
+  "alert.json": {
+   "sha256": "4ee510719df0b651aae9195ff73de75dc94aa19d2c662e618f824eff07bc380a",
+   "size_bytes": 305
+  },
+  "logs.jsonl": {
+   "sha256": "13e9bae55b4aec3d1a51053981f2eebd727fa3903b11bea3a42a45b8f769266b",
+   "size_bytes": 780360
+  },
+  "metrics.json": {
+   "sha256": "2f03ca2f7b882556f702441d3a898be31f6b1fe3e8af3640412480a1ac2a9769",
+   "size_bytes": 10438
+  },
+  "deploys.json": {
+   "sha256": "d019f9c5cf72905427dac4571bd71052a1c6ac1c52c8fd1fb163243cdaec7c89",
+   "size_bytes": 15
+  },
+  "events.json": {
+   "sha256": "24f77f91b9c0907d1869c0a4c3270be562c47b7e06013bf02fec55ee4b6be0b0",
+   "size_bytes": 63
+  },
+  "ground_truth.json": {
+   "sha256": "ccf2f82c2654663e39576ba267a0276ccb189ea5057dd9e2de6db9eeea3362ca",
+   "size_bytes": 272
+  }
+ }
+}
