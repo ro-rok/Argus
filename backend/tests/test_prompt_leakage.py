@@ -152,3 +152,16 @@ def test_default_retrieval_never_calls_a_paid_embedder(monkeypatch):
     monkeypatch.delenv("ARGUS_RETRIEVAL_MODE", raising=False)
     monkeypatch.setattr(retrieval, "get_embedder", forbidden)
     assert retrieval_router.retrieve_context_chunks("redis connection pool exhausted", service="cart-service")
+
+
+def test_the_gated_prompt_and_schema_contain_no_answer():
+    from app.agent.investigation import gated
+
+    state = {"alert_text": "alert", "service": "svc", "evidence": []}
+    texts = {
+        "system": gated.SYSTEM_PROMPT,
+        "diagnosis prompt": gated.build_diagnosis_prompt(state, {"e1"}, "", ""),
+        "schema": json.dumps(gated.GatedDiagnosis.model_json_schema()),
+    }
+    for name, text in texts.items():
+        assert leaks(text) == [], name

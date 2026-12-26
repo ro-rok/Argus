@@ -32,6 +32,8 @@ def classify_tool_evidence(entry: dict) -> str:
         return EMPTY
     if tool == "query_metrics" and "current" in result and result["current"] is None:
         return EMPTY
+    if tool in ("compare_service", "compare_dependency") and result.get("status") == "unavailable":
+        return EMPTY
     return OBSERVED
 
 

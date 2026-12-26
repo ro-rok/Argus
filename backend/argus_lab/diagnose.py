@@ -1,7 +1,7 @@
 """Runs the investigation graph against a stored experiment.
 
 Writes `diagnoses/<id>/{trace,hypothesis,evidence,audit,evaluation}.json`
-inside the bundle. Ground truth is loaded only after the graph has finished.
+inside the bundle, and `chain.json` for a gated run. Ground truth is loaded only after the graph has finished.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app.agent.investigation.budget import use_budget
 from app.agent.investigation.nodes import INVESTIGATION_GUIDANCE_VERSION, MAX_TOOL_CALLS_PER_ROUND
 from app.agent.investigation.run_context import use_run_context
 from app.providers.llm.routing import record_calls, usage_summary
@@ -27,7 +28,7 @@ def _write(folder: Path, name: str, value) -> None:
     (folder / name).write_text(json.dumps(value, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8")
 
 
-def diagnose(root: Path, diagnosis_id: str, *, model_info: dict, graph=None) -> dict:
+def diagnose(root: Path, diagnosis_id: str, *, model_info: dict, graph=None, mode: str = "baseline") -> dict:
     """`model_info` describes what answered: it is recorded, not used."""
     from app.agent.investigation.state import initial_state
 
@@ -51,10 +52,11 @@ def diagnose(root: Path, diagnosis_id: str, *, model_info: dict, graph=None) -> 
         "event_repository": events,
     }}
     started = datetime.now(timezone.utc)
-    with use_run_context(run_context_for(view)), record_calls() as calls:
-        state = graph.invoke(
-            initial_state(alert["alert_text"], alert["service"], alert["symptoms"], incident_id=incident_id), config
-        )
+    start_state = initial_state(
+        alert["alert_text"], alert["service"], alert["symptoms"], incident_id=incident_id, investigation_mode=mode
+    )
+    with use_run_context(run_context_for(view)), record_calls() as calls, use_budget() as budget:
+        state = graph.invoke(start_state, config)
     finished = datetime.now(timezone.utc)
 
     recorded = events._events.get(incident_id, [])
@@ -65,6 +67,8 @@ def diagnose(root: Path, diagnosis_id: str, *, model_info: dict, graph=None) -> 
     trace = {
         "diagnosis_id": diagnosis_id,
         "experiment_id": manifest["experiment_id"],
+        "investigation_mode": mode,
+        "budget": budget.snapshot() if mode == "gated" else None,
         "model": model_info,
         "prompt_trace": state.get("causal_prompt_trace"),
         "started_at": started.isoformat(),
@@ -84,12 +88,16 @@ def diagnose(root: Path, diagnosis_id: str, *, model_info: dict, graph=None) -> 
         "action_required": state.get("action_required"),
         "proposed_action": state.get("proposed_action"),
         "escalation_reason": state.get("escalation_reason"),
+        "investigation_mode": mode,
+        "outcome": state.get("diagnosis_outcome"),
     }
     folder.mkdir(parents=True)
     _write(folder, "trace.json", trace)
     _write(folder, "hypothesis.json", summary)
     _write(folder, "evidence.json", {"tool_evidence": state.get("evidence", []), "retrieved": state.get("retrieved_chunks", [])})
     _write(folder, "audit.json", audit)
+    if state.get("causal_chain"):
+        _write(folder, "chain.json", state["causal_chain"])
     if truth is not None:
         _write(folder, "evaluation.json", evaluate(hypothesis, truth))
     return {"trace": trace, "hypothesis": summary, "audit": audit}

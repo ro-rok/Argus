@@ -6,6 +6,10 @@ from langgraph.graph.message import add_messages
 
 class IncidentState(TypedDict):
     incident_id: str
+    # "baseline" or "gated" (see gated.py); the outcome and chain are gated only.
+    investigation_mode: str
+    diagnosis_outcome: dict | None
+    causal_chain: dict | None
     alert_text: str
     service: str
     symptoms: list[str]
@@ -61,9 +65,14 @@ class IncidentState(TypedDict):
     kb_doc_id: str
 
 
-def initial_state(alert_text: str, service: str, symptoms: list[str], incident_id: str = "") -> IncidentState:
+def initial_state(
+    alert_text: str, service: str, symptoms: list[str], incident_id: str = "", investigation_mode: str = "baseline"
+) -> IncidentState:
     return {
         "incident_id": incident_id,
+        "investigation_mode": investigation_mode,
+        "diagnosis_outcome": None,
+        "causal_chain": None,
         "alert_text": alert_text,
         "service": service,
         "symptoms": symptoms,

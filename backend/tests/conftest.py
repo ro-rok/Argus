@@ -12,6 +12,9 @@ os.environ["REDIS_URL"] = ""
 os.environ["METRICS_PROVIDER"] = "mock"
 os.environ["LOG_PROVIDER"] = "mock"
 os.environ["ARGUS_RETRIEVAL_MODE"] = "lexical"
+# The fixtures below script the earlier investigation's model calls. The gated
+# investigation, the service default, has its own tests with its own stand-in.
+os.environ["ARGUS_INVESTIGATION_MODE"] = "baseline"
 # The offline suite must never reach a paid API, even when the shell or `.env`
 # holds real keys. Set (not popped) so `load_dotenv()` cannot fill them in.
 for _key in ("OPENAI_API_KEY", "GROQ_API_KEY", "GROQ_API_KEY_2", "GROQ_API_KEY_3"):

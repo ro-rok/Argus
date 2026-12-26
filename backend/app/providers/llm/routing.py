@@ -41,6 +41,9 @@ class ModelSpec:
     parallel_tool_calls: bool = True
     # None keeps the client library's default, a forced tool call.
     structured_method: str | None = None
+    # "openai" models are for local evaluation: they can be pinned, never routed.
+    provider: str = "groq"
+    fixed_temperature: bool = False
 
 
 # The default limits are the lowest figures seen on Groq's own pages, which
@@ -52,6 +55,15 @@ MODELS = {
         # Misspells the forced tool name, which Groq rejects; a schema does not.
         ModelSpec("openai/gpt-oss-20b", 0.17, 0.36, parallel_tool_calls=False, structured_method="json_schema"),
         ModelSpec("qwen/qwen3.8-27b", 0.80, 4.00, preview=True),
+        # OpenAI prices are from third-party listings, not OpenAI's own page.
+        ModelSpec(
+            "gpt-6-luna", 0.10, 0.50, requests_per_minute=60, tokens_per_minute=200_000, tokens_per_day=2_000_000,
+            structured_method="function_calling", provider="openai", fixed_temperature=True,
+        ),
+        ModelSpec(
+            "gpt-6.1-terra", 1.00, 5.00, requests_per_minute=60, tokens_per_minute=200_000, tokens_per_day=2_000_000,
+            structured_method="function_calling", provider="openai", fixed_temperature=True,
+        ),
     )
 }
 
@@ -117,6 +129,9 @@ def models_for(task: str) -> tuple[str, ...]:
     if pinned:
         return (pinned,)
     chosen = [os.getenv(name, "").strip() or default for name, default in zip(_ROUTE_ENV[task], DEFAULT_ROUTES[task])]
+    for model in chosen:
+        if model in MODELS and MODELS[model].provider != "groq":
+            raise ModelConfigurationError(f"{model} is for pinned local evaluation and cannot be a service route")
     return tuple(dict.fromkeys(chosen))
 
 

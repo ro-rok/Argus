@@ -34,6 +34,11 @@ class Settings:
     # app/agent/investigation/semantic_grounding.py and nodes.hypothesis_
     # generator_node's gated call site.
     semantic_grounding_v3_enabled: bool = field(default_factory=lambda: os.getenv("SEMANTIC_GROUNDING_V3_ENABLED", "false").lower() in ("1", "true", "yes"))
+    # "gated" compares dependencies against baselines and may abstain (see
+    # app/agent/investigation/gated.py); "baseline" is the earlier behaviour.
+    investigation_mode: str = field(
+        default_factory=lambda: "baseline" if os.getenv("ARGUS_INVESTIGATION_MODE", "").strip().lower() == "baseline" else "gated"
+    )
     # M10.10: deployment environment name, read once here so any safety gate
     # that must never fire in production has one, explicit, already-tested
     # source of truth instead of re-deriving it ad hoc. Defaults to

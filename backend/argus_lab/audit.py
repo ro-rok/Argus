@@ -32,6 +32,7 @@ CONTRADICTION_MAX_WINDOW_MINUTES = 5
 
 _SERVICE = re.compile(r"\b(?:[a-z]+-)+service\b|\bgateway\b")
 _RENDERED_LINE = re.compile(r"^\S+ (?P<service>\S+): (?P<message>\S+) (?P<extra>\{.*\})$")
+_SIGNAL_NAMES = {"error_rate": "failure rate", "latency_ms": "latency", "utilization_percent": "CPU utilization"}
 _ERROR_WORDS = re.compile(r"\berror|\bfail|\b5\d\d\b|\bunavailable|\bunreachable", re.IGNORECASE)
 
 
@@ -52,7 +53,19 @@ def anomalies(entry: dict) -> list[dict]:
     def add(service, relation, detail, caller=None):
         found.setdefault((service, relation, caller), {"service": service, "relation": relation, "caller": caller, "detail": detail})
 
-    if entry.get("tool") == "query_metrics":
+    if entry.get("tool") == "compare_service":
+        for signal, info in (result.get("signals") or {}).items():
+            if info.get("status") == "degraded":
+                add(result.get("service"), "own", f"{_SIGNAL_NAMES.get(signal, signal)} {info['observed']:g} {info['unit']} against a baseline of {info['baseline']:g}")
+    elif entry.get("tool") == "compare_dependency":
+        if result.get("status") == "degraded":
+            signals = result.get("signals") or {}
+            shown = ", ".join(
+                f"{_SIGNAL_NAMES.get(name, name)} {info['observed']:g} {info['unit']} against {info['baseline']:g}"
+                for name, info in signals.items() if info.get("status") == "degraded"
+            )
+            add(result.get("dependency"), "calls_to", f"calls from {result.get('service')} degraded ({shown})", result.get("service"))
+    elif entry.get("tool") == "query_metrics":
         current, baseline = result.get("current"), result.get("baseline")
         semantic, service = result.get("metric_semantic"), result.get("service")
         if isinstance(current, (int, float)):

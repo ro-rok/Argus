@@ -24,6 +24,9 @@ class RunContext:
     #: Naive UTC. The tools treat this as "now", so nothing later is visible.
     as_of: datetime | None = None
     static_knowledge_only: bool = False
+    #: Unaggregated recorded telemetry, for the gated investigation's baseline
+    #: comparisons. `None` with live providers.
+    telemetry: object | None = None
 
 
 _CONTEXT: ContextVar[RunContext | None] = ContextVar("argus_run_context", default=None)

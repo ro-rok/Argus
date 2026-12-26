@@ -11,7 +11,7 @@ from pathlib import Path
 from argus_lab.bundle import BundleError, unpack, verify_bundle
 
 
-def _diagnose(bundle: Path, diagnosis_id: str, model: str | None) -> int:
+def _diagnose(bundle: Path, diagnosis_id: str, model: str | None, mode: str) -> int:
     from contextlib import nullcontext
 
     from app.providers.llm import routing
@@ -22,10 +22,12 @@ def _diagnose(bundle: Path, diagnosis_id: str, model: str | None) -> int:
         return 1
     with routing.pin_model(model) if model else nullcontext():
         routes = {task: list(routing.models_for(task)) for task in (routing.DIAGNOSIS, routing.LIGHT)}
-        result = diagnose(bundle, diagnosis_id, model_info={"provider": "groq", "pinned": model, "routes": routes})
+        provider = routing.model_spec(model).provider if model else "groq"
+        result = diagnose(bundle, diagnosis_id, model_info={"provider": provider, "pinned": model, "routes": routes}, mode=mode)
     hypothesis = result["hypothesis"]["hypothesis"] or {}
     print(json.dumps({
         "structured_status": result["hypothesis"]["structured_status"],
+        "outcome": (result["hypothesis"].get("outcome") or {}).get("status"),
         "root_cause": (hypothesis.get("root_cause_component") or {}).get("value"),
         "mechanism": (hypothesis.get("failure_mechanism") or {}).get("value"),
         "verdicts": {c["field"]: c["verdict"] for c in result["audit"]["claims"]},
@@ -50,10 +52,11 @@ def main(argv: list[str] | None = None) -> int:
     unpacked = commands.add_parser("unpack", help="turn a playground export into a bundle directory")
     unpacked.add_argument("export", type=Path)
     unpacked.add_argument("out", type=Path)
-    live = commands.add_parser("diagnose", help="investigate a bundle with the configured Groq models (paid)")
+    live = commands.add_parser("diagnose", help="investigate a bundle with a hosted model (paid)")
     live.add_argument("bundle", type=Path)
     live.add_argument("diagnosis_id")
     live.add_argument("--model", help="use only this model, with no fallback")
+    live.add_argument("--mode", choices=["gated", "baseline"], default="gated")
     judged = commands.add_parser("judge", help="prepare, and with --run send, the semantic judge requests (paid)")
     judged.add_argument("bundle", type=Path)
     judged.add_argument("diagnosis_id")
@@ -80,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "diagnose":
-        return _diagnose(args.bundle, args.diagnosis_id, args.model)
+        return _diagnose(args.bundle, args.diagnosis_id, args.model, args.mode)
 
     if args.command == "unpack":
         try:

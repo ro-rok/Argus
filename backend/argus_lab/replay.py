@@ -123,6 +123,34 @@ def deploy_lookup(view: AgentView):
     return lookup
 
 
+class ExperimentTelemetry:
+    """The same recorded series and log lines the tools answer from, unaggregated.
+    Like the tools, it holds nothing after `observed_until`."""
+
+    _COLUMNS = {"error_rate": ("http", "errors"), "latency_ms": ("http", "duration_ms"), "utilization_percent": ("utilization", "value")}
+
+    def __init__(self, view: AgentView):
+        self._view = view
+
+    def metric_buckets(self, service: str, signal: str) -> list[tuple[datetime, float, float]]:
+        kind, column = self._COLUMNS[signal]
+        series = next((s for s in self._view.series if s["service"] == service and s["kind"] == kind), None)
+        if series is None:
+            return []
+        buckets = []
+        for index, at in enumerate(self._view.timestamps):
+            if kind == "utilization":
+                value, weight = series["value"][index], 1
+            else:
+                value, weight = series[column][index], series["requests"][index]
+            if value is not None and weight:
+                buckets.append((at, float(value), float(weight)))
+        return buckets
+
+    def log_records(self) -> list[dict]:
+        return list(self._view.log_records)
+
+
 def run_context_for(view: AgentView) -> RunContext:
     return RunContext(
         log_provider=ExperimentLogProvider(view),
@@ -130,4 +158,5 @@ def run_context_for(view: AgentView) -> RunContext:
         deploys=deploy_lookup(view),
         as_of=view.observed_until,
         static_knowledge_only=True,
+        telemetry=ExperimentTelemetry(view),
     )
