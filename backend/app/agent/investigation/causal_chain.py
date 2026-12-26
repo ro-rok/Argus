@@ -5,7 +5,10 @@ the diagnosis may therefore go (`ARGUS_CAUSAL_CHAIN_V1`,
 Five links are checked separately: the symptom, the affected component, the
 failure mechanism, the dependency or resource involved, and the consequence.
 Only observations count: a runbook, an empty or failed call, or a single metric
-reading with no baseline establishes nothing. The check never names a component
+reading with no baseline establishes nothing. Log lines follow the same rule:
+where the same service or call was compared with its baseline and its error rate
+was normal, stray errors are not a failure, and where nothing was compared, only
+repeated ones are. The check never names a component
 of its own; it can only refuse to confirm the one the model named.
 
 It does not prove causation. A confirmed cause means the observations show the
@@ -44,6 +47,8 @@ LINKS = ("observed_symptom", "affected_component", "failure_mechanism", "depende
 #: A cause may be seen this much later than its effect and still precede it,
 #: because readings are taken in 5-second buckets.
 ORDER_TOLERANCE = timedelta(seconds=10)
+#: With nothing to compare against, how many different failing lines show a failure.
+MIN_FAILING_LINES = 3
 
 _SERVICE = re.compile(r"\b(?:[a-z]+-)+service\b|\bgateway\b")
 _LINE = re.compile(r"^(?P<level>\S+) (?P<service>\S+): (?P<message>\S+) (?P<extra>\{.*\})$")
@@ -85,6 +90,10 @@ class Observations:
         #: Services whose metrics were set against their own earlier values.
         self.compared: set[str] = set()
         self.deploys: dict[str, str] = {}
+        #: Services and calls whose error rate was measured and found normal.
+        self.quiet: set = set()
+        #: Failing log lines, held until every comparison has been read.
+        self.lines: dict = {}
         for entry in evidence or []:
             evidence_id = entry.get("evidence_id")
             result = entry.get("result")
@@ -93,6 +102,21 @@ class Observations:
             reader = getattr(self, f"_read_{entry.get('tool')}", None)
             if reader:
                 reader(result, evidence_id)
+        self._weigh_log_lines()
+
+    def _weigh_log_lines(self):
+        """Log lines add detail to a measured failure. Against a normal
+        measurement they are noise, and with no measurement only repetition counts."""
+        for key, lines in self.lines.items():
+            edge = isinstance(key, tuple)
+            measured = key in self.edges if edge else "error_rate" in self.own.get(key, {})
+            if key in self.quiet or (not measured and len(lines) < MIN_FAILING_LINES):
+                continue
+            for line, (status, at, evidence_id) in lines.items():
+                if edge:
+                    self._edge(*key, {_status_kind(status)}, f"calls from {key[0]} to {key[1]} returned {status}", evidence_id, at)
+                else:
+                    self._own(key, "error_rate", f"{key} responded {status}", evidence_id, at)
 
     def _own(self, service, signal, detail, evidence_id, onset=None):
         fact = self.own.setdefault(service, {}).setdefault(signal, {"detail": detail, "ids": [], "onset": None})
@@ -113,6 +137,8 @@ class Observations:
             return
         self.seen_services.add(service)
         self.compared.add(service)
+        if ((result.get("signals") or {}).get("error_rate") or {}).get("status") == "normal":
+            self.quiet.add(service)
         for signal, info in (result.get("signals") or {}).items():
             if info.get("status") == "degraded":
                 detail = f"{service} {signal.replace('_', ' ')} {info['observed']:g} against a baseline of {info['baseline']:g}"
@@ -121,9 +147,11 @@ class Observations:
     def _read_compare_dependency(self, result, evidence_id):
         edge = (result.get("service"), result.get("dependency"))
         self.seen_edges.add(edge)
+        signals = result.get("signals") or {}
+        if (signals.get("error_rate") or {}).get("status") == "normal":
+            self.quiet.add(edge)
         if result.get("status") != "degraded":
             return
-        signals = result.get("signals") or {}
         kinds = {_status_kind(status) for status in result.get("failure_kinds") or {}} - {None}
         onsets = [_time(info.get("onset")) for info in signals.values() if info.get("status") == "degraded"]
         if signals.get("latency_ms", {}).get("status") == "degraded":
@@ -150,6 +178,8 @@ class Observations:
             "latency_ms": current >= max(2 * base, base + 50),
             "utilization_percent": current >= 80 and current >= base + 30,
         }
+        if signal == "error_rate" and not abnormal[signal]:
+            self.quiet.add(service)
         if signal and abnormal[signal]:
             self._own(service, signal, f"{service} {semantic} {current:g} against a baseline of {base:g}", evidence_id)
 
@@ -174,9 +204,10 @@ class Observations:
                 edge = (match["service"], extra["dependency"])
                 self.seen_edges.add(edge)
                 if kind:
-                    self._edge(*edge, {kind}, f"calls from {edge[0]} to {edge[1]} returned {extra['status_code']}", evidence_id, at)
+                    # Keyed by the line, so a repeated search counts it once.
+                    self.lines.setdefault(edge, {}).setdefault(line, (extra["status_code"], at, evidence_id))
             elif match["message"] == "http_request" and kind:
-                self._own(match["service"], "error_rate", f"{match['service']} responded {extra['status_code']}", evidence_id, at)
+                self.lines.setdefault(match["service"], {}).setdefault(line, (extra["status_code"], at, evidence_id))
 
     def _read_list_recent_deploys(self, result, evidence_id):
         if result.get("deploys"):
@@ -258,7 +289,8 @@ def verify_chain(hypothesis: dict | None, evidence: list[dict], alert_service: s
     deeper = sorted({callee for _, callee in seen.calls_from(root)}) if root else []
     unobserved = []
     if root:
-        unobserved = [d for d in dependencies_of(root, edges) if (root, d) not in seen.seen_edges and d not in seen.seen_services]
+        # A stray line from a dependency is not an observation of its health.
+        unobserved = [d for d in dependencies_of(root, edges) if (root, d) not in seen.seen_edges and d not in seen.compared]
 
     path_facts: list[dict] = []
     if root == symptom:
@@ -345,9 +377,10 @@ def verify_chain(hypothesis: dict | None, evidence: list[dict], alert_service: s
 _ASSESSMENT_CEILING = {"cannot_determine": INSUFFICIENT, "conflicting_evidence": CONTRADICTORY}
 
 
-def decide_outcome(hypothesis: dict | None, chain: dict, root_is_cited: bool) -> dict:
+def decide_outcome(hypothesis: dict | None, chain: dict, root_is_cited: bool, mechanism_is_cited: bool = True) -> dict:
     """The more conservative of what the model said and what the chain allows.
-    `root_is_cited` is whether the model's own references support the root cause."""
+    `root_is_cited` and `mechanism_is_cited` are whether the model's own
+    references for those claims include an observation of the failure."""
     hypothesis = hypothesis or {}
     assessment = hypothesis.get("assessment")
     status = chain["status"]
@@ -356,11 +389,13 @@ def decide_outcome(hypothesis: dict | None, chain: dict, root_is_cited: bool) ->
             status = _ASSESSMENT_CEILING[assessment]
         elif assessment == "no_fault_visible":
             status = CONTRADICTORY
-        elif status == CONFIRMED and (assessment != "cause_identified" or not root_is_cited):
+        elif status == CONFIRMED and (assessment != "cause_identified" or not (root_is_cited and mechanism_is_cited)):
             status = PLAUSIBLE
     missing = list(chain["missing_evidence"])
     if chain["status"] == CONFIRMED and status == PLAUSIBLE and not root_is_cited:
         missing.append("The diagnosis did not cite an observation for its root cause.")
+    if chain["status"] == CONFIRMED and status == PLAUSIBLE and not mechanism_is_cited:
+        missing.append("The diagnosis did not cite an observation for how it says the service failed.")
     asserting = status in ASSERTING
     mechanism = (hypothesis.get("failure_mechanism") or {}).get("value")
     return {

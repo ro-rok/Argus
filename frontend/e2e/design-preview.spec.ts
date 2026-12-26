@@ -105,7 +105,7 @@ test.describe("design preview", () => {
     await expect(page.getByRole("navigation", { name: "Design previews" })).toHaveCount(0);
     await page.getByLabel("Experiment").selectOption("sim-dependency-failure-payment-high-120-11");
     await expect(page).toHaveURL(/\/\?experiment=sim-dependency-failure-payment-high-120-11$/);
-    await expect(page.getByText("SIMULATED telemetry")).toBeVisible();
+    await expect(page.getByText("SIMULATED telemetry", { exact: true })).toBeVisible();
   });
 
   test("failures are shown with their selection rule", async ({ page }) => {

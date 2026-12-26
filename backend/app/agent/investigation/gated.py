@@ -209,10 +209,11 @@ def reference_errors(diagnosis: dict, available_ids: set[str]) -> list[str]:
     return errors
 
 
-def cites_observation(diagnosis: dict | None, evidence: list[dict]) -> bool:
-    """Whether the model's own supporting references show its root cause failing."""
-    assertion = (diagnosis or {}).get("root_cause_component") or {}
-    root = named_service(assertion.get("value"))
+def cites_observation(diagnosis: dict | None, evidence: list[dict], field: str = "root_cause_component") -> bool:
+    """Whether the model's own supporting references for `field` show its root
+    cause failing. A runbook, an empty search or a healthy reading does not."""
+    assertion = (diagnosis or {}).get(field) or {}
+    root = named_service(((diagnosis or {}).get("root_cause_component") or {}).get("value"))
     cited = {r["evidence_id"] for r in assertion.get("evidence_references") or [] if r["relationship"] == "supports"}
     seen = Observations([e for e in evidence if e.get("evidence_id") in cited])
     return root is not None and seen.degraded(root)
@@ -249,7 +250,10 @@ def conclude(state, diagnosis: dict | None, errors: list[str], status: str) -> d
     """The node's state update: the chain check and the versioned outcome."""
     evidence = state.get("evidence", [])
     chain = verify_chain(diagnosis, evidence, state["service"])
-    outcome = decide_outcome(diagnosis or {"assessment": "cannot_determine"}, chain, cites_observation(diagnosis, evidence))
+    mechanism_cited = not (diagnosis or {}).get("failure_mechanism") or cites_observation(diagnosis, evidence, "failure_mechanism")
+    outcome = decide_outcome(
+        diagnosis or {"assessment": "cannot_determine"}, chain, cites_observation(diagnosis, evidence), mechanism_cited
+    )
     budget = current_budget()
     outcome["stopped_because"] = budget.stopped_because if budget else None
     if errors:
