@@ -20,10 +20,10 @@
 
 ## Scope of what was built
 
-- Three of the published runs name the right service while the audit marks the
-  root-cause claim unsupported.
+- One published run names the right service while the audit marks the root-cause
+  claim unsupported.
 - The published experiments are a selection of runs that named the right
-  component. The site does not show how often the agent is wrong.
+  component and had at least one supported claim. The site does not show how often the agent is wrong.
 - The published copy has no judge request, so the bring-your-own-key judge is not
   available from it.
 

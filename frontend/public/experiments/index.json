@@ -30,34 +30,6 @@
    ]
   },
   {
-   "id": "exp-20261223-7541bd61",
-   "origin": "recorded_real",
-   "capturedAt": "2026-12-23T21:00:24",
-   "service": "product-catalog-service",
-   "alertText": "PagerDuty: product-catalog-service average latency on GET /products above 50ms -- service: product-catalog-service",
-   "incidentId": "EXP-7541BD61",
-   "hasLogs": true,
-   "hasMetrics": true,
-   "diagnoses": [
-    {
-     "id": "eval-4",
-     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
-     "verdicts": {
-      "unsupported": 3,
-      "needs_semantic_judgment": 2
-     },
-     "rootCauseOutcome": "correct",
-     "toolCalls": 8,
-     "inputTokens": 44483,
-     "outputTokens": 16718,
-     "costUsd": 0.025626,
-     "durationSeconds": 610.407,
-     "hasJudgeRequest": false,
-     "hasSemantic": true
-    }
-   ]
-  },
-  {
    "id": "exp-20261223-a68d857c",
    "origin": "recorded_real",
    "capturedAt": "2026-12-23T21:00:22",
@@ -80,34 +52,6 @@
      "outputTokens": 19462,
      "costUsd": 0.033704,
      "durationSeconds": 849.207,
-     "hasJudgeRequest": false,
-     "hasSemantic": true
-    }
-   ]
-  },
-  {
-   "id": "sim-cpu-saturation-product-catalog-high-120-37",
-   "origin": "simulated",
-   "capturedAt": "2026-01-01T12:00:04",
-   "service": "product-catalog-service",
-   "alertText": "PagerDuty: product-catalog-service latency above threshold -- service: product-catalog-service, env: testbed",
-   "incidentId": "EXP-S25-120",
-   "hasLogs": true,
-   "hasMetrics": true,
-   "diagnoses": [
-    {
-     "id": "eval-2",
-     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
-     "verdicts": {
-      "unsupported": 3,
-      "needs_semantic_judgment": 2
-     },
-     "rootCauseOutcome": "correct",
-     "toolCalls": 6,
-     "inputTokens": 39313,
-     "outputTokens": 15236,
-     "costUsd": 0.023103,
-     "durationSeconds": 909.703,
      "hasJudgeRequest": false,
      "hasSemantic": true
     }

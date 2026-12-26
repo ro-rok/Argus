@@ -22,12 +22,12 @@ test.describe("showcase mode", () => {
     page.on("response", async (response) => {
       if (response.url().includes("/experiments/") && response.url().endsWith(".json")) bodies.push(await response.text());
     });
-    await page.goto("/experiments/sim-cpu-saturation-product-catalog-high-120-37");
+    await page.goto("/experiments/sim-dependency-failure-payment-high-120-11");
     await page.getByRole("tab", { name: "Investigation" }).click();
     await expect(page.getByRole("region", { name: "Claims" })).toBeVisible();
     await expect(page.getByText("Prompt", { exact: true })).toHaveCount(0);
     expect(bodies.join("")).not.toMatch(/You are |"prompt|investigation_guidance/);
-    const judge = await page.request.get("/experiments/sim-cpu-saturation-product-catalog-high-120-37/diagnoses/eval-2/judge_request.json");
+    const judge = await page.request.get("/experiments/sim-dependency-failure-payment-high-120-11/diagnoses/eval-4/judge_request.json");
     expect(judge.status()).toBe(404);
   });
 

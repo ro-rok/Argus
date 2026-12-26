@@ -19,8 +19,8 @@ test.describe("experiments and Chaos Lab", () => {
 
   test("a real capture is explored from the library to ground truth", async ({ page }) => {
     await page.goto("/experiments");
-    await expect(page.getByRole("button", { name: /Real capture \(3\)/ })).toBeVisible();
-    await page.getByRole("button", { name: /Real capture \(3\)/ }).click();
+    await expect(page.getByRole("button", { name: /Real capture \(2\)/ })).toBeVisible();
+    await page.getByRole("button", { name: /Real capture \(2\)/ }).click();
     await page.getByRole("table", { name: "Experiments" }).getByRole("link").first().click();
 
     await expect(page.getByRole("region", { name: "Service dependency map" })).toBeVisible();

@@ -2,7 +2,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ChaosLab } from "@/components/experiments/chaos-lab";
+import { ChaosLab, PREPARED } from "@/components/experiments/chaos-lab";
+import { buildIndex } from "../../scripts/sync-experiments.mjs";
 import { ExperimentLibrary } from "@/components/experiments/experiment-library";
 import { ExperimentWorkspace } from "@/components/experiments/experiment-workspace";
 import { serveExperiments } from "./fixtures";
@@ -76,5 +77,15 @@ describe("chaos lab", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(screen.queryByText(/SIMULATED: generated telemetry/)).not.toBeInTheDocument();
     expect(requested).toEqual([]);
+  });
+
+  it("links only to experiments that are published", async () => {
+    const published = buildIndex().map((entry) => entry.id);
+    expect(published).toEqual(expect.arrayContaining(PREPARED));
+    render(<ChaosLab />);
+    await userEvent.click(screen.getByRole("button", { name: "Generate telemetry" }));
+    expect(screen.getByRole("link", { name: "Open them in the debugger" })).toHaveAttribute(
+      "href", "/experiments/sim-dependency-failure-payment-high-120-11",
+    );
   });
 });

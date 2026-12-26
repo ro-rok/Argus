@@ -1,1 +1,0 @@
-{"fault_type":"cpu_saturation","severity":"high","expected_root_cause_component":"product-catalog-service","expected_symptom_component":"product-catalog-service","mechanism_summary":"product-catalog-service ran at about 98% of its CPU limit and answered slowly."}

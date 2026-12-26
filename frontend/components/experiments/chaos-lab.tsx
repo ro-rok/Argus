@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import featured from "@/featured-runs.json";
 import { Button } from "@/components/ui/button";
 import {
   SCENARIOS, SEVERITIES, SIMULATOR_VERSION, STEP_SECONDS, exportBundle, normalizeConfig, simulate,
@@ -172,12 +173,10 @@ export function ChaosLab() {
   );
 }
 
-const PREPARED = [
-  "sim-dependency-failure-payment-high-120-11",
-  "sim-network-latency-payment-high-120-23",
-  "sim-cpu-saturation-product-catalog-high-120-37",
-  "sim-healthy-checkout-low-120-41",
-];
+/** Configurations with a published investigation, so the link below never leads nowhere. */
+export const PREPARED = Object.entries(featured.experiments)
+  .filter(([, runs]) => runs.length > 0)
+  .map(([id]) => id);
 
 function Investigate({ simulation, onExport }: { simulation: Simulation; onExport: () => void }) {
   const id = simulation.experimentId;
@@ -194,7 +193,7 @@ function Investigate({ simulation, onExport }: { simulation: Simulation; onExpor
         </p>
       ) : (
         <p className="text-sm text-text-secondary">
-          No investigation has been recorded for this configuration. This site does not run models for visitors. To investigate
+          No investigation is published for this configuration. This site does not run models for visitors. To investigate
           it, export the bundle and run these two commands in the repository with your own Groq key:
         </p>
       )}
