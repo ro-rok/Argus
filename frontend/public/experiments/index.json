@@ -11,6 +11,22 @@
    "hasMetrics": true,
    "diagnoses": [
     {
+     "id": "b-gpt-6-luna-1",
+     "models": "gpt-6-luna",
+     "verdicts": {
+      "supported": 3,
+      "needs_semantic_judgment": 3
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 6,
+     "inputTokens": 6634,
+     "outputTokens": 1444,
+     "costUsd": 0.001385,
+     "durationSeconds": 12.936,
+     "hasJudgeRequest": false,
+     "hasSemantic": false
+    },
+    {
      "id": "eval-4",
      "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
      "verdicts": {
@@ -40,6 +56,22 @@
    "hasMetrics": true,
    "diagnoses": [
     {
+     "id": "b-gpt-6-luna-1",
+     "models": "gpt-6-luna",
+     "verdicts": {
+      "supported": 3,
+      "needs_semantic_judgment": 2
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 6,
+     "inputTokens": 5967,
+     "outputTokens": 1540,
+     "costUsd": 0.001367,
+     "durationSeconds": 13.581,
+     "hasJudgeRequest": false,
+     "hasSemantic": false
+    },
+    {
      "id": "eval-4",
      "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
      "verdicts": {
@@ -67,6 +99,22 @@
    "hasLogs": true,
    "hasMetrics": true,
    "diagnoses": [
+    {
+     "id": "b-gpt-6-luna-1",
+     "models": "gpt-6-luna",
+     "verdicts": {
+      "supported": 3,
+      "needs_semantic_judgment": 3
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 6,
+     "inputTokens": 5729,
+     "outputTokens": 1209,
+     "costUsd": 0.001178,
+     "durationSeconds": 13.202,
+     "hasJudgeRequest": false,
+     "hasSemantic": false
+    },
     {
      "id": "eval-4",
      "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",

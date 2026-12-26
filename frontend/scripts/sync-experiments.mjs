@@ -11,11 +11,15 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { failuresText } from "./collect-failures.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SOURCE = join(here, "..", "..", "experiments");
 export const TARGET = join(here, "..", "public", "experiments");
 export const FEATURED = JSON.parse(readFileSync(join(here, "..", "featured-runs.json"), "utf-8")).experiments;
+
+export const SCORES_SOURCE = join(here, "..", "..", "backend", "evaluations", "heldout", "results", "scores.json");
+export const SCORES_TARGET = join(here, "..", "public", "evaluations", "heldout.json");
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf-8"));
 const optional = (path) => (existsSync(path) ? readJson(path) : null);
@@ -112,4 +116,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const entries = buildIndex();
   writeFileSync(join(TARGET, "index.json"), indexText(entries));
   console.log(`published ${entries.length} experiments`);
+  // The held-out scores are published as written by evaluations.heldout.run.
+  mkdirSync(dirname(SCORES_TARGET), { recursive: true });
+  writeFileSync(SCORES_TARGET, readFileSync(SCORES_SOURCE, "utf-8"));
+  writeFileSync(join(dirname(SCORES_TARGET), "failures.json"), failuresText());
 }

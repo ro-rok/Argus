@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FEATURED, SOURCE, TARGET, buildIndex, indexText, publishedFiles } from "../../scripts/sync-experiments.mjs";
+import {
+  FEATURED, SCORES_SOURCE, SCORES_TARGET, SOURCE, TARGET, buildIndex, indexText, publishedFiles,
+} from "../../scripts/sync-experiments.mjs";
+import { buildFailures, failuresText, loadRuns } from "../../scripts/collect-failures.mjs";
 
 const files = (root: string): string[] =>
   readdirSync(root, { recursive: true, withFileTypes: true })
@@ -54,5 +57,31 @@ describe("published experiments", () => {
         }
       }
     }
+  });
+});
+
+describe("published held-out scores", () => {
+  it("are the scores the runner wrote (run `pnpm sync:experiments`)", () => {
+    expect(readFileSync(SCORES_TARGET, "utf-8")).toBe(readFileSync(SCORES_SOURCE, "utf-8"));
+  });
+});
+
+describe("published failed investigations", () => {
+  const path = join(TARGET, "..", "evaluations", "failures.json");
+
+  it("are selected from the stored runs (run `pnpm sync:experiments`)", () => {
+    expect(readFileSync(path, "utf-8")).toBe(failuresText());
+  });
+
+  it("show the first match of every category, and carry no prompt text", () => {
+    const runs = loadRuns();
+    const { categories, searched } = buildFailures(runs);
+    expect(searched.gated + searched.earlier).toBe(runs.length);
+    for (const category of categories) {
+      for (const { matched, example } of Object.values(category.eras)) {
+        expect(example === null).toBe(matched === 0);
+      }
+    }
+    expect(readFileSync(path, "utf-8")).not.toMatch(/You are |prompt_trace/);
   });
 });

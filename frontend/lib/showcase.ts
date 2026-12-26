@@ -22,4 +22,6 @@ export const HIDDEN_IN_SHOWCASE = [
   "/lab/:path*",
   "/engineering",
   "/walkthrough",
+  "/design-preview",
+  "/design-preview/:path*",
 ];

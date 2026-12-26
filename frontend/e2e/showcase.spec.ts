@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 /** What a visitor to the portfolio copy can reach and read. */
 test.describe("showcase mode", () => {
   test("sends the hidden pages to the experiments", async ({ page }) => {
-    for (const path of ["/", "/dashboard", "/incidents", "/incidents/REAL-INC-005", "/investigate", "/lab", "/walkthrough"]) {
+    for (const path of ["/", "/dashboard", "/incidents", "/incidents/REAL-INC-005", "/investigate", "/lab", "/walkthrough", "/design-preview", "/design-preview/workbench"]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/experiments$/);
     }

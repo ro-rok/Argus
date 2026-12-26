@@ -2,12 +2,15 @@
   "about": "Which experiments and runs the site publishes. Selected examples, not every attempt: a run is listed only if it named the right component, had at least one supported claim and received no part of the answer. The full record is in ../experiments/.",
   "experiments": {
     "exp-20261223-4100811c": [
+      "b-gpt-6-luna-1",
       "eval-4"
     ],
     "exp-20261223-a68d857c": [
+      "b-gpt-6-luna-1",
       "eval-4"
     ],
     "sim-dependency-failure-payment-high-120-11": [
+      "b-gpt-6-luna-1",
       "eval-4"
     ]
   }

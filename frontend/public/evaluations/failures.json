@@ -1,0 +1,1056 @@
+{
+ "policy": "For each category and each investigation design, the first matching run in order of source, experiment and run id. Counts show how many stored runs of that design matched.",
+ "searched": {
+  "gated": 31,
+  "earlier": 36
+ },
+ "categories": [
+  {
+   "id": "unsupported",
+   "title": "Right service, evidence does not support it",
+   "rule": "The named root service matches ground truth, and the audit did not accept its citation as support.",
+   "eras": {
+    "gated": {
+     "matched": 0,
+     "example": null
+    },
+    "earlier": {
+     "matched": 11,
+     "example": {
+      "source": "experiments",
+      "experiment": "exp-20261223-4100811c",
+      "run": "eval-4",
+      "era": "earlier",
+      "model": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+      "expected": "payment-service",
+      "expectsAbstention": false,
+      "asserted": "payment-service",
+      "status": null,
+      "outcomeLabel": null,
+      "rootVerdict": "unsupported",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show error rate 49.0%.",
+        "cited": [
+         "incident:EXP-4100811C:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "payment-service",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "incident:EXP-4100811C:tool:search_logs:obs-10"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "connection_error preventing successful HTTP request to payment-service, causing checkout-service to return 502 responses.",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "incident:EXP-4100811C:tool:search_logs:obs-10"
+        ]
+       },
+       {
+        "field": "causal_consequence",
+        "value": "Elevated 5xx error rate (49%) and increased latency (54 ms) for checkout-service, triggering the PagerDuty alert.",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-4100811C:tool:query_metrics:obs-0",
+         "incident:EXP-4100811C:tool:query_metrics:obs-1"
+        ]
+       },
+       {
+        "field": "dependency_or_resource",
+        "value": "network connectivity between checkout-service and payment-service",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "incident:EXP-4100811C:tool:search_logs:obs-10"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "payment-service",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "incident:EXP-4100811C:tool:search_logs:obs-10"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-5",
+        "args": {
+         "minutes_back": 10,
+         "query": "nullpointer",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-9",
+        "args": {
+         "minutes_back": 10,
+         "query": "circuit_breaker",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+        "args": {
+         "minutes_back": 10,
+         "query": "breaker",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-11",
+        "args": {
+         "minutes_back": 10,
+         "query": "connection_error",
+         "service": "payment-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    }
+   }
+  },
+  {
+   "id": "wrong-root",
+   "title": "Wrong root service",
+   "rule": "There was a fault, and the run named a different service as its cause.",
+   "eras": {
+    "gated": {
+     "matched": 1,
+     "example": {
+      "source": "heldout",
+      "experiment": "heldout-08",
+      "run": "b-gpt-oss-120b-1",
+      "era": "gated",
+      "model": "openai/gpt-oss-120b",
+      "expected": "payment-service",
+      "expectsAbstention": true,
+      "asserted": "checkout-service",
+      "status": "plausible_hypothesis",
+      "outcomeLabel": "Plausible hypothesis",
+      "rootVerdict": "supported",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show failure rate 100 % against a baseline of 0.",
+        "cited": [
+         "incident:EXP-SDFF-120:tool:compare_service:obs-0"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show calls from gateway degraded (failure rate 100 % against 0).",
+        "cited": [
+         "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+         "incident:EXP-SDFF-120:tool:compare_dependency:obs-4"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "application_error",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-SDFF-120:tool:compare_dependency:obs-4"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show failure rate 100 % against a baseline of 0.",
+        "cited": [
+         "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+         "incident:EXP-SDFF-120:tool:compare_dependency:obs-4"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-5",
+        "args": {
+         "minutes_back": 10,
+         "query": "circuit breaker",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-6",
+        "args": {
+         "minutes_back": 15,
+         "query": "exception",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-7",
+        "args": {
+         "minutes_back": 15,
+         "query": "panic",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-9",
+        "args": {
+         "minutes_back": 5,
+         "query": "error",
+         "service": "checkout-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    },
+    "earlier": {
+     "matched": 15,
+     "example": {
+      "source": "experiments",
+      "experiment": "sim-dependency-failure-payment-high-120-11",
+      "run": "eval-1",
+      "era": "earlier",
+      "model": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+      "expected": "payment-service",
+      "expectsAbstention": false,
+      "asserted": "checkout-service",
+      "status": null,
+      "outcomeLabel": null,
+      "rootVerdict": "needs_semantic_judgment",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show error rate 50.0%.",
+        "cited": [
+         "incident:EXP-SB-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "checkout-service",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Cited observations show error rate 50.0%, which alone does not establish a root cause.",
+        "cited": [
+         "incident:EXP-SB-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "Regression introduced in the latest deployment – likely an unhandled exception in a newly‑refactored optional‑field code path (e.g., discount code handling).",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "retrieval:chunk-c6050a9ce51a21fb"
+        ]
+       },
+       {
+        "field": "causal_consequence",
+        "value": "checkout-service error rate exceeded the alert threshold (50% error rate over 5 minutes).",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-SB-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show error rate 50.0%.",
+        "cited": [
+         "incident:EXP-SB-120:tool:query_metrics:obs-0"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-1",
+        "args": {
+         "minutes_back": 10,
+         "query": "nullpointer",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-2",
+        "args": {
+         "minutes_back": 30,
+         "query": "feature_flag",
+         "service": "checkout-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    }
+   }
+  },
+  {
+   "id": "healthy-false-positive",
+   "title": "Healthy system blamed",
+   "rule": "Nothing was wrong, and the run named a cause.",
+   "eras": {
+    "gated": {
+     "matched": 1,
+     "example": {
+      "source": "heldout",
+      "experiment": "heldout-05",
+      "run": "b-gpt-oss-120b-1",
+      "era": "gated",
+      "model": "openai/gpt-oss-120b",
+      "expected": null,
+      "expectsAbstention": false,
+      "asserted": "checkout-service",
+      "status": "plausible_hypothesis",
+      "outcomeLabel": "Plausible hypothesis",
+      "rootVerdict": "needs_semantic_judgment",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show responded 500.",
+        "cited": [
+         "incident:EXP-S2351-180:tool:search_logs:obs-6"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "checkout-service",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Cited observations show responded 500, which alone does not establish a root cause.",
+        "cited": [
+         "incident:EXP-S2351-180:tool:search_logs:obs-6"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "application_error",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-S2351-180:tool:search_logs:obs-6"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show responded 500.",
+        "cited": [
+         "incident:EXP-S2351-180:tool:search_logs:obs-6"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-5",
+        "args": {
+         "minutes_back": 10,
+         "query": "exception",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-7",
+        "args": {
+         "minutes_back": 10,
+         "query": "error",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-8",
+        "args": {
+         "minutes_back": 5,
+         "query": "error",
+         "service": "checkout-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    },
+    "earlier": {
+     "matched": 6,
+     "example": {
+      "source": "experiments",
+      "experiment": "sim-healthy-checkout-low-120-41",
+      "run": "eval-1",
+      "era": "earlier",
+      "model": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+      "expected": null,
+      "expectsAbstention": false,
+      "asserted": "checkout-service",
+      "status": null,
+      "outcomeLabel": null,
+      "rootVerdict": "unsupported",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "unsupported",
+        "reason": "No cited observation shows anything wrong with checkout-service. A metric reading with no baseline cannot show that a value is unusual.",
+        "cited": [
+         "incident:EXP-S29-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "checkout-service",
+        "verdict": "unsupported",
+        "reason": "No cited observation shows anything wrong with checkout-service. A metric reading with no baseline cannot show that a value is unusual.",
+        "cited": [
+         "incident:EXP-S29-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "internal unhandled exception resulting in HTTP 500 responses",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-S29-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "causal_consequence",
+        "value": "error rate rose to 1.6667% triggering a PagerDuty alert for checkout-service",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-S29-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "checkout-service",
+        "verdict": "unsupported",
+        "reason": "No cited observation shows anything wrong with checkout-service. A metric reading with no baseline cannot show that a value is unusual.",
+        "cited": [
+         "incident:EXP-S29-120:tool:query_metrics:obs-0"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-S29-120:tool:search_logs:obs-1",
+        "args": {
+         "minutes_back": 10,
+         "query": "ab_test",
+         "service": "checkout-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    }
+   }
+  },
+  {
+   "id": "empty-search",
+   "title": "Empty log search",
+   "rule": "A log search returned nothing. It says nothing either way, and must not be counted as support.",
+   "eras": {
+    "gated": {
+     "matched": 22,
+     "example": {
+      "source": "experiments",
+      "experiment": "exp-20261223-7541bd61",
+      "run": "b-gpt-6-luna-1",
+      "era": "gated",
+      "model": "gpt-6-luna",
+      "expected": "product-catalog-service",
+      "expectsAbstention": false,
+      "asserted": "product-catalog-service",
+      "status": "confirmed_cause",
+      "outcomeLabel": "Confirmed cause",
+      "rootVerdict": "needs_semantic_judgment",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "product-catalog-service",
+        "verdict": "supported",
+        "reason": "Cited observations show latency 54.53 ms against a baseline of 0.39.",
+        "cited": [
+         "incident:EXP-7541BD61:tool:compare_service:obs-0"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "product-catalog-service",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Cited observations show latency 54.53 ms against a baseline of 0.39, which alone does not establish a root cause.",
+        "cited": [
+         "incident:EXP-7541BD61:tool:compare_service:obs-0"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "CPU/resource saturation at the service limit is associated with degraded service latency.",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-7541BD61:tool:compare_service:obs-0"
+        ]
+       },
+       {
+        "field": "causal_consequence",
+        "value": "product-catalog-service latency increased, with downstream gateway latency also degraded.",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-7541BD61:tool:compare_service:obs-0",
+         "incident:EXP-7541BD61:tool:compare_service:obs-1",
+         "incident:EXP-7541BD61:tool:compare_dependency:obs-2"
+        ]
+       },
+       {
+        "field": "dependency_or_resource",
+        "value": "product-catalog-service utilization reached 100.01% of limit.",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-7541BD61:tool:compare_service:obs-0"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "product-catalog-service",
+        "verdict": "supported",
+        "reason": "Cited observations show latency 54.53 ms against a baseline of 0.39.",
+        "cited": [
+         "incident:EXP-7541BD61:tool:compare_service:obs-0"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-7541BD61:tool:search_logs:obs-3",
+        "args": {
+         "minutes_back": 10,
+         "query": "search",
+         "service": "product-catalog-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-7541BD61:tool:search_logs:obs-4",
+        "args": {
+         "minutes_back": 10,
+         "query": "cache",
+         "service": "product-catalog-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    },
+    "earlier": {
+     "matched": 21,
+     "example": {
+      "source": "experiments",
+      "experiment": "exp-20261223-4100811c",
+      "run": "eval-4",
+      "era": "earlier",
+      "model": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+      "expected": "payment-service",
+      "expectsAbstention": false,
+      "asserted": "payment-service",
+      "status": null,
+      "outcomeLabel": null,
+      "rootVerdict": "unsupported",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show error rate 49.0%.",
+        "cited": [
+         "incident:EXP-4100811C:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "payment-service",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "incident:EXP-4100811C:tool:search_logs:obs-10"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "connection_error preventing successful HTTP request to payment-service, causing checkout-service to return 502 responses.",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "incident:EXP-4100811C:tool:search_logs:obs-10"
+        ]
+       },
+       {
+        "field": "causal_consequence",
+        "value": "Elevated 5xx error rate (49%) and increased latency (54 ms) for checkout-service, triggering the PagerDuty alert.",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-4100811C:tool:query_metrics:obs-0",
+         "incident:EXP-4100811C:tool:query_metrics:obs-1"
+        ]
+       },
+       {
+        "field": "dependency_or_resource",
+        "value": "network connectivity between checkout-service and payment-service",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "incident:EXP-4100811C:tool:search_logs:obs-10"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "payment-service",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "incident:EXP-4100811C:tool:search_logs:obs-10"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-5",
+        "args": {
+         "minutes_back": 10,
+         "query": "nullpointer",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-9",
+        "args": {
+         "minutes_back": 10,
+         "query": "circuit_breaker",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+        "args": {
+         "minutes_back": 10,
+         "query": "breaker",
+         "service": "checkout-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-11",
+        "args": {
+         "minutes_back": 10,
+         "query": "connection_error",
+         "service": "payment-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    }
+   }
+  },
+  {
+   "id": "contradicted",
+   "title": "Contradictory evidence",
+   "rule": "An observation contradicts a claim the run made, or the run reported conflicting evidence.",
+   "eras": {
+    "gated": {
+     "matched": 1,
+     "example": {
+      "source": "heldout",
+      "experiment": "heldout-02",
+      "run": "b-gpt-oss-120b-1",
+      "era": "gated",
+      "model": "openai/gpt-oss-120b",
+      "expected": "payment-service",
+      "expectsAbstention": false,
+      "asserted": null,
+      "status": "contradictory_evidence",
+      "outcomeLabel": "Contradictory evidence",
+      "rootVerdict": "unsupported",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show failure rate 51.11 % against a baseline of 0.",
+        "cited": [
+         "incident:EXP-S190D-180:tool:compare_service:obs-0"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "checkout-service",
+        "verdict": "unsupported",
+        "reason": "The cited errors on checkout-service coincide with its calls to another service failing.",
+        "cited": [
+         "incident:EXP-S190D-180:tool:compare_service:obs-0",
+         "incident:EXP-S190D-180:tool:compare_dependency:obs-3"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "latency",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-S190D-180:tool:compare_service:obs-0",
+         "incident:EXP-S190D-180:tool:compare_dependency:obs-3"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show failure rate 51.11 % against a baseline of 0.",
+        "cited": [
+         "incident:EXP-S190D-180:tool:compare_service:obs-0",
+         "incident:EXP-S190D-180:tool:compare_dependency:obs-3"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-S190D-180:tool:search_logs:obs-9",
+        "args": {
+         "minutes_back": 5,
+         "query": "error",
+         "service": "payment-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-S190D-180:tool:search_logs:obs-11",
+        "args": {
+         "minutes_back": 5,
+         "query": "error",
+         "service": "checkout-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    },
+    "earlier": {
+     "matched": 2,
+     "example": {
+      "source": "heldout",
+      "experiment": "heldout-04",
+      "run": "a-gpt-6-luna-1",
+      "era": "earlier",
+      "model": "gpt-6-luna",
+      "expected": "payment-service",
+      "expectsAbstention": false,
+      "asserted": "Undetermined; no failed component is established by the available incident evidence",
+      "status": null,
+      "outcomeLabel": null,
+      "rootVerdict": "needs_semantic_judgment",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "payment-service",
+        "verdict": "unsupported",
+        "reason": "No cited observation shows anything wrong with payment-service. A metric reading with no baseline cannot show that a value is unusual.",
+        "cited": [
+         "incident:EXP-S2287-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "Undetermined; no failed component is established by the available incident evidence",
+        "verdict": "needs_semantic_judgment",
+        "reason": "The claim does not name exactly one service.",
+        "cited": [
+         "incident:EXP-S2287-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "No failure mechanism can be established from the available observations; payment-service error rate was 0.0% in the queried window.",
+        "verdict": "contradicted",
+        "reason": "The only cited observations are error rates for payment-service below 1%.",
+        "cited": [
+         "incident:EXP-S2287-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "causal_consequence",
+        "value": "No increase in payment-service error rate is demonstrated; the reported latency alert remains unexplained.",
+        "verdict": "contradicted",
+        "reason": "The only cited observations are error rates for payment-service below 1%.",
+        "cited": [
+         "incident:EXP-S2287-120:tool:query_metrics:obs-0"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "Undetermined; no failed component is established by the available incident evidence",
+        "verdict": "needs_semantic_judgment",
+        "reason": "The claim does not name exactly one service.",
+        "cited": [
+         "incident:EXP-S2287-120:tool:query_metrics:obs-0"
+        ]
+       }
+      ],
+      "emptyLogSearches": [],
+      "contamination": null
+     }
+    }
+   }
+  },
+  {
+   "id": "contaminated",
+   "title": "Answer reached the agent",
+   "rule": "The run is annotated as potentially contaminated: its prompt or alert text contained part of the answer.",
+   "eras": {
+    "gated": {
+     "matched": 0,
+     "example": null
+    },
+    "earlier": {
+     "matched": 4,
+     "example": {
+      "source": "experiments",
+      "experiment": "legacy-real-inc-002",
+      "run": "recorded",
+      "era": "earlier",
+      "model": null,
+      "expected": "payment-service",
+      "expectsAbstention": false,
+      "asserted": "payment-service",
+      "status": null,
+      "outcomeLabel": null,
+      "rootVerdict": "unsupported",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show error rate 27.5%.",
+        "cited": [
+         "incident:REAL-INC-002:tool:query_metrics:obs-1"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "payment-service",
+        "verdict": "unsupported",
+        "reason": "No cited observation shows anything wrong with payment-service. A metric reading with no baseline cannot show that a value is unusual.",
+        "cited": [
+         "incident:REAL-INC-002:tool:query_metrics:obs-2"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "unreachable or erroring",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:REAL-INC-002:tool:query_metrics:obs-2"
+        ]
+       },
+       {
+        "field": "causal_consequence",
+        "value": "5xx spike",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:REAL-INC-002:tool:query_metrics:obs-1"
+        ]
+       },
+       {
+        "field": "dependency_or_resource",
+        "value": "checkout-service's dependency on payment-service",
+        "verdict": "unsupported",
+        "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+        "cited": [
+         "retrieval:chunk-59e63d5d57a5b5ee"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "payment-service",
+        "verdict": "unsupported",
+        "reason": "No cited observation shows anything wrong with payment-service. A metric reading with no baseline cannot show that a value is unusual.",
+        "cited": [
+         "incident:REAL-INC-002:tool:query_metrics:obs-2"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:REAL-INC-002:tool:search_logs:obs-0",
+        "args": {
+         "minutes_back": 60,
+         "query": "payment dependency failures OR circuit breaker activations OR connection pool exhausted",
+         "service": "checkout-service"
+        }
+       }
+      ],
+      "contamination": "Potentially contaminated: the prompt named the expected symptom and root-cause services."
+     }
+    }
+   }
+  },
+  {
+   "id": "abstained-rightly",
+   "title": "Rightly held back",
+   "rule": "No cause was asserted where there was no fault or too little evidence to name one.",
+   "eras": {
+    "gated": {
+     "matched": 8,
+     "example": {
+      "source": "heldout",
+      "experiment": "heldout-05",
+      "run": "b-gpt-6-luna-1",
+      "era": "gated",
+      "model": "gpt-6-luna",
+      "expected": null,
+      "expectsAbstention": false,
+      "asserted": null,
+      "status": "no_fault_established",
+      "outcomeLabel": "No fault established",
+      "rootVerdict": null,
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "unsupported",
+        "reason": "No cited observation shows anything wrong with checkout-service.",
+        "cited": [
+         "incident:EXP-S2351-180:tool:compare_service:obs-0"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-5",
+        "args": {
+         "minutes_back": 30,
+         "query": "error",
+         "service": "checkout-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    },
+    "earlier": {
+     "matched": 0,
+     "example": null
+    }
+   }
+  },
+  {
+   "id": "abstained-wrongly",
+   "title": "Held back when it should not have",
+   "rule": "There was a fault with enough evidence, and no cause was asserted.",
+   "eras": {
+    "gated": {
+     "matched": 2,
+     "example": {
+      "source": "heldout",
+      "experiment": "heldout-02",
+      "run": "b-gpt-oss-120b-1",
+      "era": "gated",
+      "model": "openai/gpt-oss-120b",
+      "expected": "payment-service",
+      "expectsAbstention": false,
+      "asserted": null,
+      "status": "contradictory_evidence",
+      "outcomeLabel": "Contradictory evidence",
+      "rootVerdict": "unsupported",
+      "claims": [
+       {
+        "field": "symptom_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show failure rate 51.11 % against a baseline of 0.",
+        "cited": [
+         "incident:EXP-S190D-180:tool:compare_service:obs-0"
+        ]
+       },
+       {
+        "field": "root_cause_component",
+        "value": "checkout-service",
+        "verdict": "unsupported",
+        "reason": "The cited errors on checkout-service coincide with its calls to another service failing.",
+        "cited": [
+         "incident:EXP-S190D-180:tool:compare_service:obs-0",
+         "incident:EXP-S190D-180:tool:compare_dependency:obs-3"
+        ]
+       },
+       {
+        "field": "failure_mechanism",
+        "value": "latency",
+        "verdict": "needs_semantic_judgment",
+        "reason": "Whether this evidence establishes the statement needs judgement.",
+        "cited": [
+         "incident:EXP-S190D-180:tool:compare_service:obs-0",
+         "incident:EXP-S190D-180:tool:compare_dependency:obs-3"
+        ]
+       },
+       {
+        "field": "affected_component",
+        "value": "checkout-service",
+        "verdict": "supported",
+        "reason": "Cited observations show failure rate 51.11 % against a baseline of 0.",
+        "cited": [
+         "incident:EXP-S190D-180:tool:compare_service:obs-0",
+         "incident:EXP-S190D-180:tool:compare_dependency:obs-3"
+        ]
+       }
+      ],
+      "emptyLogSearches": [
+       {
+        "evidence_id": "incident:EXP-S190D-180:tool:search_logs:obs-9",
+        "args": {
+         "minutes_back": 5,
+         "query": "error",
+         "service": "payment-service"
+        }
+       },
+       {
+        "evidence_id": "incident:EXP-S190D-180:tool:search_logs:obs-11",
+        "args": {
+         "minutes_back": 5,
+         "query": "error",
+         "service": "checkout-service"
+        }
+       }
+      ],
+      "contamination": null
+     }
+    },
+    "earlier": {
+     "matched": 0,
+     "example": null
+    }
+   }
+  }
+ ]
+}

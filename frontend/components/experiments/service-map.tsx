@@ -26,11 +26,14 @@ export function ServiceMap({
   playhead,
   selected,
   onSelect,
+  marks = {},
 }: {
   metrics: Metrics;
   playhead: number;
   selected: string;
   onSelect: (service: string) => void;
+  /** A written label on a service, such as the named cause or the true one. */
+  marks?: Record<string, string>;
 }) {
   const http = new Map(metrics.series.filter((s) => s.kind === "http").map((s) => [s.service, s]));
   const edges = dependencyEdges(metrics);
@@ -76,7 +79,7 @@ export function ServiceMap({
               role="button"
               tabIndex={0}
               aria-pressed={active}
-              aria-label={`${service}: ${summary(stats)}${failing ? ", failing" : ""}. Filter logs to this service.`}
+              aria-label={`${service}: ${summary(stats)}${failing ? ", failing" : ""}${marks[service] ? `, ${marks[service]}` : ""}. Filter logs to this service.`}
               onClick={() => onSelect(active ? "" : service)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
@@ -99,6 +102,11 @@ export function ServiceMap({
                 {failing ? "✕ " : ""}
                 {summary(stats)}
               </text>
+              {marks[service] ? (
+                <text x={x + BOX.width - 8} y={y - 1} textAnchor="end" className="fill-text-primary text-[11px] font-medium">
+                  {marks[service]}
+                </text>
+              ) : null}
             </g>
           );
         })}
