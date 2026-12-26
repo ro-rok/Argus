@@ -9,7 +9,25 @@
    "incidentId": "EXP-4100811C",
    "hasLogs": true,
    "hasMetrics": true,
-   "diagnoses": []
+   "diagnoses": [
+    {
+     "id": "eval-4",
+     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+     "verdicts": {
+      "supported": 1,
+      "unsupported": 4,
+      "needs_semantic_judgment": 1
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 12,
+     "inputTokens": 60111,
+     "outputTokens": 18014,
+     "costUsd": 0.031745,
+     "durationSeconds": 907.373,
+     "hasJudgeRequest": false,
+     "hasSemantic": true
+    }
+   ]
   },
   {
    "id": "exp-20261223-7541bd61",
@@ -20,7 +38,24 @@
    "incidentId": "EXP-7541BD61",
    "hasLogs": true,
    "hasMetrics": true,
-   "diagnoses": []
+   "diagnoses": [
+    {
+     "id": "eval-4",
+     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+     "verdicts": {
+      "unsupported": 3,
+      "needs_semantic_judgment": 2
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 8,
+     "inputTokens": 44483,
+     "outputTokens": 16718,
+     "costUsd": 0.025626,
+     "durationSeconds": 610.407,
+     "hasJudgeRequest": false,
+     "hasSemantic": true
+    }
+   ]
   },
   {
    "id": "exp-20261223-a68d857c",
@@ -31,7 +66,24 @@
    "incidentId": "EXP-A68D857C",
    "hasLogs": true,
    "hasMetrics": true,
-   "diagnoses": []
+   "diagnoses": [
+    {
+     "id": "eval-4",
+     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+     "verdicts": {
+      "supported": 3,
+      "needs_semantic_judgment": 2
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 12,
+     "inputTokens": 62992,
+     "outputTokens": 19462,
+     "costUsd": 0.033704,
+     "durationSeconds": 849.207,
+     "hasJudgeRequest": false,
+     "hasSemantic": true
+    }
+   ]
   },
   {
    "id": "sim-cpu-saturation-product-catalog-high-120-37",

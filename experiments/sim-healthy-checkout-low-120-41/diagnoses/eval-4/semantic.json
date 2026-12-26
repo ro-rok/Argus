@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001891,
+     "input_tokens": 1236,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 131,
+     "reason": "The error-rate and latency readings do not establish request validation failures or link them to immediate error responses.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The error-rate and latency readings do not establish request validation failures or link them to immediate error responses.",
+   "status": "unsupported",
+   "value": "Request validation failures (e.g., missing optional discount code) causing immediate error responses"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001582,
+     "input_tokens": 1037,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 109,
+     "reason": "The metric reports a checkout-service error rate, but it does not establish the alert threshold or show that a PagerDuty alert fired.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric reports a checkout-service error rate, but it does not establish the alert threshold or show that a PagerDuty alert fired.",
+   "status": "unsupported",
+   "value": "PagerDuty alert fired for checkout-service error rate above threshold"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.003473,
+ "judged_at": "2026-12-25T23:16:58+00:00"
+}

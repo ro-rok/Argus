@@ -1,0 +1,91 @@
+{
+ "action_required": false,
+ "confidence": 0.10500000000000004,
+ "escalation_reason": "insufficient evidence after 3 round(s): Network-level verification that checkout-service can resolve and reach payment-service (e.g., DNS lookup results, TCP handshake traces); Sidecar / service\u2011mesh configuration status for checkout-service (whether the outbound proxy is running and correctly configured); Firewall or security\u2011group rules that could block traffic from checkout-service to payment-service; Explicit circuit\u2011breaker state (whether it has opened or remained inactive); Any recent changes to infrastructure (e.g., service\u2011mesh policies, routing tables) that could affect outbound connectivity",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+     "rationale": "checkout-service logs record a 'connection_error' status when calling payment-service, indicating the downstream call failed.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:query_metrics:obs-0",
+     "rationale": "Error rate metric for checkout-service is 49% over the last 5\u202fminutes.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:query_metrics:obs-1",
+     "rationale": "Latency metric for checkout-service rose to 54\u202fms, higher than normal.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Elevated 5xx error rate (49%) and increased latency (54\u202fms) for checkout-service, triggering the PagerDuty alert."
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+     "rationale": "Connection_error indicates a failure in the network path to payment-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "network connectivity between checkout-service and payment-service"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+     "rationale": "Log line shows dependency_call with status_code \"connection_error\" and subsequent 502 response from checkout-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "connection_error preventing successful HTTP request to payment-service, causing checkout-service to return 502 responses."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+     "rationale": "checkout-service logs record a 'connection_error' status when calling payment-service, indicating the downstream call failed.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:query_metrics:obs-0",
+     "rationale": "Observed error rate of 49% for checkout-service exceeds the 20% alert threshold.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "Why do payment-service metrics show 0% error and low latency while checkout-service experiences connection errors?"
+  ]
+ },
+ "narrative": "checkout-service is unable to establish TCP connections to payment-service, resulting in connection_error responses and 502 HTTP status codes. The payment-service itself shows normal health (0% error, ~1\u202fms latency), so the failure originates in the checkout-service's outbound network path (e.g., mis\u2011routed service\u2011mesh sidecar, DNS change, or firewall rule) rather than in downstream logic or a recent code deploy.",
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

@@ -7,8 +7,9 @@ logs and deploy history, and proposes a cause. Every run can then be taken apart
 what was asked, what came back, which claims the evidence actually supports, and
 what had really been broken.
 
-**The honest headline:** on the recorded and simulated cases so far, the agent is
-often wrong about the cause, and the debugger shows why. See
+**The honest headline:** the agent often names the right service without evidence
+that shows it, and it blamed a service when nothing was wrong. The debugger makes
+both visible. See
 [the evaluation report](docs/chaos-lab/EVALUATION_REPORT.md).
 
 ## What is here

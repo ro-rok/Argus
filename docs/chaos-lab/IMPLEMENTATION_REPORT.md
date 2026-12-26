@@ -32,21 +32,17 @@ deployed: nothing was.
   real key.
 - The protected API with real MongoDB and Redis.
 - Behaviour on Vercel and Render.
-- The fixes for triage, limiter accounting and prompt size: unit tested; the
-  agent has not been evaluated with them.
-
 ## Proposed, not built
 
 - A rule that makes the agent examine a failing service's callees before forming a
   hypothesis.
-- Repeated runs and new simulator seeds as a held-out set.
+- Repeated runs and new simulator seeds as a held-out set; the current code has
+  one run per case.
 - Sign-in for live investigation in the interface.
 - A drawn evidence graph for experiment runs.
 
 ## Blocked or waiting for you
 
-- Evaluating the current code and diagnosing the real captures: blocked by
-  Groq's daily request limit.
 - Changing repository visibility and deploying: yours to do.
 - Git history carries your personal commit email. Changing it needs a history
   rewrite, which was not done.

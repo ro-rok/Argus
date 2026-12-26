@@ -1,0 +1,47 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001874,
+     "input_tokens": 1539,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 67,
+     "reason": "The logs show dependency calls to payment-service with a timeout status.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The logs show dependency calls to payment-service with a timeout status.",
+   "status": "supported",
+   "value": "dependency call timeout to payment-service"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002722,
+     "input_tokens": 1242,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 296,
+     "reason": "The service-wide measurements exceed the stated thresholds, but neither identifies POST /checkout. They therefore do not establish the claim as written.",
+     "status": "insufficient_evidence"
+    },
+    {
+     "estimated_cost_usd": 0.003714,
+     "input_tokens": 1242,
+     "model": "gpt-6.2-sol",
+     "output_tokens": 123,
+     "reason": "Both metrics exceed the stated thresholds at the checkout-service level, but neither is scoped to POST /checkout. The readings therefore do not establish the endpoint-specific claim.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Both metrics exceed the stated thresholds at the checkout-service level, but neither is scoped to POST /checkout. The readings therefore do not establish the endpoint-specific claim.",
+   "status": "unsupported",
+   "value": "checkout-service latency > 700\u202fms and error rate > 20% on POST /checkout"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.00831,
+ "judged_at": "2026-12-26T00:08:23+00:00"
+}

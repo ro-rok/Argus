@@ -14,10 +14,9 @@
 
 ## Worth doing next, in order
 
-0. **Finish the evaluation** when the Groq quota refills: the command is at the
-   end of `EVALUATION_REPORT.md`. Seven cases take about two days on one key.
 1. **Make the agent follow the dependency.** In the failures it stops at the
-   alerting service or adopts a runbook's cause. Try a rule that, when a service
+   alerting service or adopts a runbook's cause, and correct answers often cite
+   nothing observed. Try a rule that, when a service
    errors, its callees are measured and searched before a hypothesis is formed.
    Judge it on new simulator seeds that were not used while writing it.
 2. **Repeat runs.** One run per case cannot separate skill from chance.

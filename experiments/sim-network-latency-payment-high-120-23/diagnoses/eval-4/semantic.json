@@ -1,0 +1,31 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002827,
+     "input_tokens": 1237,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 318,
+     "reason": "The error-rate reading supports 50%, but the latency reading has no baseline to establish that latency increased.",
+     "status": "insufficient_evidence"
+    },
+    {
+     "estimated_cost_usd": 0.003804,
+     "input_tokens": 1237,
+     "model": "gpt-6.2-sol",
+     "output_tokens": 133,
+     "reason": "The readings confirm a 50% error rate and approximately 1500 ms latency for checkout-service, but neither provides a baseline or reference threshold to establish that the error rate was elevated or that latency increased.",
+     "status": "insufficient_evidence"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The readings confirm a 50% error rate and approximately 1500 ms latency for checkout-service, but neither provides a baseline or reference threshold to establish that the error rate was elevated or that latency increased.",
+   "status": "insufficient_evidence",
+   "value": "Elevated error rate (50%) and increased latency (~1500ms) across checkout-service"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.006631,
+ "judged_at": "2026-12-25T23:01:40+00:00"
+}

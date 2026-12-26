@@ -1,0 +1,31 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002615,
+     "input_tokens": 1250,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 273,
+     "reason": "The readings show a 49% error rate and 54 ms latency, but do not establish that the errors were 5xx, that latency increased, or that either triggered a PagerDuty alert.",
+     "status": "insufficient_evidence"
+    },
+    {
+     "estimated_cost_usd": 0.00399,
+     "input_tokens": 1250,
+     "model": "gpt-6.2-sol",
+     "output_tokens": 149,
+     "reason": "The metrics report a 49.0446% error rate and 54.1906 ms latency for checkout-service, but the error metric does not identify 5xx responses, and neither metric provides a baseline to establish an increase. Neither item links the readings to a PagerDuty alert.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metrics report a 49.0446% error rate and 54.1906 ms latency for checkout-service, but the error metric does not identify 5xx responses, and neither metric provides a baseline to establish an increase. Neither item links the readings to a PagerDuty alert.",
+   "status": "unsupported",
+   "value": "Elevated 5xx error rate (49%) and increased latency (54\u202fms) for checkout-service, triggering the PagerDuty alert."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.006605,
+ "judged_at": "2026-12-25T23:43:38+00:00"
+}

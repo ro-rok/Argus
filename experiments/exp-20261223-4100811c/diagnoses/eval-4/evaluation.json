@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "connection_error preventing successful HTTP request to payment-service, causing checkout-service to return 502 responses.",
+  "expected": "Hard process termination causes all in-flight and new connections from checkout-service to payment-service to fail immediately with connection-refused/reset errors",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "payment-service",
+  "expected": "payment-service",
+  "outcome": "correct"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

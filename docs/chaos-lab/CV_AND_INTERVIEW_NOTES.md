@@ -39,7 +39,7 @@ impossible to talk round; judgement is used only for what is left.
 
 | Question | Short answer |
 |---|---|
-| How accurate is it? | Poor so far; quote the evaluation report's numbers and why |
+| How accurate is it? | Right service in 5 of 6 faulty cases, run once each, plus a false positive on the healthy one; evidence for the answer is often missing |
 | Is the data real? | Three captures are real on a testbed; simulations are labelled |
 | Why not a real e-commerce demo? | Four services are enough to separate symptom from cause and fit a CI runner |
 | How do you stop answer leakage? | Allowlisted agent view, private files never opened, tests on alert and prompt text |

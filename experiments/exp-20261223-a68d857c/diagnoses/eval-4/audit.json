@@ -1,0 +1,98 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:query_metrics:obs-1",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 28.6%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:search_logs:obs-9",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show calls from checkout-service returned timeout.",
+   "value": "payment-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:search_logs:obs-9",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "dependency call timeout to payment-service",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:query_metrics:obs-1",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "checkout-service latency > 700\u202fms and error rate > 20% on POST /checkout",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:search_logs:obs-9",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show calls from checkout-service returned timeout.",
+   "value": "payment-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-A68D857C:tool:list_recent_deploys:obs-4",
+  "incident:EXP-A68D857C:tool:list_recent_deploys:obs-5",
+  "incident:EXP-A68D857C:tool:search_logs:obs-7",
+  "incident:EXP-A68D857C:tool:search_logs:obs-8",
+  "incident:EXP-A68D857C:tool:search_logs:obs-10"
+ ],
+ "failed_calls": [
+  "incident:EXP-A68D857C:tool:query_metrics:obs-6"
+ ],
+ "first_observed_anomaly": {
+  "detail": "error rate 28.6%",
+  "evidence_id": "incident:EXP-A68D857C:tool:query_metrics:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

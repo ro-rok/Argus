@@ -1,0 +1,100 @@
+{
+ "action_required": false,
+ "confidence": 0.15852272727272726,
+ "escalation_reason": "insufficient evidence after 3 round(s): Direct CPU utilization or saturation metrics for product-catalog-service during the incident.; Metrics indicating the volume or frequency of search\u2011related requests (e.g., search request count, fuzzy\u2011match workload).; Profiling or tracing data showing that in\u2011process fuzzy matching was the active code path consuming CPU.; Comparative latency or CPU data from periods without the latency spike to establish a causal change.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:query_metrics:obs-0",
+     "rationale": "Only the product\u2011catalog\u2011service exhibits elevated latency; no downstream service errors are reported.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-7541BD61:tool:query_metrics:obs-0",
+      "rationale": "The latency spike is consistent with a cache\u2011miss surge, even though no explicit cache\u2011clear log was found.",
+      "relationship": "supports"
+     }
+    ],
+    "uncertainty": "low",
+    "value": "Cache layer was cleared, causing a thundering\u2011herd of DB queries and increased latency"
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-7541BD61:tool:query_metrics:obs-0",
+      "rationale": "High latency without errors aligns with CPU\u2011bound processing overhead described in the runbook.",
+      "relationship": "supports"
+     }
+    ],
+    "uncertainty": "moderate",
+    "value": "Search\u2011related in\u2011process fuzzy matching exhausted CPU, degrading overall service latency"
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:query_metrics:obs-0",
+     "rationale": "Observed latency of 51.45\u202fms directly crosses the alerting threshold.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "average latency for GET /products exceeded 50\u202fms, triggering the PagerDuty alert"
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:query_metrics:obs-0",
+     "rationale": "Elevated latency without accompanying error rate suggests slower processing rather than failures.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "increased request\u2011processing time due to CPU saturation within the product\u2011catalog\u2011service"
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:query_metrics:obs-0",
+     "rationale": "Only the product\u2011catalog\u2011service exhibits elevated latency; no downstream service errors are reported.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-7541BD61:tool:query_metrics:obs-0",
+     "rationale": "Latency metric shows average GET /products latency at 51.45\u202fms, exceeding the 50\u202fms alert threshold.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "Is there a recent cache\u2011clear job execution that was not logged?",
+   "What is the current CPU utilization of the product\u2011catalog\u2011service pods?"
+  ]
+ },
+ "narrative": "Search Feature CPU Exhaustion due to in\u2011process fuzzy matching on the product catalog",
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

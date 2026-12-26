@@ -1,0 +1,70 @@
+{
+ "allowed_models": [
+  "gpt-6.1-terra",
+  "gpt-6.2-sol"
+ ],
+ "contract_version": "ARGUS_JUDGE_REQUEST_V1",
+ "default_model": "gpt-6.1-terra",
+ "max_output_tokens": 2000,
+ "requests": [
+  {
+   "field": "failure_mechanism",
+   "prompt": "You are a narrow evidence-grounding checker for an incident-investigation system. You are given exactly ONE causal claim (a field name and its asserted value) and the evidence items that were cited as supporting it. Your only job is to decide whether the CONTENT of the cited evidence actually supports the claim AS WRITTEN.\n\nRules:\n- Judge each cited evidence item on its own merits against the claim text. Do not assume any evidence supports the claim merely because it was cited -- citation is not proof.\n- A log search that matched zero lines is real evidence of absence. It can positively support an explicitly negative claim (e.g. 'no X errors were observed') if the query topic matches the claim. It does NOT support an affirmative claim that the thing occurred, and it does not support a claim about a different topic than what was searched for.\n- A retrieved runbook/documentation excerpt that describes a POSSIBLE mechanism in general terms does not, by itself, prove that mechanism actually occurred in this incident -- mark it unsupported (or insufficient_evidence, if it truly says nothing about this incident) unless it also reports a specific observation.\n- A metric or log reading that is genuinely about a different topic/component than the claim is unsupported, even if it is a real, successfully-observed value.\n- CRITICAL: evidence being ABOUT the right service/component name is necessary but never sufficient on its own. The evidence's content must establish the SPECIFIC fact or relationship the claim asserts, not merely mention the same entity. Example: a deploy record for 'payment-service' does not support a claim that 'payment-service is a upstream dependency' or that 'the alert was raised for payment-service' -- a deploy record only ever shows that a deploy happened. Ask yourself: if I only knew this evidence's content (ignore that it happens to name the right service), would it actually establish the claim? If not, mark it unsupported even when the service name matches.\n- If cited evidence directly contradicts the claim (the observed value or content is inconsistent with what is asserted), mark it as a contradiction, not merely unsupported.\n- Never propose a different root cause, mechanism, or component. Never say what you think actually happened. Only judge the claim exactly as given against the evidence exactly as given.\n- You are NOT told the expected/correct answer, the original incident alert, or any other context beyond what is given below. Do not assume additional facts.\n\nClaim field: failure_mechanism\nClaim value (as written by the investigator): 'increased request\u2011processing time due to CPU saturation within the product\u2011catalog\u2011service'\n\nCited evidence items (only ones marked relationship=supports reach you):\n[\n  {\n    \"args\": {\n      \"metric\": \"error_rate\",\n      \"minutes_back\": 5,\n      \"service\": \"product-catalog-service\"\n    },\n    \"content\": \"{\\\"baseline\\\": null, \\\"current\\\": 0.0, \\\"metric\\\": \\\"error_rate\\\", \\\"metric_semantic\\\": \\\"error_rate\\\", \\\"provider_source\\\": \\\"experiment_replay\\\", \\\"query_provenance\\\": {\\\"baseline_samples\\\": 0, \\\"from\\\": \\\"2026-12-23T21:01:25\\\", \\\"samples\\\": 37, \\\"to\\\": \\\"2026-12-23T21:04:25\\\"}, \\\"service\\\": \\\"product-catalog-service\\\", \\\"unit\\\": \\\"percent\\\", \\\"window_minutes\\\": 5}\",\n    \"evidence_id\": \"incident:EXP-7541BD61:tool:query_metrics:obs-0\",\n    \"source\": \"tool_result\",\n    \"tool\": \"query_metrics\"\n  }\n]\n\nReturn a support_status for the claim as a whole, plus which of the above evidence_ids (use the exact evidence_id strings, never invent new ones) belong in supported_evidence_ids / unsupported_evidence_ids / contradicting_evidence_ids.",
+   "value": "increased request\u2011processing time due to CPU saturation within the product\u2011catalog\u2011service"
+  },
+  {
+   "field": "causal_consequence",
+   "prompt": "You are a narrow evidence-grounding checker for an incident-investigation system. You are given exactly ONE causal claim (a field name and its asserted value) and the evidence items that were cited as supporting it. Your only job is to decide whether the CONTENT of the cited evidence actually supports the claim AS WRITTEN.\n\nRules:\n- Judge each cited evidence item on its own merits against the claim text. Do not assume any evidence supports the claim merely because it was cited -- citation is not proof.\n- A log search that matched zero lines is real evidence of absence. It can positively support an explicitly negative claim (e.g. 'no X errors were observed') if the query topic matches the claim. It does NOT support an affirmative claim that the thing occurred, and it does not support a claim about a different topic than what was searched for.\n- A retrieved runbook/documentation excerpt that describes a POSSIBLE mechanism in general terms does not, by itself, prove that mechanism actually occurred in this incident -- mark it unsupported (or insufficient_evidence, if it truly says nothing about this incident) unless it also reports a specific observation.\n- A metric or log reading that is genuinely about a different topic/component than the claim is unsupported, even if it is a real, successfully-observed value.\n- CRITICAL: evidence being ABOUT the right service/component name is necessary but never sufficient on its own. The evidence's content must establish the SPECIFIC fact or relationship the claim asserts, not merely mention the same entity. Example: a deploy record for 'payment-service' does not support a claim that 'payment-service is a upstream dependency' or that 'the alert was raised for payment-service' -- a deploy record only ever shows that a deploy happened. Ask yourself: if I only knew this evidence's content (ignore that it happens to name the right service), would it actually establish the claim? If not, mark it unsupported even when the service name matches.\n- If cited evidence directly contradicts the claim (the observed value or content is inconsistent with what is asserted), mark it as a contradiction, not merely unsupported.\n- Never propose a different root cause, mechanism, or component. Never say what you think actually happened. Only judge the claim exactly as given against the evidence exactly as given.\n- You are NOT told the expected/correct answer, the original incident alert, or any other context beyond what is given below. Do not assume additional facts.\n\nClaim field: causal_consequence\nClaim value (as written by the investigator): 'average latency for GET /products exceeded 50\\u202fms, triggering the PagerDuty alert'\n\nCited evidence items (only ones marked relationship=supports reach you):\n[\n  {\n    \"args\": {\n      \"metric\": \"error_rate\",\n      \"minutes_back\": 5,\n      \"service\": \"product-catalog-service\"\n    },\n    \"content\": \"{\\\"baseline\\\": null, \\\"current\\\": 0.0, \\\"metric\\\": \\\"error_rate\\\", \\\"metric_semantic\\\": \\\"error_rate\\\", \\\"provider_source\\\": \\\"experiment_replay\\\", \\\"query_provenance\\\": {\\\"baseline_samples\\\": 0, \\\"from\\\": \\\"2026-12-23T21:01:25\\\", \\\"samples\\\": 37, \\\"to\\\": \\\"2026-12-23T21:04:25\\\"}, \\\"service\\\": \\\"product-catalog-service\\\", \\\"unit\\\": \\\"percent\\\", \\\"window_minutes\\\": 5}\",\n    \"evidence_id\": \"incident:EXP-7541BD61:tool:query_metrics:obs-0\",\n    \"source\": \"tool_result\",\n    \"tool\": \"query_metrics\"\n  }\n]\n\nReturn a support_status for the claim as a whole, plus which of the above evidence_ids (use the exact evidence_id strings, never invent new ones) belong in supported_evidence_ids / unsupported_evidence_ids / contradicting_evidence_ids.",
+   "value": "average latency for GET /products exceeded 50\u202fms, triggering the PagerDuty alert"
+  }
+ ],
+ "response_schema": {
+  "additionalProperties": false,
+  "description": "The judge's entire output surface -- bounded and narrow by\nconstruction. No field here lets the judge propose a different root\ncause, rewrite the mechanism, or return free-form commentary beyond the\nsingle bounded `reason` string.",
+  "properties": {
+   "contradicting_evidence_ids": {
+    "description": "Cited evidence_ids whose content actively contradicts the assertion.",
+    "items": {
+     "type": "string"
+    },
+    "title": "Contradicting Evidence Ids",
+    "type": "array"
+   },
+   "reason": {
+    "description": "One or two sentences explaining the support_status. Never a rewritten diagnosis.",
+    "title": "Reason",
+    "type": "string"
+   },
+   "support_status": {
+    "description": "One of: supported, unsupported, contradicted, insufficient_evidence.",
+    "title": "Support Status",
+    "type": "string"
+   },
+   "supported_evidence_ids": {
+    "description": "Cited evidence_ids whose content actually supports the assertion as written.",
+    "items": {
+     "type": "string"
+    },
+    "title": "Supported Evidence Ids",
+    "type": "array"
+   },
+   "unsupported_evidence_ids": {
+    "description": "Cited evidence_ids that were read but do not establish the assertion.",
+    "items": {
+     "type": "string"
+    },
+    "title": "Unsupported Evidence Ids",
+    "type": "array"
+   }
+  },
+  "required": [
+   "support_status",
+   "supported_evidence_ids",
+   "unsupported_evidence_ids",
+   "contradicting_evidence_ids",
+   "reason"
+  ],
+  "title": "SemanticJudgeOutput",
+  "type": "object"
+ }
+}

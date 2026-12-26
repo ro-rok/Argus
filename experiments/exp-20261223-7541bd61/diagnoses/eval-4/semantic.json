@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001573,
+     "input_tokens": 1048,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 105,
+     "reason": "The cited metric reports error rate, not request-processing time or CPU saturation, so it does not establish the claimed mechanism.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The cited metric reports error rate, not request-processing time or CPU saturation, so it does not establish the claimed mechanism.",
+   "status": "unsupported",
+   "value": "increased request\u2011processing time due to CPU saturation within the product\u2011catalog\u2011service"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001509,
+     "input_tokens": 1049,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 92,
+     "reason": "The evidence reports error rate, not GET /products latency or a PagerDuty alert.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The evidence reports error rate, not GET /products latency or a PagerDuty alert.",
+   "status": "unsupported",
+   "value": "average latency for GET /products exceeded 50\u202fms, triggering the PagerDuty alert"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.003082,
+ "judged_at": "2026-12-25T23:53:59+00:00"
+}

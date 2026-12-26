@@ -3,8 +3,9 @@
 ## Diagnosis quality
 
 - The agent is often wrong. See `EVALUATION_REPORT.md` for every run.
-- The current code has not been evaluated, and no real capture has a usable
-  diagnosis.
+- On the current code it named the right service in 5 of 6 faulty cases and
+  blamed a service in the healthy one. Most of its explanations of why were not
+  accepted by the judge.
 - Only the named components are scored by rule. Whether the stated mechanism is
   right needs a person or the semantic judge.
 - Each case was run once per configuration. That cannot separate skill from
@@ -19,6 +20,8 @@
 
 ## Scope of what was built
 
+- Three of the published runs name the right service while the audit marks the
+  root-cause claim unsupported.
 - The published experiments are a selection of runs that named the right
   component. The site does not show how often the agent is wrong.
 - The published copy has no judge request, so the bring-your-own-key judge is not
