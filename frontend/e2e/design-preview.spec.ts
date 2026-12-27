@@ -99,15 +99,6 @@ test.describe("design preview", () => {
     }
   });
 
-  test("the homepage is the showcase, without the preview chrome", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: /is failing\. Which service caused it/ })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Design previews" })).toHaveCount(0);
-    await page.getByLabel("Experiment").selectOption("sim-dependency-failure-payment-high-120-11");
-    await expect(page).toHaveURL(/\/\?experiment=sim-dependency-failure-payment-high-120-11$/);
-    await expect(page.getByText("SIMULATED telemetry", { exact: true })).toBeVisible();
-  });
-
   test("failures are shown with their selection rule", async ({ page }) => {
     await page.goto("/design-preview/failures");
     await expect(page.getByRole("region", { name: "Wrong root service" })).toBeVisible();

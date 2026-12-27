@@ -331,3 +331,16 @@ main:has(> .home) { overflow-x: clip; }
 @media (forced-colors: active) {
   .home .slab, .home .sheet, .home .plate, .home .btn { border: 1px solid; }
 }
+
+/* ---- Below the hero ---- */
+@media (prefers-reduced-motion: no-preference) {
+  /* The record starts behind the answer and moves to where the check put it. */
+  .home .gap-list li[data-seen] .pb { --from: -8px, 0px; animation: home-gap 0.9s var(--out) 0.4s backwards; }
+  .home .gap-list li[data-seen] .p-apart .pb { --from: -18px, -5px; }
+  /* Each incident's steps appear in the order they happened. */
+  .home .lines5 li[data-seen] .l5-c i { animation: home-step 0.3s var(--out) calc(0.25s + var(--s) * 55ms) backwards; }
+  .home .lines5 a { transition: translate 0.2s var(--out), background-color 0.2s var(--out); }
+  .home .lines5 a:hover { translate: 6px 0; background: color-mix(in oklab, var(--ink) 5%, transparent); }
+}
+@keyframes home-gap { from { transform: translate(var(--from)); } }
+@keyframes home-step { from { opacity: 0; scale: 0.4; } }

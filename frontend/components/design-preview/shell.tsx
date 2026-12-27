@@ -57,14 +57,7 @@ export function DesignNav({ active, query }: { active: DesignId | null; query: s
   );
 }
 
-interface FrameProps {
-  design: DesignId;
-  /** Served as the homepage: no preview banner, and the selection stays on "/". */
-  home?: boolean;
-  children: (selection: Selection) => ReactNode;
-}
-
-function Frame({ design, home = false, children }: FrameProps) {
+function Frame({ design, children }: { design: DesignId; children: (selection: Selection) => ReactNode }) {
   const router = useRouter();
   const params = useSearchParams();
   const library = useQuery({ queryKey: ["experiment-library"], queryFn: loadLibrary, staleTime: Infinity });
@@ -108,7 +101,7 @@ function Frame({ design, home = false, children }: FrameProps) {
       query.delete("run");
     }
     if (next.run) query.set("run", next.run);
-    router.replace(`${home ? "/" : `/design-preview/${design}`}?${query}`, { scroll: false });
+    router.replace(`/design-preview/${design}?${query}`, { scroll: false });
   };
 
   const query = params.size ? `?${params}` : "";
@@ -117,16 +110,11 @@ function Frame({ design, home = false, children }: FrameProps) {
     <PageContainer size="wide">
       <div className="flex min-w-0 flex-col gap-4 py-6">
         <div className="flex flex-col gap-3 border-b border-rule-standard pb-3">
-          {home ? null : (
-            <>
-              <p className="text-xs text-text-muted">
-                <Link href="/design-preview" className="underline underline-offset-2">Design preview</Link>
-                {" · "}
-                {design === "showcase" ? "this design is the homepage" : "a proposal, not the current default"}
-              </p>
-              <DesignNav active={design} query={query} />
-            </>
-          )}
+          <p className="text-xs text-text-muted">
+            <Link href="/design-preview" className="underline underline-offset-2">Design preview</Link>
+            {" · "}a proposal, not the current default
+          </p>
+          <DesignNav active={design} query={query} />
           {/* The sandbox generates its own data unless asked for a recorded experiment. */}
           {design !== "workbench" && (design !== "sandbox" || params.get("source") === "recorded") && library.data ? (
             <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -215,9 +203,9 @@ export function OriginBadge({ simulated }: { simulated: boolean }) {
   );
 }
 
-export function PreviewShell(props: FrameProps) {
+export function PreviewShell(props: { design: DesignId; children: (selection: Selection) => ReactNode }) {
   return (
-    <Suspense fallback={<LoadingState label="Loading recorded experiments" />}>
+    <Suspense fallback={<LoadingState label="Loading preview" />}>
       <Frame {...props} />
     </Suspense>
   );
