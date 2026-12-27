@@ -71,7 +71,8 @@ test.describe("design preview", () => {
   });
 
   test("the sandbox generates, exports and resets, and claims no diagnosis", async ({ page }) => {
-    await page.goto("/design-preview/sandbox");
+    // Until the page's scripts load, the button is a plain form submit that generates nothing.
+    await page.goto("/design-preview/sandbox", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Generate telemetry" }).click();
     await expect(page.getByText("SIMULATED: generated in your browser")).toBeVisible();
     await expect(page.getByText("No model has looked at this run")).toBeVisible();
