@@ -7,6 +7,8 @@ metrics, logs, deploy history and runbooks, and either names a cause or says why
 it cannot. Every run can then be taken apart: what was asked, what came back,
 which claims the evidence supports, and what had really been broken.
 
+![Scrolling the ARGUS homepage: the answer to one recorded run, then the evidence it cites, then all 22 steps](docs/screenshots/homepage.gif)
+
 ## What it does
 
 - **Evidence-gated conclusions.** Each investigation ends as one of: confirmed
@@ -34,6 +36,21 @@ flowchart LR
   G --> D[Claim audit] --> U[Debugger UI]
   B --> U
 ```
+
+## Screenshots
+
+**Every claim checked against its evidence.** A recorded run in the debugger,
+with supported and unsupported claims side by side.
+
+![Claims from a recorded investigation, each marked supported or unsupported](docs/screenshots/investigation.png)
+
+**Five recorded incidents, step by step.**
+
+![Five incidents as rows of steps, from detection to outcome](docs/screenshots/incidents.png)
+
+**Architecture you can inspect.**
+
+![The architecture page: the investigation flow beside the system's components](docs/screenshots/architecture.png)
 
 ## Results
 
@@ -73,7 +90,7 @@ Python 3.13 and [uv](https://docs.astral.sh/uv/). Run these from the repository
 root.
 
 ```bash
-uv venv && uv pip install -r requirements.txt -r backend/requirements.txt
+uv venv && uv pip install -r requirements-dev.txt
 ```
 
 ```bash
