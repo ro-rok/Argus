@@ -38,6 +38,12 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Run backend test suite
         run: python -m pytest backend/tests -q
+      - name: Check that the deployed install can start the server
+        # The deployed build installs backend/requirements.txt and nothing else.
+        run: |
+          python -m venv "$RUNNER_TEMP/deployed"
+          "$RUNNER_TEMP/deployed/bin/pip" install -q -r backend/requirements.txt
+          cd backend && "$RUNNER_TEMP/deployed/bin/python" -c "import app.main, app.worker"
 
   showcase:
     name: Showcase build, validation, and drift check

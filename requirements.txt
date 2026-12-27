@@ -1,9 +1,3 @@
-# What the server needs, shared parts. The API's own packages are in
-# backend/requirements.txt; tests add requirements-dev.txt.
-python-dotenv
-pymongo
-langgraph
-langgraph-checkpoint-redis
-langchain-core
-langchain-groq
-langchain-openai
+# The server's packages are listed in backend/requirements.txt; tests add
+# requirements-dev.txt.
+-r backend/requirements.txt
