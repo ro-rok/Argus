@@ -137,8 +137,7 @@ never by publishing their ports to the host.
 
 `testbed/tests` is deliberately independent of `backend/tests` and has its
 own isolated venv (`testbed/.venv`, gitignored exactly like the root
-`.venv`) so it never touches `backend/requirements.txt` or the root
-`pyproject.toml`:
+`.venv`) so it never touches the root or backend requirements files:
 
 ```bash
 cd testbed

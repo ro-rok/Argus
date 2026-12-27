@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageMotion } from "@/components/motion/page-motion";
 import { cn } from "@/lib/utils";
 
 type PageContainerProps = {
@@ -12,11 +13,15 @@ type PageContainerProps = {
    * across an ultrawide/4K viewport.
    */
   size?: "wide" | "prose";
+  /** Content rises into place as it is reached (app/globals.css, "Page motion").
+   * Off for a page that choreographs itself. */
+  motion?: boolean;
 };
 
-export function PageContainer({ children, className, size = "wide" }: PageContainerProps) {
+export function PageContainer({ children, className, size = "wide", motion = true }: PageContainerProps) {
+  const Frame = motion ? PageMotion : "div";
   return (
-    <div
+    <Frame
       className={cn(
         "mx-auto w-full min-w-0 px-4 sm:px-6 lg:px-8",
         size === "wide" ? "max-w-[1440px]" : "max-w-[48rem]",
@@ -24,6 +29,6 @@ export function PageContainer({ children, className, size = "wide" }: PageContai
       )}
     >
       {children}
-    </div>
+    </Frame>
   );
 }

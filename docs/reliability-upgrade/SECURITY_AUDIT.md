@@ -13,7 +13,7 @@ repository holds no secrets.**
 | Delivery archive | Gitleaks | recorded in the archive's `MANIFEST.json` |
 
 False positives: empty `GROQ_API_KEY=` lines in the example env files and in the
-documented test command in `PROGRESS.md`, and one deliberately fake credential in
+documented test command in `PROGRESS.md` (a file since removed), and one deliberately fake credential in
 `backend/tests/test_real_incident_evidence_trace.py` that tests redaction.
 
 ## This change

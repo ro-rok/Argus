@@ -7,7 +7,6 @@ import { ServiceMap } from "@/components/experiments/service-map";
 import { Button } from "@/components/ui/button";
 import { VerdictMark, fieldLabel } from "@/components/experiments/verdict";
 import { findingOf } from "@/lib/design-preview/outcome";
-import { SHOWCASE } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
 import { EvidenceInspector, FindingPanel, Heading, MetricLanes, RunState, Transport, mapMarks, short, useExperimentPlayback } from "./parts";
 import { PreviewShell, type Selection } from "./shell";
@@ -86,16 +85,11 @@ function Refusals({ selection }: { selection: Selection }) {
         </div>
       ) : null}
       {diagnosis && !rejected.length && !open.length ? (
-        <p>Nothing in this run was rejected.{SHOWCASE ? "" : " The workbench shows the cases where the answer was withheld."}</p>
+        <p>Nothing in this run was rejected. The workbench shows the cases where the answer was withheld.</p>
       ) : null}
       <p className="flex flex-wrap gap-4">
-        {/* Showcase mode redirects the previews, so it does not offer them. */}
-        {SHOWCASE ? null : (
-          <>
-            <Link href="/design-preview/workbench" className="text-text-primary underline underline-offset-2">Held-out results</Link>
-            <Link href="/design-preview/failures" className="text-text-primary underline underline-offset-2">Investigations that failed</Link>
-          </>
-        )}
+        <Link href="/design-preview/workbench" className="text-text-primary underline underline-offset-2">Held-out results</Link>
+        <Link href="/design-preview/failures" className="text-text-primary underline underline-offset-2">Investigations that failed</Link>
         <Link href={`/experiments/${selection.entry.id}`} className="text-text-primary underline underline-offset-2">Open the full debugger</Link>
       </p>
     </div>
@@ -191,6 +185,6 @@ function View({ selection }: { selection: Selection }) {
   );
 }
 
-export function Showcase({ home = false }: { home?: boolean }) {
-  return <PreviewShell design="showcase" home={home}>{(selection) => <View selection={selection} />}</PreviewShell>;
+export function Showcase() {
+  return <PreviewShell design="showcase">{(selection) => <View selection={selection} />}</PreviewShell>;
 }

@@ -12,9 +12,6 @@ export function Footer() {
         </p>
         {SHOWCASE ? null : (
           <p className="flex gap-6">
-            <Link href="/recorded-run" className="inline-flex min-h-6 items-center underline decoration-border-strong underline-offset-4 hover:text-text-primary">
-              Recorded run
-            </Link>
             <Link href="/walkthrough" className="inline-flex min-h-6 items-center underline decoration-border-strong underline-offset-4 hover:text-text-primary">
               Walkthrough
             </Link>

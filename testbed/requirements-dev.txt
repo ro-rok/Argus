@@ -1,6 +1,5 @@
 # Dev/test dependencies for testbed/tests (service unit tests run without
-# Docker). Deliberately separate from backend/requirements.txt and root
-# pyproject.toml -- the testbed is an isolated, purpose-built system with its
+# Docker). Deliberately separate from the root and backend requirements -- the testbed is an isolated, purpose-built system with its
 # own venv (testbed/.venv, gitignored like the root .venv).
 fastapi==0.111.0
 uvicorn==0.30.1

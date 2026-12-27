@@ -119,10 +119,14 @@ class ServiceSupervisor:
 
 def main() -> int:
     port = os.environ.get("PORT", "8000")
-    supervisor = ServiceSupervisor([
-        ("api", uvicorn_command(port)),
-        ("worker", arq_command()),
-    ])
+    children = [("api", uvicorn_command(port))]
+    if os.environ.get("REDIS_URL", "").strip():
+        children.append(("worker", arq_command()))
+    else:
+        # The worker cannot run without Redis, and its exit would stop the API.
+        print("run_render_service: REDIS_URL is not set; starting the API only. New investigations are refused.",
+              file=sys.stderr)
+    supervisor = ServiceSupervisor(children)
     supervisor.start()
     return supervisor.run()
 

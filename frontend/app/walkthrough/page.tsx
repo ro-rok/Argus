@@ -88,7 +88,7 @@ export const metadata: Metadata = {
 
 export default function WalkthroughPage() {
   return (
-    <PageContainer size="wide" className="argus-homepage">
+    <PageContainer size="wide" className="argus-homepage" motion={false}>
       <SectionBoundary sectionLabel="Hero">
         <HeroSection />
       </SectionBoundary>

@@ -20,3 +20,6 @@ ARGUS-*-DELIVERY.zip.sha256
 # Reliability and design upgrade archive, built locally
 ARGUS-*-UPGRADE.zip
 ARGUS-*-UPGRADE.zip.sha256
+
+# Playwright output
+frontend/test-results/

@@ -472,6 +472,22 @@
   [data-argus-reveal="pending"] .argus-draw { stroke-dashoffset: var(--argus-draw-length, 200); }
 }
 
+/* --- Page motion ------------------------------------------------------- */
+
+/*
+ * Every page fades in; its blocks then rise as they are reached
+ * (components/motion/page-motion.tsx).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion] { animation: argus-fade var(--motion-narrative) var(--ease-settle) backwards; }
+  /* A card that leads somewhere lifts a little under the pointer. */
+  [data-motion] a[class*="rounded"][class*="border"] {
+    transition: translate var(--motion-micro) var(--ease-instrument), border-color var(--motion-micro),
+      background-color var(--motion-micro), color var(--motion-micro);
+  }
+  [data-motion] a[class*="rounded"][class*="border"]:hover { translate: 0 -2px; }
+}
+
 /*
  * Tablet and phone run the SAME choreography, compressed by one number.
  *

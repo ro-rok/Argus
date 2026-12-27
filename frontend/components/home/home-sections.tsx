@@ -83,7 +83,7 @@ export function RecordedLines({ runs }: { runs: RecordedRun[] }) {
         <h2 id="five-h">Five recorded incidents, step by step</h2>
         <p>Each fault was injected into a test system on purpose, so the answers could be scored.</p>
       </div>
-      <div className="lines5">
+      <div className="lines5" data-motion-group="">
         <div className="l5-h" aria-hidden="true" style={{ gridTemplateColumns: columns }}>
           {CHAPTERS.map((chapter) => (
             <span key={chapter.key}>{chapter.label}</span>
@@ -104,7 +104,7 @@ export function RecordedLines({ runs }: { runs: RecordedRun[] }) {
                   {CHAPTERS.map((chapter) => (
                     <span key={chapter.key}>
                       {stepsIn(run, chapter.key).map((index) => (
-                        <i key={index} className={`k-${run.steps[index].mark.kind}`}>
+                        <i key={index} className={`k-${run.steps[index].mark.kind}`} style={{ "--s": index } as React.CSSProperties}>
                           <Glyph kind={run.steps[index].mark.kind} />
                         </i>
                       ))}

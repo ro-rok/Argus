@@ -15,6 +15,8 @@ import time
 from pathlib import Path
 from unittest.mock import Mock
 
+import pytest
+
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "run_render_service.py"
 
 
@@ -47,6 +49,28 @@ def test_start_launches_both_children_via_injected_popen():
     fake_popen.assert_any_call(["fake", "api"])
     fake_popen.assert_any_call(["fake", "worker"])
     assert set(supervisor._procs.keys()) == {"api", "worker"}
+
+
+@pytest.mark.parametrize("redis_url, expected", [("", ["api"]), ("redis://example:6379", ["api", "worker"])])
+def test_worker_is_started_only_when_redis_is_configured(monkeypatch, redis_url, expected):
+    """Without Redis the worker exits at once, which would take the API down too."""
+    started = {}
+
+    class FakeSupervisor:
+        def __init__(self, children):
+            started["names"] = [name for name, _ in children]
+
+        def start(self):
+            pass
+
+        def run(self):
+            return 0
+
+    monkeypatch.setattr(run_render_service, "ServiceSupervisor", FakeSupervisor)
+    monkeypatch.setenv("REDIS_URL", redis_url)
+
+    assert run_render_service.main() == 0
+    assert started["names"] == expected
 
 
 def test_unexpected_api_exit_terminates_worker_and_returns_nonzero():

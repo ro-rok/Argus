@@ -53,10 +53,10 @@ test.describe("4K QA (3840x2160)", () => {
   test("homepage: no overflow, nav usable, hero does not stretch unreadably", async ({ page }) => {
     const guard = installConsoleGuard(page);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: /is failing\. Which service caused it/ })).toBeVisible();
     await assertNoHorizontalOverflow(page);
     await assertNavigationRemainsUsable(page);
     await assertContentDoesNotStretchUnreadably(page);
+    await expect(page.getByRole("heading", { level: 1, name: /Check the cause before you act on it/ })).toBeVisible();
     guard.assertClean();
   });
 
