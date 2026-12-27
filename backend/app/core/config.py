@@ -17,8 +17,9 @@ class Settings:
     redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", ""))
     openai_api_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", ""))
     embedding_model: str = field(default_factory=lambda: os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"))
-    groq_primary_model: str = field(default_factory=lambda: os.getenv("GROQ_PRIMARY_MODEL", "llama-3.3-70b-versatile"))
-    groq_fallback_model: str = field(default_factory=lambda: os.getenv("GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b"))
+    # Reported by the evaluation scripts. Routing itself is app/providers/llm/routing.py.
+    groq_primary_model: str = field(default_factory=lambda: os.getenv("ARGUS_MODEL_DIAGNOSIS", "openai/gpt-oss-120b"))
+    groq_fallback_model: str = field(default_factory=lambda: os.getenv("ARGUS_MODEL_DIAGNOSIS_FALLBACK", "qwen/qwen3.8-27b"))
     # M8.3: observability provider selection. Default is always "mock" so
     # the offline test suite and every frozen benchmark make zero external
     # calls unless an operator explicitly opts into the real M8.2 testbed
@@ -33,6 +34,11 @@ class Settings:
     # app/agent/investigation/semantic_grounding.py and nodes.hypothesis_
     # generator_node's gated call site.
     semantic_grounding_v3_enabled: bool = field(default_factory=lambda: os.getenv("SEMANTIC_GROUNDING_V3_ENABLED", "false").lower() in ("1", "true", "yes"))
+    # "gated" compares dependencies against baselines and may abstain (see
+    # app/agent/investigation/gated.py); "baseline" is the earlier behaviour.
+    investigation_mode: str = field(
+        default_factory=lambda: "baseline" if os.getenv("ARGUS_INVESTIGATION_MODE", "").strip().lower() == "baseline" else "gated"
+    )
     # M10.10: deployment environment name, read once here so any safety gate
     # that must never fire in production has one, explicit, already-tested
     # source of truth instead of re-deriving it ad hoc. Defaults to

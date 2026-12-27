@@ -1,0 +1,118 @@
+{
+ "action_required": false,
+ "confidence": 0.13214285714285712,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+     "rationale": "The available checkout metric establishes the symptom but does not identify the component responsible.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-2",
+     "rationale": "The catalog reported a 0% error rate in the observed window, but this alone does not establish the cause of checkout errors.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "Checkout itself or one of its dependencies could be responsible; the available observations do not distinguish them.",
+   "value": "Unknown; the failed component has not been identified"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+      "rationale": "Checkout errors are observed, but the aggregate error rate does not identify a code or configuration cause.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "There is no incident evidence of a deploy, configuration change, variant split, or exception.",
+    "value": "A checkout code regression or experiment configuration issue causes failures in a subset of requests."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+      "rationale": "Checkout errors are observed, but the metric does not attribute them to a dependency.",
+      "relationship": "context"
+     },
+     {
+      "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-2",
+      "rationale": "Catalog's recorded error rate was 0%; this does not rule out latency, connectivity, or other dependencies.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "Payment and shipping error-rate queries returned no data, so their health is unknown.",
+    "value": "A dependency failure or slowdown causes checkout requests to fail."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+     "rationale": "The metric reports a current error rate of 50% across 24 samples.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No baseline is available, and the underlying cause is unknown.",
+   "value": "checkout-service recorded a 50% error rate in the observed window"
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+     "rationale": "The checkout error-rate observation establishes that errors occurred, but provides no exception, status-code, or trace detail to identify the mechanism.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No failure mechanism can be established from the supplied metrics.",
+   "value": "Unknown; checkout requests are failing for an unobserved reason"
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+     "rationale": "The available checkout metric establishes the symptom but does not identify the component responsible.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-2",
+     "rationale": "The catalog reported a 0% error rate in the observed window, but this alone does not establish the cause of checkout errors.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "Checkout itself or one of its dependencies could be responsible; the available observations do not distinguish them.",
+   "value": "Unknown; the failed component has not been identified"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+     "rationale": "The observed checkout-service error rate was 50%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What error codes, exceptions, or traces explain the checkout failures?",
+   "Did a deployment or experiment configuration change coincide with symptom onset, and are failures concentrated in a particular variant or request path?",
+   "What are the health, latency, and timeout rates of payment, shipping, and catalog dependencies during the affected window?"
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "Undetermined. A misconfigured checkout experiment routing some traffic to a broken path is a plausible hypothesis, but there is no incident-specific evidence of a recent configuration change or variant-specific failures; a checkout code regression or a payment or shipping dependency issue also remains possible.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "Checkout errors are elevated, but the cause is undetermined and there is no evidence tying the incident to a deployment or a specific pod. Payment and shipping metrics are unavailable, so neither rollback nor restart is justified yet.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

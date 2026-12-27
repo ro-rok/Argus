@@ -1,0 +1,85 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show failure rate 100 % against a baseline of 0.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show calls from gateway degraded (failure rate 100 % against 0).",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "application_error",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show failure rate 100 % against a baseline of 0.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-SDFF-120:tool:compare_service:obs-1",
+  "incident:EXP-SDFF-120:tool:compare_dependency:obs-3",
+  "incident:EXP-SDFF-120:tool:search_logs:obs-5",
+  "incident:EXP-SDFF-120:tool:search_logs:obs-6",
+  "incident:EXP-SDFF-120:tool:search_logs:obs-7",
+  "incident:EXP-SDFF-120:tool:search_logs:obs-9",
+  "incident:EXP-SDFF-120:tool:list_recent_deploys:obs-10"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "failure rate 100 % against a baseline of 0",
+  "evidence_id": "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

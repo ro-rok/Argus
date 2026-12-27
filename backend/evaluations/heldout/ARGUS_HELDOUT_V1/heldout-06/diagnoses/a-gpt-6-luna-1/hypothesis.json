@@ -1,0 +1,120 @@
+{
+ "action_required": false,
+ "confidence": 0.2648808857142857,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "Checkout is the only service with observed nonzero error-rate data; the available payment and product-catalog queries returned 0.0%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The evidence identifies checkout as the observed erroring service but does not establish whether the fault is internal or caused by a dependency; shipping-service has no recorded error-rate data.",
+   "value": "checkout-service (provisional; no failing dependency is established)"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-1",
+      "rationale": "The payment-service query returned 0.0% error rate in the observed window, which weighs against this explanation, although it does not rule out latency or an unmeasured issue.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "No payment latency, timeout, or trace data is available.",
+    "value": "A payment-service error caused checkout failures."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-2",
+      "rationale": "The product-catalog-service query returned 0.0% error rate in the observed window, which weighs against this explanation but does not rule out unmeasured latency or other failure modes.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "No latency or request-level dependency data is available.",
+    "value": "A product-catalog-service error caused checkout failures."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "retrieval:chunk-c6050a9ce51a21fb",
+      "rationale": "The runbook identifies deploy regressions as a general possibility, but this is guidance rather than incident-specific evidence.",
+      "relationship": "context"
+     },
+     {
+      "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+      "rationale": "The runbook describes experiment configuration as a possible cause for subset-specific errors, but no incident-specific config or rollout observation is provided.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No deploy timestamp, rollback result, experiment change, or variant-specific error evidence is available.",
+    "value": "A recently deployed code change or independently pushed experiment configuration caused the checkout errors."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "The checkout-service error-rate query reports 1.6667%, matching the reported alert symptom.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The affected request count and customer impact are not available.",
+   "value": "Checkout requests experience an elevated error rate, triggering the PagerDuty alert."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "The checkout-service error-rate measurement is 1.6667%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No request-level errors, traces, deploy timing, or experiment assignment evidence is provided to identify why those requests failed.",
+   "value": "A small fraction of checkout requests are returning errors; the available evidence does not reveal the underlying code path or mechanism."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "Checkout is the only service with observed nonzero error-rate data; the available payment and product-catalog queries returned 0.0%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The evidence identifies checkout as the observed erroring service but does not establish whether the fault is internal or caused by a dependency; shipping-service has no recorded error-rate data.",
+   "value": "checkout-service (provisional; no failing dependency is established)"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "rationale": "The checkout-service error-rate query returned a current error rate of 1.6667%, consistent with the alert symptom.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The query has no baseline samples, so the size of the increase relative to normal is not established by this observation alone.",
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What errors or exceptions are present in checkout-service logs for the affected requests?",
+   "Did a code deploy or experiment/feature-flag configuration change near the symptom onset?",
+   "Are checkout dependency latencies or timeouts elevated, particularly for shipping-service, for which no error-rate data was returned?",
+   "Does the checkout error rate return to baseline, and what is its baseline?"
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "The evidence does not identify a definitive root cause, but the alert is most consistent with a checkout-specific issue\u2014potentially a recent deploy regression or an independently changed experiment routing traffic to a stale path\u2014rather than a payment-service or product-catalog outage.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "No concrete remediation is warranted from this evidence alone. Checkout shows a 1.6667% error rate in the replay window, but there is no baseline, the observation window is short, and the evidence does not identify a deploy or experiment as the cause. Payment and catalog show 0% errors in the same replay, which makes them less likely but does not establish a checkout-specific root cause. Avoid rollback or restart until correlated deploy/experiment data or stronger impact evidence is available.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

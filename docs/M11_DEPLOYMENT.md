@@ -1,5 +1,8 @@
 # M11: GitHub-Connected Deployment to Vercel and Render
 
+> Since this was written the live investigation API is closed by default and the
+> default models and retrieval changed. See `docs/chaos-lab/DEPLOYMENT_GUIDE.md`.
+
 Deployment is performed by connecting this GitHub repository directly
 through the Vercel and Render **dashboards**. No CLI deploys, no platform
 APIs, no `vercel.json`/`render.yaml`/Dockerfiles were added — Vercel
@@ -78,7 +81,7 @@ separate Render Background Worker.
 - An existing MongoDB Atlas cluster, connection string in hand.
 - An existing Redis instance (managed, reachable from Render — e.g. Render
   Key Value, Upstash, or another managed Redis), connection string in hand.
-- A Groq API key (console.groq.com) and an OpenAI API key (platform.openai.com).
+- A Groq API key (console.groq.com). No OpenAI key is needed with the default retrieval mode.
 - Nothing in this repository is committed or pushed by this preparation —
   the user commits and pushes when ready.
 
@@ -246,9 +249,13 @@ themselves):
 | `GROQ_API_KEY` | Required (at least one Groq key slot) | real key | **Yes** |
 | `GROQ_API_KEY_2` | Optional fallback | real key or unset | **Yes** |
 | `GROQ_API_KEY_3` | Optional fallback | real key or unset | **Yes** |
-| `GROQ_PRIMARY_MODEL` | Optional (has code default) | `llama-3.3-70b-versatile` | No |
-| `GROQ_FALLBACK_MODEL` | Optional (has code default) | `openai/gpt-oss-120b` | No |
-| `OPENAI_API_KEY` | Required — the real investigation graph always calls `OpenAIEmbeddings` for retrieval (`app/agent/investigation/retrieval.py`), in both the ARQ worker child's investigation run and the FastAPI child's own approval-resume path | real key | **Yes** |
+| `ARGUS_MODEL_DIAGNOSIS` / `_FALLBACK` | Optional (has code default) | `openai/gpt-oss-120b` / `qwen/qwen3.8-27b` | No |
+| `ARGUS_MODEL_LIGHT` / `_FALLBACK` | Optional (has code default) | `openai/gpt-oss-20b` / `openai/gpt-oss-120b` | No |
+| `ARGUS_LIVE_API_ENABLED` | Optional, default off | `false` unless you want live investigation | No |
+| `ARGUS_OPERATOR_TOKEN` | Required when the live API is enabled | a long random string | **Yes** |
+| `ARGUS_MAX_ACTIVE_INVESTIGATIONS` / `ARGUS_INGEST_PER_HOUR` | Optional | `2` / `10` | No |
+| `ARGUS_RETRIEVAL_MODE` | Optional | `lexical` (no paid call) | No |
+| `OPENAI_API_KEY` | Only for `hybrid_openai` retrieval | leave unset | **Yes** |
 | `OPENAI_EMBEDDING_MODEL` | Optional (has code default) | `text-embedding-3-small` | No |
 | `SEMANTIC_GROUNDING_V3_ENABLED` | Optional, experimental gate, default off | `false` | No |
 | `METRICS_PROVIDER` / `LOG_PROVIDER` / `PROMETHEUS_URL` / `TESTBED_LOG_SOURCE` | Not required for this deployment | leave at code defaults (`mock`/`mock`/…) | No |

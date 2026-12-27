@@ -1,0 +1,1 @@
+{"fault_type":"cpu_saturation","severity":"high","expected_root_cause_component":"checkout-service","expected_symptom_component":"checkout-service","mechanism_summary":"checkout-service ran at about 98% of its CPU limit and answered slowly.","expected_outcome":"cause","category":"cpu_saturation_on_alerting_service"}

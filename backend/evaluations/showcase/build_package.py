@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from evaluations.replay.build_replay import (
@@ -37,7 +38,9 @@ from evaluations.showcase.package_schemas import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SHOWCASE_ROOT = REPO_ROOT / "showcase"
+# Overridable so tests can rebuild into a temporary directory instead of
+# rewriting the committed package.
+SHOWCASE_ROOT = Path(os.getenv("ARGUS_SHOWCASE_OUTPUT") or REPO_ROOT / "showcase")
 FREEZE_MANIFEST_PATH = REPO_ROOT / "backend" / "evaluations" / "manifests" / "showcase_source_freeze_v1.json"
 PHASE_B_MANIFEST_PATH = REPO_ROOT / "backend" / "knowledge" / "phase_b" / "manifest" / "phase_b_corpus_manifest.json"
 RETRIEVAL_EVIDENCE_PATH = REPO_ROOT / "backend" / "evaluations" / "retrieval" / "phase_b_retrieval_evidence.json"

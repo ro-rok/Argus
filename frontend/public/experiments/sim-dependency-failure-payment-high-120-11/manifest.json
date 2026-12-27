@@ -1,0 +1,60 @@
+{
+ "schema_version": "ARGUS_EXPERIMENT_V1",
+ "experiment_id": "sim-dependency-failure-payment-high-120-11",
+ "origin": "simulated",
+ "title": "Simulated: dependency failure on payment-service",
+ "replayable": true,
+ "captured_at": "2026-01-01T12:00:04",
+ "reproducibility": {
+  "generator": "argus-sim-1",
+  "config": {
+   "scenario": "dependency_failure",
+   "service": "payment-service",
+   "severity": "high",
+   "durationSeconds": 120,
+   "seed": 11
+  }
+ },
+ "telemetry": {
+  "logs": {
+   "available": true,
+   "lines": 1800
+  },
+  "metrics": {
+   "available": true,
+   "series": 11,
+   "step_seconds": 5
+  },
+  "traces": {
+   "available": false,
+   "reason": "The simulator generates no distributed traces."
+  }
+ },
+ "models": [],
+ "files": {
+  "alert.json": {
+   "sha256": "776b2e41862740d821f5b1b7a9ac185c7874638bb99f911dd3f7986661286519",
+   "size_bytes": 302
+  },
+  "logs.jsonl": {
+   "sha256": "03a800a86b5a1c9b3747b22004f7770c2152ae8796e5251680cfbefa820b82fe",
+   "size_bytes": 415065
+  },
+  "metrics.json": {
+   "sha256": "c61a928dae3973b70359e5417553cd55e0024f110084ffe28bc14a95dfdf2e02",
+   "size_bytes": 6315
+  },
+  "deploys.json": {
+   "sha256": "d019f9c5cf72905427dac4571bd71052a1c6ac1c52c8fd1fb163243cdaec7c89",
+   "size_bytes": 15
+  },
+  "events.json": {
+   "sha256": "27155e830ab012ea88e032bad442ecbc1eaeeb4670ec35edb279fedef95b3acf",
+   "size_bytes": 168
+  },
+  "ground_truth.json": {
+   "sha256": "6200e1de50f788a8177c713a31250e18e215ba177497e670b9286f71c3aa5f0c",
+   "size_bytes": 240
+  }
+ }
+}

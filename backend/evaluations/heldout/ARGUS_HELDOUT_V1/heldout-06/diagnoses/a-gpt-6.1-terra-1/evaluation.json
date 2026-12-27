@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Undetermined; checkout requests are encountering errors.",
+  "expected": "No fault. A single brief blip of failed checkouts raised the alert.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "Undetermined",
+  "expected": null,
+  "outcome": "no_component_named"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

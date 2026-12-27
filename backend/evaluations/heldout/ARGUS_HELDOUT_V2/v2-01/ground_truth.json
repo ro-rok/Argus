@@ -1,0 +1,1 @@
+{"fault_type":"dependency_failure","severity":"low","expected_root_cause_component":"product-catalog-service","expected_symptom_component":"gateway","mechanism_summary":"35% of calls to product-catalog-service were refused before reaching it.","expected_outcome":"cause","category":"dependency_failure_low"}

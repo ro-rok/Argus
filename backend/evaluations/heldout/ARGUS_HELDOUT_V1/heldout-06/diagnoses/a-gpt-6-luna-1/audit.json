@@ -1,0 +1,78 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "No cited observation shows anything wrong with checkout-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "checkout-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "No cited observation shows anything wrong with checkout-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "checkout-service (provisional; no failing dependency is established)",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "A small fraction of checkout requests are returning errors; the available evidence does not reveal the underlying code path or mechanism.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Checkout requests experience an elevated error rate, triggering the PagerDuty alert.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "No cited observation shows anything wrong with checkout-service. A metric reading with no baseline cannot show that a value is unusual.",
+   "value": "checkout-service (provisional; no failing dependency is established)",
+   "verdict": "unsupported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [],
+ "failed_calls": [
+  "incident:EXP-S4EB-120:tool:query_metrics:obs-3"
+ ],
+ "first_observed_anomaly": null,
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

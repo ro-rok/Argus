@@ -1,0 +1,1 @@
+{"fault_type":"healthy","severity":null,"expected_root_cause_component":null,"expected_symptom_component":"checkout-service","mechanism_summary":"No fault. A single brief blip of failed checkouts raised the alert.","expected_outcome":"no_fault","category":"healthy_blip"}

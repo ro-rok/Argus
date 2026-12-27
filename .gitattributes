@@ -1,0 +1,8 @@
+# Source hashes are recorded in the showcase package and replay transcripts, so
+# line endings must be identical on every platform.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff binary
+*.woff2 binary

@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Calls to payment-service became slow and timed out.",
+  "expected": "About 2800 ms of network delay in front of payment-service.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "payment-service",
+  "expected": "payment-service",
+  "outcome": "correct"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

@@ -6,6 +6,10 @@ from langgraph.graph.message import add_messages
 
 class IncidentState(TypedDict):
     incident_id: str
+    # "baseline" or "gated" (see gated.py); the outcome and chain are gated only.
+    investigation_mode: str
+    diagnosis_outcome: dict | None
+    causal_chain: dict | None
     alert_text: str
     service: str
     symptoms: list[str]
@@ -41,6 +45,8 @@ class IncidentState(TypedDict):
     structured_causal_contract_metadata_v3: dict | None
     # M8.8 Part B: prompt hash/length only (never the prompt text itself).
     causal_prompt_trace: dict | None
+    # Primary claims whose supporting references observed nothing.
+    unobserved_claims: list[str]
     # M9.7 additive: ARGUS_CAUSAL_GROUNDING_V3 semantic result -- None/
     # "skipped_disabled" unless Settings.semantic_grounding_v3_enabled.
     structured_semantic_grounding_v3: dict | None
@@ -59,9 +65,14 @@ class IncidentState(TypedDict):
     kb_doc_id: str
 
 
-def initial_state(alert_text: str, service: str, symptoms: list[str], incident_id: str = "") -> IncidentState:
+def initial_state(
+    alert_text: str, service: str, symptoms: list[str], incident_id: str = "", investigation_mode: str = "baseline"
+) -> IncidentState:
     return {
         "incident_id": incident_id,
+        "investigation_mode": investigation_mode,
+        "diagnosis_outcome": None,
+        "causal_chain": None,
         "alert_text": alert_text,
         "service": service,
         "symptoms": symptoms,
@@ -94,6 +105,7 @@ def initial_state(alert_text: str, service: str, symptoms: list[str], incident_i
         "structured_causal_grounding_errors_v3": [],
         "structured_causal_contract_metadata_v3": None,
         "causal_prompt_trace": None,
+        "unobserved_claims": [],
         "structured_semantic_grounding_v3": None,
         "structured_semantic_grounding_status_v3": "skipped_disabled",
         "action_required": False,

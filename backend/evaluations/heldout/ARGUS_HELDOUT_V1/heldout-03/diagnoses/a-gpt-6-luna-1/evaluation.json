@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Undetermined; gateway errors are observed, but the evidence does not show how they were produced.",
+  "expected": "About 9000 ms of network delay in front of product-catalog-service.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "Undetermined from the available incident evidence",
+  "expected": "product-catalog-service",
+  "outcome": "incorrect"
+ },
+ "symptom_component": {
+  "answered": "gateway",
+  "expected": "gateway",
+  "outcome": "correct"
+ }
+}

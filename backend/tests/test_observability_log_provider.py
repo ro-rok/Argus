@@ -16,6 +16,7 @@ from app.agent.investigation import tools as tools_module
 from app.core.config import Settings
 from app.providers.observability.logs.base import LogProviderCommandError, to_tool_result_dict
 from app.providers.observability.logs.mock import MockLogProvider
+from app.providers.observability.logs.recent import RecentStructuredLogProvider
 from app.providers.observability.logs.structured import StructuredLogProvider
 
 
@@ -244,7 +245,7 @@ def test_build_log_provider_rejects_unknown_value(monkeypatch):
 def test_log_provider_registry_contains_expected_providers():
     assert tools_module.LOG_PROVIDER_REGISTRY == {
         "mock": MockLogProvider,
-        "structured": StructuredLogProvider,
+        "structured": RecentStructuredLogProvider,
     }
 
 
@@ -290,5 +291,6 @@ def test_search_logs_tool_under_default_settings_makes_no_external_call(monkeypa
     result = search_logs.invoke({"service": "checkout-service", "query": "promo_code null cache", "minutes_back": 30})
     assert result["provider_source"] == "mock"
     assert set(result.keys()) == {
-        "service", "query", "window_minutes", "match_count", "log_lines", "provider_source", "query_provenance",
+        "service", "query", "window_minutes", "match_count", "returned_count", "truncated", "log_lines", "hints",
+            "provider_source", "query_provenance",
     }

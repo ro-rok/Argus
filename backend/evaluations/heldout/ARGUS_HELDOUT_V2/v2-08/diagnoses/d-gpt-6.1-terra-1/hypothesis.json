@@ -1,0 +1,114 @@
+{
+ "action_required": false,
+ "confidence": 0.2583333333333334,
+ "escalation_reason": "Insufficient evidence: no automated action without a confirmed cause. No observation shows a named component failing.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "alternative_hypotheses": [],
+  "assessment": "cannot_determine",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_dependency:obs-4",
+     "rationale": "The gateway-to-checkout comparison shows 61 responses with status 504, increased error rate and approximately 3-second latency.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_service:obs-2",
+     "rationale": "Gateway error rate and latency were degraded relative to baseline.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The observations do not establish the underlying cause of the slow calls or where the 504 responses originated.",
+   "value": "Gateway calls to checkout-service experienced elevated latency and 504 responses; gateway error rate also increased."
+  },
+  "mechanism_class": "unknown",
+  "missing_evidence": [
+   "Payment-service metrics are absent, and no checkout-to-payment calls were recorded (incident:EXP-S49AB-120:tool:compare_service:obs-1; incident:EXP-S49AB-120:tool:compare_dependency:obs-3).",
+   "Comparative telemetry for checkout's other dependencies and request-level traces are needed to identify the failing component and mechanism."
+  ],
+  "recommended_observations": [
+   "Inspect distributed traces and timeout configuration for affected gateway-to-checkout requests, including where the 504s originated.",
+   "Check baseline comparisons and call telemetry for product-catalog-service, shipping-service and their dependencies, and investigate why payment-service and checkout-to-payment telemetry are absent."
+  ],
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_service:obs-0",
+     "rationale": "Checkout error rate rose from 0 to 100 and latency from 4.44 ms to 3001.83 ms.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Insufficient evidence: a root cause cannot be confirmed.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": null,
+  "label": "Insufficient evidence",
+  "links": [
+   {
+    "detail": "checkout-service error rate 100 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S49AB-120:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "No observation shows a named component failing.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "affected_component"
+   },
+   {
+    "detail": "No observation is specific to the stated mechanism (unknown).",
+    "established": false,
+    "evidence_ids": [],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The calls from checkout-service down to None are not all observed to be failing or slow.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "No observation shows a named component failing.",
+   "No observation is specific to the stated mechanism (unknown).",
+   "The calls from checkout-service down to None are not all observed to be failing or slow.",
+   "The observations do not show the cause reaching the symptom.",
+   "No metrics were observed for payment-service."
+  ],
+  "model_assessment": "cannot_determine",
+  "recommended_observations": [
+   "Record request and CPU metrics for payment-service.",
+   "Inspect distributed traces and timeout configuration for affected gateway-to-checkout requests, including where the 504s originated.",
+   "Check baseline comparisons and call telemetry for product-catalog-service, shipping-service and their dependencies, and investigate why payment-service and checkout-to-payment telemetry are absent."
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": null,
+  "status": "insufficient_evidence",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": null,
+   "root_cause_component": null
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

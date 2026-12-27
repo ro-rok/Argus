@@ -1,0 +1,63 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002338,
+     "input_tokens": 1038,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 260,
+     "reason": "The metric shows a 25% gateway error rate, but does not establish that gateway was the only component with observed errors or that the underlying cause was not localized.",
+     "status": "insufficient_evidence"
+    },
+    {
+     "estimated_cost_usd": 0.003086,
+     "input_tokens": 1038,
+     "model": "gpt-6.2-sol",
+     "output_tokens": 101,
+     "reason": "The metric shows a 25% error rate for gateway, but it does not establish that gateway was the only component with observed errors or that the underlying cause was not localized.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The metric shows a 25% error rate for gateway, but it does not establish that gateway was the only component with observed errors or that the underlying cause was not localized.",
+   "status": "unsupported",
+   "value": "gateway (the only component with observed errors; underlying cause not localized)"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001866,
+     "input_tokens": 1046,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 164,
+     "reason": "The gateway metric reports an error rate of 25% during the observed window and does not identify a technical mechanism.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The gateway metric reports an error rate of 25% during the observed window and does not identify a technical mechanism.",
+   "status": "supported",
+   "value": "Gateway requests were returning errors at a 25% rate during the observed window; the specific technical mechanism is unknown."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001951,
+     "input_tokens": 1041,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 182,
+     "reason": "The metric shows a 25% gateway error rate, but it does not establish that this triggered an alert.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric shows a 25% gateway error rate, but it does not establish that this triggered an alert.",
+   "status": "unsupported",
+   "value": "A quarter of gateway requests errored during the observed window, triggering the gateway error-rate alert."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.009241,
+ "judged_at": "2026-12-26T14:27:29+00:00"
+}

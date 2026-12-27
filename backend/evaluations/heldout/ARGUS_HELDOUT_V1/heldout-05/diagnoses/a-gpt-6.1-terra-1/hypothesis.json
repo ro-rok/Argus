@@ -1,0 +1,135 @@
+{
+ "action_required": false,
+ "confidence": 0.14345238095238094,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "The checkout error-rate observation identifies the symptom but does not identify the component responsible.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-3",
+     "rationale": "The shipping-service metric query returned no data, leaving one dependency unassessed.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "The available observations do not establish whether checkout-service itself or a dependency caused the errors.",
+   "value": "Undetermined"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+      "rationale": "The errors were recorded in checkout-service, but the metric does not distinguish local failures from dependency failures.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No incident-specific deployment, configuration, or error-log evidence confirms this.",
+    "value": "A checkout-service code or experiment-configuration issue caused the errors."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+      "rationale": "Checkout errors are observed, but their origin is not identified.",
+      "relationship": "context"
+     },
+     {
+      "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-3",
+      "rationale": "The shipping-service query returned no error-rate data, so it neither confirms nor rules out a shipping issue.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "No shipping or carrier failure was observed in the available evidence.",
+    "value": "A shipping-service or downstream carrier dependency failure contributed to checkout errors."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-1",
+      "rationale": "Payment-service reported a 0.0% error rate in the observed interval.",
+      "relationship": "contradicts"
+     },
+     {
+      "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-2",
+      "rationale": "Product-catalog-service reported a 0.0% error rate in the observed interval.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "Zero reported service error rates do not rule out latency, caller-side failures, or other unmeasured issues.",
+    "value": "A payment-service or product-catalog-service dependency issue contributed to checkout errors."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "The metric reports a current error rate of 1.6667% from 12:00:04 to 12:01:59.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No baseline was recorded, and the underlying cause of the errors is unknown.",
+   "value": "Checkout-service recorded a 1.6667% error rate during the observed interval."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "The checkout-service metric records errors but contains no error details or causal attribution.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No error logs, traces, deployment records, or experiment configuration observations are provided.",
+   "value": "Undetermined; checkout-service recorded errors, but their cause and failure mode are not established."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "The checkout error-rate observation identifies the symptom but does not identify the component responsible.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-3",
+     "rationale": "The shipping-service metric query returned no data, leaving one dependency unassessed.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "The available observations do not establish whether checkout-service itself or a dependency caused the errors.",
+   "value": "Undetermined"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:query_metrics:obs-0",
+     "rationale": "Checkout-service reported an error rate of 1.6667% during the observed interval.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What errors and traces correspond to the checkout-service failures?",
+   "Were there recent checkout deployments or experiment configuration changes correlated with the errors?",
+   "Were shipping-service or its external carrier experiencing errors or latency?",
+   "Were payment or catalog calls experiencing latency or caller-side failures despite their reported zero error rates?"
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "Undetermined; a checkout-specific failure is a plausible hypothesis, but a shipping dependency issue cannot be excluded.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "The evidence does not identify a root cause or a specific deployment or pod to remediate. Checkout's 1.6667% error rate has no baseline for comparison, and shipping error data is unavailable; the other services' observed zero error rates do not exclude a shipping dependency issue. Investigate checkout errors and shipping health before changing state.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

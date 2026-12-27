@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001919,
+     "input_tokens": 1364,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 111,
+     "reason": "Both observations show degraded payment-service latency. Neither establishes its internal cause.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Both observations show degraded payment-service latency. Neither establishes its internal cause.",
+   "status": "supported",
+   "value": "payment-service is responding slowly; observations establish latency degradation but not its internal cause"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002173,
+     "input_tokens": 1353,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 164,
+     "reason": "Checkout latency is degraded, and its payment-service calls show a similar latency increase beginning slightly earlier. These observations are consistent with the asserted critical-path effect, though they do not prove it.",
+     "status": "supported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Checkout latency is degraded, and its payment-service calls show a similar latency increase beginning slightly earlier. These observations are consistent with the asserted critical-path effect, though they do not prove it.",
+   "status": "supported",
+   "value": "checkout-service latency is also degraded, consistent with the slow payment-service call affecting its critical path"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.004092,
+ "judged_at": "2026-12-26T14:26:47+00:00"
+}

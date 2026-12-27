@@ -1,0 +1,1 @@
+{"fault_type":"dependency_failure","severity":"high","expected_root_cause_component":"checkout-service","expected_symptom_component":"gateway","mechanism_summary":"100% of calls to checkout-service were refused before reaching it.","expected_outcome":"cause","category":"misleading_change_dependency"}

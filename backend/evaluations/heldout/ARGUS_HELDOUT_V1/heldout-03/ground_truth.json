@@ -1,0 +1,1 @@
+{"fault_type":"network_latency","severity":"high","expected_root_cause_component":"product-catalog-service","expected_symptom_component":"gateway","mechanism_summary":"About 9000 ms of network delay in front of product-catalog-service.","expected_outcome":"cause","category":"network_latency_other_edge"}

@@ -1,0 +1,53 @@
+{
+ "contract_version": "ARGUS_CAUSAL_CHAIN_V1",
+ "links": [
+  {
+   "detail": "checkout-service responded 500",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S2351-180:tool:search_logs:obs-6"
+   ],
+   "link": "observed_symptom"
+  },
+  {
+   "detail": "checkout-service responded 500",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S2351-180:tool:search_logs:obs-6"
+   ],
+   "link": "affected_component"
+  },
+  {
+   "detail": "The observations are of the kind a application error failure produces.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S2351-180:tool:search_logs:obs-6"
+   ],
+   "link": "failure_mechanism"
+  },
+  {
+   "detail": "The fault is within checkout-service: its own resource or behaviour, with no failing dependency.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S2351-180:tool:search_logs:obs-6"
+   ],
+   "link": "dependency_or_resource"
+  },
+  {
+   "detail": "No timestamps place the cause before the symptom.",
+   "established": false,
+   "evidence_ids": [],
+   "link": "causal_consequence"
+  }
+ ],
+ "mechanism_class": "application_error",
+ "missing_evidence": [
+  "No timestamps place the cause before the symptom."
+ ],
+ "points_further_to": [],
+ "recommended_observations": [],
+ "root_cause_component": "checkout-service",
+ "status": "plausible_hypothesis",
+ "symptom_component": "checkout-service",
+ "unobserved_dependencies": []
+}

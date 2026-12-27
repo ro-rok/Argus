@@ -1,0 +1,76 @@
+{
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+     "rationale": "The latency of product-catalog-service is elevated",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-1",
+      "rationale": "The search feature CPU exhaustion could be a cause of the elevated latency",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "Low",
+    "value": "Search Feature CPU Exhaustion"
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+     "rationale": "The elevated latency is a consequence of the cache layer failure",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Elevated latency"
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-005:tool:search_logs:obs-0",
+     "rationale": "The cache layer failure could cause a thundering herd effect",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Cache Layer Failure / Thundering Herd"
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-005:tool:query_metrics:obs-2",
+     "rationale": "The latency of product-catalog-service is elevated",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-005:tool:list_recent_deploys:obs-4",
+     "rationale": "The alert was raised for product-catalog-service",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": []
+ },
+ "incident_status": "escalated"
+}

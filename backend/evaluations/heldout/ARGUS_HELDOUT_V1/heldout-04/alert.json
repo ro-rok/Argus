@@ -1,0 +1,1 @@
+{"incident_id":"EXP-S2287-120","service":"payment-service","alert_text":"PagerDuty: payment-service latency above threshold -- service: payment-service, env: testbed","symptoms":["payment-service latency above threshold"],"fired_at":"2026-01-01T12:02:00","observed_until":"2026-01-01T12:02:00"}

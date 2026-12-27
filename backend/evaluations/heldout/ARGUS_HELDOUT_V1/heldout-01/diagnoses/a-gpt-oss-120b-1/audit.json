@@ -1,0 +1,88 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 31.7%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-10",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "payment-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-10",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "connection errors / timeouts when checkout-service calls payment-service, causing request failures",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "checkout-service error rate spiked to ~31.7%, triggering the PagerDuty alert",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-10",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "payment-service",
+   "verdict": "unsupported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S14B5-120:tool:search_logs:obs-4",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-6",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-7",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-8",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-9",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-10"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "error rate 31.7%",
+  "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

@@ -1,0 +1,87 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show failure rate 51.11 % against a baseline of 0.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The cited errors on checkout-service coincide with its calls to another service failing.",
+   "value": "checkout-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "latency",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show failure rate 51.11 % against a baseline of 0.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S190D-180:tool:list_recent_deploys:obs-5",
+  "incident:EXP-S190D-180:tool:search_logs:obs-9",
+  "incident:EXP-S190D-180:tool:list_recent_deploys:obs-10",
+  "incident:EXP-S190D-180:tool:search_logs:obs-11"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "failure rate 51.11 % against a baseline of 0",
+  "evidence_id": "incident:EXP-S190D-180:tool:compare_service:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

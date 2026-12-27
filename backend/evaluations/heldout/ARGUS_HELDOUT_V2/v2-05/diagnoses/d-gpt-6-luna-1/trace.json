@@ -1,0 +1,884 @@
+{
+ "budget": {
+  "deadline_seconds": 900.0,
+  "input_tokens": 4162,
+  "max_input_tokens": 90000,
+  "max_model_calls": 14,
+  "max_output_tokens": 24000,
+  "max_rounds": 2,
+  "max_tool_calls": 20,
+  "model_calls": 3,
+  "output_tokens": 734,
+  "stopped_because": null,
+  "tool_calls": 0
+ },
+ "diagnosis_id": "d-gpt-6-luna-1",
+ "duration_seconds": 8.309,
+ "events": [
+  {
+   "event_id": "incident:EXP-S3C97-180:event:1",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "triage",
+   "occurred_at": "2026-12-26T23:55:52.122403Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 1
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:2",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "triage",
+   "occurred_at": "2026-12-26T23:55:53.956402Z",
+   "payload": {
+    "alert_type": "service_error_rate",
+    "key_entities": [
+     "checkout-service",
+     "testbed"
+    ],
+    "severity": "P2",
+    "status": "completed"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 2
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:3",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "retrieve_context",
+   "occurred_at": "2026-12-26T23:55:53.957168Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 3
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:4",
+   "event_type": "evidence.recorded",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "retrieve_context",
+   "occurred_at": "2026-12-26T23:55:53.957486Z",
+   "payload": {
+    "evidence_id": "retrieval:chunk-ff0f91c2f132f913",
+    "evidence_kind": "retrieval",
+    "safe_summary": "checkout-service: Deploy Rollback",
+    "source_name": "checkout-service: Deploy Rollback",
+    "status": "ok"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 4
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:5",
+   "event_type": "evidence.recorded",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "retrieve_context",
+   "occurred_at": "2026-12-26T23:55:53.957499Z",
+   "payload": {
+    "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+    "evidence_kind": "retrieval",
+    "safe_summary": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "source_name": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+    "status": "ok"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 5
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:6",
+   "event_type": "evidence.recorded",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "retrieve_context",
+   "occurred_at": "2026-12-26T23:55:53.957551Z",
+   "payload": {
+    "evidence_id": "retrieval:chunk-c6050a9ce51a21fb",
+    "evidence_kind": "retrieval",
+    "safe_summary": "checkout-service: A/B Test Config Issues",
+    "source_name": "checkout-service: A/B Test Config Issues",
+    "status": "ok"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 6
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:7",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "retrieve_context",
+   "occurred_at": "2026-12-26T23:55:53.957603Z",
+   "payload": {
+    "evidence_ids": [
+     "retrieval:chunk-ff0f91c2f132f913",
+     "retrieval:chunk-c60609a3d4c519cd",
+     "retrieval:chunk-c6050a9ce51a21fb"
+    ],
+    "retrieved_count": 3,
+    "status": "completed"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 7
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:8",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "plan_investigation",
+   "occurred_at": "2026-12-26T23:55:53.958266Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 8
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:9",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "plan_investigation",
+   "occurred_at": "2026-12-26T23:55:53.958460Z",
+   "payload": {
+    "plan_excerpt": "Compare every service and call in scope with its own earlier behaviour, then fill specific gaps.",
+    "status": "completed"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 9
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:10",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.958891Z",
+   "payload": {
+    "round": 0
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 10
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:11",
+   "event_type": "tool.call.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.959166Z",
+   "payload": {
+    "safe_arguments": {
+     "service": "checkout-service"
+    },
+    "tool_name": "compare_service"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 11
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:12",
+   "event_type": "tool.call.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.959186Z",
+   "payload": {
+    "bounded_result_projection": {
+     "service": "checkout-service",
+     "signals": {
+      "error_rate": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      },
+      "latency_ms": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      },
+      "utilization_percent": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      }
+     },
+     "status": "normal"
+    },
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_service:obs-0",
+    "safe_arguments": {
+     "service": "checkout-service"
+    },
+    "status": "ok",
+    "tool_name": "compare_service"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 12
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:13",
+   "event_type": "evidence.recorded",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.959192Z",
+   "payload": {
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_service:obs-0",
+    "evidence_kind": "tool",
+    "safe_summary": "compare_service completed",
+    "source_name": "compare_service",
+    "status": "ok"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 13
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:14",
+   "event_type": "tool.call.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.959244Z",
+   "payload": {
+    "safe_arguments": {
+     "service": "payment-service"
+    },
+    "tool_name": "compare_service"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 14
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:15",
+   "event_type": "tool.call.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.959256Z",
+   "payload": {
+    "bounded_result_projection": {
+     "service": "payment-service",
+     "signals": {
+      "error_rate": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      },
+      "latency_ms": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      },
+      "utilization_percent": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      }
+     },
+     "status": "normal"
+    },
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_service:obs-1",
+    "safe_arguments": {
+     "service": "payment-service"
+    },
+    "status": "ok",
+    "tool_name": "compare_service"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 15
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:16",
+   "event_type": "evidence.recorded",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.959261Z",
+   "payload": {
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_service:obs-1",
+    "evidence_kind": "tool",
+    "safe_summary": "compare_service completed",
+    "source_name": "compare_service",
+    "status": "ok"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 16
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:17",
+   "event_type": "tool.call.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.959308Z",
+   "payload": {
+    "safe_arguments": {
+     "service": "gateway"
+    },
+    "tool_name": "compare_service"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 17
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:18",
+   "event_type": "tool.call.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.959319Z",
+   "payload": {
+    "bounded_result_projection": {
+     "service": "gateway",
+     "signals": {
+      "error_rate": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      },
+      "latency_ms": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      },
+      "utilization_percent": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      }
+     },
+     "status": "normal"
+    },
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_service:obs-2",
+    "safe_arguments": {
+     "service": "gateway"
+    },
+    "status": "ok",
+    "tool_name": "compare_service"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 18
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:19",
+   "event_type": "evidence.recorded",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.959323Z",
+   "payload": {
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_service:obs-2",
+    "evidence_kind": "tool",
+    "safe_summary": "compare_service completed",
+    "source_name": "compare_service",
+    "status": "ok"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 19
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:20",
+   "event_type": "tool.call.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.964932Z",
+   "payload": {
+    "safe_arguments": {
+     "caller": "checkout-service",
+     "dependency": "payment-service"
+    },
+    "tool_name": "compare_dependency"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 20
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:21",
+   "event_type": "tool.call.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.964995Z",
+   "payload": {
+    "bounded_result_projection": {
+     "calls": 121,
+     "dependency": "payment-service",
+     "failure_kinds": {},
+     "service": "checkout-service",
+     "signals": {
+      "error_rate": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      },
+      "latency_ms": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      }
+     },
+     "status": "normal"
+    },
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_dependency:obs-3",
+    "safe_arguments": {
+     "caller": "checkout-service",
+     "dependency": "payment-service"
+    },
+    "status": "ok",
+    "tool_name": "compare_dependency"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 21
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:22",
+   "event_type": "evidence.recorded",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.965008Z",
+   "payload": {
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_dependency:obs-3",
+    "evidence_kind": "tool",
+    "safe_summary": "compare_dependency completed",
+    "source_name": "compare_dependency",
+    "status": "ok"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 22
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:23",
+   "event_type": "tool.call.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.970713Z",
+   "payload": {
+    "safe_arguments": {
+     "caller": "gateway",
+     "dependency": "checkout-service"
+    },
+    "tool_name": "compare_dependency"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 23
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:24",
+   "event_type": "tool.call.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.970748Z",
+   "payload": {
+    "bounded_result_projection": {
+     "calls": 121,
+     "dependency": "checkout-service",
+     "failure_kinds": {},
+     "service": "gateway",
+     "signals": {
+      "error_rate": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      },
+      "latency_ms": {
+       "abnormal_seconds": "[max depth reached]",
+       "baseline": "[max depth reached]",
+       "observed": "[max depth reached]",
+       "onset": "[max depth reached]",
+       "status": "[max depth reached]",
+       "still_abnormal": "[max depth reached]",
+       "unit": "[max depth reached]"
+      }
+     },
+     "status": "normal"
+    },
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_dependency:obs-4",
+    "safe_arguments": {
+     "caller": "gateway",
+     "dependency": "checkout-service"
+    },
+    "status": "ok",
+    "tool_name": "compare_dependency"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 24
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:25",
+   "event_type": "evidence.recorded",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:53.970756Z",
+   "payload": {
+    "evidence_id": "incident:EXP-S3C97-180:tool:compare_dependency:obs-4",
+    "evidence_kind": "tool",
+    "safe_summary": "compare_dependency completed",
+    "source_name": "compare_dependency",
+    "status": "ok"
+   },
+   "producer": "tool-runtime",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 25
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:26",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "gather_evidence",
+   "occurred_at": "2026-12-26T23:55:57.811970Z",
+   "payload": {
+    "new_evidence_count": 5,
+    "produced_evidence_ids": [
+     "incident:EXP-S3C97-180:tool:compare_service:obs-0",
+     "incident:EXP-S3C97-180:tool:compare_service:obs-1",
+     "incident:EXP-S3C97-180:tool:compare_service:obs-2",
+     "incident:EXP-S3C97-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S3C97-180:tool:compare_dependency:obs-4"
+    ],
+    "round": 1,
+    "status": "completed"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 26
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:27",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "hypothesis_generator",
+   "occurred_at": "2026-12-26T23:55:57.814315Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 27
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:28",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "hypothesis_generator",
+   "occurred_at": "2026-12-26T23:56:00.416429Z",
+   "payload": {
+    "grounding_errors_count": 0,
+    "grounding_errors_count_v3": 0,
+    "hypothesis_degraded": false,
+    "hypothesis_excerpt": "No fault established: nothing observed departed from its baseline for long enough to count.",
+    "status": "completed",
+    "structured_causal_status": "ok",
+    "structured_causal_status_v3": "ok"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 28
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:29",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "evidence_validator",
+   "occurred_at": "2026-12-26T23:56:00.419816Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 29
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:30",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "evidence_validator",
+   "occurred_at": "2026-12-26T23:56:00.420059Z",
+   "payload": {
+    "grounded": true,
+    "missing_evidence_count": 0,
+    "status": "completed",
+    "verification_sufficient": true
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 30
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:31",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "confidence_scorer",
+   "occurred_at": "2026-12-26T23:56:00.422121Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 31
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:32",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "confidence_scorer",
+   "occurred_at": "2026-12-26T23:56:00.422306Z",
+   "payload": {
+    "confidence": 0.04999999999999999,
+    "status": "completed"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 32
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:33",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "propose_action",
+   "occurred_at": "2026-12-26T23:56:00.423449Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 33
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:34",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "propose_action",
+   "occurred_at": "2026-12-26T23:56:00.423471Z",
+   "payload": {
+    "action_required": false,
+    "action_type": "none",
+    "escalation_reason": null,
+    "status": "completed"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 34
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:35",
+   "event_type": "node.skipped",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "define_recovery_criteria",
+   "occurred_at": "2026-12-26T23:56:00.423814Z",
+   "payload": {
+    "reason_code": "action_not_required"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 35
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:36",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "execute_report",
+   "occurred_at": "2026-12-26T23:56:00.424754Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 36
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:37",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "execute_report",
+   "occurred_at": "2026-12-26T23:56:00.424802Z",
+   "payload": {
+    "detail_excerpt": "No state-changing action required; hypothesis reported to on-call.",
+    "status": "reported_only"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 37
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:38",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "verify_recovery",
+   "occurred_at": "2026-12-26T23:56:00.426102Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 38
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:39",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "verify_recovery",
+   "occurred_at": "2026-12-26T23:56:00.426146Z",
+   "payload": {
+    "outcome": "not_verified",
+    "resolution_status": "unresolved",
+    "status": "completed",
+    "trust_level": "untrusted"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 39
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:40",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "draft_postmortem",
+   "occurred_at": "2026-12-26T23:56:00.426821Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 40
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:41",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "draft_postmortem",
+   "occurred_at": "2026-12-26T23:56:00.426893Z",
+   "payload": {
+    "postmortem_excerpt": "Alert: PagerDuty: checkout-service error rate above threshold -- service: checkout-service, env: testbed\nOutcome: No fault established\nNo fault established: nothing observed departed from its baseline for long enough to count.\n\nCausal chain:\n- observed symptom: not established. No observation shows checkout-service departing from its baseline.\n- affected component: not established. No observation shows a named component failing.\n- failure mechanism: not established. No observation is specific to... [+381 chars truncated]",
+    "status": "completed"
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 41
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:42",
+   "event_type": "node.started",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "update_knowledge_base",
+   "occurred_at": "2026-12-26T23:56:00.427424Z",
+   "payload": {},
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 42
+  },
+  {
+   "event_id": "incident:EXP-S3C97-180:event:43",
+   "event_type": "node.completed",
+   "incident_id": "EXP-S3C97-180",
+   "node_name": "update_knowledge_base",
+   "occurred_at": "2026-12-26T23:56:00.427443Z",
+   "payload": {
+    "kb_doc_id": null,
+    "status": "completed",
+    "trusted": false
+   },
+   "producer": "graph",
+   "schema_version": "ARGUS_INVESTIGATION_EVENT_V1",
+   "sequence": 43
+  }
+ ],
+ "experiment_id": "v2-05",
+ "investigation_guidance_version": "ARGUS_INVESTIGATION_GUIDANCE_V2",
+ "investigation_mode": "gated",
+ "max_tool_calls_per_round": 4,
+ "model": {
+  "pinned": "gpt-6-luna",
+  "provider": "openai"
+ },
+ "model_calls": [
+  {
+   "estimated_cost_usd": 3.91e-05,
+   "input_tokens": 206,
+   "invocation_type": "structured",
+   "latency_seconds": 1.831,
+   "model": "gpt-6-luna",
+   "output_tokens": 37
+  },
+  {
+   "estimated_cost_usd": 0.00038520000000000004,
+   "input_tokens": 1492,
+   "invocation_type": "tool_calling",
+   "latency_seconds": 3.837,
+   "model": "gpt-6-luna",
+   "output_tokens": 472
+  },
+  {
+   "estimated_cost_usd": 0.0003589,
+   "input_tokens": 2464,
+   "invocation_type": "structured",
+   "latency_seconds": 2.597,
+   "model": "gpt-6-luna",
+   "output_tokens": 225
+  }
+ ],
+ "prompt_trace": {
+  "gated": {
+   "prompt_length_bytes": 5821,
+   "prompt_length_chars": 5815,
+   "prompt_sha256": "096ac7c903a9b59a68a41a952c7ee2f6d2e782bcc4971bb7c63677e2e48f03c0",
+   "prompt_version": "ARGUS_GATED_PROMPT_V1",
+   "schema_version": "ARGUS_GATED_DIAGNOSIS_V1"
+  }
+ },
+ "started_at": "2026-12-26T23:55:52.120700+00:00",
+ "usage": {
+  "by_model": {
+   "gpt-6-luna": {
+    "calls": 3,
+    "estimated_cost_usd": 0.000783,
+    "input_tokens": 4162,
+    "output_tokens": 734
+   }
+  },
+  "calls_without_usage": 0,
+  "estimated_cost_usd": 0.000783,
+  "price_basis": "list prices checked 2026-12-24; not a provider bill"
+ }
+}

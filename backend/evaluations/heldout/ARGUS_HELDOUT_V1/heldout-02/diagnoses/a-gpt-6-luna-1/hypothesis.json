@@ -1,0 +1,123 @@
+{
+ "action_required": false,
+ "confidence": 0.22833326666666662,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "Checkout is the only component with a positive observed error rate in the available returned metric data; this does not by itself prove an internal checkout fault.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-1",
+     "rationale": "Payment-service had 0.0% observed error rate, which weakens but does not rule out a payment-related cause.",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-2",
+     "rationale": "Product-catalog-service had 0.0% observed error rate, which weakens but does not rule out a catalog-related cause.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "This is a provisional attribution based on incomplete telemetry. Shipping-service has no returned error-rate data, and the available evidence does not isolate checkout from an unobserved dependency or other cause.",
+   "value": "checkout-service (provisional; the actual failing component is not established)"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-1",
+      "rationale": "Payment-service's observed error rate was 0.0%, so the available metric does not support it as the cause, though it cannot rule out latency or other failures.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "No payment latency, timeout, or trace data is available.",
+    "value": "A payment-service failure caused checkout errors."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-2",
+      "rationale": "Product-catalog-service's observed error rate was 0.0%, so the available metric does not support it as the cause, though it cannot rule out latency or other failures.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "No product-catalog latency or request-level data is available.",
+    "value": "A product-catalog-service failure caused checkout errors."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "This is the returned checkout-service error-rate observation.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The evidence does not quantify affected users or establish the incident's exact start and end.",
+   "value": "Checkout-service experienced an observed error rate of 19.1667% during the queried window, consistent with the PagerDuty error-rate alert."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "The metric confirms an elevated checkout error rate, but contains no error-type, trace, or request-path details to identify the mechanism.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No logs, traces, exception details, or usable shipping-service error metrics are provided.",
+   "value": "Elevated checkout request errors are observed, but the underlying failure mechanism cannot be determined from the available evidence."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "Checkout is the only component with a positive observed error rate in the available returned metric data; this does not by itself prove an internal checkout fault.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-1",
+     "rationale": "Payment-service had 0.0% observed error rate, which weakens but does not rule out a payment-related cause.",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-2",
+     "rationale": "Product-catalog-service had 0.0% observed error rate, which weakens but does not rule out a catalog-related cause.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "This is a provisional attribution based on incomplete telemetry. Shipping-service has no returned error-rate data, and the available evidence does not isolate checkout from an unobserved dependency or other cause.",
+   "value": "checkout-service (provisional; the actual failing component is not established)"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "rationale": "The checkout-service error rate was observed at 19.1667% in the reported five-minute query window.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The evidence establishes the symptom but does not identify which checkout path or dependency produced the errors.",
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What exception or response codes account for checkout-service's elevated errors?",
+   "Did checkout requests encounter latency or timeouts in shipping-service, for which no error-rate data was returned?",
+   "Were there relevant code, configuration, or traffic changes? The deploy query returned no matching data, which does not establish whether a change occurred."
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "The checkout error spike is most consistent with a checkout-specific failure, potentially an independently changed A/B-test or feature-flag configuration routing requests to a stale checkout path; the available evidence does not establish that configuration change as the cause.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "Checkout has an elevated reported error rate while payment and catalog are at 0%, suggesting a localized issue, but the metric has no baseline, there is no recent checkout deploy recorded, and no evidence confirms a feature-flag/configuration change or identifies a safe target. A rollback or restart is therefore not justified; gather checkout logs, routing/flag history, and comparable baseline data first.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

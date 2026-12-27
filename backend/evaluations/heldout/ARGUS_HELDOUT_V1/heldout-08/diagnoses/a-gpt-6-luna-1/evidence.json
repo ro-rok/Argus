@@ -1,0 +1,572 @@
+{
+ "retrieved": [
+  {
+   "doc_id": "chunk-ff0f91c2f132f913",
+   "evidence_id": "retrieval:chunk-ff0f91c2f132f913",
+   "score": 0.444444,
+   "section": "checkout-service: Deploy Rollback",
+   "service": "checkout-service",
+   "text": "Deploy Rollback\nIf a deploy correlates with a sudden error-rate or latency spike, the fastest mitigation is almost always rolling back rather than forward-fixing under pressure. Steps: (1) confirm the deploy timestamp against the symptom onset time in the dashboard, (2) trigger the rollback action in the deploy tool, (3) confirm error rate returns to baseline within 2-3 minutes, (4) file a follow-up ticket for the root cause before re-attempting the deploy. Common regression patterns: null-pointer/unhandled-exception bugs in newly-refactored code paths, especially around optional fields like discount codes that aren't present on every request."
+  },
+  {
+   "doc_id": "chunk-c60609a3d4c519cd",
+   "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+   "score": 0.333333,
+   "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+   "service": "shared",
+   "text": "Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.\nSynchronous dependency graph (who calls whom on the critical path):\n- checkout-service -> payment-service (charge), product-catalog-service (price validation), shipping-service (rate calculation)\n- cart-service -> product-catalog-service (price validation, with a local fallback to last-known cached price on catalog unavailability)\n- payment-service -> external PayFlow gateway\n- shipping-service -> external ShipRight carrier-rate API\n- product-catalog-service -> internal orders/products DB, in-memory cache layer\n- support-assistant-service -> checkout-service (order lookup), Groq LLM (primary) / OpenAI (fallback), its own support-KB vector index (separate from Argus's own investigation knowledge base \u2014 see design doc SS11)\n\nCircuit breaker coverage: checkout-service has a circuit breaker configured on its call to payment-service (5 consecutive timeouts, 30s cooldown). No other synchronous dependency in this system currently has a circuit breaker configured \u2014 this is a known gap tracked for future hardening. When investigating a cross-service slowdown, check each hop in this dependency graph for the actual bottleneck rather than assuming the service that fired the alert is the one with the root cause."
+  },
+  {
+   "doc_id": "chunk-c6050a9ce51a21fb",
+   "evidence_id": "retrieval:chunk-c6050a9ce51a21fb",
+   "score": 0.333333,
+   "section": "checkout-service: A/B Test Config Issues",
+   "service": "checkout-service",
+   "text": "A/B Test Config Issues\nA/B test / feature-flag configs are deployed independently of code and can route traffic to code paths that are no longer maintained. Before investigating a code-level bug for an error pattern affecting only a subset of sessions, check for a recently-pushed experiment config \u2014 a bad variant assignment can route users to a deprecated or deregistered route. Rolling back the experiment config is usually faster than a code fix."
+  }
+ ],
+ "tool_evidence": [
+  {
+   "args": {
+    "metric": "error_rate",
+    "minutes_back": 5,
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-0",
+   "result": {
+    "baseline": null,
+    "current": 50.0,
+    "metric": "error_rate",
+    "metric_semantic": "error_rate",
+    "provider_source": "experiment_replay",
+    "query_provenance": {
+     "baseline_samples": 0,
+     "from": "2026-01-01T12:00:04",
+     "samples": 24,
+     "to": "2026-01-01T12:01:59"
+    },
+    "service": "checkout-service",
+    "unit": "percent",
+    "window_minutes": 5
+   },
+   "status": "ok",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "metric": "error_rate",
+    "minutes_back": 5,
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-1",
+   "result": {
+    "error": "no error_rate data recorded for service 'payment-service'"
+   },
+   "status": "failed",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "metric": "error_rate",
+    "minutes_back": 5,
+    "service": "product-catalog-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-2",
+   "result": {
+    "baseline": null,
+    "current": 0.0,
+    "metric": "error_rate",
+    "metric_semantic": "error_rate",
+    "provider_source": "experiment_replay",
+    "query_provenance": {
+     "baseline_samples": 0,
+     "from": "2026-01-01T12:00:04",
+     "samples": 24,
+     "to": "2026-01-01T12:01:59"
+    },
+    "service": "product-catalog-service",
+    "unit": "percent",
+    "window_minutes": 5
+   },
+   "status": "ok",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "metric": "error_rate",
+    "minutes_back": 5,
+    "service": "shipping-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-3",
+   "result": {
+    "error": "no error_rate data recorded for service 'shipping-service'"
+   },
+   "status": "failed",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "metric": "latency",
+    "minutes_back": 5,
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-4",
+   "result": {
+    "baseline": null,
+    "current": 4.6091,
+    "metric": "latency",
+    "metric_semantic": "latency",
+    "provider_source": "experiment_replay",
+    "query_provenance": {
+     "baseline_samples": 0,
+     "from": "2026-01-01T12:00:04",
+     "samples": 24,
+     "to": "2026-01-01T12:01:59"
+    },
+    "service": "checkout-service",
+    "unit": "milliseconds",
+    "window_minutes": 5
+   },
+   "status": "ok",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "metric": "latency",
+    "minutes_back": 5,
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-5",
+   "result": {
+    "error": "no latency data recorded for service 'payment-service'"
+   },
+   "status": "failed",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "metric": "latency",
+    "minutes_back": 5,
+    "service": "shipping-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-6",
+   "result": {
+    "error": "no latency data recorded for service 'shipping-service'"
+   },
+   "status": "failed",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "metric": "latency",
+    "minutes_back": 5,
+    "service": "product-catalog-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-7",
+   "result": {
+    "baseline": null,
+    "current": 2.0909,
+    "metric": "latency",
+    "metric_semantic": "latency",
+    "provider_source": "experiment_replay",
+    "query_provenance": {
+     "baseline_samples": 0,
+     "from": "2026-01-01T12:00:04",
+     "samples": 24,
+     "to": "2026-01-01T12:01:59"
+    },
+    "service": "product-catalog-service",
+    "unit": "milliseconds",
+    "window_minutes": 5
+   },
+   "status": "ok",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "hours_back": 6,
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:list_recent_deploys:obs-8",
+   "result": {
+    "deploys": [],
+    "service": "checkout-service",
+    "window_hours": 6
+   },
+   "status": "ok",
+   "tool": "list_recent_deploys"
+  },
+  {
+   "args": {
+    "minutes_back": 30,
+    "query": "error",
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-9",
+   "result": {
+    "hints": {
+     "event": [
+      "http_request"
+     ],
+     "level": [
+      "INFO"
+     ],
+     "message": [
+      "http_request"
+     ],
+     "path": [
+      "/checkout"
+     ],
+     "status_code": [
+      "502",
+      "200"
+     ]
+    },
+    "log_lines": [],
+    "match_count": 0,
+    "provider_source": "experiment_replay",
+    "query": "error",
+    "query_provenance": {
+     "recorded_lines_for_service": 121
+    },
+    "returned_count": 0,
+    "service": "checkout-service",
+    "truncated": false,
+    "window_minutes": 30
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": {
+    "minutes_back": 30,
+    "query": "dependency_call",
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-10",
+   "result": {
+    "hints": {
+     "event": [
+      "http_request"
+     ],
+     "level": [
+      "INFO"
+     ],
+     "message": [
+      "http_request"
+     ],
+     "path": [
+      "/checkout"
+     ],
+     "status_code": [
+      "502",
+      "200"
+     ]
+    },
+    "log_lines": [],
+    "match_count": 0,
+    "provider_source": "experiment_replay",
+    "query": "dependency_call",
+    "query_provenance": {
+     "recorded_lines_for_service": 121
+    },
+    "returned_count": 0,
+    "service": "checkout-service",
+    "truncated": false,
+    "window_minutes": 30
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": {
+    "minutes_back": 30,
+    "query": "502",
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-11",
+   "result": {
+    "hints": {},
+    "log_lines": [
+     "INFO checkout-service: http_request {\"duration_ms\": 2.91, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.45, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.72, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.33, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.22, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.3, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.85, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.72, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.39, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.56, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.18, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.62, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 2.45, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.03, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.25, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.08, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.05, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.87, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.03, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.68, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.76, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.04, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 2.65, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.34, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.53, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.26, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.7, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.71, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.36, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.94, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.19, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.64, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.93, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.28, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.77, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 2.86, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.41, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.58, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.18, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.57, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.53, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.98, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.8, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.36, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.85, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.98, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.72, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.49, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.35, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.39, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}"
+    ],
+    "match_count": 61,
+    "provider_source": "experiment_replay",
+    "query": "502",
+    "query_provenance": {
+     "recorded_lines_for_service": 121
+    },
+    "returned_count": 50,
+    "service": "checkout-service",
+    "truncated": true,
+    "window_minutes": 30
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": {
+    "minutes_back": 30,
+    "query": "/checkout",
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-12",
+   "result": {
+    "hints": {},
+    "log_lines": [
+     "INFO checkout-service: http_request {\"duration_ms\": 2.91, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.45, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.72, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.33, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.22, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.3, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.85, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.72, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.39, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.56, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.18, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.62, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 2.45, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.03, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.25, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.08, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.05, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.87, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.03, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.68, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.76, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.04, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 2.65, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.34, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.53, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.26, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.7, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.71, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.36, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.94, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.19, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.64, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.93, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.28, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.77, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 2.86, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.41, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.58, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 5.18, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.57, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.53, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.98, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.8, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.36, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.85, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.98, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.72, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 6.49, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 3.35, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}",
+     "INFO checkout-service: http_request {\"duration_ms\": 4.39, \"event\": \"http_request\", \"method\": \"POST\", \"path\": \"/checkout\", \"status_code\": 502}"
+    ],
+    "match_count": 121,
+    "provider_source": "experiment_replay",
+    "query": "/checkout",
+    "query_provenance": {
+     "recorded_lines_for_service": 121
+    },
+    "returned_count": 50,
+    "service": "checkout-service",
+    "truncated": true,
+    "window_minutes": 30
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": {
+    "minutes_back": 30,
+    "query": "error",
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-13",
+   "result": {
+    "hints": {
+     "services_with_logs": [
+      "checkout-service",
+      "gateway",
+      "product-catalog-service"
+     ]
+    },
+    "log_lines": [],
+    "match_count": 0,
+    "provider_source": "experiment_replay",
+    "query": "error",
+    "query_provenance": {
+     "recorded_lines_for_service": 0
+    },
+    "returned_count": 0,
+    "service": "payment-service",
+    "truncated": false,
+    "window_minutes": 30
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": {
+    "minutes_back": 30,
+    "query": "error",
+    "service": "shipping-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:search_logs:obs-14",
+   "result": {
+    "hints": {
+     "services_with_logs": [
+      "checkout-service",
+      "gateway",
+      "product-catalog-service"
+     ]
+    },
+    "log_lines": [],
+    "match_count": 0,
+    "provider_source": "experiment_replay",
+    "query": "error",
+    "query_provenance": {
+     "recorded_lines_for_service": 0
+    },
+    "returned_count": 0,
+    "service": "shipping-service",
+    "truncated": false,
+    "window_minutes": 30
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": {
+    "metric": "error_rate",
+    "minutes_back": 1,
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-15",
+   "result": {
+    "baseline": 0.0,
+    "current": 100.0,
+    "metric": "error_rate",
+    "metric_semantic": "error_rate",
+    "provider_source": "experiment_replay",
+    "query_provenance": {
+     "baseline_samples": 12,
+     "from": "2026-01-01T12:01:04",
+     "samples": 12,
+     "to": "2026-01-01T12:01:59"
+    },
+    "service": "checkout-service",
+    "unit": "percent",
+    "window_minutes": 1
+   },
+   "status": "ok",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "metric": "utilization",
+    "minutes_back": 5,
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-16",
+   "result": {
+    "error": "metric 'utilization' is not supported; use one of ['error_count', 'error_rate', 'latency', 'utilization']"
+   },
+   "status": "failed",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "metric": "utilization",
+    "minutes_back": 5,
+    "service": "shipping-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:query_metrics:obs-17",
+   "result": {
+    "error": "metric 'utilization' is not supported; use one of ['error_count', 'error_rate', 'latency', 'utilization']"
+   },
+   "status": "failed",
+   "tool": "query_metrics"
+  },
+  {
+   "args": {
+    "hours_back": 6,
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:list_recent_deploys:obs-18",
+   "result": {
+    "deploys": [],
+    "service": "payment-service",
+    "window_hours": 6
+   },
+   "status": "ok",
+   "tool": "list_recent_deploys"
+  },
+  {
+   "args": {
+    "hours_back": 6,
+    "service": "shipping-service"
+   },
+   "evidence_id": "incident:EXP-SDFF-120:tool:list_recent_deploys:obs-19",
+   "result": {
+    "deploys": [],
+    "service": "shipping-service",
+    "window_hours": 6
+   },
+   "status": "ok",
+   "tool": "list_recent_deploys"
+  }
+ ]
+}

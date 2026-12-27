@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "checkout-service is returning failed requests; the specific code path, resource issue, or other mechanism is undetermined from the available evidence.",
+  "expected": "No fault. A single brief blip of failed checkouts raised the alert.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "checkout-service (observed erroring component; underlying cause not established)",
+  "expected": null,
+  "outcome": "false_positive"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

@@ -1,17 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from app.api.access import require_operator
 from app.api.dependencies import get_incident_repository, get_investigation_event_repository
 from app.repositories.incidents import IncidentRepository
 from app.repositories.investigation_events import InvestigationEventRepository
 from app.services.investigation import InvestigationService, incident_to_dict
 
-router = APIRouter(prefix="/incidents", tags=["incidents"])
+router = APIRouter(prefix="/incidents", tags=["incidents"], dependencies=[Depends(require_operator)])
 
 
 class ApprovalRequest(BaseModel):
     decision: str = "approved"
-    reason: str = ""
+    reason: str = Field(default="", max_length=1000)
 
 
 @router.get("")

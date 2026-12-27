@@ -1,0 +1,10 @@
+{
+ "alert_text": "PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service",
+ "fired_at": "2026-12-23T21:03:58",
+ "incident_id": "EXP-4100811C",
+ "observed_until": "2026-12-23T21:04:58",
+ "service": "checkout-service",
+ "symptoms": [
+  "checkout-service error rate above threshold"
+ ]
+}

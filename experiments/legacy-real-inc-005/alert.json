@@ -1,0 +1,11 @@
+{
+ "alert_text": "PagerDuty P2: product-catalog-service latency elevated over the recent window. PagerDuty: product-catalog-service average latency on GET /products above 50ms (real measured baseline ~1ms unloaded / ~35ms under equivalent concurrent load without CPU pressure) -- service: product-catalog-service, env: chaos-testbed",
+ "fired_at": "2026-07-09T11:33:02",
+ "incident_id": "REAL-INC-005",
+ "observed_until": "2026-07-09T11:33:02",
+ "service": "product-catalog-service",
+ "symptoms": [
+  "product-catalog-service latency increased on GET /products",
+  "elevated response times for product browsing traffic"
+ ]
+}

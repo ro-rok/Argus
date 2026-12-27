@@ -1,0 +1,13 @@
+{
+  "contract_version": "ARGUS_CONTAMINATION_ANNOTATIONS_V1",
+  "recorded_on": "2026-12-24",
+  "found": "After these runs were recorded.",
+  "cause": "Part of the answer reached the agent. The causal prompt and schema descriptions used for the payment dependency runs contained a worked example naming the alerting and failed services. The alert text used for the product catalog CPU runs said its baseline was measured without CPU pressure, naming the injected cause.",
+  "effect": "A correct component attribution on these runs cannot be counted as independent evidence of diagnostic ability. The recorded outputs are unchanged.",
+  "incidents": {
+    "REAL-INC-002": "Potentially contaminated: the prompt named the expected symptom and root-cause services.",
+    "REAL-INC-003": "Potentially contaminated: the prompt named the expected symptom and root-cause services. Its passing result is not an independent successful evaluation.",
+    "REAL-INC-004": "Potentially contaminated: the prompt named the expected symptom and root-cause services.",
+    "REAL-INC-005": "Potentially contaminated: the alert text said its baseline was measured \"without CPU pressure\", naming the injected cause."
+  }
+}

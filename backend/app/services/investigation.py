@@ -7,6 +7,7 @@ from langgraph.types import Command
 
 from app.agent.investigation.event_payloads import bound_json_value, bound_text
 from app.agent.investigation.graph import graph
+from app.agent.investigation.budget import use_budget
 from app.agent.investigation.state import initial_state
 from app.core.config import get_settings
 from app.repositories.incidents import GRAPH_STATE_FIELDS, IncidentRecord, IncidentRepository
@@ -63,11 +64,12 @@ class InvestigationService:
         if self._should_inject_e2e_failure(record):
             return await self.mark_failed(record, "e2e_forced_failure", producer="worker")
         try:
-            result = await asyncio.to_thread(
-                graph.invoke,
-                initial_state(record.alert_text, record.service, record.symptoms, incident_id=record.incident_id),
-                self._config(record),
+            state = initial_state(
+                record.alert_text, record.service, record.symptoms, incident_id=record.incident_id,
+                investigation_mode=get_settings().investigation_mode,
             )
+            with use_budget():
+                result = await asyncio.to_thread(graph.invoke, state, self._config(record))
             await self._apply_graph_result(record, result, producer="worker")
             return await self.repository.save(record)
         except Exception:

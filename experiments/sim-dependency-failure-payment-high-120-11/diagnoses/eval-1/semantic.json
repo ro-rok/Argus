@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001623,
+     "input_tokens": 1028,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 119,
+     "reason": "The metric shows an observed error rate for checkout-service, but it does not establish that checkout-service was the root cause.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The metric shows an observed error rate for checkout-service, but it does not establish that checkout-service was the root cause.",
+   "status": "unsupported",
+   "value": "checkout-service"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001731,
+     "input_tokens": 1046,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 137,
+     "reason": "The observed error rate was 50.0%, equal to the stated threshold rather than exceeding it.",
+     "status": "contradicted"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The observed error rate was 50.0%, equal to the stated threshold rather than exceeding it.",
+   "status": "contradicted",
+   "value": "checkout-service error rate exceeded the alert threshold (50% error rate over 5\u202fminutes)."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.003354,
+ "judged_at": "2026-12-23T21:14:43+00:00"
+}

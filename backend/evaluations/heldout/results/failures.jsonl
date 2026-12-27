@@ -1,0 +1,4 @@
+{"at": "2026-12-26T12:54:17+00:00", "case": "heldout-08", "diagnosis_id": "a-gpt-6-luna-1", "error": "BudgetExhausted", "detail": "model_call_limit"}
+{"at": "2026-12-26T14:41:46+00:00", "case": "heldout-03", "diagnosis_id": "a-gpt-oss-120b-1", "error": "APIStatusError", "detail": "Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_[redacted]` service tier `on_demand` on tokens per minute (TPM): Limit 8"}
+{"at": "2026-12-26T14:50:51+00:00", "case": "heldout-05", "diagnosis_id": "a-gpt-oss-120b-1", "error": "RateBudgetExceeded", "detail": "openai/gpt-oss-120b rate limit needs more than 600s"}
+{"at": "2026-12-26T14:50:53+00:00", "case": "heldout-07", "diagnosis_id": "a-gpt-oss-120b-1", "error": "RateBudgetExceeded", "detail": "openai/gpt-oss-120b rate limit needs more than 600s"}

@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002918,
+     "input_tokens": 1783,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 227,
+     "reason": "The logs show checkout-service calls to payment-service timing out at 3,000 ms. The dependency comparison reports timeouts and elevated latency, but does not establish the duration of the timed-out calls.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The logs show checkout-service calls to payment-service timing out at 3,000 ms. The dependency comparison reports timeouts and elevated latency, but does not establish the duration of the timed-out calls.",
+   "status": "supported",
+   "value": "Requests from checkout-service to payment-service timed out after approximately 3 seconds."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002009,
+     "input_tokens": 1384,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 125,
+     "reason": "The service comparison shows increased checkout-service errors and latency, and the dependency comparison reports 504 failures on gateway calls to checkout-service.",
+     "status": "supported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The service comparison shows increased checkout-service errors and latency, and the dependency comparison reports 504 failures on gateway calls to checkout-service.",
+   "status": "supported",
+   "value": "checkout-service errors and latency increased, and gateway calls to checkout-service returned 504 failures."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.004927,
+ "judged_at": "2026-12-26T14:25:34+00:00"
+}

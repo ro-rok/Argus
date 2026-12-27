@@ -9,8 +9,8 @@ Three options were considered:
   2. A distinct frontier model as judge.
   3. Deterministic guards + a distinct-model semantic judge, hybrid.
 
-**Chosen: option 3**, with OpenAI's frontier tier (`gpt-5.5`, falling back
-to `gpt-5`) as the distinct judge model -- the same provider/model family
+**Chosen: option 3**, with an OpenAI judge (now `gpt-6.1-terra`, falling back
+to `gpt-6.2-sol`; the results discussed below used `gpt-5.5`) as the distinct judge model -- the same provider/model family
 `evaluations.model_validation.providers.call_frontier_model` already uses
 for M9.3/M9.6's shadow model-comparison rows, reusing the established
 `langchain_openai.ChatOpenAI` + `.with_structured_output(...)` call pattern
@@ -78,7 +78,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.config import get_settings
 
-DEFAULT_JUDGE_MODEL_CANDIDATES = ["gpt-5.5", "gpt-5"]
+# Results recorded before 2026-12-24 used gpt-5.5 and keep that label.
+DEFAULT_JUDGE_MODEL_CANDIDATES = ["gpt-6.1-terra", "gpt-6.2-sol"]
 MAX_JUDGE_REASON_CHARS = 400
 
 
@@ -171,7 +172,7 @@ def call_semantic_judge(*, assertion_field: str, assertion_value: str, evidence_
         try:
             from langchain_openai import ChatOpenAI
 
-            client = ChatOpenAI(model=candidate, api_key=settings.openai_api_key, temperature=0)
+            client = ChatOpenAI(model=candidate, api_key=settings.openai_api_key)
             output = client.with_structured_output(SemanticJudgeOutput).invoke(prompt)
             if output.support_status not in ("supported", "unsupported", "contradicted", "insufficient_evidence"):
                 attempts.append(f"{candidate}: invalid support_status {output.support_status!r}")

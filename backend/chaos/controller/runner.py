@@ -36,8 +36,8 @@ from typing import Callable
 from app.providers.observability.logs.base import LogProvider, LogProviderError
 from app.providers.observability.metrics.base import MetricsProvider
 from chaos.controller.docker_client import DockerClient, DockerClientError
+from chaos.controller import execution_record as execution_records
 from chaos.controller.execution_record import (
-    ARTIFACTS_DIR,
     ExecutionRecord,
     FaultActionStatus,
     LogExcerpt,
@@ -55,12 +55,22 @@ from chaos.controller.safety import (
     assert_target_container_is_safe,
     assert_testbed_label_present,
 )
-from chaos.controller.signal_gate import wait_for_expected_signals, wait_for_sustained_recovery
+from chaos.controller.signal_gate import DEFAULT_WINDOW_MINUTES, wait_for_expected_signals, wait_for_sustained_recovery
 from chaos.registry import load_all_scenarios
 from chaos.schemas import ChaosScenario, to_agent_visible_alert
 
 DEFAULT_EXPECTED_SIGNAL_TIMEOUT_SECONDS = 90.0
-DEFAULT_RECOVERY_TIMEOUT_SECONDS = 150.0
+#: Added to the signal window and the sustain period when no explicit recovery
+#: timeout is given.
+RECOVERY_TIMEOUT_MARGIN_SECONDS = 60.0
+
+
+def default_recovery_timeout_seconds(scenario: ChaosScenario) -> float:
+    """Recovery is read from a windowed rate, so errors stay visible for a full
+    window after the fault is removed and only then can the sustain period
+    start. A fixed 150s was shorter than 120s + 60s, so chaos-001 could never
+    be seen to recover."""
+    return DEFAULT_WINDOW_MINUTES * 60 + scenario.recovery_spec.sustained_seconds + RECOVERY_TIMEOUT_MARGIN_SECONDS
 DEFAULT_POLL_INTERVAL_SECONDS = 5.0
 LOG_EXCERPT_WINDOW_MINUTES = 5
 
@@ -113,7 +123,7 @@ class ChaosController:
         expected_signal_timeout_seconds: float | None = None,
         recovery_timeout_seconds: float | None = None,
         poll_interval_seconds: float = DEFAULT_POLL_INTERVAL_SECONDS,
-        artifacts_dir: Path = ARTIFACTS_DIR,
+        artifacts_dir: Path | None = None,
         persist: bool = True,
         sleep_fn=time.sleep,
         clock_fn=time.monotonic,
@@ -335,7 +345,7 @@ class ChaosController:
             recovery_summary = wait_for_sustained_recovery(
                 scenario,
                 self._metrics_provider,
-                timeout_seconds=recovery_timeout_seconds or DEFAULT_RECOVERY_TIMEOUT_SECONDS,
+                timeout_seconds=recovery_timeout_seconds or default_recovery_timeout_seconds(scenario),
                 poll_interval_seconds=poll_interval_seconds,
                 sleep_fn=sleep_fn,
                 clock_fn=clock_fn,
@@ -360,7 +370,7 @@ class ChaosController:
         )
 
         if persist:
-            save_execution_record(record, artifacts_dir=artifacts_dir)
+            save_execution_record(record, artifacts_dir=artifacts_dir or execution_records.ARTIFACTS_DIR)
         return record
 
     def _capture_log_excerpts(self, scenario: ChaosScenario) -> list[LogExcerpt]:

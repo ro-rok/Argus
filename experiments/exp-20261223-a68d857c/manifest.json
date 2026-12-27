@@ -1,0 +1,93 @@
+{
+ "captured_at": "2026-12-23T21:00:22",
+ "duration_seconds": 449.9,
+ "environment": {
+  "compose": "2.38.2",
+  "cpu_count": 2,
+  "docker": "28.0.4",
+  "kernel": "7.0.0-1020-azure",
+  "kind": "github_actions",
+  "machine": "x86_64",
+  "workflow_run_id": "51436900302"
+ },
+ "experiment_id": "exp-20261223-a68d857c",
+ "faults": [
+  {
+   "injected_at": "2026-12-23T21:03:13",
+   "removed_at": "2026-12-23T21:05:44",
+   "type": "latency_injection"
+  }
+ ],
+ "files": {
+  "alert.json": {
+   "sha256": "cc2b8c52312c3f1554b5ccf64b6ee19f27583bfc74603e1de3e9a3a0579ca96a",
+   "size_bytes": 476
+  },
+  "deploys.json": {
+   "sha256": "051a88bbece4d20929eecf294b8ea308127c6f51d82a347f41b5a67b624a9cae",
+   "size_bytes": 19
+  },
+  "events.json": {
+   "sha256": "70e2c2e97625540dd7ba7c9ab3d586718e3923e813b20e476eea6eb42d0e5574",
+   "size_bytes": 8342
+  },
+  "ground_truth.json": {
+   "sha256": "68eee14f6d49a62520e7b17e8643145a45a5688d47cc4926817c879d460cc816",
+   "size_bytes": 1377
+  },
+  "logs.jsonl": {
+   "sha256": "e936a80b63057ac22bf7a18a8b7564e9fffe641aaaf68654d4f831db3036e491",
+   "size_bytes": 669722
+  },
+  "metrics.json": {
+   "sha256": "bff1fb6354d0590fd98bfea96194e7caac961c7b116a0f6a730720940b25a651",
+   "size_bytes": 12104
+  }
+ },
+ "git_commit": "66b2c3d035758921805abde0d4a5aedda7d0703f",
+ "models": [],
+ "origin": "recorded_real",
+ "outcome": {
+  "capture_errors": [],
+  "chaos_run_errors": [],
+  "fault_injected": true,
+  "fault_removed": true,
+  "leftover_containers": [],
+  "recovery_observed": true,
+  "recovery_wait_seconds": 105.4,
+  "resources_cleaned": true,
+  "signal_observed": true,
+  "status": "complete"
+ },
+ "replayable": true,
+ "reproducibility": {
+  "baseline_seconds": 90,
+  "command": "python -m argus_lab capture chaos-002 <dir>",
+  "hold_seconds": 60,
+  "note": "A rerun injects the same fault; timings and values will differ."
+ },
+ "scenario": {
+  "contract_version": "ARGUS_CHAOS_SCENARIO_V1",
+  "id": "chaos-002"
+ },
+ "schema_version": "ARGUS_EXPERIMENT_V1",
+ "telemetry": {
+  "logs": {
+   "available": true,
+   "lines": 2405,
+   "probe_request_lines_excluded": 517,
+   "successful_request_lines_kept_per_second": 5,
+   "successful_request_lines_sampled_out": 0
+  },
+  "metrics": {
+   "available": true,
+   "series": 11,
+   "step_seconds": 5
+  },
+  "traces": {
+   "available": false,
+   "reason": "The testbed emits no distributed traces."
+  }
+ },
+ "title": "Downstream payment-service latency exceeding checkout timeout"
+}

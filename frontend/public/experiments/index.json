@@ -1,0 +1,137 @@
+{
+ "experiments": [
+  {
+   "id": "exp-20261223-4100811c",
+   "origin": "recorded_real",
+   "capturedAt": "2026-12-23T21:00:22",
+   "service": "checkout-service",
+   "alertText": "PagerDuty: checkout-service 5xx rate on POST /checkout above threshold (>=20% over 5 min) -- service: checkout-service",
+   "incidentId": "EXP-4100811C",
+   "hasLogs": true,
+   "hasMetrics": true,
+   "diagnoses": [
+    {
+     "id": "b-gpt-6-luna-1",
+     "models": "gpt-6-luna",
+     "verdicts": {
+      "supported": 3,
+      "needs_semantic_judgment": 3
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 6,
+     "inputTokens": 6634,
+     "outputTokens": 1444,
+     "costUsd": 0.001385,
+     "durationSeconds": 12.936,
+     "hasJudgeRequest": false,
+     "hasSemantic": false
+    },
+    {
+     "id": "eval-4",
+     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+     "verdicts": {
+      "supported": 1,
+      "unsupported": 4,
+      "needs_semantic_judgment": 1
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 12,
+     "inputTokens": 60111,
+     "outputTokens": 18014,
+     "costUsd": 0.031745,
+     "durationSeconds": 907.373,
+     "hasJudgeRequest": false,
+     "hasSemantic": true
+    }
+   ]
+  },
+  {
+   "id": "exp-20261223-a68d857c",
+   "origin": "recorded_real",
+   "capturedAt": "2026-12-23T21:00:22",
+   "service": "checkout-service",
+   "alertText": "PagerDuty: checkout-service average latency on POST /checkout above 700ms -- service: checkout-service; PagerDuty: checkout-service error rate on POST /checkout above 20% -- service: checkout-service",
+   "incidentId": "EXP-A68D857C",
+   "hasLogs": true,
+   "hasMetrics": true,
+   "diagnoses": [
+    {
+     "id": "b-gpt-6-luna-1",
+     "models": "gpt-6-luna",
+     "verdicts": {
+      "supported": 3,
+      "needs_semantic_judgment": 2
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 6,
+     "inputTokens": 5967,
+     "outputTokens": 1540,
+     "costUsd": 0.001367,
+     "durationSeconds": 13.581,
+     "hasJudgeRequest": false,
+     "hasSemantic": false
+    },
+    {
+     "id": "eval-4",
+     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+     "verdicts": {
+      "supported": 3,
+      "needs_semantic_judgment": 2
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 12,
+     "inputTokens": 62992,
+     "outputTokens": 19462,
+     "costUsd": 0.033704,
+     "durationSeconds": 849.207,
+     "hasJudgeRequest": false,
+     "hasSemantic": true
+    }
+   ]
+  },
+  {
+   "id": "sim-dependency-failure-payment-high-120-11",
+   "origin": "simulated",
+   "capturedAt": "2026-01-01T12:00:04",
+   "service": "checkout-service",
+   "alertText": "PagerDuty: checkout-service error rate above threshold -- service: checkout-service, env: testbed",
+   "incidentId": "EXP-SB-120",
+   "hasLogs": true,
+   "hasMetrics": true,
+   "diagnoses": [
+    {
+     "id": "b-gpt-6-luna-1",
+     "models": "gpt-6-luna",
+     "verdicts": {
+      "supported": 3,
+      "needs_semantic_judgment": 3
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 6,
+     "inputTokens": 5729,
+     "outputTokens": 1209,
+     "costUsd": 0.001178,
+     "durationSeconds": 13.202,
+     "hasJudgeRequest": false,
+     "hasSemantic": false
+    },
+    {
+     "id": "eval-4",
+     "models": "openai/gpt-oss-120b, openai/gpt-oss-20b",
+     "verdicts": {
+      "supported": 3,
+      "needs_semantic_judgment": 2
+     },
+     "rootCauseOutcome": "correct",
+     "toolCalls": 12,
+     "inputTokens": 60658,
+     "outputTokens": 15822,
+     "costUsd": 0.030392,
+     "durationSeconds": 792.553,
+     "hasJudgeRequest": false,
+     "hasSemantic": true
+    }
+   ]
+  }
+ ]
+}

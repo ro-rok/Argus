@@ -1,0 +1,120 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show failure rate 80 % against a baseline of 0.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_service:obs-1",
+     "kind": "empty",
+     "relationship": "context"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show calls from checkout-service degraded (failure rate 80 % against 0).",
+   "value": "payment-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:search_logs:obs-5",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Checkout-service encountered connection errors calling payment-service.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Checkout errors rose, and gateway-to-checkout calls returned 48 HTTP 502 responses.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "dependency_or_resource",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "checkout-service \u2192 payment-service",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_service:obs-1",
+     "kind": "empty",
+     "relationship": "context"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show calls from checkout-service degraded (failure rate 80 % against 0).",
+   "value": "payment-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S4555-180:tool:compare_service:obs-1"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "failure rate 80 % against a baseline of 0",
+  "evidence_id": "incident:EXP-S4555-180:tool:compare_service:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

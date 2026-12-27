@@ -1,0 +1,317 @@
+{
+ "retrieved": [
+  {
+   "doc_id": "chunk-fb55a1eb1616088f",
+   "evidence_id": "retrieval:chunk-fb55a1eb1616088f",
+   "score": 0.375,
+   "section": "payment-service: Upstream Gateway Degradation",
+   "service": "payment-service",
+   "text": "Upstream Gateway Degradation\npayment-service depends on the external PayFlow gateway for all charge processing. Before investigating payment-service's own code or infra, always check PayFlow's public status page first. Symptoms that point to PayFlow rather than us: elevated latency/timeouts specifically on the outbound gateway call, while payment-service's own CPU/memory/DB metrics stay normal."
+  },
+  {
+   "doc_id": "chunk-9c622de6120a7545",
+   "evidence_id": "retrieval:chunk-9c622de6120a7545",
+   "score": 0.25,
+   "section": "payment-service: Database Query Performance",
+   "service": "payment-service",
+   "text": "Database Query Performance\nSeveral payment-service queries (particularly fraud-scoring, which joins against recent transaction history) depend on specific indexes. Index changes as part of \"cleanup\" migrations are a recurring cause of sudden query-performance regressions. Because checkout-service retries on timeout, a slow payment-service query can escalate into a broader cascading slowdown \u2014 if both services degrade together, look for a single slow query on payment-service's side as the root cause."
+  },
+  {
+   "doc_id": "chunk-c60609a3d4c519cd",
+   "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+   "score": 0.25,
+   "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+   "service": "shared",
+   "text": "Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.\nSynchronous dependency graph (who calls whom on the critical path):\n- checkout-service -> payment-service (charge), product-catalog-service (price validation), shipping-service (rate calculation)\n- cart-service -> product-catalog-service (price validation, with a local fallback to last-known cached price on catalog unavailability)\n- payment-service -> external PayFlow gateway\n- shipping-service -> external ShipRight carrier-rate API\n- product-catalog-service -> internal orders/products DB, in-memory cache layer\n- support-assistant-service -> checkout-service (order lookup), Groq LLM (primary) / OpenAI (fallback), its own support-KB vector index (separate from Argus's own investigation knowledge base \u2014 see design doc SS11)\n\nCircuit breaker coverage: checkout-service has a circuit breaker configured on its call to payment-service (5 consecutive timeouts, 30s cooldown). No other synchronous dependency in this system currently has a circuit breaker configured \u2014 this is a known gap tracked for future hardening. When investigating a cross-service slowdown, check each hop in this dependency graph for the actual bottleneck rather than assuming the service that fired the alert is the one with the root cause."
+  }
+ ],
+ "tool_evidence": [
+  {
+   "args": {
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+   "result": {
+    "service": "payment-service",
+    "signals": {
+     "error_rate": {
+      "abnormal_seconds": 0,
+      "baseline": 0.0,
+      "observed": 0.0,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "%"
+     },
+     "latency_ms": {
+      "abnormal_seconds": 60,
+      "baseline": 1.83,
+      "observed": 221.35,
+      "onset": "2026-01-01T12:01:04",
+      "status": "degraded",
+      "still_abnormal": true,
+      "unit": "ms"
+     },
+     "utilization_percent": {
+      "abnormal_seconds": 60,
+      "baseline": 10.7,
+      "observed": 89.08,
+      "onset": "2026-01-01T12:01:04",
+      "status": "degraded",
+      "still_abnormal": true,
+      "unit": "% of CPU limit"
+     }
+    },
+    "status": "degraded"
+   },
+   "status": "ok",
+   "tool": "compare_service"
+  },
+  {
+   "args": {
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-1",
+   "result": {
+    "service": "checkout-service",
+    "signals": {
+     "error_rate": {
+      "abnormal_seconds": 0,
+      "baseline": 0.0,
+      "observed": 0.0,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "%"
+     },
+     "latency_ms": {
+      "abnormal_seconds": 60,
+      "baseline": 4.43,
+      "observed": 224.1,
+      "onset": "2026-01-01T12:01:04",
+      "status": "degraded",
+      "still_abnormal": true,
+      "unit": "ms"
+     },
+     "utilization_percent": {
+      "abnormal_seconds": 0,
+      "baseline": 9.17,
+      "observed": 9.57,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "% of CPU limit"
+     }
+    },
+    "status": "degraded"
+   },
+   "status": "ok",
+   "tool": "compare_service"
+  },
+  {
+   "args": {
+    "caller": "checkout-service",
+    "dependency": "payment-service"
+   },
+   "evidence_id": "incident:EXP-S2287-120:tool:compare_dependency:obs-2",
+   "result": {
+    "calls": 121,
+    "dependency": "payment-service",
+    "failure_kinds": {},
+    "service": "checkout-service",
+    "signals": {
+     "error_rate": {
+      "abnormal_seconds": 0,
+      "baseline": 0.0,
+      "observed": 0.0,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "%"
+     },
+     "latency_ms": {
+      "abnormal_seconds": 65,
+      "baseline": 2.75,
+      "observed": 222.08,
+      "onset": "2026-01-01T12:01:00",
+      "status": "degraded",
+      "still_abnormal": true,
+      "unit": "ms"
+     }
+    },
+    "status": "degraded"
+   },
+   "status": "ok",
+   "tool": "compare_dependency"
+  },
+  {
+   "args": {
+    "minutes_back": 30,
+    "query": "slow",
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-S2287-120:tool:search_logs:obs-3",
+   "result": {
+    "hints": {
+     "event": [
+      "http_request"
+     ],
+     "level": [
+      "INFO"
+     ],
+     "message": [
+      "http_request"
+     ],
+     "path": [
+      "/charge"
+     ],
+     "status_code": [
+      "200"
+     ]
+    },
+    "log_lines": [],
+    "match_count": 0,
+    "provider_source": "experiment_replay",
+    "query": "slow",
+    "query_provenance": {
+     "recorded_lines_for_service": 121
+    },
+    "returned_count": 0,
+    "service": "payment-service",
+    "truncated": false,
+    "window_minutes": 30
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": {
+    "minutes_back": 5,
+    "query": "payment-service",
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-S2287-120:tool:search_logs:obs-4",
+   "result": {
+    "hints": {},
+    "log_lines": [
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 208.48, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 232.27, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 220.97, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 287.21, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 248.69, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 246.97, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 203.98, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 260.8, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 175.64, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 165.11, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 226.78, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 183.92, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 214.13, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 160.1, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 206.9, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 174.88, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 258.95, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 256.62, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 256.81, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 181.83, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 189.22, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 245.5, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 255.65, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 253.01, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 256.52, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 205.16, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 242.02, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 228.31, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 161.51, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 209.22, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 204.29, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 162.84, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 156.01, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 220.64, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 247.07, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 234.18, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 192.18, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 216.82, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 283.8, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 218.45, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 251.99, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 176.42, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 189.89, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 243.63, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 257.47, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 192.47, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 282.93, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 212.95, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 287.7, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}",
+     "INFO checkout-service: dependency_call {\"dependency\": \"payment-service\", \"duration_ms\": 208.54, \"event\": \"dependency_call\", \"method\": \"POST\", \"status_code\": 200}"
+    ],
+    "match_count": 121,
+    "provider_source": "experiment_replay",
+    "query": "payment-service",
+    "query_provenance": {
+     "recorded_lines_for_service": 242
+    },
+    "returned_count": 50,
+    "service": "checkout-service",
+    "truncated": true,
+    "window_minutes": 5
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": {
+    "minutes_back": 5,
+    "query": "error",
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-S2287-120:tool:search_logs:obs-5",
+   "result": {
+    "hints": {
+     "event": [
+      "http_request"
+     ],
+     "level": [
+      "INFO"
+     ],
+     "message": [
+      "http_request"
+     ],
+     "path": [
+      "/charge"
+     ],
+     "status_code": [
+      "200"
+     ]
+    },
+    "log_lines": [],
+    "match_count": 0,
+    "provider_source": "experiment_replay",
+    "query": "error",
+    "query_provenance": {
+     "recorded_lines_for_service": 121
+    },
+    "returned_count": 0,
+    "service": "payment-service",
+    "truncated": false,
+    "window_minutes": 5
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  },
+  {
+   "args": {
+    "hours_back": 6,
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-S2287-120:tool:list_recent_deploys:obs-6",
+   "result": {
+    "deploys": [],
+    "service": "payment-service",
+    "window_hours": 6
+   },
+   "status": "ok",
+   "tool": "list_recent_deploys"
+  }
+ ]
+}

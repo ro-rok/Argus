@@ -1,0 +1,105 @@
+{
+ "action_required": false,
+ "confidence": 0.15624999999999997,
+ "escalation_reason": "insufficient evidence after 3 round(s): direct evidence of a network/connectivity failure such as DNS outage, firewall rule change, or upstream PayFlow gateway outage; status of the circuit breaker for checkout-service (whether it has opened); health/status of the external PayFlow gateway; any recent configuration or feature-flag changes that could affect routing to payment-service",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-10",
+     "rationale": "Log lines show repeated 'connection_error' status codes from calls to payment-service, indicating it failed to respond.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-11",
+      "rationale": "Search for 'feature_flag' returned no matches, providing no support for a config change.",
+      "relationship": "contradicts"
+     },
+     {
+      "evidence_id": "incident:EXP-SB-120:tool:list_recent_deploys:obs-4",
+      "rationale": "No recent deploys indicate no new config rollout.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "low",
+    "value": "A recent A/B test configuration routed traffic to a deprecated checkout code path causing failures."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-10",
+      "rationale": "Connection errors could stem from network issues.",
+      "relationship": "supports"
+     }
+    ],
+    "uncertainty": "moderate",
+    "value": "Network partition between checkout-service and payment-service caused the connection errors."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+     "rationale": "Observed 50% error rate triggered the alert.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "User requests to checkout-service resulted in errors, raising the PagerDuty alert for high error rate."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-10",
+     "rationale": "Multiple log entries record 'connection_error' for payment-service calls.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service experienced connection errors when invoking payment-service, causing request failures and elevated error rate."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:search_logs:obs-10",
+     "rationale": "Log lines show repeated 'connection_error' status codes from calls to payment-service, indicating it failed to respond.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SB-120:tool:query_metrics:obs-0",
+     "rationale": "Error rate spiked to 50% for checkout-service in the last 5 minutes.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "Is the underlying cause a failure in payment-service itself or an external network/gateway issue?",
+   "Why does payment-service's own error_rate metric remain at 0% while checkout-service sees connection errors?"
+  ]
+ },
+ "narrative": "checkout-service is experiencing a surge of connection_error responses when calling payment-service, indicating a network/connectivity failure between the two services (e.g., DNS outage, firewall rule change, or upstream PayFlow gateway outage) that prevents successful HTTP POSTs. The failure manifests as a 50% error rate in checkout-service while payment-service itself reports no internal errors, and no recent code deploys are present.",
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

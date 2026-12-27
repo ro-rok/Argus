@@ -48,7 +48,7 @@ def test_enqueue_failure_does_not_leave_status_queued(client, investigation_queu
 
 
 def test_runtime_async_ingest_cannot_silently_use_noop_queue():
-    with TestClient(app, raise_server_exceptions=False) as test_client:
+    with TestClient(app, raise_server_exceptions=False, headers={"Authorization": "Bearer test-operator-token"}) as test_client:
         test_client.app.state.incident_repository = InMemoryIncidentRepository()
         assert isinstance(test_client.app.state.investigation_queue, NoopInvestigationQueue)
 

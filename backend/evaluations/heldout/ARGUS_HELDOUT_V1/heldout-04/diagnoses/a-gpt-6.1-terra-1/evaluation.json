@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Undetermined",
+  "expected": "payment-service ran at about 88% of its CPU limit and answered slowly.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "Undetermined",
+  "expected": "payment-service",
+  "outcome": "incorrect"
+ },
+ "symptom_component": {
+  "answered": "payment-service",
+  "expected": "payment-service",
+  "outcome": "correct"
+ }
+}

@@ -1,0 +1,168 @@
+{
+ "action_required": false,
+ "confidence": 0.45,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "rationale": "Calls from gateway to checkout-service have 61 connection errors and a 100% error rate in the comparison period.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:search_logs:obs-7",
+     "rationale": "Gateway logs record connection_error results for calls to checkout-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "rationale": "Gateway-to-checkout calls were failing at a 100% error rate.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_service:obs-0",
+     "rationale": "Gateway's overall error rate increased from 0 to 50.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Gateway requests failed, raising the gateway error rate above baseline."
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "rationale": "The dependency comparison records connection_error failures on calls to checkout-service.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:search_logs:obs-7",
+     "rationale": "The returned gateway log lines show dependency calls to checkout-service ending with status_code connection_error.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Gateway's calls to checkout-service were refused or unreachable, producing connection errors."
+  },
+  "mechanism_class": "unavailable",
+  "missing_evidence": [
+   "The observations establish checkout-service as the failing hop, but do not establish why it was unreachable internally; checkout-service metrics and logs for the incident are not available."
+  ],
+  "recommended_observations": [
+   "Inspect checkout-service health, process availability, and logs around 12:01 to determine why gateway connections failed.",
+   "Check network or service-discovery telemetry between gateway and checkout-service to distinguish a checkout endpoint failure from a connectivity-path issue."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "rationale": "Calls from gateway to checkout-service have 61 connection errors and a 100% error rate in the comparison period.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:search_logs:obs-7",
+     "rationale": "Gateway logs record connection_error results for calls to checkout-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_service:obs-0",
+     "rationale": "Gateway error rate rose from a baseline of 0 to 50, triggering the alert.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "rationale": "Gateway's calls to checkout-service show a degraded error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "gateway"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: checkout-service. Gateway's calls to checkout-service were refused or unreachable, producing connection errors.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "Gateway's calls to checkout-service were refused or unreachable, producing connection errors.",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "gateway error rate 50 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_service:obs-0",
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-7"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from gateway to checkout-service degraded (connection error)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-7"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a unavailable failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-7"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from gateway down to checkout-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-7"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-7",
+     "incident:EXP-S943-120:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "checkout-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Gateway has persistent connection errors to checkout-service, but checkout-service has no abnormal utilization and its error/latency comparisons are unavailable. The evidence does not establish a service fault or identify a safe corrective action; with only 0.45 confidence, a rollback or restart is not warranted.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

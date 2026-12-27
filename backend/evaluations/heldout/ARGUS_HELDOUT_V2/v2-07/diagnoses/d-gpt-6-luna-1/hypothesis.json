@@ -1,0 +1,186 @@
+{
+ "action_required": false,
+ "confidence": 0.37875000000000003,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "rationale": "Checkout-service calls to payment-service show 48 connection_error failures and degraded error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S4555-180:tool:compare_service:obs-0",
+      "rationale": "Checkout-service itself has degraded errors, which alone do not establish an internal fault.",
+      "relationship": "supports"
+     },
+     {
+      "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+      "rationale": "The observed checkout-to-payment connection errors point farther along the failing call path.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "Payment-service has no own comparison data, so its internal condition is not directly measured.",
+    "value": "An internal checkout-service application fault is not ruled out, but the observed failed dependency calls point to payment-service as the failing component."
+   }
+  ],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_service:obs-0",
+     "rationale": "Checkout-service error rate is degraded.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-4",
+     "rationale": "Gateway calls to checkout-service show 502 failures.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Checkout-service returns errors, which appear as 502 failures from gateway calling checkout-service."
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "rationale": "The degraded failing dependency path is checkout-service calling payment-service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service, the synchronous payment dependency called by checkout-service"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "rationale": "The failing checkout-to-payment calls are specifically classified as connection_error.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:search_logs:obs-5",
+     "rationale": "Checkout-service logs record dependency calls to payment-service with status_code connection_error.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service calls are unreachable, reported as connection errors"
+  },
+  "mechanism_class": "unavailable",
+  "missing_evidence": [
+   "Payment-service has NO DATA in service comparisons; its own health metrics and logs are unavailable, so the internal reason for the connection errors is unknown."
+  ],
+  "recommended_observations": [
+   "Collect payment-service health, error, and availability metrics and inspect its logs for the incident window.",
+   "Check network/connectivity and endpoint health between checkout-service and payment-service."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "rationale": "Checkout-service calls to payment-service show 48 connection_error failures and degraded error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_service:obs-0",
+     "rationale": "Checkout-service error rate is degraded from baseline 0 to 80.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S4555-180:tool:compare_dependency:obs-4",
+     "rationale": "Gateway calls to checkout-service return 502 failures and its observed error rate is degraded.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: payment-service. payment-service calls are unreachable, reported as connection errors",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "payment-service calls are unreachable, reported as connection errors",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "checkout-service error rate 80 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S4555-180:tool:compare_service:obs-0",
+     "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S4555-180:tool:search_logs:obs-5"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from checkout-service to payment-service degraded (connection error)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S4555-180:tool:search_logs:obs-5"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a unavailable failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S4555-180:tool:search_logs:obs-5"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from checkout-service down to payment-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S4555-180:tool:search_logs:obs-5"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S4555-180:tool:compare_dependency:obs-3",
+     "incident:EXP-S4555-180:tool:search_logs:obs-5",
+     "incident:EXP-S4555-180:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "payment-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Do not make a state-changing remediation from this evidence. Checkout-to-payment calls show connection errors, but payment-service has no matching telemetry or logs, which is explicitly not evidence of a service failure. The cause is uncertain (confidence 0.379), and there is no evidence supporting a specific rollback or pod restart.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

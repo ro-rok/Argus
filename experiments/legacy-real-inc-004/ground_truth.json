@@ -1,0 +1,18 @@
+{
+ "causal_dimensions": {
+  "affected_component": "payment-service's POST /charge endpoint",
+  "causal_consequence": "checkout-service reports elevated p95 latency and timeout errors on its own checkout flow, even though payment-service would eventually have returned a valid response",
+  "dependency_or_resource": "checkout-service's HTTP client timeout configuration for calls to payment-service",
+  "failure_mechanism": "Injected latency on payment-service /charge responses exceeds checkout-service's configured client timeout, so checkout-service's HTTP client aborts the call as a timeout rather than waiting for a slow-but-valid response",
+  "triggering_change_or_condition": "Chaos controller injects a fixed 9000ms added latency on all payment-service /charge responses at experiment start"
+ },
+ "expected_root_cause_component": "payment-service",
+ "expected_symptom_component": "checkout-service",
+ "injection_spec": {
+  "duration_seconds": 180,
+  "fault_type": "latency_injection",
+  "injected_latency_ms": 9000,
+  "target_operation": "POST /charge"
+ },
+ "mechanism_summary": "Injected latency on payment-service /charge responses exceeds checkout-service's configured client timeout, so checkout-service's HTTP client aborts the call as a timeout rather than waiting for a slow-but-valid response"
+}

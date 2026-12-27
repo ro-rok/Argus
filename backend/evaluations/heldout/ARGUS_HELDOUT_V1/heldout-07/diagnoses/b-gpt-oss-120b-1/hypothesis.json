@@ -1,0 +1,155 @@
+{
+ "action_required": true,
+ "confidence": 0.4409090909090909,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "rationale": "Gateway calls to checkout-service show 100% error rate with connection_error failures",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_service:obs-0",
+     "rationale": "Gateway error rate increased as a consequence of failing calls",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "rationale": "Failed calls to checkout-service caused the gateway error rate degradation",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "gateway error rate degraded due to unavailable checkout-service"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "rationale": "Error rate DEGRADED and failures listed as connection_error",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:search_logs:obs-9",
+     "rationale": "Log lines from gateway show status_code \"connection_error\" for calls to checkout-service",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "connection_error"
+  },
+  "mechanism_class": "unavailable",
+  "missing_evidence": [
+   "checkout-service internal metrics (error_rate, latency)",
+   "checkout-service logs showing its own failures"
+  ],
+  "recommended_observations": [
+   "query checkout-service health endpoint",
+   "collect checkout-service error_rate and latency metrics",
+   "search checkout-service logs for connection errors or crashes"
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "rationale": "Gateway calls to checkout-service show 100% error rate with connection_error failures",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S943-120:tool:compare_service:obs-0",
+     "rationale": "Gateway error rate is DEGRADED (baseline 0, now 50)",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "gateway"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: checkout-service. connection_error",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "connection_error",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "gateway error rate 50 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_service:obs-0",
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-9"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from gateway to checkout-service degraded (connection error)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-9"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a unavailable failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-9"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from gateway down to checkout-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-9"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+     "incident:EXP-S943-120:tool:search_logs:obs-9",
+     "incident:EXP-S943-120:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "checkout-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Gateway shows degraded dependency on checkout-service with 100% connection_error failures (61/121 calls) and logs confirm connection_error status. Checkout-service itself reports normal utilization but lacks error_rate/latency data, indicating it may be unresponsive or pods not ready. Restarting checkout-service pods is a low-impact remediation to restore connectivity.",
+  "target": "checkout-service",
+  "type": "restart_pod"
+ },
+ "structured_status": "ok"
+}

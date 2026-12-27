@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001609,
+     "input_tokens": 1049,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 112,
+     "reason": "The latency reading does not establish CPU exhaustion or in-process fuzzy matching on search requests.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The latency reading does not establish CPU exhaustion or in-process fuzzy matching on search requests.",
+   "status": "unsupported",
+   "value": "CPU exhaustion due to in\u2011process fuzzy matching on search requests (Search Feature CPU Exhaustion)"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001829,
+     "input_tokens": 1049,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 156,
+     "reason": "The metric shows latency of approximately 442 ms for product-catalog-service, but it does not establish the threshold or that a PagerDuty alert was triggered.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric shows latency of approximately 442 ms for product-catalog-service, but it does not establish the threshold or that a PagerDuty alert was triggered.",
+   "status": "unsupported",
+   "value": "Latency above threshold (\u2248442\u202fms) triggered PagerDuty alert for product-catalog-service"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.003438,
+ "judged_at": "2026-12-25T23:28:18+00:00"
+}

@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Unknown; checkout requests are failing for an unobserved reason",
+  "expected": "100% of calls to payment-service were refused before reaching it.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "Unknown; the failed component has not been identified",
+  "expected": "payment-service",
+  "outcome": "incorrect"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

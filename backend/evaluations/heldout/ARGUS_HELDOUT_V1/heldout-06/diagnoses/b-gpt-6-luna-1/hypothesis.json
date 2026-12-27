@@ -1,0 +1,86 @@
+{
+ "action_required": false,
+ "confidence": 0.04999999999999999,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "alternative_hypotheses": [],
+  "assessment": "no_fault_visible",
+  "mechanism_class": "unknown",
+  "missing_evidence": [
+   "Incident-window telemetry that reconciles the PagerDuty error-rate alert with the normal baseline comparison.",
+   "Relevant checkout-service logs: the search returned no matching error records, so it does not establish whether errors occurred."
+  ],
+  "recommended_observations": [
+   "Check time-aligned checkout-service error-rate telemetry and alert evaluation details for the incident window.",
+   "Inspect broader checkout-service logs and the product-catalog-service and shipping-service dependency metrics; those dependencies are on the stated critical path but are not covered by the supplied comparisons."
+  ],
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S4EB-120:tool:compare_service:obs-0",
+     "rationale": "The comparison reports checkout-service metrics, all normal relative to baseline; the alert identifies checkout-service as the alerting service.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "The alert reports an error-rate threshold breach, but the supplied telemetry comparison does not show degradation.",
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "No fault established: nothing observed departed from its baseline for long enough to count.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": null,
+  "label": "No fault established",
+  "links": [
+   {
+    "detail": "No observation shows checkout-service departing from its baseline.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "No observation shows a named component failing.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "affected_component"
+   },
+   {
+    "detail": "No observation is specific to the stated mechanism (unknown).",
+    "established": false,
+    "evidence_ids": [],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The calls from checkout-service down to None are not all observed to be failing or slow.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "no_fault_visible",
+  "recommended_observations": [],
+  "remediation_allowed": false,
+  "root_cause_component": null,
+  "status": "no_fault_established",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": null,
+   "root_cause_component": null
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

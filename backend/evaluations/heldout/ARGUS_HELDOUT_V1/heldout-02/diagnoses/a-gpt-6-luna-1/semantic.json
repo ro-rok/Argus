@@ -1,0 +1,55 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001692,
+     "input_tokens": 1042,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 130,
+     "reason": "The metric shows an observed checkout-service error rate, but it does not establish that checkout-service is the root-cause component, even provisionally.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The metric shows an observed checkout-service error rate, but it does not establish that checkout-service is the root-cause component, even provisionally.",
+   "status": "unsupported",
+   "value": "checkout-service (provisional; the actual failing component is not established)"
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001833,
+     "input_tokens": 1048,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 157,
+     "reason": "The reported checkout error rate is 19.1667%, and the metric provides no information establishing an underlying failure mechanism.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The reported checkout error rate is 19.1667%, and the metric provides no information establishing an underlying failure mechanism.",
+   "status": "supported",
+   "value": "Elevated checkout request errors are observed, but the underlying failure mechanism cannot be determined from the available evidence."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002099,
+     "input_tokens": 1054,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 209,
+     "reason": "The metric supports the observed error rate, but the cited evidence provides no PagerDuty alert details to establish consistency with it.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric supports the observed error rate, but the cited evidence provides no PagerDuty alert details to establish consistency with it.",
+   "status": "unsupported",
+   "value": "Checkout-service experienced an observed error rate of 19.1667% during the queried window, consistent with the PagerDuty error-rate alert."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.005624,
+ "judged_at": "2026-12-26T14:25:12+00:00"
+}

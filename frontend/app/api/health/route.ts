@@ -23,17 +23,10 @@ import { env, isApiBaseUrlConfigured } from "@/lib/env/client";
  *   3. A narrow backend CORS change -- NOT NEEDED, so not done. No backend
  *      file was touched for this milestone.
  *
- * Probe target: `GET {apiBaseUrl}/incidents/__argus_health_probe__`.
- * `GET /incidents/{incident_id}` already exists (backend/app/api/routes/
- * incidents.py) and is read-only/side-effect-free. A deliberately
- * non-existent, unambiguous incident_id is used instead of `GET
- * /incidents` (which would exist too, but returns the full incident list --
- * unnecessary payload for a liveness check, and a probe that returns
- * *some* HTTP response, even a 404, already proves the API process is up
- * and completed a real database round-trip through
- * `IncidentRepository.get_by_id()`). Only the fact that an HTTP response
- * was received is used below -- the response body is never parsed or
- * forwarded to the client.
+ * Probe target: `GET {apiBaseUrl}/health`, the backend's public
+ * process-liveness route. The incident routes now require an operator, so
+ * they are no longer used as a probe. It proves the API process answered and
+ * nothing about its database. The response body is never parsed or forwarded.
  *
  * Health states returned to the client: "live" | "unavailable" | "unknown"
  * only. "checking" is a client-side-only state (the query is in flight);
@@ -44,7 +37,7 @@ import { env, isApiBaseUrlConfigured } from "@/lib/env/client";
 
 export const dynamic = "force-dynamic";
 
-const HEALTH_PROBE_PATH = "/incidents/__argus_health_probe__";
+const HEALTH_PROBE_PATH = "/health";
 const PROBE_TIMEOUT_MS = 4000;
 
 export type BackendHealthStatus = "live" | "unavailable" | "unknown";
@@ -63,9 +56,8 @@ export async function GET() {
   const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
 
   try {
-    // Any completed HTTP response (including a 404 for this deliberately
-    // unknown ID) proves the API process is reachable and answering
-    // requests -- status code is intentionally not inspected further.
+    // Any completed HTTP response proves the API process is reachable; the
+    // status code is intentionally not inspected further.
     await fetch(`${env.apiBaseUrl}${HEALTH_PROBE_PATH}`, {
       method: "GET",
       signal: controller.signal,

@@ -1,4 +1,8 @@
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 .venv/
 __pycache__/
 *.pyc
@@ -8,3 +12,11 @@ node_modules/
 *.log
 .claude/
 .references/
+
+# Delivery archive, built locally
+ARGUS-*-DELIVERY.zip
+ARGUS-*-DELIVERY.zip.sha256
+
+# Reliability and design upgrade archive, built locally
+ARGUS-*-UPGRADE.zip
+ARGUS-*-UPGRADE.zip.sha256

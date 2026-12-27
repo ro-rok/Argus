@@ -1,0 +1,50 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show latency 221.35 ms against a baseline of 1.83.",
+   "value": "payment-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-1",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2287-120:tool:compare_dependency:obs-2",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Checkout-service and its calls to payment-service also experienced elevated latency; their error rates remained normal.",
+   "verdict": "needs_semantic_judgment"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S2287-120:tool:search_logs:obs-3",
+  "incident:EXP-S2287-120:tool:search_logs:obs-5",
+  "incident:EXP-S2287-120:tool:list_recent_deploys:obs-6"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "latency 221.35 ms against a baseline of 1.83",
+  "evidence_id": "incident:EXP-S2287-120:tool:compare_service:obs-0",
+  "service": "payment-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

@@ -2,6 +2,8 @@
 
 import importlib.util
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -81,26 +83,29 @@ def test_evidence_ids_in_replay_resolve_in_evidence_appendix():
                 assert doc_id in known_ids
 
 
-def test_content_bearing_files_are_deterministic_across_rebuilds():
-    """Rebuilding must produce byte-identical content-bearing JSON; only
-    build_metadata.json (wall-clock) and manifest.json (which embeds its
-    hash) may legitimately change across rebuilds."""
+def test_content_bearing_files_are_deterministic_across_rebuilds(tmp_path):
+    """A rebuild must reproduce the committed content-bearing JSON byte for
+    byte; only build_metadata.json (wall-clock) and manifest.json (which embeds
+    its hash) may legitimately change. It builds into a temporary copy so that
+    running the tests never rewrites the committed package."""
     import hashlib
 
-    def hashes():
-        result = {}
-        for path in sorted(SHOWCASE_ROOT.rglob("*.json")):
-            result[str(path.relative_to(SHOWCASE_ROOT))] = hashlib.sha256(path.read_bytes()).hexdigest()
-        return result
+    def hashes(root):
+        return {
+            str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(root.rglob("*.json"))
+        }
 
-    before = hashes()
+    output = tmp_path / "showcase"
+    shutil.copytree(SHOWCASE_ROOT, output)
     subprocess.run(
         [sys.executable, str(REPO_ROOT / "backend" / "scripts" / "build_showcase_package.py")],
         cwd=REPO_ROOT,
+        env={**os.environ, "ARGUS_SHOWCASE_OUTPUT": str(output)},
         check=True,
         capture_output=True,
     )
-    after = hashes()
+    before, after = hashes(SHOWCASE_ROOT), hashes(output)
 
     allowed_to_change = {"build_metadata.json", "manifest.json"}
     for path, before_hash in before.items():

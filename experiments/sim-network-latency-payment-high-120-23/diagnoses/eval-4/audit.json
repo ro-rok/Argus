@@ -1,0 +1,93 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S17-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 50.0%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S17-120:tool:search_logs:obs-5",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "checkout-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S17-120:tool:search_logs:obs-5",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "Internal request handler timed out, returning 504 after ~3 seconds",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S17-120:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S17-120:tool:query_metrics:obs-1",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Elevated error rate (50%) and increased latency (~1500ms) across checkout-service",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S17-120:tool:search_logs:obs-5",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "checkout-service",
+   "verdict": "unsupported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S17-120:tool:list_recent_deploys:obs-4",
+  "incident:EXP-S17-120:tool:search_logs:obs-5",
+  "incident:EXP-S17-120:tool:search_logs:obs-6",
+  "incident:EXP-S17-120:tool:search_logs:obs-7",
+  "incident:EXP-S17-120:tool:search_logs:obs-9",
+  "incident:EXP-S17-120:tool:search_logs:obs-10",
+  "incident:EXP-S17-120:tool:search_logs:obs-11"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "error rate 50.0%",
+  "evidence_id": "incident:EXP-S17-120:tool:query_metrics:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

@@ -1,0 +1,60 @@
+{
+ "contract_version": "ARGUS_CAUSAL_CHAIN_V1",
+ "links": [
+  {
+   "detail": "checkout-service error rate 100 against a baseline of 0",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S2FD1-180:tool:compare_service:obs-0",
+    "incident:EXP-S2FD1-180:tool:compare_dependency:obs-3",
+    "incident:EXP-S2FD1-180:tool:search_logs:obs-5"
+   ],
+   "link": "observed_symptom"
+  },
+  {
+   "detail": "calls from checkout-service to payment-service degraded (slow, timeout)",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S2FD1-180:tool:compare_dependency:obs-3",
+    "incident:EXP-S2FD1-180:tool:search_logs:obs-5"
+   ],
+   "link": "affected_component"
+  },
+  {
+   "detail": "The observations are of the kind a latency failure produces.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S2FD1-180:tool:compare_dependency:obs-3",
+    "incident:EXP-S2FD1-180:tool:search_logs:obs-5"
+   ],
+   "link": "failure_mechanism"
+  },
+  {
+   "detail": "Every call from checkout-service down to payment-service is failing or slow.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S2FD1-180:tool:compare_dependency:obs-3",
+    "incident:EXP-S2FD1-180:tool:search_logs:obs-5"
+   ],
+   "link": "dependency_or_resource"
+  },
+  {
+   "detail": "The cause was observed no later than the symptom it explains.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S2FD1-180:tool:compare_dependency:obs-3",
+    "incident:EXP-S2FD1-180:tool:search_logs:obs-5",
+    "incident:EXP-S2FD1-180:tool:compare_service:obs-0"
+   ],
+   "link": "causal_consequence"
+  }
+ ],
+ "mechanism_class": "latency",
+ "missing_evidence": [],
+ "points_further_to": [],
+ "recommended_observations": [],
+ "root_cause_component": "payment-service",
+ "status": "confirmed_cause",
+ "symptom_component": "checkout-service",
+ "unobserved_dependencies": []
+}

@@ -1,0 +1,56 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show failure rate 100 % against a baseline of 0.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:search_logs:obs-6",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Gateway requests to checkout-service receive 504 responses after about 3 seconds.",
+   "verdict": "needs_semantic_judgment"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S49AB-120:tool:compare_service:obs-1",
+  "incident:EXP-S49AB-120:tool:compare_dependency:obs-3",
+  "incident:EXP-S49AB-120:tool:search_logs:obs-7",
+  "incident:EXP-S49AB-120:tool:list_recent_deploys:obs-8"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "failure rate 100 % against a baseline of 0",
+  "evidence_id": "incident:EXP-S49AB-120:tool:compare_service:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

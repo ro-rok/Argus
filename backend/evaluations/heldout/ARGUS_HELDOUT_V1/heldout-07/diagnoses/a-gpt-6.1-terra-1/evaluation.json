@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Undetermined; gateway requests were recorded as errors.",
+  "expected": "100% of calls to checkout-service were refused before reaching it.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "Undetermined",
+  "expected": "checkout-service",
+  "outcome": "incorrect"
+ },
+ "symptom_component": {
+  "answered": "gateway",
+  "expected": "gateway",
+  "outcome": "correct"
+ }
+}

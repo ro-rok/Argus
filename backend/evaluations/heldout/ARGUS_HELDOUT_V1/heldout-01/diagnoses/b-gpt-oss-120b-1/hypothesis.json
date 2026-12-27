@@ -1,0 +1,149 @@
+{
+ "action_required": false,
+ "confidence": 0.3760416666666667,
+ "escalation_reason": "Plausible hypothesis: no automated action without a confirmed cause.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "checkout-service reports connection_error failures when calling payment-service, suggesting payment-service is unreachable.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "possible_cause",
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "The observed connection_error failures indicate refused or unreachable calls.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "refused or unreachable calls"
+  },
+  "mechanism_class": "unavailable",
+  "missing_evidence": [
+   "Direct health metrics of payment-service during the incident",
+   "Network connectivity logs between checkout-service and payment-service"
+  ],
+  "recommended_observations": [
+   "Search logs for timeout or network errors on payment-service",
+   "Monitor health endpoint of payment-service"
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "rationale": "checkout-service reports connection_error failures when calling payment-service, suggesting payment-service is unreachable.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+     "rationale": "checkout-service error rate is degraded (63.33%) indicating the symptom.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Plausible hypothesis, not confirmed: payment-service. refused or unreachable calls",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "refused or unreachable calls",
+  "label": "Plausible hypothesis",
+  "links": [
+   {
+    "detail": "checkout-service error rate 63.33 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_service:obs-0",
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-8",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-12"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from checkout-service to payment-service degraded (connection error)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-8",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-12"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a unavailable failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-8",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-12"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from checkout-service down to payment-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-8",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-12"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S14B5-120:tool:compare_dependency:obs-3",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-5",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-8",
+     "incident:EXP-S14B5-120:tool:search_logs:obs-12",
+     "incident:EXP-S14B5-120:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "possible_cause",
+  "recommended_observations": [
+   "Search logs for timeout or network errors on payment-service",
+   "Monitor health endpoint of payment-service"
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": "payment-service",
+  "status": "plausible_hypothesis",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": "refused or unreachable calls",
+   "root_cause_component": "payment-service"
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

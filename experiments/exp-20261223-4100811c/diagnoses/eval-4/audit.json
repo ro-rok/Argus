@@ -1,0 +1,105 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 49.0%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "payment-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "connection_error preventing successful HTTP request to payment-service, causing checkout-service to return 502 responses.",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:query_metrics:obs-1",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Elevated 5xx error rate (49%) and increased latency (54\u202fms) for checkout-service, triggering the PagerDuty alert.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "dependency_or_resource",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "network connectivity between checkout-service and payment-service",
+   "verdict": "unsupported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-4100811C:tool:search_logs:obs-10",
+     "kind": "empty",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited items are empty searches or runbook guidance, which observe nothing.",
+   "value": "payment-service",
+   "verdict": "unsupported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-4100811C:tool:list_recent_deploys:obs-4",
+  "incident:EXP-4100811C:tool:search_logs:obs-5",
+  "incident:EXP-4100811C:tool:list_recent_deploys:obs-6",
+  "incident:EXP-4100811C:tool:search_logs:obs-9",
+  "incident:EXP-4100811C:tool:search_logs:obs-10",
+  "incident:EXP-4100811C:tool:search_logs:obs-11"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "error rate 49.0%",
+  "evidence_id": "incident:EXP-4100811C:tool:query_metrics:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

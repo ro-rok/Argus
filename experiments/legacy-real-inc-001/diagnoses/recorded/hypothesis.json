@@ -1,0 +1,71 @@
+{
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+     "rationale": "High error rate of checkout-service",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+      "rationale": "No connection pool exhausted errors found in logs",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": null,
+    "value": "DB Connection Pool Exhaustion"
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-001:tool:query_metrics:obs-1",
+     "rationale": "High error rate of checkout-service",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Checkout error rate exceeded 20%"
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-5",
+     "rationale": "Recent deploy of payment-service with bump of PayFlow SDK",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "payment-service"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:REAL-INC-001:tool:search_logs:obs-0",
+     "rationale": "No connection pool exhausted errors or payment dependency timeouts found in logs",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:REAL-INC-001:tool:list_recent_deploys:obs-2",
+     "rationale": "Recent deploy of checkout-service with changes to promo-code lookup",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Payment dependency timeout"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "Is the circuit breaker configured on the call to payment-service actually active?"
+  ]
+ },
+ "incident_status": "completed"
+}

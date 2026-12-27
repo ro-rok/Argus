@@ -1,0 +1,61 @@
+{
+ "contract_version": "ARGUS_CAUSAL_CHAIN_V1",
+ "links": [
+  {
+   "detail": "checkout-service error rate 100 against a baseline of 0",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-SDFF-120:tool:compare_service:obs-0"
+   ],
+   "link": "observed_symptom"
+  },
+  {
+   "detail": "checkout-service error rate 100 against a baseline of 0",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+    "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+    "incident:EXP-SDFF-120:tool:search_logs:obs-8"
+   ],
+   "link": "affected_component"
+  },
+  {
+   "detail": "The observations are of the kind a application error failure produces.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-SDFF-120:tool:compare_service:obs-0"
+   ],
+   "link": "failure_mechanism"
+  },
+  {
+   "detail": "A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+   "established": false,
+   "evidence_ids": [],
+   "link": "dependency_or_resource"
+  },
+  {
+   "detail": "The observations do not show the cause reaching the symptom.",
+   "established": false,
+   "evidence_ids": [],
+   "link": "causal_consequence"
+  }
+ ],
+ "mechanism_class": "application_error",
+ "missing_evidence": [
+  "A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+  "The observations do not show the cause reaching the symptom.",
+  "Nothing was recorded about payment-service, which checkout-service depends on.",
+  "No metrics were observed for payment-service."
+ ],
+ "points_further_to": [],
+ "recommended_observations": [
+  "Record request metrics and logs for payment-service and for calls to it.",
+  "Record request and CPU metrics for payment-service."
+ ],
+ "root_cause_component": "checkout-service",
+ "status": "plausible_hypothesis",
+ "symptom_component": "checkout-service",
+ "unobserved_dependencies": [
+  "payment-service"
+ ]
+}

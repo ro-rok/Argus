@@ -22,8 +22,17 @@ async function assertNoHorizontalOverflow(page: Page) {
 }
 
 test.describe("Responsive QA: homepage", () => {
-  test("no horizontal overflow, the recorded answer and its three views are reachable", async ({ page }) => {
+  test("no horizontal overflow, the incident and the next chapter are reachable", async ({ page }) => {
     await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: /is failing\. Which service caused it/ })).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+    await page.getByRole("button", { name: "Next: Watch it fail" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Watch it fail" })).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+  });
+
+  test("recorded run: no horizontal overflow, the answer and its three views are reachable", async ({ page }) => {
+    await page.goto("/recorded-run");
     await assertNoHorizontalOverflow(page);
     await expect(page.getByRole("heading", { level: 1, name: /Check the cause before you act on it/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: /The right service/ }).filter({ visible: true })).toBeInViewport();

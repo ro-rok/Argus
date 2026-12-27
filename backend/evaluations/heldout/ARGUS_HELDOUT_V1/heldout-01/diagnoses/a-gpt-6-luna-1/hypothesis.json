@@ -1,0 +1,103 @@
+{
+ "action_required": false,
+ "confidence": 0.15535714285714283,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-0",
+     "rationale": "Checkout itself is the only measured service with an elevated error rate in the available successful metric queries; payment-service and product-catalog-service each measured 0%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The evidence localizes the observed errors to checkout-service metrics but does not establish the underlying code path or prove whether an unmeasured dependency contributed.",
+   "value": "checkout-service (provisional; the specific failing code path or internal resource is not identified)"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-1",
+      "rationale": "The payment-service error rate was measured at 0% in the same query window, which weighs against this hypothesis; latency or timeouts were not measured.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "Payment latency and timeout data are unavailable, so a slowdown without payment errors is not ruled out.",
+    "value": "payment-service degradation caused the checkout errors."
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-2",
+      "rationale": "The product-catalog-service error rate was measured at 0% in the same query window, which weighs against this hypothesis; latency was not measured.",
+      "relationship": "contradicts"
+     }
+    ],
+    "uncertainty": "A slowdown without catalog errors is not ruled out.",
+    "value": "product-catalog-service degradation caused the checkout errors."
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-0",
+     "rationale": "The checkout error-rate observation is 31.6667% during the queried incident window.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "A high proportion of checkout requests failed, triggering the checkout-service error-rate alert."
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-0",
+     "rationale": "The measured checkout error rate is 31.6667%; the metric provides no exception, deploy, experiment, or request-path detail to identify why.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "Could not distinguish a code regression, configuration issue, or another checkout-local cause.",
+   "value": "Checkout requests are failing, but the specific failure mechanism is undetermined from the available metrics."
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-0",
+     "rationale": "Checkout itself is the only measured service with an elevated error rate in the available successful metric queries; payment-service and product-catalog-service each measured 0%.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The evidence localizes the observed errors to checkout-service metrics but does not establish the underlying code path or prove whether an unmeasured dependency contributed.",
+   "value": "checkout-service (provisional; the specific failing code path or internal resource is not identified)"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-0",
+     "rationale": "The checkout-service error rate was measured at 31.6667% in the incident window, consistent with the alert.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "Was there a recent checkout deploy or independently pushed experiment/feature-flag change?",
+   "What exceptions, request paths, or checkout dependency latency/timeouts occurred during the incident?",
+   "What was shipping-service's health? Its error-rate query returned no data, which is not evidence of either health or failure."
+  ]
+ },
+ "investigation_mode": "baseline",
+ "narrative": "The error spike is most consistent with a checkout-service-local failure rather than a payment or product-catalog outage: checkout is at 31.7% errors while payment and catalog are at 0%. The available evidence does not establish whether the local failure came from a code deploy or an independently changed experiment/feature-flag config, so neither should be asserted as the confirmed trigger.",
+ "outcome": null,
+ "proposed_action": {
+  "reasoning": "The metrics support a checkout-local error spike, but they do not identify a safe, specific remediation target or establish whether a deploy or config change caused it. With low confidence and no evidence tying the issue to a particular change, rollback or restart would be speculative.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

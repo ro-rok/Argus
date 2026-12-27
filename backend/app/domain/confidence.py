@@ -35,6 +35,9 @@ Routing/threshold behavior is unchanged (see
 composed, never how it is used downstream.
 """
 
+from app.domain.observation import EMPTY, FAILED, REJECTED, classify_tool_evidence
+
+
 _REQUIRED_STRUCTURED_FIELDS = ("affected_component", "failure_mechanism", "causal_consequence")
 _ALL_STRUCTURED_ASSERTION_FIELDS = (
     "affected_component", "failure_mechanism", "triggering_change_or_condition", "dependency_or_resource", "causal_consequence",
@@ -79,7 +82,16 @@ def _structured_support_components(state: dict) -> tuple[float, float, float | N
     lookup = _available_evidence_lookup(state)
     refs = list(_structured_evidence_references(hypothesis))
 
-    supporting = [(eid, rel) for _field, eid, rel in refs if rel in ("supports", "context") and eid in lookup]
+    # A failed, rejected or empty call observed nothing, so citing it is not
+    # support. A runbook section may still count towards retrieval support.
+    unusable = {
+        entry.get("evidence_id")
+        for entry in state.get("evidence", []) or []
+        if classify_tool_evidence(entry) in (FAILED, REJECTED, EMPTY)
+    }
+    supporting = [
+        (eid, rel) for _field, eid, rel in refs if rel in ("supports", "context") and eid in lookup and eid not in unusable
+    ]
     contradicting = [(eid, rel) for _field, eid, rel in refs if rel == "contradicts" and eid in lookup]
 
     retrieval_scores = [lookup[eid]["score"] for eid, _rel in supporting if lookup[eid]["kind"] == "retrieval"]
@@ -132,7 +144,7 @@ def score_confidence(state: dict) -> tuple[float, dict]:
     evidence_agreement = structured_agreement if structured_agreement is not None else fallback_agreement
 
     evidence = state.get("evidence", [])
-    successful = [e for e in evidence if e.get("status") != "failed"]
+    successful = [e for e in evidence if classify_tool_evidence(e) not in (FAILED, REJECTED)]
     tool_success_rate = len(successful) / max(1, len(evidence)) if evidence else 0.0
 
     missing_evidence_penalty = min(1.0, len(state.get("missing_evidence", [])) / 3)

@@ -1,0 +1,55 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002817,
+     "input_tokens": 1777,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 208,
+     "reason": "The dependency comparison reports connection errors for calls from checkout-service to payment-service, and the checkout-service logs show individual calls with that error.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The dependency comparison reports connection errors for calls from checkout-service to payment-service, and the checkout-service logs show individual calls with that error.",
+   "status": "supported",
+   "value": "Calls from checkout-service to payment-service are failing with connection errors, indicating payment-service is unreachable from checkout."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002011,
+     "input_tokens": 1356,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 131,
+     "reason": "The dependency comparison reports gateway 502 failures on calls to checkout-service, and the service comparison reports checkout errors over an overlapping period.",
+     "status": "supported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The dependency comparison reports gateway 502 failures on calls to checkout-service, and the service comparison reports checkout errors over an overlapping period.",
+   "status": "supported",
+   "value": "Checkout errors are accompanied by gateway 502 failures when the gateway calls checkout-service."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001528,
+     "input_tokens": 1078,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 90,
+     "reason": "The evidence identifies payment-service as the dependency and reports degraded signals for calls to it.",
+     "status": "supported"
+    }
+   ],
+   "field": "dependency_or_resource",
+   "reason": "The evidence identifies payment-service as the dependency and reports degraded signals for calls to it.",
+   "status": "supported",
+   "value": "payment-service"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.006356,
+ "judged_at": "2026-12-26T14:24:57+00:00"
+}

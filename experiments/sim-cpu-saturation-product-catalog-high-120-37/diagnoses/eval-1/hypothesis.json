@@ -1,0 +1,102 @@
+{
+ "action_required": false,
+ "confidence": 0.36388880000000007,
+ "escalation_reason": "insufficient evidence after 3 round(s): CPU utilization metrics for product-catalog-service during the spike; profiling or trace data showing fuzzy\u2011matching CPU load; system\u2011level logs indicating CPU pressure (e.g., scheduler throttling)",
+ "grounding_errors": [
+  "failure_mechanism: populated primary assertion requires at least one 'supports' evidence reference (a 'context'-only or 'contradicts'-only reference does not ground it)"
+ ],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "rationale": "The only observed abnormality is the service's own latency metric, indicating the degradation originates inside the service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+      "rationale": "Runbook describes how a full cache clear can flood the DB and degrade latency.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "Low \u2013 no cache\u2011clear logs were found in the recent log search.",
+    "value": "Cache layer cleared causing a thundering herd of DB queries"
+   },
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "retrieval:chunk-d402cc6bd3a9db5e",
+      "rationale": "Product\u2011catalog\u2011service depends on the orders/products DB; a DB slowdown could manifest as higher service latency.",
+      "relationship": "context"
+     }
+    ],
+    "uncertainty": "Low \u2013 no DB performance metrics were collected for this incident.",
+    "value": "External database latency spike"
+   }
+  ],
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "rationale": "Observed latency of 442\u202fms (baseline unknown) is above normal operational limits.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Request latency exceeded the alert threshold, causing a PagerDuty latency\u2011above\u2011threshold alert"
+  },
+  "dependency_or_resource": null,
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "retrieval:chunk-3d0af3c5b4c3bca8",
+     "rationale": "Runbook warns that the Search Feature can consume all available CPU when it performs in\u2011process matching at catalog scale.",
+     "relationship": "context"
+    }
+   ],
+   "uncertainty": "Moderate \u2013 no direct CPU utilization metric is available for the incident window.",
+   "value": "CPU exhaustion due to in\u2011process fuzzy matching on the full product catalog during search requests"
+  },
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "rationale": "The only observed abnormality is the service's own latency metric, indicating the degradation originates inside the service.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S25-120:tool:query_metrics:obs-0",
+     "rationale": "PagerDuty alert was triggered because latency rose to 442\u202fms, exceeding the service's latency threshold.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "product-catalog-service"
+  },
+  "triggering_change_or_condition": null,
+  "unresolved_questions": [
+   "What was the CPU utilization of product-catalog-service pods during the incident?",
+   "Did any scheduled cache\u2011clear job run in the five\u2011minute window preceding the alert?"
+  ]
+ },
+ "narrative": "Search Feature CPU Exhaustion",
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "grounding_invalid"
+}

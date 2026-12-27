@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "CPU exhaustion due to in\u2011process fuzzy matching on the full product catalog during search requests",
+  "expected": "product-catalog-service ran at about 98% of its CPU limit and answered slowly.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "product-catalog-service",
+  "expected": "product-catalog-service",
+  "outcome": "correct"
+ },
+ "symptom_component": {
+  "answered": "product-catalog-service",
+  "expected": "product-catalog-service",
+  "outcome": "correct"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": null,
+  "expected": "About 9000 ms of network delay in front of payment-service.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": null,
+  "expected": "payment-service",
+  "outcome": "no_answer"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002333,
+     "input_tokens": 1808,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 105,
+     "reason": "The dependency comparison reports timeouts and 5000 ms observed latency, and the gateway logs record specific calls timing out at 5000 ms.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The dependency comparison reports timeouts and 5000 ms observed latency, and the gateway logs record specific calls timing out at 5000 ms.",
+   "status": "supported",
+   "value": "Gateway calls to product-catalog-service are timing out after 5000 ms."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001726,
+     "input_tokens": 1121,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 121,
+     "reason": "The gateway's observed error rate and latency are both elevated relative to baseline and marked degraded.",
+     "status": "supported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The gateway's observed error rate and latency are both elevated relative to baseline and marked degraded.",
+   "status": "supported",
+   "value": "Gateway requests experience elevated errors and latency."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.002031,
+     "input_tokens": 1101,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 186,
+     "reason": "The evidence shows gateway calls to product-catalog-service, but does not establish that the dependency is synchronous.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "dependency_or_resource",
+   "reason": "The evidence shows gateway calls to product-catalog-service, but does not establish that the dependency is synchronous.",
+   "status": "unsupported",
+   "value": "gateway's synchronous dependency on product-catalog-service"
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.00609,
+ "judged_at": "2026-12-26T14:26:15+00:00"
+}

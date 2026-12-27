@@ -1,0 +1,104 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 19.2%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-1",
+     "kind": "observed",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-2",
+     "kind": "observed",
+     "relationship": "context"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show error rate 19.2%, which alone does not establish a root cause.",
+   "value": "checkout-service (provisional; the actual failing component is not established)",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Elevated checkout request errors are observed, but the underlying failure mechanism cannot be determined from the available evidence.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Checkout-service experienced an observed error rate of 19.1667% during the queried window, consistent with the PagerDuty error-rate alert.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-1",
+     "kind": "observed",
+     "relationship": "context"
+    },
+    {
+     "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-2",
+     "kind": "observed",
+     "relationship": "context"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show error rate 19.2%.",
+   "value": "checkout-service (provisional; the actual failing component is not established)",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S190D-180:tool:list_recent_deploys:obs-4"
+ ],
+ "failed_calls": [
+  "incident:EXP-S190D-180:tool:query_metrics:obs-3"
+ ],
+ "first_observed_anomaly": {
+  "detail": "error rate 19.2%",
+  "evidence_id": "incident:EXP-S190D-180:tool:query_metrics:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

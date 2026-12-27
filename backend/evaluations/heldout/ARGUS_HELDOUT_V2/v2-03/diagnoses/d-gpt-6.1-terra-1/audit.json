@@ -1,0 +1,31 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show latency 898.68 ms against a baseline of 4.51.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S3437-120:tool:list_recent_deploys:obs-5",
+  "incident:EXP-S3437-120:tool:search_logs:obs-7"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "latency 898.68 ms against a baseline of 4.51",
+  "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

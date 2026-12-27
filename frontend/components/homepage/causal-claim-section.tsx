@@ -5,6 +5,7 @@ import { usePresentationMode } from "@/lib/hooks/use-presentation-mode";
 import { buildCausalClaim } from "@/lib/homepage/causal-claim";
 import { MetaLabel, Caption, IdentifierLabel } from "@/components/primitives/typography";
 import { LoadingState, ErrorState } from "@/components/primitives/states";
+import { ContaminationNotice } from "@/components/incidents/contamination-notice";
 
 const INCIDENT_ID = "REAL-INC-003";
 
@@ -40,6 +41,7 @@ export function CausalClaimSection() {
 
   return (
     <div className="flex flex-col gap-6">
+      <ContaminationNotice incidentId={INCIDENT_ID} />
       <dl className="border-t border-rule-standard">
         {claim.fields.map((field) => (
           <div

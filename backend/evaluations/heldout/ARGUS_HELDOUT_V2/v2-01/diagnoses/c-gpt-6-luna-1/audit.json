@@ -1,0 +1,118 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show failure rate 15.45 % against a baseline of 0.",
+   "value": "gateway",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_service:obs-1",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show calls from gateway degraded (failure rate 32.14 % against 0).",
+   "value": "product-catalog-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:search_logs:obs-7",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Gateway-to-product-catalog calls are failing with connection errors, indicating the catalog service is unavailable or unreachable from the gateway.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Gateway error rate increased.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-5",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "dependency_or_resource",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "gateway's synchronous dependency on product-catalog-service",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_service:obs-1",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show calls from gateway degraded (failure rate 32.14 % against 0).",
+   "value": "product-catalog-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "failure rate 15.45 % against a baseline of 0",
+  "evidence_id": "incident:EXP-S2B13-180:tool:compare_service:obs-0",
+  "service": "gateway"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

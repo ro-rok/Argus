@@ -5,11 +5,18 @@ import time
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import interrupt
 
+from app.agent.investigation import gated
+from app.agent.investigation.budget import BudgetExhausted, current_budget
 from app.agent.investigation.causal_grounding import (
     GROUNDING_CONTRACT_VERSION,
     collect_evidence_ids,
     validate_causal_grounding,
     validate_causal_grounding_v3,
+)
+from app.agent.investigation.causal_prompt_v4 import (
+    CAUSAL_PROMPT_VERSION,
+    StructuredCausalHypothesisV4,
+    build_causal_hypothesis_prompt_v4,
 )
 from app.agent.investigation.causal_schemas import (
     STRUCTURED_CAUSAL_SCHEMA_VERSION,
@@ -21,15 +28,18 @@ from app.agent.investigation.causal_schemas import (
 )
 from app.agent.investigation.evidence_identity import EVIDENCE_ID_SCHEMA_V2, build_tool_evidence_id
 from app.agent.investigation.event_payloads import get_event_emitter
-from app.agent.investigation.retrieval import add_trusted_postmortem_chunk, retrieve_relevant_chunks_hybrid
+from app.agent.investigation.retrieval_router import add_trusted_postmortem, retrieve_context_chunks
+from app.agent.investigation.run_context import current_run_context
 from app.agent.investigation.schemas import ActionDecision, EvidenceValidationResult, HypothesisResult, RecoveryCriteria, TriageResult
 from app.agent.investigation.semantic_grounding import SEMANTIC_GROUNDING_CONTRACT_VERSION, validate_semantic_grounding_v3
 from app.agent.investigation.state import IncidentState
+from app.agent.investigation.telemetry_probe import run_probe
 from app.agent.investigation.tool_query_contract import SEARCH_LOGS_QUERY_CONTRACT_TEXT, build_contract_rejection_message, validate_tool_query_contract
 from app.agent.investigation.tools import SIMULATED_INFRA_STATE, TOOLS, TOOLS_BY_NAME
 from app.core.config import get_settings
 from app.domain.confidence import score_confidence
 from app.domain.memory_policy import memory_write_policy
+from app.domain.observation import EMPTY, FAILED, REJECTED, classify_evidence, classify_tool_evidence, unobserved_claims
 from app.domain.recovery import (
     READ_ONLY_VERIFICATION_TOOLS,
     build_metric_observation,
@@ -38,6 +48,7 @@ from app.domain.recovery import (
     resolve_recovery_threshold,
 )
 from app.providers.llm.groq import llm_client
+from app.providers.llm.routing import one_tool_call_per_turn
 
 # M9.7: unsupported/contradicted evidence on either of these two fields must
 # never positively justify an automated remediation action -- see
@@ -54,11 +65,36 @@ def format_context(chunks: list[dict]) -> str:
     return "\n\n".join(f"[{c['section']}] {c['text']}" for c in chunks) or "(no runbook context retrieved)"
 
 
+_EVIDENCE_MARKERS = {
+    FAILED: " [FAILED - nothing was observed]",
+    REJECTED: " [REJECTED - the query never ran]",
+    EMPTY: " [NO MATCHING DATA - not evidence that anything happened]",
+}
+
+RUNBOOK_LABEL = "Runbook context (general guidance written in advance, not observations of this incident):"
+
+
+# A search returns up to 50 lines. A few of those in one prompt exceed the size a
+# single request may have on Groq's free tier, and the run ends with no answer.
+MAX_LOG_LINES_IN_PROMPT = 8
+
+
+def _prompt_result(result):
+    lines = result.get("log_lines") if isinstance(result, dict) else None
+    if not lines or len(lines) <= MAX_LOG_LINES_IN_PROMPT:
+        return result
+    return {
+        **result,
+        "log_lines": lines[:MAX_LOG_LINES_IN_PROMPT],
+        "log_lines_not_shown": len(lines) - MAX_LOG_LINES_IN_PROMPT,
+    }
+
+
 def format_evidence(evidence: list[dict]) -> str:
     if not evidence:
         return "(no tool evidence gathered yet)"
     return "\n".join(
-        f"- {e['tool']}({e['args']}) -> {json.dumps(e['result'])}" + (" [FAILED]" if e.get("status") == "failed" else "")
+        f"- {e['tool']}({e['args']}) -> {json.dumps(_prompt_result(e['result']))}" + _EVIDENCE_MARKERS.get(classify_tool_evidence(e), "")
         for e in evidence
     )
 
@@ -90,7 +126,7 @@ Classify this incident with severity, alert_type, and key_entities.
 
 def retrieve_context_node(state: IncidentState, config=None) -> dict:
     query = state["alert_text"] + "\n" + "\n".join(state["symptoms"])
-    chunks = retrieve_relevant_chunks_hybrid(query, service=state["service"], k=3)
+    chunks = retrieve_context_chunks(query, service=state["service"], k=3)
     # M7.4B: a stable evidence ID for each retrieved chunk, derived from its
     # already-stable `doc_id` -- survives graph-state serialization, Redis
     # checkpointing, Mongo persistence, and evaluation-record construction,
@@ -113,7 +149,36 @@ def retrieve_context_node(state: IncidentState, config=None) -> dict:
     return {"retrieved_chunks": chunks}
 
 
+MAX_TOOL_CALLS_PER_ROUND = 4
+INVESTIGATION_GUIDANCE_VERSION = "ARGUS_INVESTIGATION_GUIDANCE_V2"
+INVESTIGATION_GUIDANCE = (
+    "Measure before you explain: first use query_metrics for the alerting service and for the services it "
+    "calls (error_rate, then latency or utilization). Runbooks describe past incidents, so do not search for "
+    "a cause only because a runbook mentions it; search for values the logs actually contain, such as a "
+    "status code or `error`. When a search matches nothing, pick your next query from the hints it returned."
+)
+
+
+def _gated_plan(state: IncidentState) -> dict:
+    """No model call: the first look is the same for every incident."""
+    system = SystemMessage(content=f"{gated.SYSTEM_PROMPT}\n\n{SEARCH_LOGS_QUERY_CONTRACT_TEXT}")
+    human = HumanMessage(content=f"""Incident under investigation:
+
+Alert: {state['alert_text']}
+Service: {state['service']}
+Symptoms:
+{chr(10).join(f'- {s}' for s in state['symptoms'])}
+
+{RUNBOOK_LABEL}
+{format_context(state['retrieved_chunks'])}
+""")
+    plan = "Compare every service and call in scope with its own earlier behaviour, then fill specific gaps."
+    return {"investigation_plan": plan, "messages": [system, human]}
+
+
 def plan_investigation_node(state: IncidentState) -> dict:
+    if gated.is_gated(state):
+        return _gated_plan(state)
     # M8.10: tool-use instructions only -- the search_logs query-syntax
     # contract, so the query-generating LLM knows this tool's semantics on
     # every gather_evidence round (this SystemMessage persists in
@@ -124,6 +189,7 @@ def plan_investigation_node(state: IncidentState) -> dict:
     system = SystemMessage(content=(
         "You are Argus, an SRE investigation agent. You have three tools available: "
         "query_metrics, search_logs, and list_recent_deploys. Gather concrete evidence before committing to a root-cause hypothesis.\n\n"
+        f"{INVESTIGATION_GUIDANCE}\n\n"
         f"{SEARCH_LOGS_QUERY_CONTRACT_TEXT}"
     ))
     human = HumanMessage(content=f"""Incident under investigation:
@@ -141,7 +207,139 @@ Relevant runbook context:
     return {"investigation_plan": response.content, "messages": [system, human]}
 
 
+def _tool_call_already_run(call: dict, evidence: list[dict]) -> dict | None:
+    """The earlier observation of exactly this call, if there is one."""
+    normalized_args = json.dumps(call["args"], sort_keys=True)
+    return next(
+        (e for e in evidence if e["tool"] == call["name"] and json.dumps(e["args"], sort_keys=True) == normalized_args),
+        None,
+    )
+
+
+def _run_tool_call(name: str, args: dict, evidence_id: str, emitter) -> tuple[dict, str]:
+    """Runs one tool call and returns its evidence entry and the reply text."""
+    emitter.emit_tool_call_started(name, args)
+
+    # M8.10: deterministic ARGUS_TOOL_QUERY_CONTRACT_V2 enforcement,
+    # immediately before provider invocation. A syntactically invalid
+    # query (e.g. boolean "A OR B" text a literal-substring-only
+    # provider can never match -- see REAL-INC-002's forensic finding)
+    # is rejected here and never reaches TOOLS_BY_NAME[...].invoke();
+    # the provider is never called for it, and no query is ever
+    # silently rewritten. The rejection is instead reported back into
+    # this same evidence loop so the agent can retry.
+    contract_result = validate_tool_query_contract(name, args)
+    if not contract_result.valid:
+        rejection_result = {
+            "status": "tool_query_contract_rejected",
+            "contract_version": contract_result.contract_version,
+            "tool_name": contract_result.tool_name,
+            "violations": contract_result.violations,
+            # Raw here in memory (never a second persistence path): the
+            # existing bounded/scrubbed evidence-trace builder
+            # (chaos.real_incident.evidence_trace.build_evidence_trace())
+            # already scrubs and truncates this entire `result` dict,
+            # this field included, whenever a completed incident's
+            # evidence is persisted onto a RealIncidentRunArtifact.
+            "bounded_scrubbed_original_args": args,
+            "message": build_contract_rejection_message(contract_result),
+        }
+        emitter.emit_tool_call_rejected(name, args, contract_result, evidence_id)
+        emitter.emit_evidence_recorded(evidence_id, "tool", name, "tool_query_contract_rejected", rejection_result["message"])
+        entry = {"tool": name, "args": args, "result": rejection_result, "status": "tool_query_contract_rejected", "evidence_id": evidence_id}
+        return entry, json.dumps(rejection_result)
+
+    try:
+        result = TOOLS_BY_NAME[name].invoke(args)
+        content = json.dumps(result)
+    except Exception as error:
+        error_result = {"error": str(error)}
+        emitter.emit_tool_call_failed(name, args, error, evidence_id)
+        emitter.emit_evidence_recorded(evidence_id, "tool", name, "failed", str(error))
+        return {"tool": name, "args": args, "result": error_result, "status": "failed", "evidence_id": evidence_id}, json.dumps(error_result)
+    emitter.emit_tool_call_completed(name, args, result, evidence_id)
+    emitter.emit_evidence_recorded(evidence_id, "tool", name, "ok", f"{name} completed")
+    return {"tool": name, "args": args, "result": result, "status": "ok", "evidence_id": evidence_id}, content
+
+
+def _gated_gather_evidence(state: IncidentState, emitter) -> dict:
+    round_num = state.get("evidence_rounds", 0)
+    if round_num >= gated.MAX_GATED_ROUNDS:
+        return {}
+    evidence = list(state.get("evidence", []))
+    new_messages: list = []
+
+    def next_id(tool: str) -> str:
+        return build_tool_evidence_id(state["incident_id"], tool, len(evidence))
+
+    def record(tool: str, args: dict, result: dict) -> None:
+        evidence_id = next_id(tool)
+        evidence.append({"tool": tool, "args": args, "result": result, "status": "ok", "evidence_id": evidence_id})
+        emitter.emit_tool_call_started(tool, args)
+        emitter.emit_tool_call_completed(tool, args, result, evidence_id)
+        emitter.emit_evidence_recorded(evidence_id, "tool", tool, "ok", f"{tool} completed")
+
+    def call_tool(name: str, args: dict) -> str:
+        """The reply text, whether or not the call was allowed to run."""
+        duplicate = _tool_call_already_run({"name": name, "args": args}, evidence)
+        if duplicate is not None:
+            return f"Duplicate call skipped - see {duplicate['evidence_id']}."
+        if len(evidence) >= gated.MAX_GATED_TOOL_CALLS:
+            return "Not run: this investigation's call limit was reached."
+        try:
+            budget = current_budget()
+            if budget:
+                budget.before_tool_call()
+        except BudgetExhausted as error:
+            return f"Not run: {error}."
+        entry, content = _run_tool_call(name, args, next_id(name), emitter)
+        evidence.append(entry)
+        return content
+
+    if round_num:
+        added = 0
+        for name, args in gated.gap_queries(state.get("causal_chain") or {}, evidence):
+            if added >= gated.MAX_GAP_QUERIES:
+                break
+            before = len(evidence)
+            call_tool(name, args)
+            added += len(evidence) - before
+        return {"evidence": evidence, "evidence_rounds": round_num + 1}
+
+    context = current_run_context()
+    run_probe(state["service"], context.telemetry if context else None, call_tool, record)
+    new_messages.append(HumanMessage(content=(
+        f"{gated.format_observations(evidence)}\n\n"
+        "Call a tool to fill a specific gap, or reply without a tool call if nothing is missing."
+    )))
+    made = 0
+    turns = gated.MAX_MODEL_TOOL_CALLS_PER_ROUND if one_tool_call_per_turn() else 1
+    for _ in range(turns):
+        try:
+            response = llm_client.invoke_with_tools(messages=state["messages"] + new_messages, tools=TOOLS)
+        except BudgetExhausted:
+            break
+        repeated = all(_tool_call_already_run(call, evidence) for call in response.tool_calls)
+        if made and repeated:
+            break
+        new_messages.append(response)
+        before = len(evidence)
+        for call in response.tool_calls:
+            if made >= gated.MAX_MODEL_TOOL_CALLS_PER_ROUND:
+                content = "Not run: this round's call limit was reached."
+            else:
+                count = len(evidence)
+                content = call_tool(call["name"], call["args"])
+                made += len(evidence) - count
+            new_messages.append(ToolMessage(content=content, tool_call_id=call["id"]))
+        if len(response.tool_calls) != 1 or len(evidence) == before or made >= gated.MAX_MODEL_TOOL_CALLS_PER_ROUND:
+            break
+    return {"messages": new_messages, "evidence": evidence, "evidence_rounds": round_num + 1}
+
+
 def gather_evidence_node(state: IncidentState, config=None) -> dict:
+    if gated.is_gated(state):
+        return _gated_gather_evidence(state, get_event_emitter(config))
     round_num = state.get("evidence_rounds", 0)
     if round_num >= 3:
         return {}
@@ -154,8 +352,6 @@ def gather_evidence_node(state: IncidentState, config=None) -> dict:
         gap_text = "\n".join(f"- {g}" for g in state.get("missing_evidence", [])) or "(none specified)"
         new_messages.append(HumanMessage(content=f"Current missing evidence:\n{gap_text}\n\nSelect tools specifically to close the current evidence gaps."))
 
-    response = llm_client.invoke_with_tools(messages=state["messages"] + new_messages, tools=TOOLS)
-    new_messages.append(response)
     new_evidence = []
     # M7.4B/M7.4 final closure Item 3: stable, monotonic, incident-namespaced
     # evidence IDs -- derived from the running length of the accumulated
@@ -164,67 +360,28 @@ def gather_evidence_node(state: IncidentState, config=None) -> dict:
     # or a reconstructed default), stored directly inside the
     # already-persisted `evidence` list entries.
     next_observation_index = len(state.get("evidence", []))
-    for call in response.tool_calls:
-        normalized_args = json.dumps(call["args"], sort_keys=True)
-        duplicate = next(
-            (e for e in state.get("evidence", []) if e["tool"] == call["name"] and json.dumps(e["args"], sort_keys=True) == normalized_args),
-            None,
-        )
-        if duplicate is not None:
-            new_messages.append(ToolMessage(content=f"Duplicate call skipped - prior result: {json.dumps(duplicate['result'])}", tool_call_id=call["id"]))
-            continue
-        evidence_id = build_tool_evidence_id(state["incident_id"], call["name"], next_observation_index)
-        next_observation_index += 1
-        emitter.emit_tool_call_started(call["name"], call["args"])
-
-        # M8.10: deterministic ARGUS_TOOL_QUERY_CONTRACT_V2 enforcement,
-        # immediately before provider invocation. A syntactically invalid
-        # query (e.g. boolean "A OR B" text a literal-substring-only
-        # provider can never match -- see REAL-INC-002's forensic finding)
-        # is rejected here and never reaches TOOLS_BY_NAME[...].invoke();
-        # the provider is never called for it, and no query is ever
-        # silently rewritten. The rejection is instead reported back into
-        # this same evidence loop so the agent can retry.
-        contract_result = validate_tool_query_contract(call["name"], call["args"])
-        if not contract_result.valid:
-            rejection_result = {
-                "status": "tool_query_contract_rejected",
-                "contract_version": contract_result.contract_version,
-                "tool_name": contract_result.tool_name,
-                "violations": contract_result.violations,
-                # Raw here in memory (never a second persistence path): the
-                # existing bounded/scrubbed evidence-trace builder
-                # (chaos.real_incident.evidence_trace.build_evidence_trace())
-                # already scrubs and truncates this entire `result` dict,
-                # this field included, whenever a completed incident's
-                # evidence is persisted onto a RealIncidentRunArtifact.
-                "bounded_scrubbed_original_args": call["args"],
-                "message": build_contract_rejection_message(contract_result),
-            }
-            new_evidence.append({
-                "tool": call["name"],
-                "args": call["args"],
-                "result": rejection_result,
-                "status": "tool_query_contract_rejected",
-                "evidence_id": evidence_id,
-            })
-            new_messages.append(ToolMessage(content=json.dumps(rejection_result), tool_call_id=call["id"]))
-            emitter.emit_tool_call_rejected(call["name"], call["args"], contract_result, evidence_id)
-            emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "tool_query_contract_rejected", rejection_result["message"])
-            continue
-
-        try:
-            result = TOOLS_BY_NAME[call["name"]].invoke(call["args"])
-            new_evidence.append({"tool": call["name"], "args": call["args"], "result": result, "status": "ok", "evidence_id": evidence_id})
-            new_messages.append(ToolMessage(content=json.dumps(result), tool_call_id=call["id"]))
-            emitter.emit_tool_call_completed(call["name"], call["args"], result, evidence_id)
-            emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "ok", f"{call['name']} completed")
-        except Exception as error:
-            error_result = {"error": str(error)}
-            new_evidence.append({"tool": call["name"], "args": call["args"], "result": error_result, "status": "failed", "evidence_id": evidence_id})
-            new_messages.append(ToolMessage(content=json.dumps(error_result), tool_call_id=call["id"]))
-            emitter.emit_tool_call_failed(call["name"], call["args"], error, evidence_id)
-            emitter.emit_evidence_recorded(evidence_id, "tool", call["name"], "failed", str(error))
+    # A model that can only ask for one tool at a time is asked again, so a
+    # round gathers as much as it did when one reply could hold several calls.
+    turns = MAX_TOOL_CALLS_PER_ROUND if one_tool_call_per_turn() else 1
+    for _ in range(turns):
+        response = llm_client.invoke_with_tools(messages=state["messages"] + new_messages, tools=TOOLS)
+        # A follow-up reply with nothing new in it is dropped, not recorded.
+        if new_evidence and all(_tool_call_already_run(call, state.get("evidence", []) + new_evidence) for call in response.tool_calls):
+            break
+        new_messages.append(response)
+        gathered_before = len(new_evidence)
+        for call in response.tool_calls:
+            duplicate = _tool_call_already_run(call, state.get("evidence", []) + new_evidence)
+            if duplicate is not None:
+                new_messages.append(ToolMessage(content=f"Duplicate call skipped - prior result: {json.dumps(duplicate['result'])}", tool_call_id=call["id"]))
+                continue
+            evidence_id = build_tool_evidence_id(state["incident_id"], call["name"], next_observation_index)
+            next_observation_index += 1
+            entry, content = _run_tool_call(call["name"], call["args"], evidence_id, emitter)
+            new_evidence.append(entry)
+            new_messages.append(ToolMessage(content=content, tool_call_id=call["id"]))
+        if len(response.tool_calls) != 1 or len(new_evidence) == gathered_before:
+            break
 
     return {"messages": new_messages, "evidence": state.get("evidence", []) + new_evidence, "evidence_rounds": round_num + 1}
 
@@ -335,7 +492,9 @@ Use only the exact evidence IDs listed above. Never invent an evidence ID.
 """
 
 
-def invoke_structured_causal_hypothesis_v3(prompt: str) -> tuple[StructuredCausalHypothesisV3 | None, str]:
+def invoke_structured_causal_hypothesis_v3(
+    prompt: str, schema: type[StructuredCausalHypothesisV3] = StructuredCausalHypothesisV3
+) -> tuple[StructuredCausalHypothesisV3 | None, str]:
     """M8.8: additive sibling of `invoke_structured_causal_hypothesis()` (V2,
     unmodified) -- identical bounded-retry, fail-closed contract (never
     fabricates a degraded default; returns `(None, "generation_failed")`
@@ -344,7 +503,7 @@ def invoke_structured_causal_hypothesis_v3(prompt: str) -> tuple[StructuredCausa
     for attempt in range(2):
         message = prompt if attempt == 0 else f"{prompt}\n\nPrevious structured-output validation failed: {last_error}\nRespond again with the required schema."
         try:
-            return llm_client.invoke_structured(schema=StructuredCausalHypothesisV3, messages=message), "ok"
+            return llm_client.invoke_structured(schema=schema, messages=message), "ok"
         except Exception as error:
             last_error = error
     return None, "generation_failed"
@@ -365,12 +524,48 @@ def _prompt_trace(schema_version: str, prompt_text: str) -> dict:
     }
 
 
+def _gated_hypothesis(state: IncidentState) -> dict:
+    available = {e["evidence_id"] for e in state.get("evidence", []) if e.get("evidence_id")}
+    prompt = gated.build_diagnosis_prompt(state, available, format_context(state["retrieved_chunks"]), RUNBOOK_LABEL)
+    diagnosis, errors, status = gated.generate_diagnosis(
+        prompt, available, lambda schema, message: llm_client.invoke_structured(schema=schema, messages=message)
+    )
+    result = gated.conclude(state, diagnosis, errors, status)
+    stored, narrative_text = result["diagnosis"], result["narrative"]
+    root = (stored or {}).get("root_cause_component") or {}
+    contract = StructuredCausalContractMetadata(
+        structured_causal_schema_version=gated.GATED_SCHEMA_VERSION,
+        grounding_contract_version=GROUNDING_CONTRACT_VERSION,
+        evidence_id_schema_version=EVIDENCE_ID_SCHEMA_V2,
+    ).model_dump(mode="json")
+    return {
+        "hypothesis": narrative_text,
+        "citations": [r["evidence_id"] for r in root.get("evidence_references", []) if r["relationship"] == "supports"],
+        "hypothesis_history": state.get("hypothesis_history", []) + [{"round": state.get("evidence_rounds", 0), "hypothesis": narrative_text}],
+        "hypothesis_degraded": diagnosis is None,
+        "structured_causal_hypothesis": stored,
+        "structured_causal_status": status,
+        "structured_causal_grounding_errors": errors,
+        "structured_causal_contract_metadata": contract,
+        "structured_causal_hypothesis_v3": stored,
+        "structured_causal_status_v3": status,
+        "structured_causal_grounding_errors_v3": errors,
+        "structured_causal_contract_metadata_v3": contract,
+        "causal_prompt_trace": {"gated": {**_prompt_trace(gated.GATED_SCHEMA_VERSION, prompt), "prompt_version": gated.GATED_PROMPT_VERSION}},
+        "unobserved_claims": unobserved_claims(stored, classify_evidence(state.get("evidence", []), state.get("retrieved_chunks", []))),
+        "diagnosis_outcome": result["outcome"],
+        "causal_chain": result["chain"],
+    }
+
+
 def hypothesis_generator_node(state: IncidentState) -> dict:
+    if gated.is_gated(state):
+        return _gated_hypothesis(state)
     prompt = f"""Propose the root-cause explanation that best fits the context and evidence.
 
 Alert: {state['alert_text']}
 Service: {state['service']}
-Relevant runbook context:
+{RUNBOOK_LABEL}
 {format_context(state['retrieved_chunks'])}
 Tool evidence:
 {format_evidence(state['evidence'])}
@@ -400,8 +595,11 @@ Tool evidence:
     # parallel structured-output call, never a replacement for the V2 call
     # above (which is completely unmodified up to this point). See
     # `causal_schemas.py`'s V3 section docstring for the M8.7 motivation.
-    causal_prompt_v3 = build_causal_hypothesis_prompt_v3(prompt, available_evidence_ids)
-    structured_hypothesis_v3, structured_status_v3 = invoke_structured_causal_hypothesis_v3(causal_prompt_v3)
+    # V4 wording on the V3 field set: see causal_prompt_v4.
+    causal_prompt_v3 = build_causal_hypothesis_prompt_v4(prompt, available_evidence_ids)
+    structured_hypothesis_v3, structured_status_v3 = invoke_structured_causal_hypothesis_v3(
+        causal_prompt_v3, StructuredCausalHypothesisV4
+    )
     grounding_errors_v3: list[str] = []
     contract_metadata_v3 = StructuredCausalContractMetadata(
         structured_causal_schema_version=STRUCTURED_CAUSAL_SCHEMA_VERSION_V3,
@@ -443,7 +641,7 @@ Tool evidence:
     # exactly what was sent without persisting an unbounded raw prompt.
     causal_prompt_trace = {
         "v2": _prompt_trace(STRUCTURED_CAUSAL_SCHEMA_VERSION, causal_prompt),
-        "v3": _prompt_trace(STRUCTURED_CAUSAL_SCHEMA_VERSION_V3, causal_prompt_v3),
+        "v3": {**_prompt_trace(STRUCTURED_CAUSAL_SCHEMA_VERSION_V3, causal_prompt_v3), "prompt_version": CAUSAL_PROMPT_VERSION},
     }
 
     return {
@@ -462,6 +660,10 @@ Tool evidence:
         "structured_causal_grounding_errors_v3": grounding_errors_v3,
         "structured_causal_contract_metadata_v3": contract_metadata_v3.model_dump(mode="json"),
         "causal_prompt_trace": causal_prompt_trace,
+        "unobserved_claims": unobserved_claims(
+            structured_hypothesis_v3_dict,
+            classify_evidence(state.get("evidence", []), state.get("retrieved_chunks", [])),
+        ),
         # M9.7 additive: ARGUS_CAUSAL_GROUNDING_V3 semantic result, None/
         # "skipped_disabled" unless Settings.semantic_grounding_v3_enabled.
         "structured_semantic_grounding_v3": semantic_grounding_v3,
@@ -469,13 +671,31 @@ Tool evidence:
     }
 
 
+def _gated_validation(state: IncidentState) -> dict:
+    """The chain check has already been made; this records it, without a model."""
+    outcome = state["diagnosis_outcome"]
+    status = outcome["status"]
+    supported = [link["detail"] for link in outcome["links"] if link["established"]]
+    return {
+        "grounded": status in (gated.CONFIRMED, gated.NO_FAULT, gated.PLAUSIBLE) and not outcome.get("rejected_output"),
+        "verification_feedback": f"{outcome['label']}: checked against the observations.",
+        "verification_sufficient": status in (gated.CONFIRMED, gated.NO_FAULT),
+        "supported_claims": supported,
+        "contradicted_claims": [],
+        "missing_evidence": outcome["missing_evidence"],
+        "evidence_progress_possible": gated.should_look_again(state, outcome),
+    }
+
+
 def evidence_validator_node(state: IncidentState) -> dict:
+    if gated.is_gated(state):
+        return _gated_validation(state)
     previous_missing = set(state.get("missing_evidence", []))
     prompt = f"""Validate the hypothesis skeptically.
 
 Hypothesis: {state['hypothesis']}
 Citations: {state.get('citations', [])}
-Runbook context:
+{RUNBOOK_LABEL}
 {format_context(state['retrieved_chunks'])}
 Tool evidence:
 {format_evidence(state['evidence'])}
@@ -538,7 +758,22 @@ def semantic_grounding_remediation_block_reason(state: IncidentState) -> str | N
     return None
 
 
+def unobserved_claim_block_reason(state: IncidentState) -> str | None:
+    """No automated action on a root cause or mechanism that only cites failed
+    calls, empty searches or runbook text."""
+    missing = state.get("unobserved_claims") or []
+    if not missing:
+        return None
+    return f"No observed evidence supports: {', '.join(missing)}. Manual investigation required."
+
+
 def propose_action_node(state: IncidentState) -> dict:
+    if gated.is_gated(state):
+        outcome = state["diagnosis_outcome"]
+        reason = "" if outcome["status"] == gated.NO_FAULT else gated.action_block_reason(state)
+        if outcome["status"] == gated.NO_FAULT or reason:
+            return {"action_required": False, "proposed_action": {"type": "none", "target": "", "reasoning": ""}, "escalation_reason": reason}
+
     if not state["verification_sufficient"] or state.get("hypothesis_degraded"):
         gaps = "; ".join(state.get("missing_evidence", [])) or "no further tool-derived progress possible"
         reason = "hypothesis generation degraded" if state.get("hypothesis_degraded") else f"insufficient evidence after {state['evidence_rounds']} round(s): {gaps}"
@@ -554,7 +789,9 @@ Tool evidence:
     degrade = {"action_required": False, "action_type": "none", "action_target": None, "reasoning": "structured output degraded - defaulting to no action."}
     result, _ = invoke_structured(ActionDecision, prompt, degrade, "propose_action")
 
-    block_reason = semantic_grounding_remediation_block_reason(state) if result.action_required else None
+    block_reason = None
+    if result.action_required:
+        block_reason = unobserved_claim_block_reason(state) or semantic_grounding_remediation_block_reason(state)
     if block_reason:
         return {"action_required": False, "proposed_action": {"type": "none", "target": "", "reasoning": ""}, "escalation_reason": block_reason}
 
@@ -584,6 +821,12 @@ Prior metrics:
     }
     result, _ = invoke_structured(RecoveryCriteria, prompt, degrade, "define_recovery_criteria")
     criteria = result.model_dump()
+    # The arguments are free-form, so a model can leave a required one out. That
+    # would end the run before anyone was asked to approve the action.
+    defaults = {"service": state["service"]}
+    if criteria["tool_name"] == "query_metrics":
+        defaults["metric"] = "5xx_error_rate"
+    criteria["tool_args"] = {**defaults, **criteria["tool_args"]}
     if criteria["tool_name"] not in READ_ONLY_VERIFICATION_TOOLS or criteria["tool_name"] not in TOOLS_BY_NAME:
         criteria["baseline_capture_failed"] = True
         criteria["baseline_capture_error"] = f"Recovery tool {criteria['tool_name']!r} is not permitted."
@@ -660,6 +903,9 @@ def verify_recovery_node(state: IncidentState) -> dict:
 
 
 def draft_postmortem_node(state: IncidentState) -> dict:
+    if gated.is_gated(state):
+        return {"postmortem": gated.postmortem(state)}
+
     prompt = f"""Draft a concise postmortem.
 
 Alert: {state['alert_text']}
@@ -687,7 +933,7 @@ def update_knowledge_base_node(state: IncidentState) -> dict:
         return {"kb_doc_id": ""}
     incident_id = state.get("incident_id") or f"{state['service']}-{int(time.time())}"
     doc_id = f"postmortem-{incident_id}"
-    add_trusted_postmortem_chunk({
+    add_trusted_postmortem({
         "doc_id": doc_id,
         "service": state["service"],
         "section": f"{state['service']}: Postmortem - {state['hypothesis'][:60]}",

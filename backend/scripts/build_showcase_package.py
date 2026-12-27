@@ -90,11 +90,11 @@ def build_incidents() -> list:
 def build_retrieval_section() -> None:
     _require(
         PHASE_B_MANIFEST_PATH,
-        f"Missing {PHASE_B_MANIFEST_PATH.relative_to(REPO_ROOT)}; run backend/scripts/seed_phase_b_knowledge.py first.",
+        f"Missing {PHASE_B_MANIFEST_PATH}; run backend/scripts/seed_phase_b_knowledge.py first.",
     )
     _require(
         RETRIEVAL_EVIDENCE_PATH,
-        f"Missing {RETRIEVAL_EVIDENCE_PATH.relative_to(REPO_ROOT)}; run backend/scripts/build_phase_b_retrieval_evidence.py first.",
+        f"Missing {RETRIEVAL_EVIDENCE_PATH}; run backend/scripts/build_phase_b_retrieval_evidence.py first.",
     )
     retrieval_dir = SHOWCASE_ROOT / "retrieval"
     phase_b_manifest = json.loads(PHASE_B_MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -205,7 +205,7 @@ def build_semantic_grounding_section() -> None:
     """
     _require(
         SEMANTIC_GROUNDING_EVAL_SUMMARY_PATH,
-        f"Missing {SEMANTIC_GROUNDING_EVAL_SUMMARY_PATH.relative_to(REPO_ROOT)}; "
+        f"Missing {SEMANTIC_GROUNDING_EVAL_SUMMARY_PATH}; "
         "run the M9.7 semantic-grounding evaluation first.",
     )
     _require(
@@ -233,7 +233,7 @@ def build_semantic_grounding_section() -> None:
 
 def verify_limitations_present() -> LimitationsDocument:
     limitations_path = SHOWCASE_ROOT / "limitations.json"
-    _require(limitations_path, f"Missing {limitations_path.relative_to(REPO_ROOT)}; run backend/scripts/build_limitations.py first.")
+    _require(limitations_path, f"Missing {limitations_path}; run backend/scripts/build_limitations.py first.")
     return LimitationsDocument.model_validate(json.loads(limitations_path.read_text(encoding="utf-8")))
 
 
@@ -319,7 +319,7 @@ def main() -> None:
     print("Writing manifest.json ...")
     write_final_manifest(transcripts, model_validation_status, limitations)
 
-    print(f"\nShowcase package built at {SHOWCASE_ROOT.relative_to(REPO_ROOT)}/ (model_validation_status={model_validation_status}).")
+    print(f"\nShowcase package built at {SHOWCASE_ROOT}/ (model_validation_status={model_validation_status}).")
 
 
 if __name__ == "__main__":

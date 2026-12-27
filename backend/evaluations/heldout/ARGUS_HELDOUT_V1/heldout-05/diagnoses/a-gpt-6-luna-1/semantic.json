@@ -1,0 +1,39 @@
+{
+ "claims": [
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.001608,
+     "input_tokens": 1053,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 111,
+     "reason": "The observed checkout-service error rate supports that requests are failing. The metric does not identify a specific mechanism.",
+     "status": "supported"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "The observed checkout-service error rate supports that requests are failing. The metric does not identify a specific mechanism.",
+   "status": "supported",
+   "value": "checkout-service is returning failed requests; the specific code path, resource issue, or other mechanism is undetermined from the available evidence."
+  },
+  {
+   "answers": [
+    {
+     "estimated_cost_usd": 0.0018,
+     "input_tokens": 1050,
+     "model": "gpt-6.1-terra",
+     "output_tokens": 150,
+     "reason": "The metric establishes an observed checkout-service error rate of 1.6667%, but it does not establish that an error-rate alert was produced.",
+     "status": "unsupported"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "The metric establishes an observed checkout-service error rate of 1.6667%, but it does not establish that an error-rate alert was produced.",
+   "status": "unsupported",
+   "value": "Checkout requests are failing at an observed error rate of 1.6667%, producing the checkout-service error-rate alert."
+  }
+ ],
+ "contract_version": "ARGUS_SEMANTIC_JUDGMENT_V1",
+ "estimated_cost_usd": 0.003408,
+ "judged_at": "2026-12-26T14:26:57+00:00"
+}

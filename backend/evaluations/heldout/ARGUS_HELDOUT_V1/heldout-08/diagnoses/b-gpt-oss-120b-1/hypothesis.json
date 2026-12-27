@@ -1,0 +1,147 @@
+{
+ "action_required": false,
+ "confidence": 0.28809523809523807,
+ "escalation_reason": "Plausible hypothesis: no automated action without a confirmed cause. A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+     "rationale": "checkout-service shows a degraded error rate, meaning it is generating errors itself",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+     "rationale": "gateway calls to checkout-service are failing with HTTP 502, confirming checkout-service is returning error responses",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+     "rationale": "gateway observed 61 failures with status code 502 from checkout-service, indicating an application error response",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "application_error"
+  },
+  "mechanism_class": "application_error",
+  "missing_evidence": [
+   "checkout-service internal error logs or stack traces",
+   "payment-service metrics to confirm its health"
+  ],
+  "recommended_observations": [
+   "search_logs for checkout-service with broader error patterns (e.g., \"error\", \"exception\") over a longer window",
+   "list_recent_deploys for checkout-service to rule out recent code changes"
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+     "rationale": "checkout-service shows a degraded error rate, meaning it is generating errors itself",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+     "rationale": "gateway calls to checkout-service are failing with HTTP 502, confirming checkout-service is returning error responses",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+     "rationale": "checkout-service error rate is DEGRADED (100%) indicating it is the service raising the alert",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Plausible hypothesis, not confirmed: checkout-service. application_error",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "application_error",
+  "label": "Plausible hypothesis",
+  "links": [
+   {
+    "detail": "checkout-service error rate 100 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-SDFF-120:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "checkout-service error rate 100 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+     "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+     "incident:EXP-SDFF-120:tool:search_logs:obs-8"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a application error failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-SDFF-120:tool:compare_service:obs-0"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "A dependency of checkout-service is unobserved or failing, so the fault cannot be placed inside it.",
+   "The observations do not show the cause reaching the symptom.",
+   "Nothing was recorded about payment-service, which checkout-service depends on.",
+   "No metrics were observed for payment-service."
+  ],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [
+   "Record request metrics and logs for payment-service and for calls to it.",
+   "Record request and CPU metrics for payment-service.",
+   "search_logs for checkout-service with broader error patterns (e.g., \"error\", \"exception\") over a longer window",
+   "list_recent_deploys for checkout-service to rule out recent code changes"
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": "checkout-service",
+  "status": "plausible_hypothesis",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": "application_error",
+   "root_cause_component": "checkout-service"
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

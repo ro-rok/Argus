@@ -1,0 +1,60 @@
+{
+ "contract_version": "ARGUS_CAUSAL_CHAIN_V1",
+ "links": [
+  {
+   "detail": "gateway error rate 50 against a baseline of 0",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S943-120:tool:compare_service:obs-0",
+    "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+    "incident:EXP-S943-120:tool:search_logs:obs-9"
+   ],
+   "link": "observed_symptom"
+  },
+  {
+   "detail": "calls from gateway to checkout-service degraded (connection error)",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+    "incident:EXP-S943-120:tool:search_logs:obs-9"
+   ],
+   "link": "affected_component"
+  },
+  {
+   "detail": "The observations are of the kind a unavailable failure produces.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+    "incident:EXP-S943-120:tool:search_logs:obs-9"
+   ],
+   "link": "failure_mechanism"
+  },
+  {
+   "detail": "Every call from gateway down to checkout-service is failing or slow.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+    "incident:EXP-S943-120:tool:search_logs:obs-9"
+   ],
+   "link": "dependency_or_resource"
+  },
+  {
+   "detail": "The cause was observed no later than the symptom it explains.",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S943-120:tool:compare_dependency:obs-5",
+    "incident:EXP-S943-120:tool:search_logs:obs-9",
+    "incident:EXP-S943-120:tool:compare_service:obs-0"
+   ],
+   "link": "causal_consequence"
+  }
+ ],
+ "mechanism_class": "unavailable",
+ "missing_evidence": [],
+ "points_further_to": [],
+ "recommended_observations": [],
+ "root_cause_component": "checkout-service",
+ "status": "confirmed_cause",
+ "symptom_component": "gateway",
+ "unobserved_dependencies": []
+}

@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Calls from checkout-service to payment-service time out.",
+  "expected": "Injected latency on payment-service /charge responses exceeds checkout-service's configured client timeout, so checkout-service's HTTP client aborts the call as a timeout rather than waiting for a slow-but-valid response",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "payment-service",
+  "expected": "payment-service",
+  "outcome": "correct"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

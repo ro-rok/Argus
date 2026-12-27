@@ -1,0 +1,1 @@
+{"incident_id":"EXP-SDFF-120","service":"checkout-service","alert_text":"PagerDuty: checkout-service error rate above threshold -- service: checkout-service, env: testbed","symptoms":["checkout-service error rate above threshold"],"fired_at":"2026-01-01T12:02:00","observed_until":"2026-01-01T12:02:00"}

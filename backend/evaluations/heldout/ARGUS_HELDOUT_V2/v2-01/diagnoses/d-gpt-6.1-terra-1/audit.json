@@ -1,0 +1,61 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show failure rate 15.45 % against a baseline of 0.",
+   "value": "gateway",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:search_logs:obs-8",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Some gateway calls to product-catalog-service reported connection_error; the underlying connection failure is not specified.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "dependency_or_resource",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "gateway calls to product-catalog-service",
+   "verdict": "needs_semantic_judgment"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S2B13-180:tool:list_recent_deploys:obs-10"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "failure rate 15.45 % against a baseline of 0",
+  "evidence_id": "incident:EXP-S2B13-180:tool:compare_service:obs-0",
+  "service": "gateway"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

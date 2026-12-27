@@ -1,0 +1,145 @@
+{
+ "action_required": false,
+ "confidence": 0.45,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout-service to payment-service show 37 timeouts, a 97.37% error rate, and latency rising from 19.22 ms to 2937 ms.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The observations identify failing calls to payment-service, but do not establish why those calls time out internally.",
+   "value": "payment-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:compare_service:obs-0",
+     "rationale": "checkout-service has a 100% error rate and latency of 3016.77 ms.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:compare_dependency:obs-4",
+     "rationale": "Gateway calls to checkout-service show 37 HTTP 504 failures and degraded latency.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service errors and latency increased, and gateway calls to checkout-service also degraded with 504s."
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:compare_dependency:obs-3",
+     "rationale": "The dependency comparison records 37 timeouts and degraded latency on this call path.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Calls from checkout-service to payment-service time out."
+  },
+  "mechanism_class": "latency",
+  "missing_evidence": [
+   "Payment-service's own service-level comparison is normal, so the observations do not reveal the internal reason for the timeouts or isolate whether the problem is within payment-service or on the path to it.",
+   "No incident-specific evidence identifies a deploy, resource constraint, or failure within payment-service's dependencies."
+  ],
+  "recommended_observations": [
+   "Inspect payment-service request traces and logs for the timed-out charge requests around 21:03:13.",
+   "Check payment-service's outbound calls to the external PayFlow gateway and network/connectivity metrics between checkout-service and payment-service.",
+   "Correlate the timeout onset with deployment and resource telemetry for payment-service."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:compare_dependency:obs-3",
+     "rationale": "Calls from checkout-service to payment-service show 37 timeouts, a 97.37% error rate, and latency rising from 19.22 ms to 2937 ms.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The observations identify failing calls to payment-service, but do not establish why those calls time out internally.",
+   "value": "payment-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-A68D857C:tool:compare_service:obs-0",
+     "rationale": "checkout-service error rate rose from 0% to 100% and latency from 21.66 ms to 3016.77 ms.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: payment-service. Calls from checkout-service to payment-service time out.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "Calls from checkout-service to payment-service time out.",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "checkout-service error rate 100 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-A68D857C:tool:compare_service:obs-0",
+     "incident:EXP-A68D857C:tool:compare_dependency:obs-3"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "calls from checkout-service to payment-service degraded (slow, timeout)",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-A68D857C:tool:compare_dependency:obs-3"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a latency failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-A68D857C:tool:compare_dependency:obs-3"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "Every call from checkout-service down to payment-service is failing or slow.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-A68D857C:tool:compare_dependency:obs-3"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-A68D857C:tool:compare_dependency:obs-3",
+     "incident:EXP-A68D857C:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "payment-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Do not perform a state-changing remediation yet. Checkout and gateway are degraded, and checkout reports timeouts on calls to payment-service, but payment-service's own error rate, latency, and utilization are normal. The payment log search returned no matching data and explicitly is not evidence of an event. The evidence confirms a failing dependency path, not that payment-service itself is the cause; the stated confidence is only 0.45.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

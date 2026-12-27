@@ -1,0 +1,1 @@
+{"records":[{"service":"gateway","version":"v1.9.0","timestamp":"2026-01-01T12:00:40","author":"release-bot","commit_message":"chore(gateway): tune client timeouts and log verbosity"}]}

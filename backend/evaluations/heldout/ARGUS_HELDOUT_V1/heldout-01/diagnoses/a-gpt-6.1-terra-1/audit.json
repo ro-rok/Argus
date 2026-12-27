@@ -1,0 +1,133 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-20",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-15",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show error rate 63.3%.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-16",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-21",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "The claim does not name exactly one service.",
+   "value": "Connectivity path from checkout-service to payment-service",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-16",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Intermittent connections from checkout-service to payment-service fail, preventing some payment calls from completing.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-15",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-20",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-16",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "causal_consequence",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "Some checkout requests return 502, raising the checkout error rate.",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-16",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "dependency_or_resource",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "checkout-service's synchronous payment-service charge dependency",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:search_logs:obs-16",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-21",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "The claim does not name exactly one service.",
+   "value": "Connectivity path from checkout-service to payment-service",
+   "verdict": "needs_semantic_judgment"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S14B5-120:tool:search_logs:obs-10",
+  "incident:EXP-S14B5-120:tool:list_recent_deploys:obs-11",
+  "incident:EXP-S14B5-120:tool:list_recent_deploys:obs-12",
+  "incident:EXP-S14B5-120:tool:list_recent_deploys:obs-13",
+  "incident:EXP-S14B5-120:tool:list_recent_deploys:obs-14",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-17",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-18",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-19",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-23",
+  "incident:EXP-S14B5-120:tool:search_logs:obs-24"
+ ],
+ "failed_calls": [
+  "incident:EXP-S14B5-120:tool:query_metrics:obs-3",
+  "incident:EXP-S14B5-120:tool:query_metrics:obs-7",
+  "incident:EXP-S14B5-120:tool:query_metrics:obs-22"
+ ],
+ "first_observed_anomaly": {
+  "detail": "error rate 31.7%",
+  "evidence_id": "incident:EXP-S14B5-120:tool:query_metrics:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

@@ -1,0 +1,72 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-6",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show responded 500.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-6",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "root_cause_component",
+   "reason": "Cited observations show responded 500, which alone does not establish a root cause.",
+   "value": "checkout-service",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-6",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "failure_mechanism",
+   "reason": "Whether this evidence establishes the statement needs judgement.",
+   "value": "application_error",
+   "verdict": "needs_semantic_judgment"
+  },
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-6",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "affected_component",
+   "reason": "Cited observations show responded 500.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S2351-180:tool:search_logs:obs-5",
+  "incident:EXP-S2351-180:tool:search_logs:obs-7",
+  "incident:EXP-S2351-180:tool:search_logs:obs-8",
+  "incident:EXP-S2351-180:tool:list_recent_deploys:obs-9"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "responded 500",
+  "evidence_id": "incident:EXP-S2351-180:tool:search_logs:obs-6",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

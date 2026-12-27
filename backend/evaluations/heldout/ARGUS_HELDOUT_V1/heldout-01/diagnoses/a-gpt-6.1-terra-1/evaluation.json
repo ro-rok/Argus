@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Intermittent connections from checkout-service to payment-service fail, preventing some payment calls from completing.",
+  "expected": "70% of calls to payment-service were refused before reaching it.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "Connectivity path from checkout-service to payment-service",
+  "expected": "payment-service",
+  "outcome": "incorrect"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

@@ -181,14 +181,14 @@
     "product-catalog-service"
   ],
   "source_artifacts": [
-    "backend\\chaos\\artifacts\\real-incidents\\REAL-INC-005\\run-20260709T113208Z-c260e439\\run.json",
+    "backend/chaos/artifacts/real-incidents/REAL-INC-005/run-20260709T113208Z-c260e439/run.json",
     "backend/evaluations/chaos/forensics/REAL-INC-005/findings.json",
-    "backend\\evaluations\\chaos\\causal_contract_comparisons\\m9-6-real-inc-005-comparison-1\\comparison.json"
+    "backend/evaluations/chaos/causal_contract_comparisons/m9-6-real-inc-005-comparison-1/comparison.json"
   ],
   "source_hashes": {
-    "causal_contract_comparison": "51f5bd317ff41f8e8fa4ff92d2891c49cbd9c04034e9a50f80518cf78a3f6387",
-    "forensic_findings": "878ff5af045f284c5b6f5a45a13d5d1619dc78cb08ad6bdb9fa2237862ab9bc5",
-    "run": "309dde673249ed17c48366aa345152925597f02ca957ab677cccde77dc02cc34"
+    "causal_contract_comparison": "1702c91ebbb5ab7d4dd90bcd6a3894e61a7101d83f69441dbaea70bee1a5b208",
+    "forensic_findings": "bd1ea31b7fb936f2ee6623f41675b984b5dd3dcb06ccec5af1b7cccbafd8911c",
+    "run": "f5ed3e8c7dd5846e4b7c8e6749ed490f4117ebac66056b844cd9c9e372b8c96f"
   },
   "subtitle": "ARGUS's first real diagnosis of resource-pressure/saturation (chaos-003) -- root cause is correct, but the mechanism is wrong, primed by an unrelated retrieved runbook chunk and grounded only structurally.",
   "tags": [

@@ -1,0 +1,117 @@
+{
+ "action_required": false,
+ "confidence": 0.24696969696969695,
+ "escalation_reason": "Insufficient evidence: no automated action without a confirmed cause. No observation shows a named component failing.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "alternative_hypotheses": [],
+  "assessment": "cannot_determine",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+     "rationale": "The gateway-to-checkout dependency comparison records 61 failures with status 502.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "gateway requests to checkout-service received HTTP 502 responses"
+  },
+  "mechanism_class": "unknown",
+  "missing_evidence": [
+   "Payment-service metrics and checkout-service-to-payment call observations are absent, so payment-service health cannot be assessed.",
+   "Health and call outcomes for checkout-service's other dependencies, product-catalog-service and shipping-service, are not provided.",
+   "The observations do not identify what produced checkout-service's 502 responses."
+  ],
+  "recommended_observations": [
+   "Collect payment-service metrics and checkout-service-to-payment call results for the incident window.",
+   "Check checkout-service calls to product-catalog-service and shipping-service, plus their health, during the same window.",
+   "Inspect checkout-service and gateway logs or traces for the underlying 502 response details and originating failure."
+  ],
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_service:obs-0",
+     "rationale": "checkout-service error rate is degraded from baseline 0 to 100; its latency and utilization remain normal.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-SDFF-120:tool:compare_dependency:obs-4",
+     "rationale": "gateway-to-checkout calls show 61 HTTP 502 failures and a degraded 100% error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The observations show checkout-service symptoms but do not establish whether its own behavior or an unobserved dependency caused them.",
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Insufficient evidence: a root cause cannot be confirmed.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": null,
+  "label": "Insufficient evidence",
+  "links": [
+   {
+    "detail": "checkout-service error rate 100 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-SDFF-120:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "No observation shows a named component failing.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "affected_component"
+   },
+   {
+    "detail": "No observation is specific to the stated mechanism (unknown).",
+    "established": false,
+    "evidence_ids": [],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The calls from checkout-service down to None are not all observed to be failing or slow.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "No observation shows a named component failing.",
+   "No observation is specific to the stated mechanism (unknown).",
+   "The calls from checkout-service down to None are not all observed to be failing or slow.",
+   "The observations do not show the cause reaching the symptom.",
+   "No metrics were observed for payment-service."
+  ],
+  "model_assessment": "cannot_determine",
+  "recommended_observations": [
+   "Record request and CPU metrics for payment-service.",
+   "Collect payment-service metrics and checkout-service-to-payment call results for the incident window.",
+   "Check checkout-service calls to product-catalog-service and shipping-service, plus their health, during the same window.",
+   "Inspect checkout-service and gateway logs or traces for the underlying 502 response details and originating failure."
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": null,
+  "status": "insufficient_evidence",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": null,
+   "root_cause_component": null
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

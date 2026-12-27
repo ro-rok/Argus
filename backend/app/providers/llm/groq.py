@@ -4,11 +4,16 @@ from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import datetime, timezone
 
+from langchain_core.callbacks import get_usage_metadata_callback
 from langchain_groq import ChatGroq
 
+from app.agent.investigation.budget import BudgetExhausted, current_budget
+from app.providers.llm import routing
 
-PRIMARY_MODEL = "llama-3.3-70b-versatile"
-FALLBACK_MODEL = "openai/gpt-oss-120b"
+
+PRIMARY_MODEL, FALLBACK_MODEL = routing.DEFAULT_ROUTES[routing.DIAGNOSIS]
+#: Room reserved for the reply when estimating a call's size.
+OUTPUT_TOKEN_ALLOWANCE = 1_500
 GROQ_KEY_SLOTS = ("GROQ_API_KEY", "GROQ_API_KEY_2", "GROQ_API_KEY_3")
 MAX_RATE_LIMIT_SLEEP_SECONDS = 5
 TRANSIENT_RETRY_SECONDS = 1
@@ -24,6 +29,16 @@ def get_configured_groq_keys() -> list[tuple[str, str]]:
     if not configured:
         raise RuntimeError("No Groq API keys configured. Expected one of: " + ", ".join(GROQ_KEY_SLOTS))
     return configured
+
+
+def _keys_for(model: str) -> list[tuple[str, str]]:
+    spec = routing.MODELS.get(model)
+    if spec and spec.provider == "openai":
+        value = os.getenv("OPENAI_API_KEY", "").strip()
+        if not value:
+            raise RuntimeError("OPENAI_API_KEY is not configured.")
+        return [("OPENAI_API_KEY", value)]
+    return get_configured_groq_keys()
 
 
 def _http_status_from_error(error: Exception) -> int | None:
@@ -113,11 +128,25 @@ def _record_failover_event(
 
 
 class GroqFailoverClient:
-    def __init__(self, primary_model: str = PRIMARY_MODEL, fallback_model: str = FALLBACK_MODEL, temperature: float = 0):
+    def __init__(
+        self,
+        primary_model: str = PRIMARY_MODEL,
+        fallback_model: str = FALLBACK_MODEL,
+        temperature: float = 0,
+        route_by_task: bool = False,
+    ):
         self.models = (primary_model, fallback_model)
         self.temperature = temperature
+        self.route_by_task = route_by_task
 
-    def _build(self, model: str, api_key: str) -> ChatGroq:
+    def _build(self, model: str, api_key: str):
+        spec = routing.MODELS.get(model)
+        if spec and spec.provider == "openai":
+            from langchain_openai import ChatOpenAI
+
+            # No retries inside the library, so every billed request is recorded.
+            options = {} if spec.fixed_temperature else {"temperature": self.temperature}
+            return ChatOpenAI(model=model, api_key=api_key, max_retries=0, timeout=120, **options)
         return ChatGroq(model=model, temperature=self.temperature, api_key=api_key)
 
     def _invoke_candidate(self, *, model: str, key_slot: str, api_key: str, invocation_type: str, invoke_fn: Callable):
@@ -126,9 +155,13 @@ class GroqFailoverClient:
         while True:
             attempt = transient_attempt + 1
             try:
-                result = invoke_fn(self._build(model, api_key))
+                result = self._call(model, invocation_type, invoke_fn, api_key)
                 _record_failover_event(invocation_type=invocation_type, model=model, key_slot=key_slot, attempt=attempt, outcome="success")
                 return result
+            except (routing.RateBudgetExceeded, routing.SpendLimitReached, routing.ModelConfigurationError, BudgetExhausted):
+                # Refused locally, before any request. Retrying cannot help.
+                _record_failover_event(invocation_type=invocation_type, model=model, key_slot=key_slot, attempt=attempt, outcome="refused_locally", failure_type="local_limit")
+                raise
             except Exception as error:
                 retry_after = _retry_after_seconds(error)
 
@@ -167,12 +200,67 @@ class GroqFailoverClient:
                     continue
                 raise
 
-    def _invoke(self, invocation_type: str, invoke_fn: Callable):
-        configured_keys = get_configured_groq_keys()
+    def _call(self, model: str, invocation_type: str, invoke_fn: Callable, api_key: str):
+        """One request, inside the rate, concurrency and spend limits."""
+        routed = model in routing.MODELS
+        if self.route_by_task:
+            routing.require_capability(model, invocation_type)
+        estimate = self._estimate
+        ledger = routing.SpendLedger()
+        slot = None
+        if routed:
+            ledger.check(routing.estimated_cost(model, estimate, OUTPUT_TOKEN_ALLOWANCE))
+            slot = routing.limiter.acquire(model, estimate + OUTPUT_TOKEN_ALLOWANCE, routing.max_wait_seconds())
+        budget = current_budget()
+        if budget:
+            budget.before_model_call(estimate)
+        with routing.concurrency_slot(), get_usage_metadata_callback() as usage:
+            started = time.perf_counter()
+            try:
+                result = invoke_fn(self._build(model, api_key))
+            except Exception as error:
+                # A refused request used no tokens. Counting its estimate
+                # throttles later calls and can exhaust the daily limit.
+                if slot is not None and (is_rate_limit_error(error) or getattr(error, "status_code", None) == 413):
+                    routing.limiter.settle(slot, 0)
+                raise
+            latency = time.perf_counter() - started
+        totals = list(usage.usage_metadata.values())
+        input_tokens = sum(t.get("input_tokens", 0) for t in totals) if totals else None
+        output_tokens = sum(t.get("output_tokens", 0) for t in totals) if totals else None
+        cost = None
+        if routed:
+            # Without reported usage, charge the estimate rather than nothing.
+            billed_in = estimate if input_tokens is None else input_tokens
+            billed_out = OUTPUT_TOKEN_ALLOWANCE if output_tokens is None else output_tokens
+            cost = routing.estimated_cost(model, billed_in, billed_out)
+            routing.limiter.settle(slot, billed_in + billed_out)
+            ledger.add(model, billed_in, billed_out, cost)
+        if budget:
+            budget.add_tokens(estimate if input_tokens is None else input_tokens, output_tokens or 0)
+        routing.note_call({
+            "model": model, "invocation_type": invocation_type, "input_tokens": input_tokens,
+            "output_tokens": output_tokens, "latency_seconds": round(latency, 3), "estimated_cost_usd": cost,
+        })
+        return result
+
+    def _invoke(self, invocation_type: str, invoke_fn: Callable, *, payload=None, schema=None):
+        self._estimate = len(str(payload)) // 4
+        models = routing.models_for(routing.task_for(invocation_type, schema)) if self.route_by_task else self.models
         last_error = None
-        for model in self.models:
+        for position, model in enumerate(models):
+            if position:
+                # Never a silent substitution: say which model and why.
+                _record_failover_event(
+                    invocation_type=invocation_type, model=model, key_slot="-", attempt=0, outcome="fallback_selected",
+                    failure_type=f"{models[position - 1]} failed: {type(last_error).__name__}",
+                )
+                routing.note_call({
+                    "model": model, "invocation_type": invocation_type, "fallback_from": models[position - 1],
+                    "reason": type(last_error).__name__, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0,
+                })
             model_unavailable = False
-            for key_slot, api_key in configured_keys:
+            for key_slot, api_key in _keys_for(model):
                 if model_unavailable:
                     break
                 try:
@@ -183,6 +271,12 @@ class GroqFailoverClient:
                         invocation_type=invocation_type,
                         invoke_fn=invoke_fn,
                     )
+                except (routing.SpendLimitReached, routing.ModelConfigurationError, BudgetExhausted):
+                    raise
+                except routing.RateBudgetExceeded as error:
+                    # Another key of the same organisation shares the limit.
+                    last_error = error
+                    break
                 except RuntimeError as error:
                     if "Invalid LLM request" in str(error):
                         raise
@@ -195,16 +289,22 @@ class GroqFailoverClient:
         raise RuntimeError("All configured Groq model/key candidates failed.") from last_error
 
     def invoke(self, messages):
-        return self._invoke("plain", lambda candidate: candidate.invoke(messages))
+        return self._invoke("plain", lambda candidate: candidate.invoke(messages), payload=messages)
 
     def invoke_structured(self, schema, messages):
-        return self._invoke("structured", lambda candidate: candidate.with_structured_output(schema).invoke(messages))
+        return self._invoke(
+            "structured",
+            lambda candidate: candidate.with_structured_output(
+                schema, **routing.structured_options(getattr(candidate, "model_name", None))
+            ).invoke(messages),
+            payload=messages, schema=schema,
+        )
 
     def invoke_with_tools(self, messages, tools):
-        return self._invoke("tool_calling", lambda candidate: candidate.bind_tools(tools).invoke(messages))
+        return self._invoke("tool_calling", lambda candidate: candidate.bind_tools(tools).invoke(messages), payload=messages)
 
 
-llm_client = GroqFailoverClient()
+llm_client = GroqFailoverClient(route_by_task=True)
 
 
 def llm_failover_summary() -> dict:

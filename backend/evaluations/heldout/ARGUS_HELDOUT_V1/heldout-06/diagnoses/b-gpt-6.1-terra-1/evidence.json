@@ -1,0 +1,271 @@
+{
+ "retrieved": [
+  {
+   "doc_id": "chunk-ff0f91c2f132f913",
+   "evidence_id": "retrieval:chunk-ff0f91c2f132f913",
+   "score": 0.444444,
+   "section": "checkout-service: Deploy Rollback",
+   "service": "checkout-service",
+   "text": "Deploy Rollback\nIf a deploy correlates with a sudden error-rate or latency spike, the fastest mitigation is almost always rolling back rather than forward-fixing under pressure. Steps: (1) confirm the deploy timestamp against the symptom onset time in the dashboard, (2) trigger the rollback action in the deploy tool, (3) confirm error rate returns to baseline within 2-3 minutes, (4) file a follow-up ticket for the root cause before re-attempting the deploy. Common regression patterns: null-pointer/unhandled-exception bugs in newly-refactored code paths, especially around optional fields like discount codes that aren't present on every request."
+  },
+  {
+   "doc_id": "chunk-c60609a3d4c519cd",
+   "evidence_id": "retrieval:chunk-c60609a3d4c519cd",
+   "score": 0.333333,
+   "section": "shared: Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.",
+   "service": "shared",
+   "text": "Services: cart-service, checkout-service, payment-service, product-catalog-service, shipping-service, support-assistant-service.\nSynchronous dependency graph (who calls whom on the critical path):\n- checkout-service -> payment-service (charge), product-catalog-service (price validation), shipping-service (rate calculation)\n- cart-service -> product-catalog-service (price validation, with a local fallback to last-known cached price on catalog unavailability)\n- payment-service -> external PayFlow gateway\n- shipping-service -> external ShipRight carrier-rate API\n- product-catalog-service -> internal orders/products DB, in-memory cache layer\n- support-assistant-service -> checkout-service (order lookup), Groq LLM (primary) / OpenAI (fallback), its own support-KB vector index (separate from Argus's own investigation knowledge base \u2014 see design doc SS11)\n\nCircuit breaker coverage: checkout-service has a circuit breaker configured on its call to payment-service (5 consecutive timeouts, 30s cooldown). No other synchronous dependency in this system currently has a circuit breaker configured \u2014 this is a known gap tracked for future hardening. When investigating a cross-service slowdown, check each hop in this dependency graph for the actual bottleneck rather than assuming the service that fired the alert is the one with the root cause."
+  },
+  {
+   "doc_id": "chunk-c6050a9ce51a21fb",
+   "evidence_id": "retrieval:chunk-c6050a9ce51a21fb",
+   "score": 0.333333,
+   "section": "checkout-service: A/B Test Config Issues",
+   "service": "checkout-service",
+   "text": "A/B Test Config Issues\nA/B test / feature-flag configs are deployed independently of code and can route traffic to code paths that are no longer maintained. Before investigating a code-level bug for an error pattern affecting only a subset of sessions, check for a recently-pushed experiment config \u2014 a bad variant assignment can route users to a deprecated or deregistered route. Rolling back the experiment config is usually faster than a code fix."
+  }
+ ],
+ "tool_evidence": [
+  {
+   "args": {
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-S4EB-120:tool:compare_service:obs-0",
+   "result": {
+    "service": "checkout-service",
+    "signals": {
+     "error_rate": {
+      "abnormal_seconds": 0,
+      "baseline": 0.0,
+      "observed": 3.33,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "%"
+     },
+     "latency_ms": {
+      "abnormal_seconds": 0,
+      "baseline": 4.42,
+      "observed": 4.68,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "ms"
+     },
+     "utilization_percent": {
+      "abnormal_seconds": 0,
+      "baseline": 9.38,
+      "observed": 9.42,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "% of CPU limit"
+     }
+    },
+    "status": "normal"
+   },
+   "status": "ok",
+   "tool": "compare_service"
+  },
+  {
+   "args": {
+    "service": "payment-service"
+   },
+   "evidence_id": "incident:EXP-S4EB-120:tool:compare_service:obs-1",
+   "result": {
+    "service": "payment-service",
+    "signals": {
+     "error_rate": {
+      "abnormal_seconds": 0,
+      "baseline": 0.0,
+      "observed": 0.0,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "%"
+     },
+     "latency_ms": {
+      "abnormal_seconds": 0,
+      "baseline": 1.65,
+      "observed": 1.9,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "ms"
+     },
+     "utilization_percent": {
+      "abnormal_seconds": 0,
+      "baseline": 10.29,
+      "observed": 10.15,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "% of CPU limit"
+     }
+    },
+    "status": "normal"
+   },
+   "status": "ok",
+   "tool": "compare_service"
+  },
+  {
+   "args": {
+    "service": "gateway"
+   },
+   "evidence_id": "incident:EXP-S4EB-120:tool:compare_service:obs-2",
+   "result": {
+    "service": "gateway",
+    "signals": {
+     "error_rate": {
+      "abnormal_seconds": 0,
+      "baseline": 0.0,
+      "observed": 1.67,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "%"
+     },
+     "latency_ms": {
+      "abnormal_seconds": 0,
+      "baseline": 5.82,
+      "observed": 6.2,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "ms"
+     },
+     "utilization_percent": {
+      "abnormal_seconds": 0,
+      "baseline": 10.92,
+      "observed": 10.02,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "% of CPU limit"
+     }
+    },
+    "status": "normal"
+   },
+   "status": "ok",
+   "tool": "compare_service"
+  },
+  {
+   "args": {
+    "caller": "checkout-service",
+    "dependency": "payment-service"
+   },
+   "evidence_id": "incident:EXP-S4EB-120:tool:compare_dependency:obs-3",
+   "result": {
+    "calls": 121,
+    "dependency": "payment-service",
+    "failure_kinds": {},
+    "service": "checkout-service",
+    "signals": {
+     "error_rate": {
+      "abnormal_seconds": 0,
+      "baseline": 0.0,
+      "observed": 0.0,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "%"
+     },
+     "latency_ms": {
+      "abnormal_seconds": 0,
+      "baseline": 2.67,
+      "observed": 2.94,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "ms"
+     }
+    },
+    "status": "normal"
+   },
+   "status": "ok",
+   "tool": "compare_dependency"
+  },
+  {
+   "args": {
+    "caller": "gateway",
+    "dependency": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-S4EB-120:tool:compare_dependency:obs-4",
+   "result": {
+    "calls": 121,
+    "dependency": "checkout-service",
+    "failure_kinds": {},
+    "service": "gateway",
+    "signals": {
+     "error_rate": {
+      "abnormal_seconds": 0,
+      "baseline": 0.0,
+      "observed": 3.28,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "%"
+     },
+     "latency_ms": {
+      "abnormal_seconds": 0,
+      "baseline": 5.42,
+      "observed": 5.7,
+      "onset": null,
+      "status": "normal",
+      "still_abnormal": false,
+      "unit": "ms"
+     }
+    },
+    "status": "normal"
+   },
+   "status": "ok",
+   "tool": "compare_dependency"
+  },
+  {
+   "args": {
+    "minutes_back": 5,
+    "query": "error",
+    "service": "checkout-service"
+   },
+   "evidence_id": "incident:EXP-S4EB-120:tool:search_logs:obs-5",
+   "result": {
+    "hints": {
+     "dependency": [
+      "payment-service"
+     ],
+     "event": [
+      "dependency_call",
+      "http_request"
+     ],
+     "level": [
+      "INFO"
+     ],
+     "message": [
+      "dependency_call",
+      "http_request"
+     ],
+     "path": [
+      "/checkout"
+     ],
+     "status_code": [
+      "200",
+      "500"
+     ]
+    },
+    "log_lines": [],
+    "match_count": 0,
+    "provider_source": "experiment_replay",
+    "query": "error",
+    "query_provenance": {
+     "recorded_lines_for_service": 242
+    },
+    "returned_count": 0,
+    "service": "checkout-service",
+    "truncated": false,
+    "window_minutes": 5
+   },
+   "status": "ok",
+   "tool": "search_logs"
+  }
+ ]
+}
