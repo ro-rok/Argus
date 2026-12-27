@@ -43,7 +43,7 @@ export function DashboardView() {
           title="Live investigations"
           note={
             index.live.state === "unconfigured" || index.live.state === "error"
-              ? "Unavailable: the backend could not be reached."
+              ? index.live.reason
               : index.live.state === "loading"
                 ? "Loading…"
                 : `${counts.total} tracked by the backend`

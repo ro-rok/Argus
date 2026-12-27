@@ -6,6 +6,7 @@ import { UnavailableState } from "@/components/status/unavailable-state";
 import { StatusBadge } from "@/components/status/status-badge";
 import { MetaLabel } from "@/components/primitives/typography";
 import { useIncidentsList } from "@/lib/hooks/use-incidents-list";
+import { liveListFailure } from "@/lib/hooks/use-investigation-index";
 import { isApiBaseUrlConfigured } from "@/lib/env/client";
 import { Layers } from "lucide-react";
 
@@ -29,7 +30,7 @@ function LiveIncidentsSectionConnected() {
       <MetaLabel>Live investigations</MetaLabel>
       {query.isLoading ? <LoadingState label="Loading investigations…" /> : null}
       {query.isError ? (
-        <UnavailableState reason="The ARGUS backend could not be reached to list live investigations. The accepted corpus below is unaffected." />
+        <UnavailableState reason={liveListFailure(query.error)} />
       ) : null}
       {query.data && query.data.length === 0 ? (
         <EmptyState icon={<Layers className="size-6" />} title="No investigations yet" description="Start one from the Investigate page." />

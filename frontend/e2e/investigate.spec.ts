@@ -23,7 +23,7 @@ test.describe("Investigate: submission form", () => {
 
   test("loads with a single h1 and only the fields the real backend request schema accepts", async ({ page }) => {
     const guard = installConsoleGuard(page);
-    await page.goto("/investigate");
+    await page.goto("/investigate", { waitUntil: "networkidle" });
 
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.getByPlaceholder("checkout-service", { exact: true })).toBeVisible();
@@ -36,7 +36,7 @@ test.describe("Investigate: submission form", () => {
 
   test("blocks submission and shows meaningful inline errors when required fields are empty", async ({ page }) => {
     const guard = installConsoleGuard(page);
-    await page.goto("/investigate");
+    await page.goto("/investigate", { waitUntil: "networkidle" });
 
     await page.getByRole("button", { name: "Start investigation", exact: true }).click();
 
@@ -56,7 +56,7 @@ test.describe("Investigate: submission form", () => {
       sseBody: "",
     });
 
-    await page.goto("/investigate");
+    await page.goto("/investigate", { waitUntil: "networkidle" });
     await page.getByPlaceholder("checkout-service", { exact: true }).fill("checkout-service");
     await page.getByPlaceholder(/PagerDuty P1/).fill("5xx rate spike after deploy");
     await page.getByRole("button", { name: "Start investigation", exact: true }).click();
@@ -74,7 +74,7 @@ test.describe("Investigate: submission form", () => {
   test("a duplicate incident id surfaces the real 409 conflict message, never a related replay, and does not navigate away", async ({ page }) => {
     await mockIngest(page, { status: 409, detail: "Incident 'INC-DUP' already exists" });
 
-    await page.goto("/investigate");
+    await page.goto("/investigate", { waitUntil: "networkidle" });
     await page.getByPlaceholder("checkout-service", { exact: true }).fill("checkout-service");
     await page.getByPlaceholder(/PagerDuty P1/).fill("duplicate alert");
     await page.getByText("Advanced (optional)").click();
@@ -96,7 +96,7 @@ test.describe("Investigate: submission form", () => {
   test("a queue-unavailable failure shows an honest message with a related accepted replay for a matching service", async ({ page }) => {
     await mockIngest(page, { status: 503, detail: "Failed to enqueue investigation" });
 
-    await page.goto("/investigate");
+    await page.goto("/investigate", { waitUntil: "networkidle" });
     // "checkout-service" is a real service shared by REAL-INC-001, 002, and
     // 003 (see each incident's public/showcase/incidents/*/summary.json).
     // `findRelatedReplay` deterministically returns the first manifest-order
@@ -116,7 +116,7 @@ test.describe("Investigate: submission form", () => {
   });
 
   test("an unmocked submission against no real backend reports an honest backend-unavailable failure, never a fabricated success", async ({ page }) => {
-    await page.goto("/investigate");
+    await page.goto("/investigate", { waitUntil: "networkidle" });
     await page.getByPlaceholder("checkout-service", { exact: true }).fill("checkout-service");
     await page.getByPlaceholder(/PagerDuty P1/).fill("no backend running in this spec");
     await page.getByRole("button", { name: "Start investigation", exact: true }).click();
