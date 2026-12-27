@@ -1,0 +1,99 @@
+{
+ "action_required": false,
+ "confidence": 0.20000000000000004,
+ "escalation_reason": "Insufficient evidence: no automated action without a confirmed cause. No observation shows a named component failing.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "alternative_hypotheses": [],
+  "assessment": "cannot_determine",
+  "mechanism_class": "unknown",
+  "missing_evidence": [
+   "Payment-service metrics and checkout-service-to-payment-service call observations are NO DATA; neither its health nor the health of that dependency edge can be determined.",
+   "Comparative telemetry and traces for checkout-service calls to product-catalog-service and shipping-service are not provided.",
+   "The source of the approximately three-second delay and 504 responses is not established."
+  ],
+  "recommended_observations": [
+   "Inspect distributed traces and per-dependency metrics for checkout-service, including payment, catalog and shipping calls, and determine where the 504 responses originate.",
+   "Check payment-service health and telemetry collection, and investigate why no checkout-to-payment calls were recorded."
+  ],
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_service:obs-0",
+     "rationale": "Checkout error rate and latency degraded from baseline.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Insufficient evidence: a root cause cannot be confirmed.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": null,
+  "label": "Insufficient evidence",
+  "links": [
+   {
+    "detail": "checkout-service error rate 100 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S49AB-120:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "No observation shows a named component failing.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "affected_component"
+   },
+   {
+    "detail": "No observation is specific to the stated mechanism (unknown).",
+    "established": false,
+    "evidence_ids": [],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The calls from checkout-service down to None are not all observed to be failing or slow.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "No observation shows a named component failing.",
+   "No observation is specific to the stated mechanism (unknown).",
+   "The calls from checkout-service down to None are not all observed to be failing or slow.",
+   "The observations do not show the cause reaching the symptom.",
+   "No metrics were observed for payment-service."
+  ],
+  "model_assessment": "cannot_determine",
+  "recommended_observations": [
+   "Record request and CPU metrics for payment-service.",
+   "Inspect distributed traces and per-dependency metrics for checkout-service, including payment, catalog and shipping calls, and determine where the 504 responses originate.",
+   "Check payment-service health and telemetry collection, and investigate why no checkout-to-payment calls were recorded."
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": null,
+  "status": "insufficient_evidence",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": null,
+   "root_cause_component": null
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

@@ -1,13 +1,14 @@
 # Next session
 
-Start with `PROGRESS.md`.
+Start with `PROGRESS.md`. **The feature scope is frozen** (2026-12-27): the work
+left is review, release decisions and fixing defects.
 
 ## Waiting on you
 
 1. Review and merge `dev/reliability-design-upgrade`. Nothing was pushed.
 2. Decide on the personal email in commit history before going public.
 
-## Worth doing next
+## Known gaps, if ever revisited (not planned work)
 
 - A second frozen set from real captures, including faults the simulator cannot
   make, scored with a wider mechanism rule (`ERRATA.md`).

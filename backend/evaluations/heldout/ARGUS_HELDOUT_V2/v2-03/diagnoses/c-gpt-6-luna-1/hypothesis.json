@@ -1,0 +1,171 @@
+{
+ "action_required": false,
+ "confidence": 0.4666666666666667,
+ "escalation_reason": "",
+ "grounding_errors": [],
+ "hypothesis": {
+  "affected_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-0",
+     "rationale": "Its utilization is degraded to 98.72% of limit while its latency is severely degraded, indicating the bottleneck is within checkout-service rather than the measured payment hop.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_dependency:obs-3",
+     "rationale": "The measured checkout-service call to payment-service remains normal, so that dependency does not explain the observed checkout slowdown.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The observations identify checkout-service resource pressure, but do not identify what is consuming the resource or rule out its unmeasured product-catalog-service and shipping-service dependencies.",
+   "value": "checkout-service"
+  },
+  "alternative_hypotheses": [],
+  "assessment": "cause_identified",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_dependency:obs-4",
+     "rationale": "Gateway-to-checkout latency degraded from 5.5 ms to 897.79 ms.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-2",
+     "rationale": "Gateway latency degraded while gateway utilization remained normal.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "gateway requests to checkout-service became substantially slower."
+  },
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-0",
+     "rationale": "Checkout-service utilization is degraded to 98.72% of limit.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_dependency:obs-3",
+     "rationale": "The checkout-service to payment-service call has normal latency and error rate.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "No observations are provided for checkout-service calls to product-catalog-service or shipping-service.",
+   "value": "checkout-service resource utilization (reported at 98.72% of limit); the measured payment-service dependency is healthy."
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-0",
+     "rationale": "The comparison reports degraded utilization at 98.72% of limit and degraded latency.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The specific constrained resource is not identified in the observations.",
+   "value": "checkout-service utilization rose to 98.72% of its limit as its latency degraded."
+  },
+  "mechanism_class": "resource_saturation",
+  "missing_evidence": [
+   "Per-resource checkout-service metrics and saturation signals to identify what reached its limit.",
+   "Latency, errors, and utilization for checkout-service calls to product-catalog-service and shipping-service.",
+   "Checkout-service traces or profiles around the start of degradation to identify the work consuming resources."
+  ],
+  "recommended_observations": [
+   "Inspect checkout-service per-resource utilization and saturation metrics over the incident window.",
+   "Compare checkout-service call latency and errors to product-catalog-service and shipping-service.",
+   "Use traces or profiling from checkout-service during the slowdown to locate the work consuming capacity."
+  ],
+  "root_cause_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-0",
+     "rationale": "Its utilization is degraded to 98.72% of limit while its latency is severely degraded, indicating the bottleneck is within checkout-service rather than the measured payment hop.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_dependency:obs-3",
+     "rationale": "The measured checkout-service call to payment-service remains normal, so that dependency does not explain the observed checkout slowdown.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The observations identify checkout-service resource pressure, but do not identify what is consuming the resource or rule out its unmeasured product-catalog-service and shipping-service dependencies.",
+   "value": "checkout-service"
+  },
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-0",
+     "rationale": "checkout-service latency and utilization are both degraded against baseline.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Confirmed cause: checkout-service. checkout-service utilization rose to 98.72% of its limit as its latency degraded.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": "checkout-service utilization rose to 98.72% of its limit as its latency degraded.",
+  "label": "Confirmed cause",
+  "links": [
+   {
+    "detail": "checkout-service latency ms 898.68 against a baseline of 4.51",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S3437-120:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "checkout-service latency ms 898.68 against a baseline of 4.51",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S3437-120:tool:compare_service:obs-0",
+     "incident:EXP-S3437-120:tool:compare_dependency:obs-4"
+    ],
+    "link": "affected_component"
+   },
+   {
+    "detail": "The observations are of the kind a resource saturation failure produces.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S3437-120:tool:compare_service:obs-0"
+    ],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The fault is within checkout-service: its own resource or behaviour, with no failing dependency.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S3437-120:tool:compare_service:obs-0"
+    ],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The cause was observed no later than the symptom it explains.",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S3437-120:tool:compare_service:obs-0"
+    ],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [],
+  "model_assessment": "cause_identified",
+  "recommended_observations": [],
+  "remediation_allowed": true,
+  "root_cause_component": "checkout-service",
+  "status": "confirmed_cause",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": null
+ },
+ "proposed_action": {
+  "reasoning": "Checkout-service is clearly degraded with high CPU utilization and latency, and gateway latency tracks calls to checkout; payment-service is normal. However, the evidence does not establish a safe state-changing fix: there is no matching deployment to roll back, and no evidence that a pod restart would address the saturation. Confidence in the stated cause is limited, so avoid an unsupported remediation.",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

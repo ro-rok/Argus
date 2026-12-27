@@ -6,6 +6,14 @@
   developed with. It shows behaviour, not accuracy rates, and says nothing about
   other systems or fault types.
 - One person designed the cases, the rules and the scorer.
+- A confirmed cause still carries the model's own sentence about the mechanism.
+  The checks require an observation of the failure among its citations; they
+  cannot tell whether the wording (say, a phrase taken from a runbook) follows
+  from that observation. Only the optional judge looks at that.
+- A fault too small or too brief to pass the baseline thresholds is reported as
+  no fault, even if it left a few error lines.
+- With no comparison available (live providers without metrics), three different
+  failing log lines are treated as a failure. The number is a judgement.
 - The scorer's mechanism rule misses some wordings (`ERRATA.md`).
 - Latency faults and CPU saturation are hard to tell apart without CPU metrics;
   the gated investigation can name the service and not the reason.
@@ -31,6 +39,8 @@
 - A generated sandbox run has no diagnosis, by design.
 - Held-out runs are summarised in the workbench; their evidence is not published
   to the site.
+- The workbench shows the first held-out set only, recorded before the second
+  reliability pass. The second set is in `EVALUATION_REPORT.md`.
 - Screen-reader and keyboard behaviour was built in and not audited with
   assistive technology.
 - One browser test is timing-sensitive on a cold dev server (`TEST_REPORT.md`).

@@ -84,6 +84,58 @@ outcome status and service both times. Mechanism wording differed.
 - The earlier delivery's figures (5/6 root, 2/5 supported, 1/12 causal) used
   different cases and cannot be compared with this table.
 
+## Second pass: ARGUS_HELDOUT_V2 (2026-12-27)
+
+The pass changed the deterministic checks only. Eight new cases and their rules
+were committed first (`806c068`): four with a fault or an unanswerable fault, and
+a healthy half built to provoke invented ones. Same scorer. **C** is the gated
+investigation before the change (`dba8c49`), **D** after it (`772e154`).
+
+| | C, Luna | D, Luna | C, Terra | D, Terra |
+|---|---|---|---|---|
+| Right root service (of 5, one unanswerable) | 4/5 | 4/5 | 3/5 | 2/5 |
+| Right mechanism (frozen rule) | 3/5 | 4/5 | 3/5 | 2/5 |
+| Right, with supporting evidence | 3/5 | 3/5 | 3/5 | 2/5 |
+| Healthy cases blamed | 0/3 | 0/3 | 0/3 | 0/3 |
+| Abstained when it should | 4/4 | 4/4 | 4/4 | 4/4 |
+| Abstained when it should not | 0/4 | 0/4 | 1/4 | 2/4 |
+| Confident and wrong | 0/8 | 0/8 | 0/8 | 0/8 |
+| Unsupported claims (rules) | 0/24 | 0/24 | 0/18 | 0/12 |
+| Claims the rules cannot settle | 13 | 13 | 9 | 6 |
+| Tool calls completed | 52/52 | 54/54 | 56/56 | 57/57 |
+| Tool calls that observed data | 43/52 | 44/54 | 43/56 | 45/57 |
+| Model calls | 29 | 29 | 29 | 29 |
+| Tokens (in + out) | 55,389 | 56,282 | 56,685 | 58,394 |
+| Estimated cost | $0.0094 | $0.0095 | $0.0918 | $0.0951 |
+| Mean seconds per case | 12 | 11 | 21 | 21 |
+
+The judge was not run on this set. No run failed.
+
+### What this shows
+
+**No accuracy gain on these cases.** With Luna and Terra the old logic already
+blamed no healthy case and confirmed nothing wrong. The differences between the C
+and D columns come from the models answering differently, with one exception:
+
+- **v2-04, healthy, Luna, D run.** The model searched the logs for "500" and found
+  the two lines of the alert blip. The old checks, given that answer, report
+  "contradictory evidence"; the new ones report "no fault established".
+- Terra abstained on v2-01 in the D run after confirming it in the C run. It said
+  "possible cause" and named no service; the old checks give the same verdict.
+- Luna's extra mechanism point is wording: "time out" matches the frozen rule,
+  "timing out" does not (`ERRATA.md`, item 2).
+- Terra abstained on the CPU case both times, as it did on the V1 CPU case.
+
+**Replay** (stored answers through the other version of the checks, no model
+call): C's 16 answers are unchanged by the new checks. D's 16 differ only on
+v2-04. On the 27 earlier gated runs of ARGUS_HELDOUT_V1, which is no longer held
+out, one changes: gpt-oss-120b no longer blames the healthy service in
+heldout-05.
+
+**The reason for the change is the attack tests**, not this table: 10 of 16 fail
+on the old code, among them a confirmed cause on a healthy service built from two
+log lines. These models rarely walked into it; nothing stopped one that did.
+
 ## Development checks, not held out
 
 The gated investigation on Luna named the right service on three real captures and

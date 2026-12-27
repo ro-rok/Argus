@@ -9,15 +9,16 @@ the free tier.
 |---|---|
 | Authorised in total | 2.00 |
 | Ledger before this work | 0.8515 |
-| This work | 0.6630 |
-| **Ledger total** | **1.5145** |
-| Unused | 0.4855 |
+| Upgrade (2026-12-26) | 0.6630 |
+| Second reliability pass (2026-12-27) | 0.2058 |
+| **Ledger total** | **1.7203** |
+| Unused | 0.2797 |
 
 Earlier sessions reported a few diagnostic calls that the ledger did not record,
 so treat the unused amount as smaller than shown. A working cap of $1.90 was
 enforced in code.
 
-## This work, by model (calls dated 2026-12-26)
+## Upgrade, by model (calls dated 2026-12-26)
 
 | Model | Calls | Input tokens | Output tokens | USD |
 |---|---|---|---|---|
@@ -30,6 +31,13 @@ enforced in code.
 
 The date filter can include a few calls made earlier the same day, so the rows
 add to slightly more than "this work".
+
+## Second reliability pass, by model
+
+| Model | Calls | Input tokens | Output tokens | USD |
+|---|---|---|---|---|
+| `gpt-6.1-terra` | 58 | 97,108 | 17,971 | 0.1870 |
+| `gpt-6-luna` | 58 | 92,425 | 19,246 | 0.0189 |
 
 ## Prices used
 

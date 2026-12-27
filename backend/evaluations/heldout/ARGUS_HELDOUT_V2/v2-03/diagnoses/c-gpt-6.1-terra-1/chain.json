@@ -1,0 +1,50 @@
+{
+ "contract_version": "ARGUS_CAUSAL_CHAIN_V1",
+ "links": [
+  {
+   "detail": "checkout-service latency ms 898.68 against a baseline of 4.51",
+   "established": true,
+   "evidence_ids": [
+    "incident:EXP-S3437-120:tool:compare_service:obs-0"
+   ],
+   "link": "observed_symptom"
+  },
+  {
+   "detail": "No observation shows a named component failing.",
+   "established": false,
+   "evidence_ids": [],
+   "link": "affected_component"
+  },
+  {
+   "detail": "No observation is specific to the stated mechanism (unknown).",
+   "established": false,
+   "evidence_ids": [],
+   "link": "failure_mechanism"
+  },
+  {
+   "detail": "The calls from checkout-service down to None are not all observed to be failing or slow.",
+   "established": false,
+   "evidence_ids": [],
+   "link": "dependency_or_resource"
+  },
+  {
+   "detail": "The observations do not show the cause reaching the symptom.",
+   "established": false,
+   "evidence_ids": [],
+   "link": "causal_consequence"
+  }
+ ],
+ "mechanism_class": "unknown",
+ "missing_evidence": [
+  "No observation shows a named component failing.",
+  "No observation is specific to the stated mechanism (unknown).",
+  "The calls from checkout-service down to None are not all observed to be failing or slow.",
+  "The observations do not show the cause reaching the symptom."
+ ],
+ "points_further_to": [],
+ "recommended_observations": [],
+ "root_cause_component": null,
+ "status": "insufficient_evidence",
+ "symptom_component": "checkout-service",
+ "unobserved_dependencies": []
+}

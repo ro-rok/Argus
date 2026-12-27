@@ -42,6 +42,23 @@ Versions: `ARGUS_GATED_V1`, `ARGUS_GATED_DIAGNOSIS_V1`, `ARGUS_GATED_PROMPT_V1`,
 `ARGUS_HELDOUT_V1`, `ARGUS_HELDOUT_SCORE_V1`. Earlier contracts and recorded
 runs are unchanged.
 
+## Second reliability pass (2026-12-27)
+
+Attack tests against the gate (`backend/tests/test_gate_adversarial.py`) found
+three ways to get more than the observations allowed. All are fixed in the
+deterministic checks; no prompt changed.
+
+| Weakness | Now |
+|---|---|
+| Two 500s in a log **confirmed** a fault on a service whose baseline comparison was normal, which would allow remediation on a healthy system | Failing log lines add to a measured failure, are ignored against a normal measurement, and count alone only with 3 different lines where nothing was measured |
+| A confirmed mechanism could be cited from a runbook, an empty or failed search, or a healthy reading | The mechanism needs an observation of the failure in its citations, else the cause is only plausible |
+| One unrelated log line from a dependency counted as having observed it, letting the alerting service be confirmed | Only a comparison or a recorded call counts |
+
+Already in place and unchanged: abstention, dependency tracing, and the rule that
+runbooks, empty searches and failed calls establish no causal link.
+
+**Feature scope is frozen after this pass.**
+
 ## Frontend
 
 Five previews under `/design-preview`, plus `/design-preview/failures`. They share
@@ -55,8 +72,8 @@ Two visible changes to the current pages:
   by default there is unchanged (`eval-4`).
 - The service map accepts written marks. It shows none unless given some.
 
-In showcase mode `/design-preview` is redirected like the other hidden pages, so
-none of the previews are public until one is chosen.
+In showcase mode `/design-preview` is redirected like the other hidden pages; only
+the Showcase is public, at `/`.
 
 ## Not done
 

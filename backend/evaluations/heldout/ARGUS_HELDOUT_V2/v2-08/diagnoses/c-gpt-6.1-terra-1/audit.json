@@ -1,0 +1,35 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "supports"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show failure rate 100 % against a baseline of 0.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [
+  "incident:EXP-S49AB-120:tool:compare_service:obs-1",
+  "incident:EXP-S49AB-120:tool:compare_dependency:obs-3",
+  "incident:EXP-S49AB-120:tool:search_logs:obs-5",
+  "incident:EXP-S49AB-120:tool:search_logs:obs-6",
+  "incident:EXP-S49AB-120:tool:search_logs:obs-8",
+  "incident:EXP-S49AB-120:tool:list_recent_deploys:obs-9"
+ ],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "failure rate 100 % against a baseline of 0",
+  "evidence_id": "incident:EXP-S49AB-120:tool:compare_service:obs-0",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

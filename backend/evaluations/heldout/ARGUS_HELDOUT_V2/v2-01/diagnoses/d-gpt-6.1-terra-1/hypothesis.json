@@ -1,0 +1,145 @@
+{
+ "action_required": false,
+ "confidence": 0.22083333333333338,
+ "escalation_reason": "Insufficient evidence: no automated action without a confirmed cause. No observation shows a named component failing.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+      "rationale": "The connection errors began near the gateway error-rate increase.",
+      "relationship": "supports"
+     },
+     {
+      "evidence_id": "incident:EXP-S2B13-180:tool:compare_service:obs-0",
+      "rationale": "Gateway errors increased during the same period.",
+      "relationship": "supports"
+     }
+    ],
+    "uncertainty": "No request-level evidence links the dependency failures to gateway error responses.",
+    "value": "Connection failures on the gateway-to-catalog path may contribute to gateway errors."
+   }
+  ],
+  "assessment": "possible_cause",
+  "dependency_or_resource": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "rationale": "This dependency's error rate increased from 0 to 32.14, with 18 connection errors.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "gateway calls to product-catalog-service"
+  },
+  "failure_mechanism": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "rationale": "The dependency comparison reports 18 connection errors and a degraded call error rate.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:search_logs:obs-8",
+     "rationale": "The displayed gateway logs show both connection errors and successful responses.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The observations do not identify whether the failure originated in the gateway, network, or catalog service, or whether connections were refused or unreachable.",
+   "value": "Some gateway calls to product-catalog-service reported connection_error; the underlying connection failure is not specified."
+  },
+  "mechanism_class": "unknown",
+  "missing_evidence": [
+   "Request-level correlation showing whether catalog connection errors produced gateway error responses.",
+   "Detailed connection error codes and endpoint-level telemetry identifying where the connection failed.",
+   "Evidence establishing whether the catalog service, gateway, or intervening network caused the connection errors."
+  ],
+  "recommended_observations": [
+   "Correlate gateway error responses with catalog dependency calls using traces or request IDs.",
+   "Inspect connection error details, endpoint health, and network telemetry for the gateway-to-catalog path.",
+   "Compare catalog instance health and gateway connection-pool or DNS behavior during the incident."
+  ],
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S2B13-180:tool:compare_service:obs-0",
+     "rationale": "Gateway error rate increased from 0 to 15.45.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "gateway"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Insufficient evidence: a root cause cannot be confirmed.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": null,
+  "label": "Insufficient evidence",
+  "links": [
+   {
+    "detail": "gateway error rate 15.45 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S2B13-180:tool:compare_service:obs-0",
+     "incident:EXP-S2B13-180:tool:compare_dependency:obs-4",
+     "incident:EXP-S2B13-180:tool:search_logs:obs-7"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "No observation shows a named component failing.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "affected_component"
+   },
+   {
+    "detail": "No observation is specific to the stated mechanism (unavailable).",
+    "established": false,
+    "evidence_ids": [],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The calls from gateway down to None are not all observed to be failing or slow.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "No observation shows a named component failing.",
+   "No observation is specific to the stated mechanism (unavailable).",
+   "The calls from gateway down to None are not all observed to be failing or slow.",
+   "The observations do not show the cause reaching the symptom."
+  ],
+  "model_assessment": "possible_cause",
+  "recommended_observations": [
+   "Correlate gateway error responses with catalog dependency calls using traces or request IDs.",
+   "Inspect connection error details, endpoint health, and network telemetry for the gateway-to-catalog path.",
+   "Compare catalog instance health and gateway connection-pool or DNS behavior during the incident."
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": null,
+  "status": "insufficient_evidence",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": "Some gateway calls to product-catalog-service reported connection_error; the underlying connection failure is not specified.",
+   "root_cause_component": null
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

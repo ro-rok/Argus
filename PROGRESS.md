@@ -39,6 +39,7 @@ covers calls that earlier sessions did not record. Ask before spending past it.
 | Five design previews under `/design-preview` | done; E is the homepage, the old one is at `/recorded-run` |
 | Tests and screenshots | see `docs/reliability-upgrade/TEST_REPORT.md` |
 | Security recheck, documents, ZIP | see `docs/reliability-upgrade/` |
+| Second reliability pass: gate fix, ARGUS_HELDOUT_V2 (`806c068`, `772e154`) | done; scope frozen |
 
 Rebuild the published data with `pnpm sync:experiments` after any new run.
 Screenshots: `npx playwright test -c playwright.capture.config.ts design-preview-capture`.
@@ -52,5 +53,10 @@ default of `initial_state()` and `diagnose()`. Backend modules:
 `app/agent/investigation/`: `telemetry_probe.py`, `causal_chain.py`, `gated.py`,
 `budget.py`.
 
-Held-out results have been seen. Do not change the cases, the scorer or the gated
-logic and report against the same set again; freeze a new one.
+Held-out results for both sets (V1, V2) have been seen. Do not change the cases,
+the scorer or the gated logic and report against them as held out again.
+
+## Scope
+
+Frozen on 2026-12-27 after the second reliability pass. Fix defects; add no
+features. Nothing is public or deployed without the owner's approval.

@@ -1,0 +1,123 @@
+{
+ "action_required": false,
+ "confidence": 0.2583333333333334,
+ "escalation_reason": "Insufficient evidence: no automated action without a confirmed cause. No observation shows a named component failing.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "alternative_hypotheses": [],
+  "assessment": "cannot_determine",
+  "causal_consequence": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_dependency:obs-4",
+     "rationale": "The gateway-to-checkout dependency comparison records 504 failures and degraded latency.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:search_logs:obs-6",
+     "rationale": "Gateway dependency-call log entries show 504 responses after roughly 3 seconds.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "Gateway requests to checkout-service receive 504 responses after about 3 seconds."
+  },
+  "mechanism_class": "unknown",
+  "missing_evidence": [
+   "Telemetry and traces for checkout-service calls to payment-service, product-catalog-service, and shipping-service; the payment edge is explicitly NO DATA, and the other edges are not shown.",
+   "Checkout-service internal logs or traces that identify why its /checkout requests return 504.",
+   "Evidence that checkout-service dependencies are healthy or which downstream hop, if any, is timing out."
+  ],
+  "recommended_observations": [
+   "Capture distributed traces for failing /checkout requests, including timing and status for every synchronous dependency call.",
+   "Collect dependency-call metrics and service health telemetry for payment-service, product-catalog-service, and shipping-service during the incident.",
+   "Inspect checkout-service timeout/error logs and configuration for the failing request window."
+  ],
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_service:obs-0",
+     "rationale": "checkout-service has a degraded 100% error rate and latency around 3 seconds.",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S49AB-120:tool:compare_dependency:obs-4",
+     "rationale": "gateway-to-checkout calls are degraded, with 504 failures and latency around 3 seconds.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": "The failing checkout behavior is visible, but the observations do not identify whether checkout itself or one of its downstream dependencies is responsible.",
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Insufficient evidence: a root cause cannot be confirmed.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": null,
+  "label": "Insufficient evidence",
+  "links": [
+   {
+    "detail": "checkout-service error rate 100 against a baseline of 0",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S49AB-120:tool:compare_service:obs-0",
+     "incident:EXP-S49AB-120:tool:search_logs:obs-5"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "No observation shows a named component failing.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "affected_component"
+   },
+   {
+    "detail": "No observation is specific to the stated mechanism (unknown).",
+    "established": false,
+    "evidence_ids": [],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The calls from checkout-service down to None are not all observed to be failing or slow.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "No observation shows a named component failing.",
+   "No observation is specific to the stated mechanism (unknown).",
+   "The calls from checkout-service down to None are not all observed to be failing or slow.",
+   "The observations do not show the cause reaching the symptom.",
+   "No metrics were observed for payment-service."
+  ],
+  "model_assessment": "cannot_determine",
+  "recommended_observations": [
+   "Record request and CPU metrics for payment-service.",
+   "Capture distributed traces for failing /checkout requests, including timing and status for every synchronous dependency call.",
+   "Collect dependency-call metrics and service health telemetry for payment-service, product-catalog-service, and shipping-service during the incident.",
+   "Inspect checkout-service timeout/error logs and configuration for the failing request window."
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": null,
+  "status": "insufficient_evidence",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": null,
+   "root_cause_component": null
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

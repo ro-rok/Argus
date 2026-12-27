@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "Checkout-service utilization is near its limit (98.72% of limit), coincident with its latency increase; the specific saturated resource is not identified.",
+  "expected": "checkout-service ran at about 98% of its CPU limit and answered slowly.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}

@@ -1,6 +1,6 @@
 # Security recheck
 
-Date: 2026-12-26. Extends `../chaos-lab/SECURITY_AUDIT.md`. **No scan proves a
+Date: 2026-12-26, rechecked 2026-12-27. Extends `../chaos-lab/SECURITY_AUDIT.md`. **No scan proves a
 repository holds no secrets.**
 
 ## Secret scanning
@@ -32,7 +32,7 @@ documented test command in `PROGRESS.md`, and one deliberately fake credential i
 
 ## Dependencies
 
-No dependency was added or changed.
+No dependency was added or changed. Audits rerun 2026-12-27 with the same results.
 
 - `pnpm audit --prod`: no known vulnerabilities.
 - `pnpm audit` with development tools: 46 (4 low, 22 moderate, 18 high,

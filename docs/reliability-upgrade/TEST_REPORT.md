@@ -2,18 +2,22 @@
 
 2026-12-26, offline (model keys blank) unless stated.
 
-Backend results are from commit `aba9bf2`, the last to change the backend.
-Frontend results are from the commit that made the Showcase the homepage.
+Results from 2026-12-27, after the second reliability pass (commit `772e154`
+and later documentation).
 
 | Check | Result |
 |---|---|
-| Backend `pytest backend/tests` | 1981 passed, 1 skipped (live retrieval parity, needs OpenAI) |
-| `argus_lab verify`, all experiment and held-out bundles | pass |
+| Backend `pytest backend/tests` | 1996 passed, 1 skipped (live retrieval parity, needs OpenAI) |
+| Of which `test_gate_adversarial.py` | 16 passed; 10 of them fail on the code before the pass |
+| `argus_lab verify`, held-out V2 bundles | pass |
 | Frontend `pnpm lint`, `pnpm typecheck` | pass |
 | Frontend unit and component (`pnpm test`) | 590 passed, 71 files |
-| Production build (showcase-mode tests build first) | pass |
 | Browser, full suite, including 14 preview tests | 152 passed |
-| Browser, showcase build | 5 passed |
+| Browser, showcase build (runs a production build) | 5 passed |
+
+One browser test of the homepage failed once during this pass: its loose text
+match also found the sentence "This incident is simulated telemetry". The match
+is now exact, and the preview tests passed three times in a row.
 
 Baseline before the work, at `f674da0`: backend 1943 passed and 1 skipped;
 577 unit and 135 browser tests passed. No test was removed or weakened.

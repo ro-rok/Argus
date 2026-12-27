@@ -1,0 +1,111 @@
+{
+ "action_required": false,
+ "confidence": 0.16363636363636358,
+ "escalation_reason": "Insufficient evidence: no automated action without a confirmed cause. No observation shows a named component failing.",
+ "grounding_errors": [],
+ "hypothesis": {
+  "alternative_hypotheses": [
+   {
+    "evidence_references": [
+     {
+      "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-0",
+      "rationale": "Checkout utilization rose from 8.91% to 98.72% of its limit alongside the latency increase.",
+      "relationship": "supports"
+     }
+    ],
+    "uncertainty": "High utilization could be a cause or a consequence; the metric does not identify the resource.",
+    "value": "Checkout-service resource pressure may contribute to the latency, but the resource type and causal relationship are not established."
+   }
+  ],
+  "assessment": "possible_cause",
+  "mechanism_class": "unknown",
+  "missing_evidence": [
+   "Baseline comparisons for checkout-service calls to product-catalog-service and shipping-service are not provided.",
+   "The resource represented by checkout-service utilization and the cause of its increase are not identified.",
+   "Request traces or equivalent timing data are needed to establish where checkout requests spend their time and whether resource pressure causes the delay."
+  ],
+  "recommended_observations": [
+   "Compare checkout-service dependency latency and errors against baseline for product-catalog-service and shipping-service.",
+   "Inspect checkout-service resource-specific metrics, throttling, queueing, and request traces.",
+   "Check whether gateway latency falls when checkout-service latency recovers."
+  ],
+  "symptom_component": {
+   "evidence_references": [
+    {
+     "evidence_id": "incident:EXP-S3437-120:tool:compare_service:obs-0",
+     "rationale": "Checkout latency increased from 4.51 ms to 898.68 ms relative to baseline.",
+     "relationship": "supports"
+    }
+   ],
+   "uncertainty": null,
+   "value": "checkout-service"
+  }
+ },
+ "investigation_mode": "gated",
+ "narrative": "Insufficient evidence: a root cause cannot be confirmed.",
+ "outcome": {
+  "contract_version": "ARGUS_DIAGNOSIS_OUTCOME_V1",
+  "failure_mechanism": null,
+  "label": "Insufficient evidence",
+  "links": [
+   {
+    "detail": "checkout-service latency ms 898.68 against a baseline of 4.51",
+    "established": true,
+    "evidence_ids": [
+     "incident:EXP-S3437-120:tool:compare_service:obs-0"
+    ],
+    "link": "observed_symptom"
+   },
+   {
+    "detail": "No observation shows a named component failing.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "affected_component"
+   },
+   {
+    "detail": "No observation is specific to the stated mechanism (unknown).",
+    "established": false,
+    "evidence_ids": [],
+    "link": "failure_mechanism"
+   },
+   {
+    "detail": "The calls from checkout-service down to None are not all observed to be failing or slow.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "dependency_or_resource"
+   },
+   {
+    "detail": "The observations do not show the cause reaching the symptom.",
+    "established": false,
+    "evidence_ids": [],
+    "link": "causal_consequence"
+   }
+  ],
+  "missing_evidence": [
+   "No observation shows a named component failing.",
+   "No observation is specific to the stated mechanism (unknown).",
+   "The calls from checkout-service down to None are not all observed to be failing or slow.",
+   "The observations do not show the cause reaching the symptom."
+  ],
+  "model_assessment": "possible_cause",
+  "recommended_observations": [
+   "Compare checkout-service dependency latency and errors against baseline for product-catalog-service and shipping-service.",
+   "Inspect checkout-service resource-specific metrics, throttling, queueing, and request traces.",
+   "Check whether gateway latency falls when checkout-service latency recovers."
+  ],
+  "remediation_allowed": false,
+  "root_cause_component": null,
+  "status": "insufficient_evidence",
+  "stopped_because": null,
+  "unconfirmed_hypothesis": {
+   "failure_mechanism": null,
+   "root_cause_component": null
+  }
+ },
+ "proposed_action": {
+  "reasoning": "",
+  "target": "",
+  "type": "none"
+ },
+ "structured_status": "ok"
+}

@@ -1,0 +1,33 @@
+{
+ "claims": [
+  {
+   "evidence": [
+    {
+     "evidence_id": "incident:EXP-S3899-300:tool:search_logs:obs-5",
+     "kind": "observed",
+     "relationship": "supports"
+    },
+    {
+     "evidence_id": "incident:EXP-S3899-300:tool:compare_service:obs-0",
+     "kind": "observed",
+     "relationship": "context"
+    }
+   ],
+   "field": "symptom_component",
+   "reason": "Cited observations show responded 500.",
+   "value": "checkout-service",
+   "verdict": "supported"
+  }
+ ],
+ "contract_version": "ARGUS_CLAIM_AUDIT_V1",
+ "empty_calls": [],
+ "failed_calls": [],
+ "first_observed_anomaly": {
+  "detail": "responded 500",
+  "evidence_id": "incident:EXP-S3899-300:tool:search_logs:obs-5",
+  "service": "checkout-service"
+ },
+ "method": "deterministic",
+ "rejected_calls": [],
+ "warnings": []
+}

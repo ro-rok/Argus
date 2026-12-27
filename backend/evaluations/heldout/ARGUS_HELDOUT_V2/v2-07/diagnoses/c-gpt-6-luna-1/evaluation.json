@@ -1,0 +1,18 @@
+{
+ "contract_version": "ARGUS_EXPERIMENT_EVALUATION_V1",
+ "failure_mechanism": {
+  "answered": "payment-service is unreachable from checkout-service; calls fail with connection_error.",
+  "expected": "70% of calls to payment-service were refused before reaching it.",
+  "outcome": "not_scored_deterministically"
+ },
+ "root_cause_component": {
+  "answered": "payment-service",
+  "expected": "payment-service",
+  "outcome": "correct"
+ },
+ "symptom_component": {
+  "answered": "checkout-service",
+  "expected": "checkout-service",
+  "outcome": "correct"
+ }
+}
