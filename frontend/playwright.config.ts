@@ -20,24 +20,10 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const LIVE_INFRA_SPEC_PATTERN = /live-real-infra-.*\.spec\.ts/;
 
-/**
- * Phase 7: the `phaseN-capture.spec.ts` files are visual-documentation
- * harnesses. They write PNG files straight into
- * `docs/frontend-revamp/phaseN-screenshots/` and assert almost nothing about
- * application truth. Before Phase 7 they lived in `testDir` with no filter,
- * so a plain `npx playwright test` ran them and silently rewrote historical
- * screenshot archives from earlier phases. They are excluded from the
- * default release gate here and are now run intentionally through
- * `playwright.capture.config.ts` (`npm run test:e2e:capture`), which is the
- * only Playwright config that matches them. Do not delete the capture specs
- * and do not remove this exclusion.
- */
-const CAPTURE_SPEC_PATTERN = /-capture\.spec\.ts$/;
-
 export default defineConfig({
   testDir: "./e2e",
   // showcase.spec.ts needs its own build: see playwright.showcase.config.ts.
-  testIgnore: [LIVE_INFRA_SPEC_PATTERN, CAPTURE_SPEC_PATTERN, /showcase\.spec\.ts/],
+  testIgnore: [LIVE_INFRA_SPEC_PATTERN, /showcase\.spec\.ts/],
   // The local Next dev server compiles cold replay routes on demand. Multiple
   // simultaneous browser workers can starve those compilations, yielding empty
   // pages within the assertion window even though each route succeeds alone.

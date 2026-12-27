@@ -1,0 +1,5 @@
+# Everything needed to run the tests. The deployed server does not install these.
+-r requirements.txt
+-r backend/requirements.txt
+pytest
+pyyaml

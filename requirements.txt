@@ -1,13 +1,9 @@
-# Milestone 1 (notebook prototype) dependencies.
-# Backend-specific deps (fastapi, arq, etc.) get added in backend/requirements.txt
-# at Milestone 3 — see ROADMAP.md.
-
+# What the server needs, shared parts. The API's own packages are in
+# backend/requirements.txt; tests add requirements-dev.txt.
 python-dotenv
 pymongo
 langgraph
 langgraph-checkpoint-redis
-langchain
+langchain-core
 langchain-groq
 langchain-openai
-numpy
-jupyterlab

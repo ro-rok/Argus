@@ -9,8 +9,7 @@ name: CI
 # already-committed source artifacts, never a live provider. Real-
 # infrastructure validation (LIVE-E2E-001/002, a real Groq/MongoDB Atlas/
 # Redis/ARQ run) is deliberately NOT here; it is a manual release gate, run
-# by hand against real credentials (see docs/M10_10_HARDENING_LEDGER.md and
-# the M10.10 report), not a per-PR dependency.
+# by hand against real credentials, not a per-PR dependency.
 
 on:
   pull_request:
@@ -36,8 +35,7 @@ jobs:
           cache: "pip"
       - name: Install backend dependencies
         run: |
-          pip install -r requirements.txt
-          pip install -r backend/requirements.txt
+          pip install -r requirements-dev.txt
       - name: Run backend test suite
         run: python -m pytest backend/tests -q
 
@@ -53,8 +51,7 @@ jobs:
           cache: "pip"
       - name: Install backend dependencies
         run: |
-          pip install -r requirements.txt
-          pip install -r backend/requirements.txt
+          pip install -r requirements-dev.txt
       - name: Build the official showcase package
         run: python backend/scripts/build_showcase_package.py
       - name: Fail on showcase builder drift
