@@ -5,6 +5,7 @@ uvicorn
 httpx
 python-dotenv
 pymongo
+numpy
 langgraph
 langchain-core
 langchain-groq
