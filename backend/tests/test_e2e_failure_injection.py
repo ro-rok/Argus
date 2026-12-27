@@ -33,7 +33,6 @@ from app.services.investigation import (
 def _settings(**overrides) -> Settings:
     base = Settings(
         mongodb_uri="",
-        redis_url="",
         openai_api_key="",
         e2e_failure_injection_enabled=False,
         environment="development",
@@ -141,7 +140,7 @@ def test_injection_never_fires_when_argus_env_is_missing_from_the_real_process_e
     # "development" default, so without `environment_explicitly_configured`
     # this would fail open; it must not.
     monkeypatch.delenv("ARGUS_ENV", raising=False)
-    settings = Settings(mongodb_uri="", redis_url="", openai_api_key="", e2e_failure_injection_enabled=True)
+    settings = Settings(mongodb_uri="", openai_api_key="", e2e_failure_injection_enabled=True)
     assert settings.environment == "development"
     assert settings.environment_explicitly_configured is False
     monkeypatch.setattr("app.services.investigation.get_settings", lambda: settings)
@@ -164,7 +163,7 @@ def test_injection_never_fires_when_argus_env_is_set_to_an_empty_string(monkeypa
     # Real end-to-end check: ARGUS_ENV present but empty must behave the
     # same as missing, not as an explicit configuration.
     monkeypatch.setenv("ARGUS_ENV", "")
-    settings = Settings(mongodb_uri="", redis_url="", openai_api_key="", e2e_failure_injection_enabled=True)
+    settings = Settings(mongodb_uri="", openai_api_key="", e2e_failure_injection_enabled=True)
     assert settings.environment_explicitly_configured is False
     monkeypatch.setattr("app.services.investigation.get_settings", lambda: settings)
 
@@ -245,7 +244,7 @@ def test_injection_never_fires_without_the_sentinel_text(monkeypatch):
 def test_injection_is_off_by_default_settings(monkeypatch):
     monkeypatch.delenv("ARGUS_E2E_FAILURE_INJECTION_ENABLED", raising=False)
     monkeypatch.delenv("ARGUS_ENV", raising=False)
-    default_settings = Settings(mongodb_uri="", redis_url="", openai_api_key="")
+    default_settings = Settings(mongodb_uri="", openai_api_key="")
 
     assert default_settings.e2e_failure_injection_enabled is False
     assert default_settings.environment == "development"

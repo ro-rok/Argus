@@ -28,13 +28,13 @@ export const ARCHITECTURE_TEASER_NODES: ArchitectureNode[] = [
   {
     id: "fastapi",
     label: "FastAPI",
-    description: "Accepts the request; a separate ARQ worker process runs the investigation.",
+    description: "Accepts the request and returns at once.",
     status: "real",
   },
   {
-    id: "queue",
-    label: "Redis / ARQ",
-    description: "Durable async job queue between the API and the investigation worker.",
+    id: "task",
+    label: "Background task",
+    description: "The API process runs the investigation in the background, without a separate queue or worker.",
     status: "real",
   },
   {

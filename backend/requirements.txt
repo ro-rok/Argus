@@ -3,11 +3,9 @@
 fastapi
 uvicorn
 httpx
-arq
 python-dotenv
 pymongo
 langgraph
-langgraph-checkpoint-redis
 langchain-core
 langchain-groq
 langchain-openai

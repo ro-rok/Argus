@@ -19,8 +19,11 @@ import os
 import threading
 import time
 from collections import deque
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request
+
+from app.services.jobs import RUN_TIMEOUT_SECONDS
 
 LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost"})
 ACTIVE_STATUSES = frozenset({"queued", "investigating"})
@@ -52,7 +55,10 @@ async def limit_submissions(repository) -> None:
     """Caps investigations in flight and started per hour, since each one costs money."""
     max_active = int(os.getenv("ARGUS_MAX_ACTIVE_INVESTIGATIONS", "2"))
     per_hour = int(os.getenv("ARGUS_INGEST_PER_HOUR", "10"))
-    active = sum(1 for record in await repository.list() if record.status in ACTIVE_STATUSES)
+    # A run cannot outlive its timeout, so an older "running" record was cut off
+    # by a restart and must not block new ones.
+    oldest = (datetime.now(timezone.utc) - timedelta(seconds=RUN_TIMEOUT_SECONDS)).isoformat()
+    active = sum(1 for record in await repository.list() if record.status in ACTIVE_STATUSES and record.created_at >= oldest)
     if active >= max_active:
         raise HTTPException(status_code=429, detail="Too many investigations are running.", headers={"Retry-After": "60"})
     with _lock:

@@ -25,7 +25,7 @@ const HEALTH_ROLE: Record<BackendHealthState, SemanticRole> = {
  * Reuses the same seven-role semantic palette as evidence status (Visual
  * Law 4 centralization) for a distinct, small "platform liveness"
  * vocabulary -- live/checking/waking/unavailable/unknown. Never fabricates
- * subsystem (Mongo/Redis/provider) health; this only reflects whether the
+ * subsystem (Mongo/provider) health; this only reflects whether the
  * API process answered an HTTP request. See app/api/health/route.ts.
  *
  * Never blocks page render -- `useBackendHealth()` is a background query,

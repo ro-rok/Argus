@@ -128,7 +128,7 @@ def retrieve_context_node(state: IncidentState, config=None) -> dict:
     query = state["alert_text"] + "\n" + "\n".join(state["symptoms"])
     chunks = retrieve_context_chunks(query, service=state["service"], k=3)
     # M7.4B: a stable evidence ID for each retrieved chunk, derived from its
-    # already-stable `doc_id` -- survives graph-state serialization, Redis
+    # already-stable `doc_id` -- survives graph-state serialization,
     # checkpointing, Mongo persistence, and evaluation-record construction,
     # since `doc_id` already does.
     for chunk in chunks:

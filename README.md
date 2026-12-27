@@ -71,7 +71,7 @@ Full numbers and failures:
 
 ## Stack
 
-Python, FastAPI, LangGraph, MongoDB, Redis (ARQ), Next.js, TypeScript. Models run
+Python, FastAPI, LangGraph, MongoDB, Next.js, TypeScript. Models run
 on Groq; OpenAI models are optional and used for local evaluation.
 
 ## Run the site
@@ -103,20 +103,12 @@ cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e
 
 ## Run a live investigation
 
-Copy `.env.example` to `.env`. Add a Groq key, MongoDB and Redis, then set
+Copy `.env.example` to `.env`. Add a Groq key and MongoDB, then set
 `ARGUS_LIVE_API_ENABLED=true` and `ARGUS_OPERATOR_TOKEN`. Requests send
 `Authorization: Bearer <token>`.
 
 ```bash
-docker compose up -d
-```
-
-```bash
 cd backend && ../.venv/bin/uvicorn app.main:app --reload
-```
-
-```bash
-cd backend && ../.venv/bin/arq app.worker.WorkerSettings
 ```
 
 The live API is closed unless enabled.
@@ -132,9 +124,9 @@ public site with only the homepage, experiments, Chaos Lab and architecture page
 uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ```
 
-Without Redis the API starts but cannot take new investigations; leave
-`REDIS_URL` unset. With Redis, `python scripts/run_render_service.py` runs the
-API and the worker together.
+Investigations run inside this one process, so run a single instance. A
+restart ends any run in progress and drops pending approvals.
+`python scripts/run_render_service.py` starts it too.
 
 ## Documentation
 
