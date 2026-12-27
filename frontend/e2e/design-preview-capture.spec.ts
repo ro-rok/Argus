@@ -15,6 +15,12 @@ async function shoot(page: Page, name: string) {
   }
 }
 
+test("homepage", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("heading", { level: 1, name: /is failing/ }).waitFor();
+  await shoot(page, "0-homepage");
+});
+
 test("selection page", async ({ page }) => {
   await page.goto("/design-preview");
   await page.getByRole("heading", { level: 1 }).waitFor();
