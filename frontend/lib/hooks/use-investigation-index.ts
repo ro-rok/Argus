@@ -22,6 +22,14 @@ export interface InvestigationIndexState {
   isLoading: boolean;
 }
 
+/** Why the live investigations are not listed. A backend that answered with a
+ * refusal was reached, so its own reason is shown. */
+export function liveListFailure(error: unknown): string {
+  return error instanceof InvestigationApiError && error.status !== 0 && error.status !== 502
+    ? `Live investigations could not be listed: ${error.message}`
+    : "The ARGUS backend could not be reached, so live investigations cannot be listed. Accepted replays are unaffected.";
+}
+
 /** Combines the two existing data paths (live backend list + accepted
  * corpus) into one index. Adds no fetch path of its own: both queries share
  * their cache keys with every other consumer. A failure in one source never
@@ -48,14 +56,7 @@ export function useInvestigationIndex(): InvestigationIndexState {
   } else if (liveQuery.isLoading) {
     live = { state: "loading" };
   } else if (liveQuery.isError) {
-    const error = liveQuery.error;
-    live = {
-      state: "error",
-      reason:
-        error instanceof InvestigationApiError && error.status !== 0 && error.status !== 502
-          ? `Live investigations could not be listed: ${error.message}`
-          : "The ARGUS backend could not be reached, so live investigations cannot be listed. Accepted replays are unaffected.",
-    };
+    live = { state: "error", reason: liveListFailure(liveQuery.error) };
   } else {
     live = { state: "ready", count: liveQuery.data?.length ?? 0 };
   }
