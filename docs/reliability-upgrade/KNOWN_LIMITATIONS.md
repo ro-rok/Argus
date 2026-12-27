@@ -50,3 +50,6 @@
 - The limits in `../chaos-lab/SECURITY_AUDIT.md` still apply: one operator token,
   per-process limits, no full script CSP.
 - The local `.env` `REDIS_URL` points at a host that no longer resolves.
+- A proposed action's recovery check uses the alerting service and the 5xx rate
+  when the model leaves those out, even if the action targets another service.
+- Execution is simulated and ignores the action's target.

@@ -11,8 +11,9 @@ the free tier.
 | Ledger before this work | 0.8515 |
 | Upgrade (2026-12-26) | 0.6630 |
 | Second reliability pass (2026-12-27) | 0.2058 |
-| **Ledger total** | **1.7203** |
-| Unused | 0.2797 |
+| Live check (2026-12-27) | 0.0212 |
+| **Ledger total** | **1.7415** |
+| Unused | 0.2585 |
 
 Earlier sessions reported a few diagnostic calls that the ledger did not record,
 so treat the unused amount as smaller than shown. A working cap of $1.90 was

@@ -40,6 +40,7 @@ covers calls that earlier sessions did not record. Ask before spending past it.
 | Tests and screenshots | see `docs/reliability-upgrade/TEST_REPORT.md` |
 | Security recheck, documents, ZIP | see `docs/reliability-upgrade/` |
 | Second reliability pass: gate fix, ARGUS_HELDOUT_V2 (`806c068`, `772e154`) | done; scope frozen |
+| Live check against MongoDB, Groq and Luna (`docs/reliability-upgrade/LIVE_CHECK.md`) | done; Redis not tested |
 
 Rebuild the published data with `pnpm sync:experiments` after any new run.
 Screenshots: `npx playwright test -c playwright.capture.config.ts design-preview-capture`.

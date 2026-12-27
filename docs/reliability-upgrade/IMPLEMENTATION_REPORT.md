@@ -78,5 +78,5 @@ the Showcase is public, at `/`.
 ## Not done
 
 - Only E replaced a current page, on your decision. The rest stay previews.
-- The gated investigation was not run against a live backend with real MongoDB
-  and Redis.
+- The gated investigation has run against real MongoDB (`LIVE_CHECK.md`), not
+  against real Redis or a running testbed.

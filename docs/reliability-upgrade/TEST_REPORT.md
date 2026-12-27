@@ -7,7 +7,7 @@ and later documentation).
 
 | Check | Result |
 |---|---|
-| Backend `pytest backend/tests` | 1996 passed, 1 skipped (live retrieval parity, needs OpenAI) |
+| Backend `pytest backend/tests`, including the recovery-argument fix | 2001 passed, 1 skipped (live retrieval parity, needs OpenAI) |
 | Of which `test_gate_adversarial.py` | 16 passed; 10 of them fail on the code before the pass |
 | `argus_lab verify`, held-out V2 bundles | pass |
 | Frontend `pnpm lint`, `pnpm typecheck` | pass |
@@ -42,4 +42,5 @@ relative to it.
 
 - `live-real-infra-*.spec.ts`: needs a running backend with real MongoDB, Redis
   and model keys.
-- No live investigation through the service with real infrastructure.
+- No live investigation through Redis, the worker or a running testbed. MongoDB
+  was exercised; see `LIVE_CHECK.md`.

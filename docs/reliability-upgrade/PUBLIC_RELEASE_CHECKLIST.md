@@ -10,7 +10,8 @@ Nothing here has been deployed, pushed or made public.
       there too, where it used to redirect to the experiments
 - [x] Published runs carry no prompt text
 - [x] No secret found by the scans in `SECURITY_AUDIT.md`
-- [ ] Run one live gated investigation with real MongoDB and Redis before
+- [x] Live gated investigation stored in real MongoDB (`LIVE_CHECK.md`)
+- [ ] Fix `REDIS_URL` and run one through alert ingest and the worker before
       enabling the live API
 - [ ] Confirm actual billed spend in the OpenAI and Groq dashboards
 - [ ] Revisit the open dependency advisories

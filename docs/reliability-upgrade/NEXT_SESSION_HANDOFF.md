@@ -13,5 +13,5 @@ left is review, release decisions and fixing defects.
 - A second frozen set from real captures, including faults the simulator cannot
   make, scored with a wider mechanism rule (`ERRATA.md`).
 - Repeats of every held-out case, to see how stable the outcomes are.
-- One live gated investigation with real MongoDB and Redis.
+- One live investigation through real Redis and the worker (`LIVE_CHECK.md`).
 - A judge from another vendor for the causal claims.

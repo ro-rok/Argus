@@ -821,6 +821,12 @@ Prior metrics:
     }
     result, _ = invoke_structured(RecoveryCriteria, prompt, degrade, "define_recovery_criteria")
     criteria = result.model_dump()
+    # The arguments are free-form, so a model can leave a required one out. That
+    # would end the run before anyone was asked to approve the action.
+    defaults = {"service": state["service"]}
+    if criteria["tool_name"] == "query_metrics":
+        defaults["metric"] = "5xx_error_rate"
+    criteria["tool_args"] = {**defaults, **criteria["tool_args"]}
     if criteria["tool_name"] not in READ_ONLY_VERIFICATION_TOOLS or criteria["tool_name"] not in TOOLS_BY_NAME:
         criteria["baseline_capture_failed"] = True
         criteria["baseline_capture_error"] = f"Recovery tool {criteria['tool_name']!r} is not permitted."
