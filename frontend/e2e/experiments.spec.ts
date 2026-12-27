@@ -33,7 +33,8 @@ test.describe("experiments and Chaos Lab", () => {
   });
 
   test("a simulation is generated, labelled, exported and reset", async ({ page }) => {
-    await page.goto("/chaos");
+    // Until the page's scripts load, the button is a plain form submit that generates nothing.
+    await page.goto("/chaos", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Generate telemetry" }).click();
     await expect(page.getByText("SIMULATED: generated telemetry")).toBeVisible();
     const download = page.waitForEvent("download");
