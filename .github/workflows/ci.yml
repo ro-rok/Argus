@@ -4,11 +4,11 @@ name: CI
 # the deterministic Playwright suite, showcase build/validation, manifest
 # and sync integrity all authoritative on every PR and push to main. Every
 # job here is fully offline and deterministic: the backend suite's own
-# conftest.py forces MONGODB_URI/REDIS_URL empty and METRICS_PROVIDER/
+# conftest.py forces MONGODB_URI empty and METRICS_PROVIDER/
 # LOG_PROVIDER to "mock" for every test, and showcase generation reads only
 # already-committed source artifacts, never a live provider. Real-
-# infrastructure validation (LIVE-E2E-001/002, a real Groq/MongoDB Atlas/
-# Redis/ARQ run) is deliberately NOT here; it is a manual release gate, run
+# infrastructure validation (LIVE-E2E-001/002, a real Groq/MongoDB Atlas
+# run) is deliberately NOT here; it is a manual release gate, run
 # by hand against real credentials, not a per-PR dependency.
 
 on:
@@ -43,7 +43,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/deployed"
           "$RUNNER_TEMP/deployed/bin/pip" install -q -r backend/requirements.txt
-          cd backend && "$RUNNER_TEMP/deployed/bin/python" -c "import app.main, app.worker"
+          cd backend && "$RUNNER_TEMP/deployed/bin/python" -c "import app.main"
 
   showcase:
     name: Showcase build, validation, and drift check

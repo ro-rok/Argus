@@ -39,16 +39,18 @@ from app.api.dependencies import get_investigation_queue
 from app.main import app
 from app.repositories.incidents import InMemoryIncidentRepository
 from app.repositories.knowledge import knowledge_repository
-from app.services.jobs import NoopInvestigationQueue
 
 
-class FakeInvestigationQueue(NoopInvestigationQueue):
+class FakeInvestigationQueue:
     def __init__(self):
         self.enqueued: list[str] = []
 
     async def enqueue_investigation(self, incident_id: str) -> str:
         self.enqueued.append(incident_id)
         return f"investigation:{incident_id}"
+
+    async def close(self) -> None:
+        return None
 
 
 @pytest.fixture(autouse=True)

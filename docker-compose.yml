@@ -1,9 +1,0 @@
-services:
-  redis:
-    # Redis Stack includes RedisJSON + RediSearch, required by langgraph-checkpoint-redis
-    image: redis/redis-stack-server:latest
-    ports:
-      - "6379:6379"
-    # Mongo is intentionally not here — we're using a MongoDB Atlas free
-    # cluster (cloud) from day one per the project's data strategy, not a
-    # local Mongo container. Everything else runs locally for now.

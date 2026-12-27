@@ -14,7 +14,6 @@ class Settings:
     data_dir: Path = field(default_factory=lambda: Path(__file__).resolve().parents[3] / "data" / "synthetic")
     mongodb_uri: str = field(default_factory=lambda: os.getenv("MONGODB_URI", ""))
     mongodb_database: str = field(default_factory=lambda: os.getenv("MONGODB_DATABASE", "argus"))
-    redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", ""))
     openai_api_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", ""))
     embedding_model: str = field(default_factory=lambda: os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"))
     # Reported by the evaluation scripts. Routing itself is app/providers/llm/routing.py.

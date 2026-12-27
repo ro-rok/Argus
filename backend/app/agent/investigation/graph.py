@@ -1,5 +1,3 @@
-import os
-
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.errors import GraphInterrupt
 from langgraph.graph import END, START, StateGraph
@@ -92,36 +90,10 @@ def route_after_recovery_criteria_instrumented(state, config=None):
         get_event_emitter(config).emit_node_skipped("human_approval", "recovery_baseline_capture_failed")
     return destination
 
-_checkpoint_context = None
 
-
-def build_checkpointer():
-    redis_url = os.getenv("REDIS_URL", "")
-    if not redis_url:
-        return InMemorySaver()
-
-    from langgraph.checkpoint.redis import RedisSaver
-
-    global _checkpoint_context
-    _checkpoint_context = RedisSaver.from_conn_string(redis_url)
-    saver = _checkpoint_context.__enter__()
-    try:
-        saver.setup()
-    except Exception as error:  # noqa: BLE001
-        # saver.setup() creates the RediSearch indexes (checkpoint,
-        # checkpoint_blobs, checkpoint_writes). It is meant to be idempotent,
-        # but some langgraph-checkpoint-redis versions call
-        # FT.CREATE ... (overwrite=False) and re-raise when the index already
-        # exists from a prior deploy -- redisvl surfaces this as
-        # RedisSearchError "SEARCH_INDEX_EXISTS Index already exists". The
-        # indexes are already in place in that case, so treat it as success;
-        # anything else is a real connection/config failure and must bubble up.
-        if "already exists" not in str(error).lower():
-            raise
-    return saver
-
-
-checkpointer = build_checkpointer()
+# Holds an investigation paused at the approval gate. In memory: a restart
+# loses it, and approving that investigation then fails.
+checkpointer = InMemorySaver()
 
 APPROVED_NODES = [
     "triage",

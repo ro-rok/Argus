@@ -7,20 +7,8 @@ from app.core.config import get_settings
 from app.api.router import api_router
 from app.repositories.incidents import InMemoryIncidentRepository, MongoIncidentRepository
 from app.repositories.investigation_events import InMemoryInvestigationEventRepository, build_mongo_investigation_event_repository
-from app.services.jobs import ArqInvestigationQueue, NoopInvestigationQueue
-
-
-async def build_investigation_queue(redis_url: str):
-    if not redis_url:
-        return NoopInvestigationQueue()
-    try:
-        from arq import create_pool
-        from arq.connections import RedisSettings
-    except ImportError as exc:
-        raise RuntimeError("ARQ is required when REDIS_URL is configured") from exc
-
-    redis_pool = await create_pool(RedisSettings.from_dsn(redis_url))
-    return ArqInvestigationQueue(redis_pool)
+from app.services.investigation import InvestigationService
+from app.services.jobs import InProcessInvestigationQueue
 
 
 @asynccontextmanager
@@ -42,7 +30,9 @@ async def lifespan(app: FastAPI):
         repository = InMemoryIncidentRepository()
         event_repository = InMemoryInvestigationEventRepository()
 
-    investigation_queue = await build_investigation_queue(settings.redis_url)
+    investigation_queue = InProcessInvestigationQueue(
+        lambda: InvestigationService(app.state.incident_repository, app.state.investigation_event_repository)
+    )
     app.state.mongo_client = mongo_client
     app.state.incident_repository = repository
     app.state.investigation_event_repository = event_repository
@@ -64,7 +54,7 @@ def create_app() -> FastAPI:
     @app.get("/health")
     async def health():
         # M11: process-liveness only -- proves the FastAPI process is up and
-        # routing requests. Deliberately does NOT probe Mongo/Redis/Groq/
+        # routing requests. Deliberately does NOT probe Mongo/Groq/
         # OpenAI; a health check must never claim an external dependency is
         # healthy without actually checking it. Used as Render's Web Service
         # health-check path.

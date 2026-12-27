@@ -1,10 +1,11 @@
 import json
 
+import time
+
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.repositories.incidents import InMemoryIncidentRepository
-from app.services.jobs import NoopInvestigationQueue
 
 
 def _alert_payload(incident_id):
@@ -47,20 +48,20 @@ def test_enqueue_failure_does_not_leave_status_queued(client, investigation_queu
     assert fetched["status"] != "queued"
 
 
-def test_runtime_async_ingest_cannot_silently_use_noop_queue():
-    with TestClient(app, raise_server_exceptions=False, headers={"Authorization": "Bearer test-operator-token"}) as test_client:
+def test_an_ingested_alert_is_investigated_without_an_external_queue():
+    with TestClient(app, headers={"Authorization": "Bearer test-operator-token"}) as test_client:
         test_client.app.state.incident_repository = InMemoryIncidentRepository()
-        assert isinstance(test_client.app.state.investigation_queue, NoopInvestigationQueue)
 
-        response = test_client.post("/alerts/ingest", json=_alert_payload("INC-NOOP-GUARD"))
+        response = test_client.post("/alerts/ingest", json=_alert_payload("INC-IN-PROCESS"))
+        assert response.status_code == 202
 
-    assert response.status_code != 202
-    assert response.status_code >= 500
+        deadline = time.monotonic() + 30
+        status = "queued"
+        while status in ("queued", "investigating") and time.monotonic() < deadline:
+            time.sleep(0.05)
+            status = test_client.get("/incidents/INC-IN-PROCESS").json()["status"]
 
-    incidents = test_client.app.state.incident_repository
-    import asyncio
-
-    assert asyncio.run(incidents.get_by_id("INC-NOOP-GUARD")) is None
+    assert status not in ("queued", "investigating")
 
 
 def test_duplicate_incident_id_returns_409(client, investigation_queue):
