@@ -2,37 +2,60 @@
 
 An incident-investigation agent, and the tools to check whether it was right.
 
-Argus watches a small microservice system, investigates an alert with metrics,
-logs and deploy history, and proposes a cause. Every run can then be taken apart:
-what was asked, what came back, which claims the evidence actually supports, and
-what had really been broken.
+Argus takes an alert from a small microservice system, investigates it with
+metrics, logs, deploy history and runbooks, and either names a cause or says why
+it cannot. Every run can then be taken apart: what was asked, what came back,
+which claims the evidence supports, and what had really been broken.
 
-**The honest headline:** the agent often names the right service without evidence
-that shows it, and it blamed a service when nothing was wrong. The debugger makes
-both visible. See
-[the evaluation report](docs/chaos-lab/EVALUATION_REPORT.md).
+## What it does
 
-## What is here
+- **Evidence-gated conclusions.** Each investigation ends as one of: confirmed
+  cause, plausible hypothesis, insufficient evidence, contradictory evidence, or
+  no fault established.
+- **Checks in code, not only in prompts.** A cause is not confirmed on the
+  strength of an empty search, a failed tool call, an unrelated runbook or a
+  stray log line.
+- **Dependency-aware.** It can follow a failure from the service that alerted to
+  the one that caused it.
+- **Human approval.** A remediation is offered only for a confirmed cause, waits
+  for a person, and is simulated.
+- **A debugger.** Claim-by-claim verdicts, tool inputs and outputs, timeline,
+  cost, run comparison, and ground truth on request.
+- **Chaos Lab.** Browser simulations of dependency failure, network latency, CPU
+  saturation and a false positive.
 
-- **Experiments**: three real fault captures from a Docker testbed, four seeded
-  simulations and five earlier investigations, each with its evidence.
-- **Debugger**: claim-by-claim verdicts, tool inputs and outputs, empty and failed
-  queries, execution timeline, model and cost, run comparison, ground truth on request.
-- **Chaos Lab**: a deterministic browser simulation of dependency failure, network
-  latency, CPU saturation and a false positive.
-- **Agent**: LangGraph over FastAPI and a Redis queue, with human approval before
-  a (simulated) remediation.
-
-Exploring experiments needs no backend, database or API key.
+Exploring the recorded experiments needs no backend, database or API key.
 
 ```mermaid
 flowchart LR
-  T[Docker testbed + faults] --> B[(experiment bundles)]
+  T[Docker testbed + faults] --> B[(Experiment bundles)]
   S[Seeded simulator] --> B
-  B --> R[Replay providers] --> A[LangGraph agent] --> H[hypothesis + evidence]
-  H --> D[Claim audit] --> U[Debugger UI]
+  B --> R[Replay providers] --> A[LangGraph agent] --> G[Evidence gate]
+  G --> D[Claim audit] --> U[Debugger UI]
   B --> U
 ```
+
+## Results
+
+Eight held-out simulated cases, same model (`gpt-6-luna`), same scorer:
+
+| | Earlier design | Evidence-gated |
+|---|---|---|
+| Right root service (of 6 fault cases) | 0 | 5 |
+| Healthy systems blamed (of 2) | 2 | 0 |
+| Confident and wrong (of 8) | 6 | 0 |
+
+Read this with care: the cases are simulated, each ran once, and the author of
+the fix also wrote them. A later pass on eight new cases showed no further gain
+in accuracy. Naming the exact failure mechanism is still the weakest part.
+
+Full numbers and failures:
+[evaluation report](docs/reliability-upgrade/EVALUATION_REPORT.md).
+
+## Stack
+
+Python, FastAPI, LangGraph, MongoDB, Redis (ARQ), Next.js, TypeScript. Models run
+on Groq; OpenAI models are optional and used for local evaluation.
 
 ## Run the site
 
@@ -42,20 +65,12 @@ Node 22+ and pnpm.
 cd frontend && pnpm install && pnpm dev
 ```
 
-Open `http://localhost:3000/experiments`.
-
-## Using it
-
-1. Pick an experiment. Play the telemetry and read the logs.
-2. Open **Investigation**. Select cited evidence to see exactly what it returned.
-3. Read the verdicts, then **Reveal ground truth**.
-4. **Compare runs** puts two investigations of the same incident side by side.
-5. In **Chaos**, configure a fault, generate telemetry and export it to run the
-   agent on it locally.
+Open `http://localhost:3000`.
 
 ## Develop
 
-Python 3.13 and [uv](https://docs.astral.sh/uv/).
+Python 3.13 and [uv](https://docs.astral.sh/uv/). Run these from the repository
+root.
 
 ```bash
 uv venv && uv pip install -r requirements.txt -r backend/requirements.txt
@@ -65,14 +80,15 @@ uv venv && uv pip install -r requirements.txt -r backend/requirements.txt
 .venv/bin/python -m pytest backend/tests -q
 ```
 
-Tests run offline, with no keys.
-
 ```bash
 cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e
 ```
 
-For live investigation, copy `.env.example` to `.env`, add a Groq key, MongoDB
-and Redis, set `ARGUS_LIVE_API_ENABLED=true`, then:
+## Run a live investigation
+
+Copy `.env.example` to `.env`. Add a Groq key, MongoDB and Redis, then set
+`ARGUS_LIVE_API_ENABLED=true` and `ARGUS_OPERATOR_TOKEN`. Requests send
+`Authorization: Bearer <token>`.
 
 ```bash
 docker compose up -d
@@ -86,7 +102,22 @@ cd backend && ../.venv/bin/uvicorn app.main:app --reload
 cd backend && ../.venv/bin/arq app.worker.WorkerSettings
 ```
 
-The live API is closed unless enabled. Do not expose it without an operator token.
+The live API is closed unless enabled.
+
+## Deploy
+
+**Frontend:** deploy `frontend/` and set `NEXT_PUBLIC_ARGUS_SHOWCASE=true` for a
+public site with only the homepage, experiments, Chaos Lab and architecture page.
+
+**API:** from `backend/`, with `MONGODB_URI` set:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
+Without Redis the API starts but cannot take new investigations; leave
+`REDIS_URL` unset. With Redis, `python scripts/run_render_service.py` runs the
+API and the worker together.
 
 ## Documentation
 
@@ -94,12 +125,11 @@ The live API is closed unless enabled. Do not expose it without an operator toke
 |---|---|
 | [Architecture](docs/chaos-lab/ARCHITECTURE.md) | bundles, replay, simulator, agent, debugger |
 | [Experiment guide](docs/chaos-lab/CHAOS_EXPERIMENT_GUIDE.md) | capturing and diagnosing |
-| [Models and cost](docs/chaos-lab/MODEL_CONFIGURATION.md) | routing, limits, own key |
-| [Evaluation](docs/chaos-lab/EVALUATION_REPORT.md) | results and what they cannot show |
-| [Testing](docs/chaos-lab/TEST_REPORT.md) | what was run |
-| [Security](docs/chaos-lab/SECURITY_AUDIT.md) | scans, access control, open items |
-| [Deployment](docs/chaos-lab/DEPLOYMENT_GUIDE.md) | hosting and cost |
-| [Known limitations](docs/chaos-lab/KNOWN_LIMITATIONS.md) | what does not work yet |
+| [Evaluation](docs/reliability-upgrade/EVALUATION_REPORT.md) | results and what they cannot show |
+| [Live check](docs/reliability-upgrade/LIVE_CHECK.md) | a run stored in MongoDB |
+| [Testing](docs/reliability-upgrade/TEST_REPORT.md) | what was run |
+| [Security](docs/reliability-upgrade/SECURITY_AUDIT.md) | scans, access control, open items |
+| [Known limitations](docs/reliability-upgrade/KNOWN_LIMITATIONS.md) | what does not work yet |
 
 The original design is in [docs/design-doc.md](docs/design-doc.md) and the
 prototype notebooks are in `notebooks/`.
