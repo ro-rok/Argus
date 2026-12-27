@@ -1,4 +1,13 @@
+# Everything the server needs, listed in this one file: the deployed build
+# installs only this. Tests add requirements-dev.txt at the repository root.
 fastapi
 uvicorn
 httpx
 arq
+python-dotenv
+pymongo
+langgraph
+langgraph-checkpoint-redis
+langchain-core
+langchain-groq
+langchain-openai
